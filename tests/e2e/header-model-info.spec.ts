@@ -131,9 +131,13 @@ for (const locale of locales) {
     await expect(page.getByTestId("model-route-sources")).toContainText("Tavily");
     await expect(page.getByTestId("model-route-sources")).toContainText("Gemini");
     await expect(page.getByTestId("model-route-statistical")).toContainText("TF-IDF");
-    for (const verdict of ["REAL", "FAKE", "UNSURE"]) {
-      await expect(page.getByTestId("model-verdict-rules")).toContainText(verdict);
-    }
+    // Rules are named by what the result says, never by the internal REAL/FAKE/UNSURE labels.
+    await expect(page.getByTestId("model-verdict-rules").locator("h4")).toHaveText({
+      uz: ["Manbalar da’volarni tasdiqlaydi", "Manbalarga zid", "Umumiy xulosa yo‘q"],
+      ru: ["Источники подтверждают утверждения", "Противоречит источникам", "Без общего вывода"],
+      en: ["Sources support the claims", "Contradicted by sources", "No overall conclusion"],
+    }[locale]);
+    await expect(page.getByTestId("model-verdict-rules")).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b/u);
     const corrections = page.getByTestId("model-claim-corrections");
     await expect(corrections).toContainText({ uz: "Toshkent", ru: "Ташкент", en: "Tashkent" }[locale]);
     await expect(corrections).toContainText({ uz: "Samarqand", ru: "Самарканд", en: "Samarkand" }[locale]);

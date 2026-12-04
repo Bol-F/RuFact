@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { analysisFixture } from "./helpers/analysis";
+import { analysisFixture, notCheckedHeadline } from "./helpers/analysis";
 import { changeLanguage } from "./helpers/language";
 
 const claim = "Trump has six wives";
@@ -14,9 +14,12 @@ test("English content uses the real English artifact even in Russian UI", async 
   expect(result.meta.language).toBe('en');
   expect(result.meta.engineVersion).toBe('tfidf-word-char-logreg-en-v2');
   await expect(page.locator('[data-verdict-basis="statistical"]')).toBeVisible();
-  await expect(page.locator('.analysis-result')).toContainText('ML-модель · EN');
-  await expect(page.locator('[data-verdict-basis="statistical"]')).not.toContainText(/(?:^|\s)REAL(?:\s|$)/);
-  await expect(page.locator('.analysis-result [role="meter"]')).toBeVisible();
+  // The classifier is presented as a writing-style signal: no class name, ring or percentage.
+  await expect(page.locator('.analysis-result [data-verdict-basis-label]')).toHaveText('Только стиль текста');
+  await expect(page.locator('[data-verdict-basis="statistical"]')).toContainText(notCheckedHeadline.ru);
+  await expect(page.locator('.analysis-result')).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b|%/);
+  await expect(page.locator('.analysis-result [role="meter"]')).toHaveCount(0);
+  await expect(page.locator('.analysis-result [data-style-signal]')).toBeVisible();
 });
 
 for (const sourceLabel of ['FAKE', 'UNSURE'] as const) {
@@ -40,12 +43,11 @@ test(`source ${sourceLabel} replaces a green REAL headline, without a fabricated
   await page.locator('.analyzer-submit').click();
   const headline = page.locator('[data-verdict-basis="sources"]');
   await expect(headline).toHaveAttribute('data-verdict-label', sourceLabel);
-  await expect(headline).toContainText(sourceLabel);
-  await expect(headline).toContainText('Medium certainty');
-  await expect(headline).not.toContainText('REAL');
-  await expect(headline).not.toContainText('62%');
-  await expect(page.locator('.analysis-result [role="meter"]')).toHaveCount(0);
-  await expect(page.locator('[data-statistical-summary]')).toContainText('ML · EN · REAL · 62%');
+  await expect(headline).toContainText(sourceLabel === 'FAKE' ? 'The claim is contradicted by sources' : 'Not enough evidence for a conclusion');
+  await expect(headline).toHaveAttribute('data-verdict-tone', sourceLabel === 'FAKE' ? 'contradicted' : 'mixed');
+  // No source label, statistical label or percentage is shown anywhere in the result.
+  await expect(page.locator('.analysis-result')).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b|%|certainty/u);
+  await expect(page.locator('.analysis-result [role="meter"], .analysis-result [data-style-signal]')).toHaveCount(0);
 });
 }
 
@@ -56,7 +58,8 @@ test("Uzbek without a trained model or usable source review stays neutral", asyn
   await page.locator('.analyzer-submit').click();
   const headline = page.locator('[data-verdict-basis="unavailable"]');
   await expect(headline).toHaveAttribute('data-verdict-label', 'UNSURE');
-  await expect(headline).toContainText('NOANIQ');
+  await expect(headline).toContainText('Manbalar bo‘yicha xulosa yo‘q');
+  await expect(headline).not.toContainText('NOANIQ');
   await expect(page.locator('.analysis-result [role="meter"]')).toHaveCount(0);
   await expect(headline).not.toContainText('REAL');
 });

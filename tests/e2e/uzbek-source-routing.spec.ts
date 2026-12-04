@@ -301,13 +301,19 @@ test("Uzbek source-only replies render usable links, no ML score, and no runtime
     for (const text of [LATIN_TEXT, CYRILLIC_TEXT]) {
       await page.locator("#analysis-text").fill(text);
       await expect(page.locator("#use-gemini, #uzbek-routing-note")).toHaveCount(0);
+      const analyzed = page.waitForResponse(response => new URL(response.url()).pathname === "/api/analyze");
       await page.locator(".analyzer-submit").click();
+      await analyzed;
+      await expect(page.locator(".analysis-result")).toHaveAttribute("aria-busy", "false");
+      // The claim quote is the submitted text, so a stale previous result cannot pass.
+      await expect(page.locator(".analysis-result blockquote", { hasText: text })).toBeVisible();
       const verdict = page.locator('[data-verdict-basis="sources"]');
       await expect(verdict).toHaveAttribute("data-verdict-label", "REAL");
-      await expect(page.locator('.analysis-result [role="meter"]')).toHaveCount(0);
-      await expect(page.locator("[data-statistical-summary]")).toHaveCount(0);
-      await expect(page.locator("[data-statistical-placeholder]")).toHaveCount(0);
-      const source = page.locator('.analysis-result details[open] a[href="https://example.org/uzbek-routing-source"]');
+      await expect(page.locator(".analysis-result [data-style-signal]")).toHaveCount(0);
+      await expect(page.locator(".analysis-result")).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b|%/u);
+      // Claims are now open by default and link the same source, so target the sources list.
+      const sourcesList = page.getByRole("list", { name: { uz: "Topilgan manbalar", ru: "Найденные источники", en: "Sources found" }[locale], exact: true });
+      const source = sourcesList.locator('a[href="https://example.org/uzbek-routing-source"]');
       await expect(source).toBeVisible();
       await expect(source).toHaveAttribute("target", "_blank");
       expect(analyzeInputs.at(-1)).toEqual({ text, locale, useGemini: true });

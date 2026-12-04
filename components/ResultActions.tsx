@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { AnalysisResponse } from "@/lib/api";
 import { buildAnalysisReport } from "@/lib/analysis-report";
 import { copyText } from "@/lib/copy-text";
+import { describeVerdict } from "@/lib/verdict-presentation";
 import { useFeedback } from "./FeedbackProvider";
 import { useLanguage } from "./LanguageProvider";
 
@@ -38,11 +39,12 @@ export function ResultActions({
   const { openFeedback } = useFeedback();
   const { locale } = useLanguage();
   const labels = locale === "uz"
-    ? { actions: "Natija amallari", copy: "Nusxalash", copyReport: "Hisobotni nusxalash", done: "Tayyor", download: "Yuklash", share: "Ulashish", reportIssue: "Xato haqida xabar berish", shareTitle: "RuFact tahlil natijasi", result: "Natija", confidence: "ishonch", shared: "Hisobot tizim menyusiga yuborildi.", shareCopied: "Tizim menyusi mavjud emas — hisobot nusxalandi.", copied: "Hisobot buferga nusxalandi.", downloaded: "Matnli hisobot qurilmaga saqlandi.", error: "Amal bajarilmadi. Hisobotni fayl sifatida yuklab oling.", privacy: "Asl matn hisobotga kiradi, lekin RuFact uni avtomatik yubormaydi." }
+    ? { actions: "Natija amallari", copy: "Nusxalash", copyReport: "Hisobotni nusxalash", done: "Tayyor", download: "Yuklash", share: "Ulashish", reportIssue: "Xato haqida xabar berish", shareTitle: "RuFact tahlil natijasi", result: "Natija", shared: "Hisobot tizim menyusiga yuborildi.", shareCopied: "Tizim menyusi mavjud emas — hisobot nusxalandi.", copied: "Hisobot buferga nusxalandi.", downloaded: "Matnli hisobot qurilmaga saqlandi.", error: "Amal bajarilmadi. Hisobotni fayl sifatida yuklab oling.", privacy: "Asl matn hisobotga kiradi, lekin RuFact uni avtomatik yubormaydi." }
     : locale === "en"
-      ? { actions: "Result actions", copy: "Copy", copyReport: "Copy report", done: "Done", download: "Download", share: "Share", reportIssue: "Report an error", shareTitle: "RuFact analysis result", result: "Result", confidence: "confidence", shared: "The report was sent to the system share menu.", shareCopied: "Sharing is unavailable — the report was copied.", copied: "The report was copied to the clipboard.", downloaded: "The text report was saved to this device.", error: "The action failed. Download the report as a file.", privacy: "The source text is included in the report but is not sent automatically by RuFact." }
-      : { actions: "Действия с результатом", copy: "Копировать", copyReport: "Копировать отчёт", done: "Готово", download: "Скачать", share: "Поделиться", reportIssue: "Сообщить об ошибке", shareTitle: "Результат анализа RuFact", result: "Результат", confidence: "уверенность", shared: "Отчёт передан в системное меню.", shareCopied: "Системное меню недоступно — отчёт скопирован.", copied: "Отчёт скопирован в буфер обмена.", downloaded: "Текстовый отчёт сохранён на устройство.", error: "Не удалось выполнить действие. Скачайте отчёт файлом.", privacy: "Исходный текст входит в отчёт, но не отправляется RuFact автоматически." };
+      ? { actions: "Result actions", copy: "Copy", copyReport: "Copy report", done: "Done", download: "Download", share: "Share", reportIssue: "Report an error", shareTitle: "RuFact analysis result", result: "Result", shared: "The report was sent to the system share menu.", shareCopied: "Sharing is unavailable — the report was copied.", copied: "The report was copied to the clipboard.", downloaded: "The text report was saved to this device.", error: "The action failed. Download the report as a file.", privacy: "The source text is included in the report but is not sent automatically by RuFact." }
+      : { actions: "Действия с результатом", copy: "Копировать", copyReport: "Копировать отчёт", done: "Готово", download: "Скачать", share: "Поделиться", reportIssue: "Сообщить об ошибке", shareTitle: "Результат анализа RuFact", result: "Результат", shared: "Отчёт передан в системное меню.", shareCopied: "Системное меню недоступно — отчёт скопирован.", copied: "Отчёт скопирован в буфер обмена.", downloaded: "Текстовый отчёт сохранён на устройство.", error: "Не удалось выполнить действие. Скачайте отчёт файлом.", privacy: "Исходный текст входит в отчёт, но не отправляется RuFact автоматически." };
   const report = buildAnalysisReport({ result, analyzedText, timestamp, locale });
+  const verdict = describeVerdict(result, locale);
 
   useEffect(() => {
     if (status === "idle") return;
@@ -117,7 +119,7 @@ export function ResultActions({
           onClick={() =>
             openFeedback({
               source: "result",
-              summary: `${labels.result}: ${result.label}; ${labels.confidence}: ${Math.round(result.confidence * 100)}%.`,
+              summary: `${labels.result}: ${verdict.headline} (${verdict.basisLabel}).`,
             })
           }
           className="focus-ring col-span-3 mx-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.5625rem] font-bold text-[#826258] transition-colors hover:bg-[#f5e9e3] sm:col-auto sm:ml-auto sm:mr-0 sm:min-h-9 sm:gap-2 sm:text-[0.625rem]"

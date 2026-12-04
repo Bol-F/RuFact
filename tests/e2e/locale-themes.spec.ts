@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changeLanguage, chooseProfileOption, openProfile } from "./helpers/language";
-import { analysisFixture } from "./helpers/analysis";
+import { analysisFixture, NEUTRAL_HEADLINE_COLOR, notCheckedHeadline } from "./helpers/analysis";
 import { HERO_ARTWORK } from "../../lib/hero-artwork";
 
 async function changeTextSize(page: Page, size: "normal" | "large" | "larger") {
@@ -164,7 +164,8 @@ test("Uzbek teal and English navy-copper colors apply to the shared hero and con
   await page.locator("#analysis-text").fill("Городской парк открылся после реконструкции.");
   await page.locator(".analyzer-submit").click();
   await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"]')).toBeVisible();
-  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"] p').first()).toHaveCSS("color", "rgb(199, 53, 60)");
+  // A statistical-only FAKE is a writing-style signal, so it is not painted as a red verdict.
+  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"] [data-verdict-headline]')).toHaveCSS("color", NEUTRAL_HEADLINE_COLOR);
 });
 
 test("selected regional design persists through model and chat navigation and reload", async ({ page }) => {
@@ -277,7 +278,7 @@ test("language switches retain aligned in-flight and completed analyzer results"
     }
     const result = page.locator('.analysis-result section[data-verdict-label="REAL"]');
     await expect(result).toBeVisible();
-    await expect(result).toContainText("83%");
+    await expect(result).toContainText(notCheckedHeadline.uz);
     const resultStyle = await page.locator(".analysis-result").evaluate(element => {
       const style = getComputedStyle(element);
       return { radius: style.borderRadius, borderWidth: style.borderWidth, borderStyle: style.borderStyle, padding: style.padding };
@@ -286,8 +287,9 @@ test("language switches retain aligned in-flight and completed analyzer results"
       await changeLanguage(page, locale);
       await expect(input).toHaveValue(draft);
       await expect(result).toBeVisible();
-      await expect(result).toContainText("83%");
-      await expect(result.locator("p").first()).toHaveCSS("color", "rgb(47, 116, 71)");
+      await expect(result).toContainText(notCheckedHeadline[locale]);
+      await expect(result).not.toContainText("%");
+      await expect(result.locator("[data-verdict-headline]")).toHaveCSS("color", NEUTRAL_HEADLINE_COLOR);
       await expect(page.locator(".analysis-result")).toHaveAttribute("aria-busy", "false");
       await expectPanelLayout(page, desktop);
       expect(await page.locator(".analysis-result").evaluate(element => {
@@ -314,14 +316,13 @@ test("enlarged text keeps narrow desktop verdicts and result headings readable",
   async function expectReadableResult() {
     await expect.poll(() => page.locator(".analysis-result").evaluate(element => {
       const heading = element.querySelector("header h2") as HTMLElement;
-      const section = element.querySelector("section[aria-label]")!;
-      const copy = section.firstElementChild!.getBoundingClientRect();
-      const ring = section.querySelector('[role="meter"]')!.getBoundingClientRect();
+      const headline = element.querySelector("[data-verdict-headline]") as HTMLElement;
       return {
         headingFits: heading.scrollWidth <= heading.clientWidth + 1 && heading.scrollHeight <= heading.clientHeight + 1,
-        verdictOverlapsRing: copy.left < ring.right && copy.right > ring.left && copy.top < ring.bottom && copy.bottom > ring.top,
+        headlineFits: headline.scrollWidth <= headline.clientWidth + 1,
+        meters: element.querySelectorAll('[role="meter"]').length,
       };
-    })).toEqual({ headingFits: true, verdictOverlapsRing: false });
+    })).toEqual({ headingFits: true, headlineFits: true, meters: 0 });
     await expectPanelLayout(page, true);
     await expectNoOverflow(page);
   }

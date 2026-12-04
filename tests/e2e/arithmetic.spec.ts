@@ -8,9 +8,9 @@ import { changeLanguage, openProfile } from "./helpers/language";
 // Real browser -> local /api/analyze -> bounded exact calculation. Unlike the
 // source presentation fixtures, this suite never substitutes the API response.
 const localized = {
-  en: { confirmed: "CONFIRMED", contradicted: "CONTRADICTED", badge: "Calculation", correct: "Correct equation", unequal: "They are not equal." },
-  ru: { confirmed: "ПОДТВЕРЖДЕНО", contradicted: "ОПРОВЕРГНУТО", badge: "Вычисление", correct: "Верное равенство", unequal: "Они не равны." },
-  uz: { confirmed: "TASDIQLANDI", contradicted: "RAD ETILDI", badge: "Hisoblash", correct: "To‘g‘ri tenglik", unequal: "Ular teng emas." },
+  en: { confirmed: "The equation is correct", contradicted: "The equation is incorrect", badge: "Calculation", correct: "Correct equation", unequal: "They are not equal." },
+  ru: { confirmed: "Равенство верно", contradicted: "Равенство неверно", badge: "Вычисление", correct: "Верное равенство", unequal: "Они не равны." },
+  uz: { confirmed: "Tenglik to‘g‘ri", contradicted: "Tenglik noto‘g‘ri", badge: "Hisoblash", correct: "To‘g‘ri tenglik", unequal: "Ular teng emas." },
 } as const;
 
 function collectErrors(page: Page) {
@@ -41,8 +41,8 @@ async function submitEquation(page: Page, locale: AppLocale, expression: string,
   await expect(page.getByTestId("calculation-original")).toHaveText(expression);
   await expect(page.locator("#analysis-text")).toHaveValue(expression);
   await expect(page.locator(".analysis-result")).toContainText(localized[locale].badge);
-  await expect(page.locator('.analysis-result [role="meter"], .analysis-result [data-statistical-summary], .analysis-result [data-statistical-placeholder]')).toHaveCount(0);
-  await expect(page.locator('.analysis-result a[href*="yandex.ru/search"], .analysis-result #source-check-heading')).toHaveCount(0);
+  await expect(page.locator(".analysis-result [data-style-signal]")).toHaveCount(0);
+  await expect(page.locator(".analysis-result")).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b|%/u);
   await expect(headline).not.toContainText(/%|Tavily|Gemini|HIGH RISK|LOW RISK/);
   return payload;
 }

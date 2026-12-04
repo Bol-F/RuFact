@@ -14,3 +14,13 @@ export function analysisFixture(label: AnalysisResponse["label"] = "REAL", confi
     },
   };
 }
+
+/** Headline for a statistical-only result: it never claims a fact check happened. */
+export const notCheckedHeadline = {
+  uz: "Manbalar bo‘yicha tekshirilmadi",
+  ru: "Проверка по источникам не выполнена",
+  en: "Not checked against sources",
+} as const;
+
+/** Neutral headline colour used for every result without a source conclusion. */
+export const NEUTRAL_HEADLINE_COLOR = "rgb(41, 70, 95)";

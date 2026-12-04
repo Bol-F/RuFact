@@ -5,9 +5,9 @@ import { changeLanguage } from "./helpers/language";
 
 const CLAIM = "Tashkent is the capital of Uzbekistan.";
 const localized = {
-  en: { unavailable: "CHECK UNAVAILABLE", unsure: "UNSURE", retry: "Try again later." },
-  ru: { unavailable: "ПРОВЕРКА НЕДОСТУПНА", unsure: "НЕЯСНО", retry: "Повторите проверку позже." },
-  uz: { unavailable: "TEKSHIRUV MAVJUD EMAS", unsure: "NOANIQ", retry: "Keyinroq qayta urinib ko‘ring." },
+  en: { unavailable: "Source check did not finish", unsure: "Not enough evidence for a conclusion", none: "No source-based conclusion", retry: "Try again later." },
+  ru: { unavailable: "Проверка по источникам не завершилась", unsure: "Недостаточно данных для вывода", none: "Нет вывода по источникам", retry: "Повторите проверку позже." },
+  uz: { unavailable: "Manbalar bo‘yicha tekshiruv yakunlanmadi", unsure: "Xulosa uchun dalillar yetarli emas", none: "Manbalar bo‘yicha xulosa yo‘q", retry: "Keyinroq qayta urinib ko‘ring." },
 } as const;
 
 function unavailable(reason: GeminiUnavailableReason): AnalysisResponse {
@@ -62,6 +62,7 @@ for (const locale of ["en", "ru", "uz"] as const) {
       await expect(verdict).toContainText(localized[locale].unavailable);
       await expect(verdict).toContainText(localized[locale].retry);
       await expect(verdict).not.toContainText(localized[locale].unsure);
+      await expect(page.locator(".analysis-result")).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b|%/);
       await expect(page.locator('.analysis-result [role="meter"]')).toHaveCount(0);
     }
 
@@ -79,8 +80,9 @@ for (const locale of ["en", "ru", "uz"] as const) {
       response = unavailable(reason);
       await submit(page);
       const verdict = page.locator('[data-verdict-basis="unavailable"]');
-      await expect(verdict).toContainText(localized[locale].unsure);
+      await expect(verdict).toContainText(localized[locale].none);
       await expect(verdict).not.toContainText(localized[locale].unavailable);
+      await expect(verdict).not.toContainText(/Enable|Включите|yoqing/u);
       await expect(verdict).not.toHaveAttribute("data-verification-failure");
     }
     await expect(page.locator("nextjs-portal [role=dialog], vite-error-overlay, #webpack-dev-server-client-overlay")).toHaveCount(0);

@@ -165,12 +165,13 @@ test("desktop analysis workflow and guidance", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("region", { name: /Результат: /u }),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("ML-модель · RU", { exact: true })).toBeVisible();
+  await expect(page.locator(".analysis-result [data-verdict-basis-label]")).toBeVisible();
+  await expect(page.locator(".analysis-result")).not.toContainText(/ML-модель|\b(?:REAL|FAKE|UNSURE)\b|%/u);
   await expect(page.getByRole("button", { name: "Копировать отчёт" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Скачать .txt" })).toBeVisible();
 
-  await page.getByText("Что означает процент в результате?", { exact: true }).click();
-  await expect(page.getByText(/Русская и английская модели оценены/u)).toBeVisible();
+  await page.getByText("Почему в результате нет процента?", { exact: true }).click();
+  await expect(page.getByText(/Метрики русской и английской моделей/u)).toBeVisible();
 
   if (process.env.CAPTURE_QA === "1") {
     await page.screenshot({
@@ -328,13 +329,12 @@ test("optional live Gemini review renders validated claims", async ({ page }, te
   await page.getByRole("button", { name: /Проверить текст/u }).click();
 
   await expect(
-    page.getByRole("region", { name: "Проверка Gemini по источникам", exact: true }),
+    page.getByRole("region", { name: "Проверка по источникам", exact: true }),
   ).toBeVisible();
-  await page.getByText("Утверждения в тексте", { exact: true }).click();
   const claims = page.getByRole("list", { name: "Утверждения Gemini" });
   await expect(claims).toBeVisible();
   expect(await claims.getByRole("listitem").count()).toBeGreaterThan(0);
-  await expect(page.getByRole("list", { name: "Источники проверки Gemini" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Найденные источники" })).toBeVisible();
 
   if (process.env.CAPTURE_QA === "1") {
     await page.screenshot({

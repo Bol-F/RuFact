@@ -236,9 +236,8 @@ test("missing evidence remains unsure rather than manufacturing a contradiction 
   await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "UNSURE");
   await expect(page.getByTestId("claim-correction-highlight")).toHaveCount(0);
   await expect(page.getByTestId("claim-correction")).toHaveCount(0);
-  await page.getByText("Claims in the text", { exact: true }).click();
   const claims = page.getByRole("list", { name: "Claims identified by Gemini" });
-  await expect(claims).toContainText("Unverified");
+  await expect(claims).toContainText("Not enough evidence");
   await expect(claims.getByTestId("claim-original")).toHaveText(quote);
   await expect(claims.getByTestId("claim-evidence")).toHaveCount(0);
   await expectHealthyPage(page, errors);
@@ -252,7 +251,6 @@ test("a mixed paragraph highlights the actual false sentence even when a support
   const highlight = page.getByTestId("claim-correction-highlight");
   await expect(highlight.getByTestId("claim-original")).toHaveText(localized.en.claim);
   await expect(highlight.getByTestId("claim-correction")).toContainText(localized.en.correction);
-  await page.getByText("Claims in the text", { exact: true }).click();
   const claims = page.getByRole("list", { name: "Claims identified by Gemini" });
   await expect(claims).toContainText("Supported");
   await expect(claims).toContainText("Contradicted");
@@ -280,7 +278,6 @@ test("partial claim coverage cannot give a green verdict even when the checked c
   await expect(page.getByTestId("claim-partial-coverage")).toBeVisible();
   await expect(page.getByTestId("claim-partial-coverage")).toContainText(/partial|not.*checked|not.*verified/i);
   await expect(page.getByTestId("claim-correction-highlight")).toHaveCount(0);
-  await page.getByText("Claims in the text", { exact: true }).click();
   await expect(page.getByRole("list", { name: "Claims identified by Gemini" })).toContainText("Supported");
   await expectHealthyPage(page, errors);
 });

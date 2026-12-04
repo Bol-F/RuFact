@@ -10,6 +10,7 @@ import type {
   GeminiClaimAssessment,
   GeminiSource,
 } from "@/lib/gemini-review";
+import { claimAssessmentCopy, claimKindCopy } from "@/lib/claim-copy";
 import { ClaimExplanation } from "./ClaimExplanation";
 import { useLanguage } from "./LanguageProvider";
 
@@ -18,14 +19,6 @@ interface GeminiClaimsPanelProps {
   sources: readonly GeminiSource[];
   highlightedClaimId?: string;
 }
-
-const assessmentCopy: Record<GeminiClaimAssessment, string> = {
-  SUPPORTED: "Подтверждается",
-  CONTRADICTED: "Опровергается",
-  MIXED: "Источники расходятся",
-  UNVERIFIED: "Не удалось проверить",
-  NOT_APPLICABLE: "Субъективная оценка",
-};
 
 const assessmentTone: Record<GeminiClaimAssessment, string> = {
   SUPPORTED: "bg-[#dcecdf] text-[#306d45]",
@@ -55,10 +48,10 @@ function factualClaimSummary(count: number) {
 export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: GeminiClaimsPanelProps) {
   const { locale } = useLanguage();
   const labels = locale === "uz"
-    ? { title: "Matndagi da’volar", show: "Ko‘rsatish", hide: "Yashirish", opinionOnly: "Matnda faqat subyektiv fikrlar ajratildi.", aria: "Gemini ajratgan da’volar", fact: "Fakt", opinion: "Fikr", verify: "Qo‘shimcha tekshirish", source: "birlamchi manba", assessments: { SUPPORTED: "Tasdiqlanadi", CONTRADICTED: "Rad etiladi", MIXED: "Manbalar farq qiladi", UNVERIFIED: "Tekshirilmadi", NOT_APPLICABLE: "Subyektiv fikr" } }
+    ? { title: "Matndagi da’volar", show: "Ko‘rsatish", hide: "Yashirish", opinionOnly: "Matnda faqat subyektiv fikrlar ajratildi.", aria: "Gemini ajratgan da’volar", verify: "Qo‘shimcha tekshirish", source: "birlamchi manba" }
     : locale === "en"
-      ? { title: "Claims in the text", show: "Show", hide: "Hide", opinionOnly: "Only subjective statements were identified in the text.", aria: "Claims identified by Gemini", fact: "Fact", opinion: "Opinion", verify: "Verify further", source: "primary source", assessments: { SUPPORTED: "Supported", CONTRADICTED: "Contradicted", MIXED: "Sources differ", UNVERIFIED: "Unverified", NOT_APPLICABLE: "Subjective" } }
-      : { title: "Утверждения в тексте", show: "Показать", hide: "Скрыть", opinionOnly: "В тексте выделены только оценочные суждения.", aria: "Утверждения Gemini", fact: "Факт", opinion: "Мнение", verify: "Проверить дополнительно", source: "первоисточник", assessments: assessmentCopy };
+      ? { title: "Claims in the text", show: "Show", hide: "Hide", opinionOnly: "Only subjective statements were identified in the text.", aria: "Claims identified by Gemini", verify: "Verify further", source: "primary source" }
+      : { title: "Утверждения в тексте", show: "Показать", hide: "Скрыть", opinionOnly: "В тексте выделены только оценочные суждения.", aria: "Утверждения Gemini", verify: "Проверить дополнительно", source: "первоисточник" };
   const factualCount = claims.reduce(
     (count, claim) => count + (claim.kind === "FACTUAL" ? 1 : 0),
     0,
@@ -70,7 +63,7 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
       : factualClaimSummary(factualCount);
 
   return (
-    <details className="group mt-3 overflow-hidden rounded-[11px] border border-[#cbd8e2]/90 bg-white/45">
+    <details open className="group mt-3 overflow-hidden rounded-[11px] border border-[#cbd8e2]/90 bg-white/45">
       <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-[#294a65] marker:hidden">
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#dce9f2] text-[#356783]">
           <MessageSquareQuote size={15} strokeWidth={2} aria-hidden="true" />
@@ -78,19 +71,19 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
         <span className="min-w-0 flex-1 text-[0.71875rem] font-extrabold">
           {labels.title}
         </span>
-        <span className="rounded-md bg-white/80 px-2 py-0.5 text-[0.5625rem] font-bold tabular-nums text-[#60768a]">
+        <span className="rounded-md bg-white/80 px-2 py-0.5 text-[0.5625rem] font-bold tabular-nums text-[#4f6275]">
           {claims.length}
         </span>
-        <span className="text-[0.5625rem] font-bold text-[#738494] group-open:hidden">
+        <span className="text-[0.5625rem] font-bold text-[#56677a] group-open:hidden">
           {labels.show}
         </span>
-        <span className="hidden text-[0.5625rem] font-bold text-[#738494] group-open:inline">
+        <span className="hidden text-[0.5625rem] font-bold text-[#56677a] group-open:inline">
           {labels.hide}
         </span>
       </summary>
 
       <div className="border-t border-[#cbd8e2]/80 px-3 py-3">
-        <p className="mb-3 flex items-start gap-2 text-[0.59375rem] leading-[1.45] text-[#738494]">
+        <p className="mb-3 flex items-start gap-2 text-[0.59375rem] leading-[1.45] text-[#56677a]">
           <FileQuestion className="mt-0.5 shrink-0" size={13} aria-hidden="true" />
           {factualCount
             ? factualSummary
@@ -104,16 +97,16 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
               className="rounded-[10px] border border-[#d8e0e6] bg-white/70 p-3"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[0.5625rem] font-extrabold tabular-nums text-[#81909e]">
+                <span className="text-[0.5625rem] font-extrabold tabular-nums text-[#5b6b7a]">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="rounded-md bg-[#e8eef2] px-2 py-0.5 text-[0.53125rem] font-extrabold uppercase tracking-[0.06em] text-[#526b7f]">
-                  {claim.kind === "FACTUAL" ? labels.fact : labels.opinion}
+                  {claimKindCopy[locale][claim.kind]}
                 </span>
                 <span
                   className={`rounded-md px-2 py-0.5 text-[0.53125rem] font-extrabold ${assessmentTone[claim.assessment]}`}
                 >
-                  {labels.assessments[claim.assessment]}
+                  {claimAssessmentCopy[locale][claim.assessment]}
                 </span>
               </div>
 

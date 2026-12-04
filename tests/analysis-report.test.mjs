@@ -116,25 +116,35 @@ test("builds a plain-text report with claims and safety wording", () => {
     },
   });
 
-  assert.match(report, /Результат: НЕЯСНО/u);
-  assert.doesNotMatch(report, /Уверенность модели в этом ответе: 72%/u);
+  assert.match(report, /Результат: Недостаточно данных для вывода/u);
+  assert.match(report, /Основание: По источникам/u);
+  assert.doesNotMatch(report, /72%|НЕЯСНО|UNSURE|FAKE|REAL/u);
   assert.match(report, /Проверяемое утверждение/u);
-  assert.match(report, /FACTUAL \/ UNVERIFIED/u);
+  assert.match(report, /\[Утверждение о факте · Недостаточно данных\]/u);
+  assert.doesNotMatch(report, /FACTUAL|UNVERIFIED/u);
   assert.match(report, /Официальный источник/u);
   assert.match(report, /https:\/\/example\.org\/source/u);
-  assert.match(report, /не окончательный фактологический вердикт/u);
-  assert.match(report, /Tavily выполнил интернет-поиск/u);
+  assert.match(report, /Автоматическая проверка может ошибаться/u);
+  assert.match(report, /Утверждения выделила и сопоставила/u);
 });
 
-test("clamps confidence in exported reports", () => {
-  const report = buildAnalysisReport({
-    analyzedText: "Текст",
-    timestamp: "сейчас",
-    result: { label: "REAL", confidence: 12 },
-  });
-
-  assert.match(report, /100%/u);
-  assert.doesNotMatch(report, /1200%/u);
+test("statistical reports explain the writing-style signal without any percentage", () => {
+  for (const [locale, headline] of [["ru", "Проверка по источникам не выполнена"], ["en", "Not checked against sources"], ["uz", "Manbalar bo‘yicha tekshirilmadi"]]) {
+    const report = buildAnalysisReport({
+      analyzedText: "Текст",
+      timestamp: "сейчас",
+      locale,
+      result: { label: "FAKE", confidence: 12, meta: { engine: "external-model", engineVersion: "test", externalSourcesChecked: false },
+        // Real ML signals name the raw class; only the quoted wording may reach the report.
+        signals: [{ id: "s1", title: "Statistical feature: “Текст”", description: "This phrase contributed to the statistical class FAKE.",
+          tone: "risk", severity: "high", evidenceIds: ["e1"] }],
+        evidence: [{ id: "e1", start: 0, end: 5, quote: "Текст", signalId: "s1", tone: "risk" }] },
+    });
+    assert.ok(report.includes(headline));
+    assert.ok(report.includes("• «Текст»"));
+    assert.doesNotMatch(report, /Statistical feature|statistical class/u);
+    assert.doesNotMatch(report, /%|FAKE|REAL|HIGH RISK|ВЫСОКИЙ РИСК|YUQORI XAVF/u);
+  }
 });
 
 function sourceReview(claimOverrides = {}, reviewOverrides = {}) {
@@ -217,12 +227,14 @@ test("reports prioritize contradicted factual claims and prevent a false green v
   const report = correctionReport("en", undefined, { label: "REAL", claims: [supported, review.claims[0]] });
   const falseClaim = report.indexOf("Your claim: «Samarkand");
   assert.ok(falseClaim >= 0 && falseClaim < report.indexOf("Your claim: «A separate true claim"));
-  assert.match(report, /GEMINI SOURCE REVIEW\nResult: FAKE/u);
+  assert.match(report, /Result: One of the claims is contradicted by sources/u);
+  assert.doesNotMatch(report, /Sources support|Result: (?:REAL|FAKE)/u);
 });
 
 test("reports clearly mark partial source coverage and never label it all supported", () => {
   const review = sourceReview({ assessment: "SUPPORTED", correction: null });
   const report = correctionReport("en", undefined, { label: "REAL", coverage: "partial", claims: review.claims });
-  assert.match(report, /GEMINI SOURCE REVIEW\nResult: UNSURE/u);
+  assert.match(report, /Result: Only part of the text was checked/u);
+  assert.doesNotMatch(report, /Sources support|UNSURE/u);
   assert.match(report, /Only some claims were checked\. The remaining statements have not been verified\./u);
 });

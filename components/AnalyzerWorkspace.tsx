@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
-import { analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
+import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { extractDocumentText } from "@/lib/document-upload";
 import { localeTags, type AppLocale } from "@/lib/i18n";
+import { resultStateCopy } from "@/lib/result-state-copy";
 import { detectTextLanguage } from "@/lib/text-language";
-import { AnalysisResult, type AnalysisStatus } from "./AnalysisResult";
+import { AnalysisResult, retryWaitSeconds, type AnalysisFailure, type AnalysisStatus } from "./AnalysisResult";
 import { TextAnalyzer } from "./TextAnalyzer";
 import { useLanguage } from "./LanguageProvider";
 import { usePreferences } from "./PreferencesProvider";
@@ -69,7 +70,11 @@ function AnalyzerWorkspaceSession({
   const [analyzedAt, setAnalyzedAt] = useState<Date | null>(null);
   const timestamp = analyzedAt ? formatTimestamp(analyzedAt, locale) : "";
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<AnalysisFailure | null>(null);
+  const [sourcesRequested, setSourcesRequested] = useState(true);
+  // Every finished check or restore gets a new outcome node, so focus always
+  // moves to it even when the result reads the same as the previous one.
+  const [outcomeId, setOutcomeId] = useState(0);
   const [isExtracting, setIsExtracting] = useState(false);
   const [documentMessage, setDocumentMessage] = useState<{
     kind: "success" | "warning" | "error";
@@ -77,6 +82,14 @@ function AnalyzerWorkspaceSession({
   } | null>(null);
   const isBusy = status === "loading" || isExtracting;
   const submissionInFlight = useRef(false);
+  const requestController = useRef<AbortController | null>(null);
+
+  // Leaving the page aborts a pending check instead of letting it finish unseen.
+  useEffect(() => () => requestController.current?.abort(), []);
+
+  const handleCancel = useCallback(() => {
+    requestController.current?.abort();
+  }, []);
 
   const handleTextChange = (value: string) => {
     setText(value);
@@ -95,14 +108,15 @@ function AnalyzerWorkspaceSession({
     setAnalyzedText(null);
     setAnalyzedAt(null);
     setStatus("initial");
-    setErrorMessage(null);
+    setError(null);
   };
 
   const handleDocumentSelect = async (file: File) => {
     setIsExtracting(true);
     setDocumentMessage(null);
     setValidationMessage(null);
-    setErrorMessage(null);
+    // A previous failure stays on screen: it still describes the last check,
+    // and a pending Retry-After wait must not be dropped by a new document.
 
     try {
       const extractedDocument = await extractDocumentText(file);
@@ -133,6 +147,12 @@ function AnalyzerWorkspaceSession({
     // The ref closes the gap before React commits the loading/disabled state.
     // Keyboard and pointer submission share the same in-flight request guard.
     if (isBusy || submissionInFlight.current) return;
+    // Honour the server's Retry-After for every way of submitting, not only the
+    // retry button: show the waiting panel instead of sending another request.
+    if (status === "error" && retryWaitSeconds(error, Date.now()) > 0) {
+      document.querySelector<HTMLElement>(".analysis-result [data-error-kind]")?.focus();
+      return;
+    }
     const normalizedText = text.trim();
 
     if (!normalizedText) {
@@ -143,14 +163,19 @@ function AnalyzerWorkspaceSession({
 
     submissionInFlight.current = true;
     setValidationMessage(null);
-    setErrorMessage(null);
+    setError(null);
     setText(normalizedText);
+    const useGemini = detectTextLanguage(normalizedText) === "uz" || geminiConfigured;
+    setSourcesRequested(useGemini);
     setStatus("loading");
+    const controller = new AbortController();
+    requestController.current = controller;
 
     try {
       const nextResult = await analyzeText(normalizedText, {
-        useGemini: detectTextLanguage(normalizedText) === "uz" || geminiConfigured,
+        useGemini,
         locale,
+        signal: controller.signal,
         ...(topic !== "general" ? { topic } : {}),
       });
       const analyzedAt = new Date();
@@ -158,6 +183,7 @@ function AnalyzerWorkspaceSession({
       setAnalyzedText(normalizedText);
       setAnalyzedAt(analyzedAt);
       setStatus("success");
+      setOutcomeId(id => id + 1);
 
       history.add({
         source: "user",
@@ -174,12 +200,16 @@ function AnalyzerWorkspaceSession({
           ...(nextResult.meta?.language ? { language: nextResult.meta.language } : {}),
         },
       });
-    } catch {
-      setErrorMessage(
-        copy.analyzer.serviceError,
-      );
+    } catch (caught) {
+      setError({
+        kind: caught instanceof AnalysisRequestError ? caught.kind : "unavailable",
+        retryAfterSeconds: caught instanceof AnalysisRequestError ? caught.retryAfterSeconds : null,
+        occurredAt: Date.now(),
+      });
       setStatus("error");
+      setOutcomeId(id => id + 1);
     } finally {
+      if (requestController.current === controller) requestController.current = null;
       submissionInFlight.current = false;
     }
   };
@@ -217,8 +247,9 @@ function AnalyzerWorkspaceSession({
     setResult(restoredResult);
     setAnalyzedAt(new Date(item.analyzedAt));
     setValidationMessage(null);
-    setErrorMessage(null);
+    setError(null);
     setStatus("success");
+    setOutcomeId(id => id + 1);
   }, [isBusy, locale]);
 
   const restoredHistoryId = useRef<string | null>(null);
@@ -274,9 +305,15 @@ function AnalyzerWorkspaceSession({
             analyzedText={analyzedText ?? ""}
             status={status}
             timestamp={timestamp}
-            errorMessage={errorMessage}
+            error={error}
             onRetry={handleSubmit}
+            onCancel={handleCancel}
+            sourcesRequested={sourcesRequested}
+            outcomeId={outcomeId}
           />
+          {/* Always mounted, so the start of a check is announced; the outcome
+              itself is announced by moving focus to it. */}
+          <p className="sr-only" role="status">{status === "loading" ? resultStateCopy[locale].started : ""}</p>
         </div>
       </div>
 

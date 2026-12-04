@@ -1,12 +1,30 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Info, ScanSearch } from "lucide-react";
+import { Info, ScanSearch, Square } from "lucide-react";
+import { useEffect, useState } from "react";
+import { resultStateCopy } from "@/lib/result-state-copy";
 import { useLanguage } from "./LanguageProvider";
 
-export function LoadingState() {
-  const { copy } = useLanguage();
+interface LoadingStateProps {
+  onCancel?: () => void;
+  /** Whether this check asked for sources; the copy never claims a search that was not requested. */
+  sourcesRequested?: boolean;
+}
+
+export function LoadingState({ onCancel, sourcesRequested = true }: LoadingStateProps) {
+  const { copy, locale } = useLanguage();
+  const stateCopy = resultStateCopy[locale];
   const prefersReducedMotion = useReducedMotion();
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    const intervalId = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
   const pulseAnimation = prefersReducedMotion
     ? undefined
     : { opacity: [0.38, 0.72, 0.38] };
@@ -17,11 +35,9 @@ export function LoadingState() {
   };
 
   return (
-    <motion.section
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-      aria-label={copy.loading.aria}
+    // The start of a check is announced by a persistent live region in the
+    // workspace; a region mounted already filled is not reliably announced.
+    <motion.div
       initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: prefersReducedMotion ? 0 : 0.3 }}
@@ -37,9 +53,22 @@ export function LoadingState() {
               {copy.loading.title}
             </p>
           </div>
-          <p className="mt-3 text-[0.75rem] leading-[1.5] text-[#68768b] sm:text-[0.8125rem]">
-            {copy.loading.description}
+          <p className="mt-3 text-[0.75rem] leading-[1.5] text-[#4f5b6e] sm:text-[0.8125rem]">
+            {sourcesRequested ? stateCopy.loadingSources : stateCopy.loadingStyle}
           </p>
+          <p className="mt-2 text-[0.75rem] tabular-nums text-[#4f5b6e]" aria-hidden="true" data-loading-elapsed>
+            {stateCopy.elapsed(elapsed)}
+          </p>
+          {onCancel ? (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="focus-ring mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#d9c9c4] bg-white/80 px-4 text-[0.8125rem] font-bold text-[#3d4658] transition-colors hover:bg-white"
+            >
+              <Square size={13} fill="currentColor" aria-hidden="true" />
+              {stateCopy.stopWaiting}
+            </button>
+          ) : null}
         </div>
 
         <div className="relative grid h-24 w-24 shrink-0 place-items-center sm:h-28 sm:w-28" aria-hidden="true">
@@ -71,16 +100,13 @@ export function LoadingState() {
         </div>
       </div>
 
-      <div className="mt-4 flex items-start gap-3 rounded-[13px] bg-[#e8effa] px-4 py-3.5 text-[#50719f]">
+      <div className="mt-4 flex items-start gap-3 rounded-[13px] bg-[#e8effa] px-4 py-3.5 text-[#3c608e]">
         <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
         <p className="text-[0.6875rem] leading-[1.45] sm:text-xs">
           {copy.loading.wait}
         </p>
       </div>
 
-      <span className="sr-only">
-        {copy.loading.sr}
-      </span>
-    </motion.section>
+    </motion.div>
   );
 }

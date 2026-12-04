@@ -1,3 +1,4 @@
+import type { GeminiClaimAssessment, GeminiClaimKind } from "./gemini-review";
 import type { AppLocale } from "./i18n";
 
 export const claimCopy = {
@@ -41,8 +42,20 @@ export const claimCopy = {
     correctionEvidence: "To‘g‘ri fakt uchun dalil",
     source: "Manba",
     claimsOmitted: "Ayrim da’vo tafsilotlari bu xabarga sig‘maydi. To‘liq hisobot uchun ayni matnni saytda tekshiring.",
-    partialCoverage: "Da’volarning faqat bir qismi tekshirildi. Qolgan bayonotlar tasdiqlanmagan.",
+    partialCoverage: "Da’volarning faqat bir qismi tekshirildi. Qolgan da’volar tekshirilmagan.",
   },
 } satisfies Record<AppLocale, Record<string, string>>;
 
 export const claimExplanationCopy = claimCopy;
+
+export const claimAssessmentCopy: Record<AppLocale, Record<GeminiClaimAssessment, string>> = {
+  en: { SUPPORTED: "Supported", CONTRADICTED: "Contradicted", MIXED: "Sources differ", UNVERIFIED: "Not enough evidence", NOT_APPLICABLE: "Subjective" },
+  ru: { SUPPORTED: "Подтверждается", CONTRADICTED: "Опровергается", MIXED: "Источники расходятся", UNVERIFIED: "Недостаточно данных", NOT_APPLICABLE: "Субъективная оценка" },
+  uz: { SUPPORTED: "Tasdiqlanadi", CONTRADICTED: "Rad etiladi", MIXED: "Manbalar farq qiladi", UNVERIFIED: "Dalillar yetarli emas", NOT_APPLICABLE: "Subyektiv fikr" },
+};
+
+export const claimKindCopy: Record<AppLocale, Record<GeminiClaimKind, string>> = {
+  en: { FACTUAL: "Factual claim", OPINION: "Opinion" },
+  ru: { FACTUAL: "Утверждение о факте", OPINION: "Мнение" },
+  uz: { FACTUAL: "Faktga oid da’vo", OPINION: "Fikr" },
+};

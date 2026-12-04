@@ -10,13 +10,13 @@ const translations = {
     routes: [
       { title: "Aniq arifmetika", badge: "Avval tenglik tekshiriladi", description: "2 + 2 = 5 kabi to‘liq tengliklar mahalliy aniq hisob-kitob bilan tekshiriladi. Qo‘shish, ayirish, ko‘paytirish, bo‘lish, qavs va o‘nli sonlar qo‘llanadi.", detail: "AI va internet qidiruvisiz · ehtimollik foizisiz" },
       { title: "Tavily → Gemini", badge: "O‘zbek · rus · ingliz", description: "Sozlangan internet tekshiruvi Tavily’dan 6 tagacha HTTPS manba topadi. Gemini topilgan parchalarni matndagi 6 tagacha asosiy da’vo bilan solishtiradi. O‘zbekcha (lotin/kirill) matn statistik modeldan o‘tmaydi.", detail: "Bitta Basic qidiruv · butun internet yoki barcha faktlar qamrovi emas" },
-      { title: "Qo‘shimcha ML signali", badge: "Faqat rus va ingliz", description: "Har bir tilning alohida TF-IDF + logistik regressiya modeli matnning so‘z va belgi naqshlarini baholaydi. Bu faktning rostligini isbotlamaydi. Mavjud bo‘lsa, ML va manbalar tekshiruvi parallel ishlaydi.", detail: "Manbalar xulosasi ustun · ML ishonchi alohida ko‘rsatiladi" },
+      { title: "Qo‘shimcha ML signali", badge: "Faqat rus va ingliz", description: "Har bir tilning alohida TF-IDF + logistik regressiya modeli matnning so‘z va belgi naqshlarini baholaydi. Bu faktning rostligini isbotlamaydi. Mavjud bo‘lsa, ML va manbalar tekshiruvi parallel ishlaydi.", detail: "Manbalar xulosasi ustun · ML faqat uslub belgisi sifatida ko‘rsatiladi" },
     ],
     verdictTitle: "Manbalarga asoslangan xulosa qanday tanlanadi?",
     verdicts: [
-      { label: "REAL", text: "Ajratilgan faktik da’volarning barchasi topilgan manbalar bilan tasdiqlangan va qamrov to‘liq deb belgilangan." },
-      { label: "FAKE", text: "Kamida bitta faktik da’vo topilgan manbalarga zid. Bu butun matndagi har bir jumla yolg‘on degani emas." },
-      { label: "UNSURE", text: "Rad etilgan faktik da’vo yo‘q, lekin dalil yetarli emas, natija aralash, qamrov qisman yoki matn faqat fikrdan iborat. Manba topilmasligi yolg‘onlik isboti emas." },
+      { label: "REAL", title: "Manbalar da’volarni tasdiqlaydi", text: "Ajratilgan faktik da’volarning barchasi topilgan manbalar bilan tasdiqlangan va qamrov to‘liq deb belgilangan." },
+      { label: "FAKE", title: "Manbalarga zid", text: "Kamida bitta faktik da’vo topilgan manbalarga zid. Bu butun matndagi har bir jumla yolg‘on degani emas." },
+      { label: "UNSURE", title: "Umumiy xulosa yo‘q", text: "Rad etilgan faktik da’vo yo‘q, lekin dalil yetarli emas, natija aralash, qamrov qisman yoki matn faqat fikrdan iborat. Manba topilmasligi yolg‘onlik isboti emas." },
     ],
     correctionTitle: "Faqat hukm emas: sabab va tuzatish",
     correction: "RuFact asl da’voni o‘zgartirmasdan keltiradi, ziddiyat sababini va dalil parchasini ko‘rsatadi. Manbalar to‘g‘ri faktni tasdiqlasa, alohida qisqa tuzatish ham beriladi. Dalil bo‘lmasa, tuzatish o‘ylab topilmaydi.",
@@ -29,13 +29,13 @@ const translations = {
     routes: [
       { title: "Точная арифметика", badge: "Сначала проверяем равенство", description: "Полные равенства вроде 2 + 2 = 5 проверяются точным локальным расчётом. Поддерживаются сложение, вычитание, умножение, деление, скобки и десятичные числа.", detail: "Без AI и интернет-поиска · без процента вероятности" },
       { title: "Tavily → Gemini", badge: "Узбекский · русский · английский", description: "При настроенной интернет-проверке Tavily находит до 6 HTTPS-источников. Gemini сопоставляет найденные фрагменты с максимум 6 основными утверждениями. Узбекский текст (латиница/кириллица) не проходит через статистическую модель.", detail: "Один Basic-поиск · не весь интернет и не все факты" },
-      { title: "Дополнительный ML-сигнал", badge: "Только русский и английский", description: "Отдельная для каждого языка модель TF-IDF + логистическая регрессия оценивает сочетания слов и символов. Это не доказательство истинности факта. При доступности ML и проверка источников выполняются параллельно.", detail: "Вывод по источникам имеет приоритет · уверенность ML показана отдельно" },
+      { title: "Дополнительный ML-сигнал", badge: "Только русский и английский", description: "Отдельная для каждого языка модель TF-IDF + логистическая регрессия оценивает сочетания слов и символов. Это не доказательство истинности факта. При доступности ML и проверка источников выполняются параллельно.", detail: "Вывод по источникам имеет приоритет · ML показан только как сигнал стиля" },
     ],
     verdictTitle: "Как выбирается вывод по источникам?",
     verdicts: [
-      { label: "REAL", text: "Все выделенные фактические утверждения поддержаны найденными источниками, а охват отмечен как полный." },
-      { label: "FAKE", text: "Хотя бы одно фактическое утверждение противоречит найденным источникам. Это не означает, что каждое предложение в тексте ложно." },
-      { label: "UNSURE", text: "Нет опровергнутых фактических утверждений, но данных недостаточно, вывод неоднозначен, охват частичный или текст содержит только мнение. Отсутствие источника не доказывает ложность." },
+      { label: "REAL", title: "Источники подтверждают утверждения", text: "Все выделенные фактические утверждения поддержаны найденными источниками, а охват отмечен как полный." },
+      { label: "FAKE", title: "Противоречит источникам", text: "Хотя бы одно фактическое утверждение противоречит найденным источникам. Это не означает, что каждое предложение в тексте ложно." },
+      { label: "UNSURE", title: "Без общего вывода", text: "Нет опровергнутых фактических утверждений, но данных недостаточно, вывод неоднозначен, охват частичный или текст содержит только мнение. Отсутствие источника не доказывает ложность." },
     ],
     correctionTitle: "Не только вердикт: причина и исправление",
     correction: "RuFact цитирует исходное утверждение без подмены смысла, объясняет противоречие и показывает фрагмент доказательства. Если источник подтверждает верный факт, отдельно появляется короткое исправление. Без доказательства замена не придумывается.",
@@ -48,13 +48,13 @@ const translations = {
     routes: [
       { title: "Exact arithmetic", badge: "Equations are checked first", description: "Complete equations such as 2 + 2 = 5 use exact local calculation. Addition, subtraction, multiplication, division, parentheses and decimal numbers are supported.", detail: "No AI or internet search · no probability percentage" },
       { title: "Tavily → Gemini", badge: "Uzbek · Russian · English", description: "When online verification is configured, Tavily retrieves up to 6 HTTPS sources. Gemini compares their passages with up to 6 main claims. Uzbek text (Latin/Cyrillic) bypasses statistical models.", detail: "One Basic search · not the whole internet or every fact" },
-      { title: "Additional ML signal", badge: "Russian and English only", description: "A separate TF-IDF + logistic regression model for each language scores word and character patterns. This does not establish factual truth. When available, ML and source checking run in parallel.", detail: "Source review takes precedence · ML confidence stays separate" },
+      { title: "Additional ML signal", badge: "Russian and English only", description: "A separate TF-IDF + logistic regression model for each language scores word and character patterns. This does not establish factual truth. When available, ML and source checking run in parallel.", detail: "Source review takes precedence · ML appears only as a writing-style note" },
     ],
     verdictTitle: "How are source-based verdicts chosen?",
     verdicts: [
-      { label: "REAL", text: "All extracted factual claims are supported by retrieved sources and coverage is marked complete." },
-      { label: "FAKE", text: "At least one factual claim contradicts retrieved sources. This does not mean that every sentence in the text is false." },
-      { label: "UNSURE", text: "No factual claim is contradicted, but evidence is insufficient or mixed, coverage is partial, or the text contains only opinion. Not finding a source is not proof of falsehood." },
+      { label: "REAL", title: "Sources support the claims", text: "All extracted factual claims are supported by retrieved sources and coverage is marked complete." },
+      { label: "FAKE", title: "Contradicted by sources", text: "At least one factual claim contradicts retrieved sources. This does not mean that every sentence in the text is false." },
+      { label: "UNSURE", title: "No overall conclusion", text: "No factual claim is contradicted, but evidence is insufficient or mixed, coverage is partial, or the text contains only opinion. Not finding a source is not proof of falsehood." },
     ],
     correctionTitle: "Beyond a verdict: reasons and corrections",
     correction: "RuFact quotes the original claim without rewriting its meaning, explains contradictions and shows an evidence passage. When sources establish a replacement fact, a short correction appears separately. Without evidence, it does not invent a replacement.",
@@ -109,7 +109,7 @@ export function ModelSystemOverview() {
           <div className="mt-4 grid gap-3 lg:grid-cols-3">
             {copy.verdicts.map(verdict => (
               <article key={verdict.label} className={`min-w-0 rounded-[14px] border p-4 ${verdictTones[verdict.label]}`}>
-                <h4 className="text-[0.8125rem] font-extrabold tracking-[0.04em]">{verdict.label}</h4>
+                <h4 className="text-[0.8125rem] font-extrabold">{verdict.title}</h4>
                 <p className="mt-2 text-[0.75rem] leading-[1.65]">{verdict.text}</p>
               </article>
             ))}

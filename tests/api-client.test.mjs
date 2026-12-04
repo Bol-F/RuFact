@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { analyzeText, getPublicVerdict } from "../lib/api.ts";
+import { AnalysisRequestError, analyzeText, getPublicVerdict, parseRetryAfter } from "../lib/api.ts";
 import { readClaimEvidence } from "../lib/claim-evidence.ts";
 import { claimsCoverShortText, restoreClaimQuote } from "../lib/claim-text.ts";
 import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
@@ -186,4 +186,99 @@ test("claim formatting normalization preserves signs, decimal punctuation, apost
   assert.equal(claimsCoverShortText(["2", "5 degrees", "10 maximum"], "2.5 degrees; 10 maximum"), false);
   assert.equal(claimsCoverShortText(["O", "zbekiston", "Tashkent"], "O'zbekiston; Tashkent"), false);
   assert.equal(claimsCoverShortText(["-5 degrees", "10 maximum"], "-5 degrees; 10 maximum."), true);
+});
+
+test("request failures are classified by HTTP status and keep Retry-After", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const [status, kind, headers, retryAfterSeconds] of [
+      [429, "rate-limited", { "Retry-After": "42" }, 42],
+      [429, "rate-limited", {}, null],
+      [400, "rejected", {}, null],
+      [403, "rejected", {}, null],
+      [413, "rejected", {}, null],
+      [415, "rejected", {}, null],
+      [503, "unavailable", {}, null],
+      // A platform gateway timeout is a slow check, not an outage.
+      [504, "timeout", {}, null],
+      [408, "timeout", {}, null],
+      [500, "unavailable", {}, null],
+    ]) {
+      globalThis.fetch = async () => Response.json({ error: "Сервис недоступен" }, { status, headers });
+      await assert.rejects(() => analyzeText(TEST_TEXT), error => error instanceof AnalysisRequestError &&
+        error.kind === kind && error.status === status && error.retryAfterSeconds === retryAfterSeconds);
+    }
+    globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
+    await assert.rejects(() => analyzeText(TEST_TEXT), error => error instanceof AnalysisRequestError && error.kind === "network");
+    globalThis.fetch = async () => new Response("<html>", { status: 200, headers: { "Content-Type": "text/html" } });
+    await assert.rejects(() => analyzeText(TEST_TEXT), error => error instanceof AnalysisRequestError &&
+      error.kind === "unavailable" && /invalid shape/u.test(error.message));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("the client timer reports a timeout, not a cancellation", async t => {
+  const originalFetch = globalThis.fetch;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    globalThis.fetch = (_input, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+    });
+    const pending = analyzeText("Tashkent is the capital of Uzbekistan.");
+    t.mock.timers.tick(32_000);
+    await assert.rejects(pending, error => error instanceof AnalysisRequestError && error.kind === "timeout");
+    const controller = new AbortController();
+    const stopped = analyzeText("Tashkent is the capital of Uzbekistan.", { signal: controller.signal });
+    controller.abort();
+    await assert.rejects(stopped, error => error instanceof AnalysisRequestError && error.kind === "cancelled");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Retry-After accepts delta-seconds and HTTP dates and ignores anything else", () => {
+  const now = Date.parse("2026-12-04T10:00:00Z");
+  assert.equal(parseRetryAfter("0", now), 0);
+  assert.equal(parseRetryAfter(" 120 ", now), 120);
+  assert.equal(parseRetryAfter("Fri, 04 Dec 2026 10:01:30 GMT", now), 90);
+  for (const value of [null, "", "-5", "1.5", "soon", "999999", "Fri, 04 Dec 2026 09:00:00 GMT"]) {
+    assert.equal(parseRetryAfter(value, now), null, String(value));
+  }
+});
+
+test("a caller can stop waiting and the request is aborted, not left running", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    let requestSignal;
+    globalThis.fetch = (_input, init) => new Promise((_resolve, reject) => {
+      requestSignal = init.signal;
+      init.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+    });
+    const controller = new AbortController();
+    const pending = analyzeText(TEST_TEXT, { signal: controller.signal });
+    controller.abort();
+    await assert.rejects(pending, error => error instanceof AnalysisRequestError && error.kind === "cancelled");
+    assert.equal(requestSignal.aborted, true);
+
+    let called = false;
+    globalThis.fetch = async () => { called = true; return Response.json({}); };
+    await assert.rejects(() => analyzeText(TEST_TEXT, { signal: AbortSignal.abort() }),
+      error => error instanceof AnalysisRequestError && error.kind === "cancelled");
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("a source review the client cannot validate is reported as invalid, not silently dropped", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    const review = await validatedClaimReview();
+    review.claims[0].quote = "A quote that is not in the submitted text";
+    for (const base of [sourceOnlyResponse(review), { label: "REAL", confidence: 0.7, geminiReview: review,
+      meta: { engine: "external-model", engineVersion: "test", language: "en", externalSourcesChecked: false } }]) {
+      globalThis.fetch = async () => Response.json(base);
+      const result = await analyzeText(ORIGINAL_CLAIM, { locale: "en", useGemini: true });
+      assert.deepEqual(result.geminiReview, { status: "unavailable", provider: "gemini", reason: "invalid-response" });
+      assert.equal(result.meta.externalSourcesChecked, false);
+      assert.notEqual(getPublicVerdict(result).basis, "sources");
+    }
+  } finally { globalThis.fetch = originalFetch; }
 });

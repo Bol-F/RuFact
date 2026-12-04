@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { analysisFixture } from "./helpers/analysis";
+import { analysisFixture, notCheckedHeadline } from "./helpers/analysis";
 import { changeLanguage, openProfile } from "./helpers/language";
 
 async function expectResetAnalyzer(page: Page) {
@@ -59,7 +59,8 @@ test("checking locks history restoration and Clear while profile settings remain
   } finally {
     release();
   }
-  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"]')).toContainText("87%");
+  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"]')).toContainText(notCheckedHeadline.ru);
+  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"]')).not.toContainText("%");
   await expect(page.locator("[data-profile-trigger]:visible").first()).toBeEnabled();
   await page.getByRole("button", { name: "Очистить текст", exact: true }).click();
   await expectResetAnalyzer(page);

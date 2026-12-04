@@ -42,19 +42,6 @@ export interface AnalysisSignal {
   evidenceIds: string[];
 }
 
-export interface SourceCheckAction {
-  id: string;
-  label: string;
-  query: string;
-  rationale: string;
-}
-
-export interface SourceReview {
-  status: "not-checked";
-  message: string;
-  actions: SourceCheckAction[];
-}
-
 export interface AnalysisMeta {
   engine: AnalysisEngine;
   engineVersion: string;
@@ -69,7 +56,6 @@ export interface AnalysisResponse {
   explanation?: string;
   signals?: AnalysisSignal[];
   evidence?: EvidenceSpan[];
-  sourceReview?: SourceReview;
   meta?: AnalysisMeta;
   geminiReview?: GeminiReview;
   calculation?: ArithmeticClaimResult;
@@ -267,37 +253,6 @@ function collectDetections(text: string, specs: readonly DetectorSpec[]) {
   }
 
   return { signals, evidence };
-}
-
-function buildSearchQuery(text: string) {
-  const firstSentence = text.split(/[.!?]/u)[0]?.trim() ?? text.trim();
-  const compact = firstSentence.replace(/\s+/gu, " ");
-
-  return compact.length > 150 ? `${compact.slice(0, 147)}…` : compact;
-}
-
-function createSourceReview(text: string): SourceReview {
-  const query = buildSearchQuery(text);
-
-  return {
-    status: "not-checked",
-    message:
-      "Внешние источники автоматически не проверялись. Используйте запросы ниже как отправную точку для самостоятельной проверки.",
-    actions: [
-      {
-        id: "exact-claim",
-        label: "Проверить формулировку",
-        query: `\"${query}\"`,
-        rationale: "Точный поиск помогает найти первичную публикацию или повторения текста.",
-      },
-      {
-        id: "primary-source",
-        label: "Найти первоисточник",
-        query: `${query} первоисточник исследование официальный сайт`,
-        rationale: "Сопоставьте утверждение с официальным сообщением или публикацией.",
-      },
-    ],
-  };
 }
 
 function createMeta(engine: AnalysisEngine, engineVersion: string): AnalysisMeta {
@@ -646,7 +601,6 @@ function sanitizeAnalysisResponse(
   const response: AnalysisResponse = {
     label: candidate.label,
     confidence: candidate.confidence,
-    sourceReview: createSourceReview(analyzedText),
     meta: defaultMeta,
   };
 
@@ -714,38 +668,6 @@ function sanitizeAnalysisResponse(
       }));
   }
 
-  if (candidate.sourceReview && typeof candidate.sourceReview === "object") {
-    const review = candidate.sourceReview as Record<string, unknown>;
-    if (
-      review.status === "not-checked" &&
-      typeof review.message === "string" &&
-      Array.isArray(review.actions)
-    ) {
-      const actions = review.actions
-        .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === "object")
-        .filter(
-          (entry) =>
-            typeof entry.id === "string" &&
-            typeof entry.label === "string" &&
-            typeof entry.query === "string" &&
-            typeof entry.rationale === "string",
-        )
-        .slice(0, 4)
-        .map((entry) => ({
-          id: entry.id as string,
-          label: (entry.label as string).slice(0, 100),
-          query: (entry.query as string).slice(0, 500),
-          rationale: (entry.rationale as string).slice(0, 300),
-        }));
-
-      response.sourceReview = {
-        status: "not-checked",
-        message: review.message.slice(0, 600),
-        actions,
-      };
-    }
-  }
-
   if (candidate.meta && typeof candidate.meta === "object") {
     const meta = candidate.meta as Record<string, unknown>;
     if (
@@ -773,12 +695,15 @@ function sanitizeAnalysisResponse(
       response.geminiReview = geminiReview;
       if (geminiReview.status === "complete") {
         const currentMeta = response.meta ?? defaultMeta;
-        response.sourceReview = undefined;
         response.meta = {
           ...currentMeta,
           externalSourcesChecked: true,
         };
       }
+    } else {
+      // A review the client cannot validate is reported, never silently dropped:
+      // otherwise the result would quietly fall back to a statistical label.
+      response.geminiReview = { status: "unavailable", provider: "gemini", reason: "invalid-response" };
     }
   }
 
@@ -830,9 +755,69 @@ export function getMockAnalysis(text: string): AnalysisResponse {
       : "Выраженные языковые признаки манипуляции не обнаружены. Формулировки выглядят проверяемыми, но содержание фактов всё равно нужно сопоставить с первоисточником.",
     signals: selected.signals,
     evidence: selected.evidence,
-    sourceReview: createSourceReview(normalizedText),
     meta: createMeta("demo-heuristic", DEMO_ENGINE_VERSION),
   };
+}
+
+export type AnalysisErrorKind =
+  | "cancelled"
+  | "timeout"
+  | "network"
+  | "rate-limited"
+  | "rejected"
+  | "unavailable";
+
+/** A failed check, classified so the interface can say what happened and what to do. */
+export class AnalysisRequestError extends Error {
+  readonly kind: AnalysisErrorKind;
+  readonly status: number | null;
+  /** Seconds until a retry is allowed, from a 429 Retry-After header. */
+  readonly retryAfterSeconds: number | null;
+
+  constructor(kind: AnalysisErrorKind, message: string, status: number | null = null, retryAfterSeconds: number | null = null) {
+    super(message);
+    this.name = "AnalysisRequestError";
+    this.kind = kind;
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+const MAX_RETRY_AFTER_SECONDS = 86_400;
+
+/** Reads delta-seconds or an HTTP date; anything else is ignored. */
+export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/u.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isSafeInteger(seconds) && seconds <= MAX_RETRY_AFTER_SECONDS ? seconds : null;
+  }
+  const date = Date.parse(trimmed);
+  if (!Number.isFinite(date)) return null;
+  const seconds = Math.ceil((date - now) / 1000);
+  return seconds >= 0 && seconds <= MAX_RETRY_AFTER_SECONDS ? seconds : null;
+}
+
+function errorFromStatus(response: Response) {
+  const message = `Analysis request failed with status ${response.status}.`;
+  if (response.status === 429) {
+    return new AnalysisRequestError("rate-limited", message, 429, parseRetryAfter(response.headers.get("Retry-After")));
+  }
+  if ([400, 403, 413, 415].includes(response.status)) {
+    return new AnalysisRequestError("rejected", message, response.status);
+  }
+  // The hosting platform ends a function that runs past its limit with 504
+  // before the client timer fires, so a gateway timeout is a slow check too.
+  if (response.status === 504 || response.status === 408) {
+    return new AnalysisRequestError("timeout", message, response.status);
+  }
+  return new AnalysisRequestError("unavailable", message, response.status);
+}
+
+export interface AnalyzeTextOptions extends GeminiReviewRequestOptions {
+  /** Lets the person stop waiting; the request is aborted, not left running in the tab. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -843,7 +828,7 @@ export function getMockAnalysis(text: string): AnalysisResponse {
  */
 export async function analyzeText(
   text: string,
-  options: GeminiReviewRequestOptions = {},
+  options: AnalyzeTextOptions = {},
 ): Promise<AnalysisResponse> {
   if (typeof text !== "string" || text.trim().length === 0) {
     throw new Error("Введите текст для проверки.");
@@ -859,28 +844,54 @@ export async function analyzeText(
     throw new Error("Invalid search topic.");
   }
 
+  const external = options.signal;
+  if (external?.aborted) {
+    throw new AnalysisRequestError("cancelled", "Analysis request was cancelled.");
+  }
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  external?.addEventListener("abort", cancel, { once: true });
+  const abortedError = () => timedOut
+    ? new AnalysisRequestError("timeout", "Analysis request timed out.")
+    : new AnalysisRequestError("cancelled", "Analysis request was cancelled.");
 
   try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        text: normalizedText,
-        useGemini: options.useGemini === true,
-        locale: options.locale ?? "uz",
-        ...(options.topic && options.topic !== "general" ? { topic: options.topic } : {}),
-      }),
-      cache: "no-store",
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Analysis request failed with status ${response.status}.`);
+    let response: Response;
+    try {
+      response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: normalizedText,
+          useGemini: options.useGemini === true,
+          locale: options.locale ?? "uz",
+          ...(options.topic && options.topic !== "general" ? { topic: options.topic } : {}),
+        }),
+        cache: "no-store",
+        signal: controller.signal,
+      });
+    } catch {
+      throw controller.signal.aborted
+        ? abortedError()
+        : new AnalysisRequestError("network", "Analysis request could not reach the server.");
     }
 
-    const payload: unknown = await response.json();
+    if (!response.ok) {
+      throw errorFromStatus(response);
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      if (controller.signal.aborted) throw abortedError();
+      throw new AnalysisRequestError("unavailable", "Analysis response has an invalid shape.", response.status);
+    }
     const parsed = sanitizeAnalysisResponse(
       payload,
       normalizedText,
@@ -889,11 +900,12 @@ export async function analyzeText(
     );
 
     if (!parsed) {
-      throw new Error("Analysis response has an invalid shape.");
+      throw new AnalysisRequestError("unavailable", "Analysis response has an invalid shape.", response.status);
     }
 
     return parsed;
   } finally {
     clearTimeout(timeoutId);
+    external?.removeEventListener("abort", cancel);
   }
 }

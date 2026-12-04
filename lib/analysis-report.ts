@@ -1,9 +1,9 @@
 import type { AnalysisResponse } from "@/lib/api";
 import type { AppLocale } from "@/lib/i18n";
-import { getPublicVerdict } from "./api.ts";
 import { verdictCopy } from "./verdict-copy.ts";
-import { claimCopy } from "./claim-copy.ts";
-import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "./claim-evidence.ts";
+import { describeVerdict, styleSignalQuotes } from "./verdict-presentation.ts";
+import { claimAssessmentCopy, claimCopy, claimKindCopy } from "./claim-copy.ts";
+import { resolveClaimEvidence, safeSourceHref } from "./claim-evidence.ts";
 import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim } from "./arithmetic.ts";
 
 interface AnalysisReportInput {
@@ -13,9 +13,7 @@ interface AnalysisReportInput {
   locale?: AppLocale;
 }
 
-function formatPercent(value: number) {
-  return `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`;
-}
+const localeTag = { en: "en-GB", ru: "ru-RU", uz: "uz-Latn-UZ" } as const satisfies Record<AppLocale, string>;
 
 export function buildAnalysisReport({
   result,
@@ -50,44 +48,30 @@ export function buildAnalysisReport({
       "",
     ].join("\n");
   }
-  const copy = locale === "uz"
-    ? { report: "RUFACT HISOBOTI", date: "Tahlil sanasi", result: "Natija", confidence: "Ushbu javobga model ishonchi", interpretation: "Talqin", fake: "Ishonchsiz axborot belgilari aniqlandi", real: "Yaqqol ishonchsizlik belgilari aniqlanmadi", text: "TAHLIL QILINGAN MATN", why: "NEGA", signals: "STATISTIK BELGILAR", review: "GEMINI MANBA TEKSHIRUVI", claims: "AJRATILGAN DA’VOLAR", sources: "TAVILY MANBALARI", queries: "Qidiruv so‘rovlari", important: "MUHIM", warning: "RuFact ehtimoliy baho beradi, yakuniy faktik hukm emas. Asosiy da’volarni mustaqil birlamchi manbalarda tekshiring.", checked: "Tavily internet qidiruvini bajardi, Gemini esa matnni natijalar bilan solishtirdi; xulosa sifati topilgan manbalar va ularning kontekstiga bog‘liq.", unchecked: "Tashqi manbalar avtomatik tekshirilmadi." }
-    : locale === "en"
-      ? { report: "RUFACT REPORT", date: "Analysis date", result: "Result", confidence: "Model confidence in this answer", interpretation: "Interpretation", fake: "Signs of unreliable information were detected", real: "No strong signs of unreliability were detected", text: "ANALYZED TEXT", why: "WHY", signals: "STATISTICAL SIGNALS", review: "GEMINI SOURCE REVIEW", claims: "IDENTIFIED CLAIMS", sources: "TAVILY SOURCES", queries: "Search queries", important: "IMPORTANT", warning: "RuFact provides a probabilistic assessment, not a final factual verdict. Verify key claims using independent primary sources.", checked: "Tavily searched the web and Gemini compared the text with the results; the conclusion depends on the sources found and their context.", unchecked: "External sources were not checked automatically." }
-      : { report: "ОТЧЁТ RUFACT", date: "Дата анализа", result: "Результат", confidence: "Уверенность модели в этом ответе", interpretation: "Интерпретация", fake: "Обнаружены признаки недостоверной информации", real: "Выраженные признаки недостоверности не обнаружены", text: "АНАЛИЗИРУЕМЫЙ ТЕКСТ", why: "ПОЧЕМУ ТАК", signals: "СТАТИСТИЧЕСКИЕ ПРИЗНАКИ", review: "ВТОРОЕ МНЕНИЕ GEMINI", claims: "ВЫДЕЛЕННЫЕ УТВЕРЖДЕНИЯ", sources: "ИСТОЧНИКИ ИЗ TAVILY", queries: "Поисковые запросы", important: "ВАЖНО", warning: "RuFact показывает вероятностную оценку, а не окончательный фактологический вердикт. Проверяйте ключевые утверждения по независимым первоисточникам.", checked: "Tavily выполнил интернет-поиск, а Gemini сопоставил текст с результатами; качество вывода зависит от найденных источников и их контекста.", unchecked: "Внешние источники автоматически не проверялись." };
-  const verdict = getPublicVerdict(result);
+  const copy = {
+    en: { report: "RUFACT REPORT", date: "Analysis date", result: "Result", basis: "Basis", text: "ANALYZED TEXT", review: "SOURCE CHECK", claims: "IDENTIFIED CLAIMS", sources: "SOURCES FOUND", queries: "Search queries", important: "IMPORTANT", warning: "Automated checking can be wrong. Before sharing important information, verify it against primary sources." },
+    ru: { report: "ОТЧЁТ RUFACT", date: "Дата анализа", result: "Результат", basis: "Основание", text: "АНАЛИЗИРУЕМЫЙ ТЕКСТ", review: "ПРОВЕРКА ПО ИСТОЧНИКАМ", claims: "ВЫДЕЛЕННЫЕ УТВЕРЖДЕНИЯ", sources: "НАЙДЕННЫЕ ИСТОЧНИКИ", queries: "Поисковые запросы", important: "ВАЖНО", warning: "Автоматическая проверка может ошибаться. Прежде чем делиться важной информацией, сверьте её с первоисточниками." },
+    uz: { report: "RUFACT HISOBOTI", date: "Tahlil sanasi", result: "Natija", basis: "Asos", text: "TAHLIL QILINGAN MATN", review: "MANBALAR BO‘YICHA TEKSHIRUV", claims: "AJRATILGAN DA’VOLAR", sources: "TOPILGAN MANBALAR", queries: "Qidiruv so‘rovlari", important: "MUHIM", warning: "Avtomatik tekshiruv xato qilishi mumkin. Muhim ma’lumotni ulashishdan oldin uni birlamchi manbalar bilan solishtiring." },
+  }[locale];
+  const verdict = describeVerdict(result, locale);
   const verdictText = verdictCopy[locale];
-  const resultLabel = verdict.basis === "statistical"
-    ? verdict.label === "FAKE" ? verdictText.highRisk : verdictText.lowRisk
-    : verdict.label === "UNSURE" ? verdictText.unsure : verdict.label;
-  const interpretation = verdict.basis === "statistical" ? verdictText.statisticalNote
-    : verdict.basis === "unavailable" ? verdictText.unavailable
-      : verdict.label === "FAKE" ? verdictText.contradicted
-        : verdict.label === "REAL" ? verdictText.supported : verdictText.insufficient;
   const lines = [
     copy.report,
     `${copy.date}: ${timestamp}`,
-    `${copy.result}: ${resultLabel}`,
-    ...(verdict.confidence === null ? [] : [`${copy.confidence}: ${formatPercent(verdict.confidence)}`]),
-    `${copy.interpretation}: ${interpretation}`,
+    `${copy.result}: ${verdict.headline}`,
+    `${copy.basis}: ${verdict.basisLabel}`,
+    verdict.description,
     "",
     copy.text,
     analyzedText,
   ];
 
-  if (verdict.explanation) {
-    lines.push("", copy.why, verdict.explanation);
-  }
-  if (verdict.basis === "sources" && result.meta?.engine === "external-model") {
-    lines.push("", `${verdictText.statistical}: ${result.label} · ${formatPercent(result.confidence)}`,
-      verdictText.statisticalNote);
-  }
-
-  if (result.signals?.length) {
-    lines.push("", copy.signals);
-    for (const signal of result.signals) {
-      lines.push(`• ${signal.title}: ${signal.description}`);
-    }
+  if (verdict.basis === "statistical") {
+    // The classifier rates wording only; its score is never exported as a probability.
+    lines.push("", verdictText.styleSummary.toLocaleUpperCase(localeTag[locale]),
+      result.label === "FAKE" ? verdictText.styleFake : verdictText.styleReal, verdictText.styleLimit);
+    const quotes = styleSignalQuotes(result, analyzedText);
+    if (quotes.length) lines.push("", verdictText.styleSignals, ...quotes.map(quote => `• «${quote}»`));
   }
 
   if (result.geminiReview?.status === "complete") {
@@ -96,7 +80,6 @@ export function buildAnalysisReport({
     lines.push(
       "",
       copy.review,
-      `${copy.result}: ${review.promptVersion === "misinfo-tavily-v4" ? deriveClaimLabel(review.claims, review.coverage) : review.label}`,
       review.explanation,
       ...(review.coverage === "partial" ? [detailCopy.partialCoverage] : []),
       "",
@@ -110,7 +93,7 @@ export function buildAnalysisReport({
     });
     for (const [index, claim] of claims.entries()) {
       lines.push(
-        `${index + 1}. [${claim.kind} / ${claim.assessment}]`,
+        `${index + 1}. [${claimKindCopy[locale][claim.kind]} · ${claimAssessmentCopy[locale][claim.assessment]}]`,
         `   ${detailCopy.claim}: «${claim.quote}»`,
         `   ${detailCopy.why}: ${claim.explanation}`,
       );
@@ -142,9 +125,7 @@ export function buildAnalysisReport({
     "",
     copy.important,
     copy.warning,
-    result.geminiReview?.status === "complete"
-      ? copy.checked
-      : copy.unchecked,
+    ...(result.geminiReview?.status === "complete" ? [verdictText.methodNote] : []),
   );
 
   return `${lines.join("\n")}\n`;

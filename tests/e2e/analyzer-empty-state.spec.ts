@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { analysisFixture } from "./helpers/analysis";
+import { analysisFixture, notCheckedHeadline } from "./helpers/analysis";
 import { changeLanguage, openProfile, type Locale } from "./helpers/language";
 
 const headings: Record<Locale, string> = {
@@ -111,7 +111,8 @@ test("typing only fills a draft; a submitted result clears and restores from opt
   }
   const verdict = page.locator('.analysis-result section[data-verdict-label="FAKE"]');
   await expect(verdict).toBeVisible();
-  await expect(verdict).toContainText("87%");
+  await expect(verdict).toContainText(notCheckedHeadline.ru);
+  await expect(verdict).not.toContainText("%");
   await expect(page.locator(".analysis-result time")).toBeVisible();
   await expect(page.getByRole("region", { name: "Действия с результатом", exact: true })).toBeVisible();
   // Even after manual text deletion, Clear must still be available to dismiss the result.
@@ -130,7 +131,8 @@ test("typing only fills a draft; a submitted result clears and restores from opt
   await expect(history).not.toBeVisible();
   await expect(input).toHaveValue(submittedText);
   await expect(verdict).toBeVisible();
-  await expect(verdict).toContainText("87%");
+  await expect(verdict).toContainText(notCheckedHeadline.ru);
+  await expect(verdict).not.toContainText("%");
   expect(requests).toHaveLength(1);
 });
 
@@ -154,7 +156,8 @@ test("real submitted results and unsent drafts survive language changes but are 
     await changeLanguage(page, locale);
     await expect(input).toHaveValue(draft);
     await expect(verdict).toBeVisible();
-    await expect(verdict).toContainText("83%");
+    await expect(verdict).toContainText(notCheckedHeadline[locale]);
+    await expect(verdict).not.toContainText("%");
     await expect(page.locator(".analysis-result.result-empty")).toHaveCount(0);
   }
   expect(requests).toHaveLength(1);
