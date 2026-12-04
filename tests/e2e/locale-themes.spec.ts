@@ -102,7 +102,7 @@ test("language changes keep the shared layout without losing the analyzer draft"
   expect(errors).toEqual([]);
 });
 
-test("all languages share the Russian geometry and typography with restored regional palettes", async ({ page }, testInfo) => {
+test("all languages share one geometry and typography", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -126,69 +126,82 @@ test("all languages share the Russian geometry and typography with restored regi
   expect(errors).toEqual([]);
 });
 
-test("Uzbek teal and English navy-copper colors apply to the shared hero and controls", async ({ page }) => {
+// Light and dark values of the ink, brand and brand-ink tokens (app/globals.css).
+const THEME_COLORS = {
+  light: { ink: "rgb(22, 27, 38)", brand: "rgb(43, 58, 192)", brandInk: "rgb(255, 255, 255)" },
+  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(157, 168, 255)", brandInk: "rgb(17, 20, 51)" },
+} as const;
+
+async function toggleTheme(page: Page) {
+  const menu = page.locator('header button[aria-controls="mobile-navigation"]');
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.locator("#mobile-navigation [data-theme-toggle]").click();
+    await menu.click();
+  } else {
+    await page.locator("header [data-theme-toggle]:visible").click();
+  }
+}
+
+test("the colour theme stays the same in every interface language", async ({ page }) => {
   await page.route("**/api/analyze", route => route.fulfill({ json: analysisFixture("FAKE", 0.87) }));
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  const palettes = {
-    uz: { ink: "rgb(20, 61, 67)", accent: "rgb(8, 127, 131)", primary: "rgb(8, 127, 131)" },
-    en: { ink: "rgb(21, 38, 63)", accent: "rgb(162, 91, 54)", primary: "rgb(21, 38, 63)" },
-  };
-  for (const locale of ["uz", "en", "uz"] as const) {
-    await changeLanguage(page, locale);
-    const palette = palettes[locale];
-    await expect(page.locator("#hero-heading")).toHaveCSS("color", palette.ink);
-    await expect(page.locator(".hero-title-accent")).toHaveCount(3);
-    for (const accent of await page.locator(".hero-title-accent").all()) {
-      await expect(accent).toHaveCSS("color", palette.accent);
+  for (const theme of ["light", "dark"] as const) {
+    if (theme === "dark") {
+      await toggleTheme(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     }
-    await expect(page.locator("header .brand > span:first-child > span:first-child")).toHaveCSS("background-color", palette.ink);
-    await expect(page.locator("header .brand > span:first-child > span:last-child")).toHaveCSS("background-color", palette.accent);
-    await expect(page.locator(".hero-primary")).toHaveCount(0);
-    await expect(page.locator(".header-feedback")).toHaveCSS("background-color", palette.primary);
-    await expect(page.locator(".analyzer-submit")).toHaveCSS("background-color", palette.primary);
-    await expect(page.locator(".analyzer-submit")).toHaveCSS("background-image", "none");
-    await page.keyboard.press("Tab");
-    await page.locator(".analyzer-submit").focus();
-    await expect(page.locator(".analyzer-submit")).toHaveCSS("outline-color", palette.accent);
-    await expect(page.locator(".analyzer-submit")).toHaveCSS("outline-width", "3px");
+    const colors = THEME_COLORS[theme];
+    for (const locale of ["uz", "en", "ru"] as const) {
+      await changeLanguage(page, locale);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "dark" : "system");
+      await expect(page.locator("#hero-heading")).toHaveCSS("color", colors.ink);
+      for (const accent of await page.locator(".hero-title-accent").all()) {
+        await expect(accent).toHaveCSS("color", colors.brand);
+      }
+      await expect(page.locator(".analyzer-submit")).toHaveCSS("background-color", colors.brand);
+      await expect(page.locator(".analyzer-submit")).toHaveCSS("color", colors.brandInk);
+      await expect(page.locator(".analyzer-submit")).toHaveCSS("background-image", "none");
+      await page.locator(".analyzer-submit").focus();
+      await expect(page.locator(".analyzer-submit")).toHaveCSS("outline-color", colors.brand);
+    }
   }
-  await changeLanguage(page, "ru");
-  await expect(page.locator("#hero-heading")).toHaveCSS("color", "rgb(16, 47, 80)");
-  await expect(page.locator(".hero-title-accent")).toHaveCount(3);
-  for (const accent of await page.locator(".hero-title-accent").all()) {
-    await expect(accent).toHaveCSS("color", "rgb(201, 66, 30)");
-  }
-  await expect(page.locator("header .brand > span:first-child > span:last-child")).toHaveCSS("background-color", "rgb(226, 122, 66)");
-  await expect(page.locator(".header-feedback")).toHaveCSS("background-color", "rgb(10, 41, 73)");
-  await expect(page.locator(".analyzer-submit")).not.toHaveCSS("background-image", "none");
   await page.locator("#analysis-text").fill("Городской парк открылся после реконструкции.");
   await page.locator(".analyzer-submit").click();
   await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"]')).toBeVisible();
   // A statistical-only FAKE is a writing-style signal, so it is not painted as a red verdict.
-  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"] [data-verdict-headline]')).toHaveCSS("color", NEUTRAL_HEADLINE_COLOR);
+  await expect(page.locator('.analysis-result section[data-verdict-label="FAKE"] [data-verdict-headline]')).toHaveCSS("color", "rgb(162, 170, 184)");
 });
 
-test("selected regional design persists through model and chat navigation and reload", async ({ page }) => {
+test("a chosen theme persists through model and chat navigation and reload", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await changeLanguage(page, "en");
+  await toggleTheme(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await navigateFromHeader(page, "/model");
   await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(21, 38, 63)");
+  await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.dark.ink);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectNoOverflow(page);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await navigateFromHeader(page, "/chat");
   await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(21, 38, 63)");
+  await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.dark.ink);
   await expect(page.getByRole("textbox", { name: "Question for AI chat" })).toBeVisible();
   await changeLanguage(page, "uz");
   await expect(page.getByRole("textbox", { name: "AI chat uchun savol" })).toBeVisible();
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(20, 61, 67)");
+  await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.dark.ink);
+  await toggleTheme(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-locale", "uz");
-  await expect(page.locator("body")).toHaveCSS("color", "rgb(20, 61, 67)");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.light.ink);
   await expectNoOverflow(page);
   await navigateFromHeader(page, "/model");
   await expect(page.locator("html")).toHaveAttribute("data-locale", "uz");
@@ -216,7 +229,7 @@ test("theme switching preserves completed chat turns and an unsent question", as
   }
 });
 
-test("theme switching remains usable when browser preference storage is blocked", async ({ page }) => {
+test("language and theme switching remain usable when browser preference storage is blocked", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -231,6 +244,10 @@ test("theme switching remains usable when browser preference storage is blocked"
   await expect(page.locator('.regional-hero[data-region="united-kingdom"]')).toBeVisible();
   await changeLanguage(page, "ru");
   await expect(page.locator("#hero-heading")).toBeVisible();
+  await page.emulateMedia({ colorScheme: "light" });
+  await toggleTheme(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.dark.ink);
   await expectNoOverflow(page);
   expect(errors).toEqual([]);
 });

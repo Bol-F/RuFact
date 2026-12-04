@@ -71,10 +71,8 @@ test("publishes an Android-installable web app manifest", async ({ page }, testI
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
   expect(manifestHref).toBeTruthy();
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
-    "content",
-    "#0b2b4b",
-  );
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute("content", "#f3f4f6");
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute("content", "#121418");
 
   const manifestUrl = new URL(manifestHref!, page.url()).toString();
   const manifestResponse = await page.request.get(manifestUrl);

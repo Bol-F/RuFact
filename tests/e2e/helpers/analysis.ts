@@ -23,4 +23,5 @@ export const notCheckedHeadline = {
 } as const;
 
 /** Neutral headline colour used for every result without a source conclusion. */
-export const NEUTRAL_HEADLINE_COLOR = "rgb(41, 70, 95)";
+// The "unverified" token in the light theme (#545d6e).
+export const NEUTRAL_HEADLINE_COLOR = "rgb(84, 93, 110)";

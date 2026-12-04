@@ -1,30 +1,80 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Every colour is light-dark(light, dark). The person picks the
+ * theme (system / light / dark) in their profile; it never follows the
+ * interface language. Text pairs meet WCAG AA in both themes (see docs/redesign/FRONTEND_PLAN.md).
+ */
 :root {
-  --canvas: #e8e4dc;
-  --paper: #f6f2eb;
-  --surface: #fcfaf6;
-  --ink: #102f50;
-  --ink-deep: #0a2949;
-  --muted: #66758c;
-  --line: #d9d7d1;
-  --orange: #cf4824;
-  --orange-soft: #e49663;
-  --red: #c8383f;
-  --green: #2d7441;
-  --blue: #4f82ce;
+  color-scheme: light dark;
+  --backdrop: light-dark(#e7e9ed, #0c0e11);
+  --page: light-dark(#f3f4f6, #121418);
+  --surface: light-dark(#ffffff, #1b1e24);
+  --sunken: light-dark(#f6f7f9, #16191e);
+  --ink: light-dark(#161b26, #e7e9ed);
+  --muted: light-dark(#545d6e, #a2aab8);
+  --line: light-dark(#d5d9e0, #2f343d);
+  --field: light-dark(#7b8494, #6f7889);
+  --brand: light-dark(#2b3ac0, #9da8ff);
+  --brand-ink: light-dark(#ffffff, #111433);
+  --brand-soft: light-dark(#ecedf9, #303447);
+  --supported: light-dark(#14593a, #6fd19f);
+  --supported-soft: light-dark(#eaf0ed, #283b38);
+  --contradicted: light-dark(#c42b1c, #ff7a6e);
+  --contradicted-soft: light-dark(#faeceb, #3f2d30);
+  --mixed: light-dark(#8a5800, #e3b04b);
+  --mixed-soft: light-dark(#f4f0e8, #3b352a);
+  --unverified: light-dark(#545d6e, #a2aab8);
+  --unverified-soft: light-dark(#f0f0f2, #31343c);
+  --opinion: light-dark(#5d4a8c, #bba9f0);
+  --opinion-soft: light-dark(#f0eff5, #353445);
+  --shadow: 0 1px 2px light-dark(rgb(22 27 38 / 0.06), rgb(0 0 0 / 0.4)), 0 4px 16px light-dark(rgb(22 27 38 / 0.05), rgb(0 0 0 / 0.25));
+  --focus: var(--brand);
+  --shadow-raised: 0 8px 32px light-dark(rgb(22 27 38 / 0.14), rgb(0 0 0 / 0.5));
+
+  /* Older names kept as aliases while screens move to the tokens above. */
+  --canvas: var(--backdrop);
+  --paper: var(--page);
+  --ink-deep: var(--ink);
+  --orange: var(--brand);
+  --red: var(--contradicted);
+  --green: var(--supported);
+  --blue: var(--brand);
 }
 
+:root { accent-color: var(--brand); }
+
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+
 @theme inline {
-  --font-sans: var(--font-manrope);
-  --font-serif: var(--font-lora);
-  --color-canvas: var(--canvas);
-  --color-paper: var(--paper);
+  --font-sans: var(--font-onest);
+  --font-serif: var(--font-literata);
+  --color-backdrop: var(--backdrop);
+  --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
   --color-ink: var(--ink);
-  --color-ink-deep: var(--ink-deep);
   --color-muted: var(--muted);
-  --color-accent: var(--orange);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-supported: var(--supported);
+  --color-supported-soft: var(--supported-soft);
+  --color-contradicted: var(--contradicted);
+  --color-contradicted-soft: var(--contradicted-soft);
+  --color-mixed: var(--mixed);
+  --color-mixed-soft: var(--mixed-soft);
+  --color-unverified: var(--unverified);
+  --color-unverified-soft: var(--unverified-soft);
+  --color-opinion: var(--opinion);
+  --color-opinion-soft: var(--opinion-soft);
+  --color-canvas: var(--backdrop);
+  --color-paper: var(--page);
+  --color-ink-deep: var(--ink);
+  --color-accent: var(--brand);
 }
 
 * {
@@ -46,41 +96,10 @@ html[data-text-size="larger"] {
 body {
   margin: 0;
   min-width: 320px;
-  background:
-    radial-gradient(circle at 7% 2%, rgba(255, 255, 255, 0.7), transparent 27rem),
-    radial-gradient(circle at 100% 16%, rgba(54, 94, 128, 0.13), transparent 29rem),
-    var(--canvas);
+  background: var(--backdrop);
   color: var(--ink);
-  font-family: var(--font-manrope), Arial, sans-serif;
+  font-family: var(--font-onest), system-ui, sans-serif;
   text-rendering: optimizeLegibility;
-}
-
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  width: 26rem;
-  height: 18rem;
-  pointer-events: none;
-  opacity: 0.75;
-  filter: saturate(0.8);
-}
-
-body::before {
-  top: -8rem;
-  right: -5rem;
-  rotate: -12deg;
-  background: rgba(211, 118, 69, 0.37);
-  border-radius: 48% 52% 31% 69% / 52% 37% 63% 48%;
-}
-
-body::after {
-  bottom: -8rem;
-  left: -7rem;
-  rotate: 16deg;
-  background: rgba(224, 145, 91, 0.32);
-  border-radius: 60% 40% 55% 45% / 40% 58% 42% 60%;
 }
 
 button,
@@ -92,10 +111,10 @@ select {
 
 /* Reading style can change independently of the interface language/palette. */
 html[data-font="sans"] .font-serif {
-  font-family: var(--font-manrope), Arial, sans-serif;
+  font-family: var(--font-onest), system-ui, sans-serif;
 }
 html[data-font="serif"] body {
-  font-family: var(--font-lora), Georgia, serif;
+  font-family: var(--font-literata), Georgia, serif;
 }
 
 button,
@@ -104,8 +123,8 @@ a {
 }
 
 ::selection {
-  background: rgba(207, 72, 36, 0.18);
-  color: var(--ink-deep);
+  background: color-mix(in srgb, var(--brand) 24%, transparent);
+  color: var(--ink);
 }
 
 .paper-shell {
@@ -115,23 +134,10 @@ a {
   min-height: calc(100vh - 50px);
   margin: 20px auto;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line);
   border-radius: 24px;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)),
-    var(--paper);
-  box-shadow: 0 18px 60px rgba(40, 50, 58, 0.08);
-}
-
-.paper-shell::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.19;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
+  background: var(--page);
+  box-shadow: var(--shadow);
 }
 
 .content-gutter {
@@ -157,11 +163,11 @@ a {
 }
 
 .font-hand {
-  font-family: var(--font-caveat), cursive;
+  font-family: var(--font-onest), system-ui, sans-serif;
 }
 
 .focus-ring:focus-visible {
-  outline: 3px solid rgba(79, 130, 206, 0.35);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 

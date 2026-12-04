@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, BookOpen, Check, History, Languages, Palette, RotateCcw, Search, Send, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Check, History, Languages, Monitor, Moon, Palette, RotateCcw, Search, Send, ShieldCheck, Sun, Trash2, UserRound } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { ANALYSIS_HISTORY_MAX_ITEMS, type AnalysisHistoryEntry } from "@/lib/analysis-history";
@@ -13,14 +13,14 @@ import { usePreferences } from "./PreferencesProvider";
 
 const fontChoices = ["original", "sans", "serif"] as const;
 const sizeChoices = ["normal", "large", "larger"] as const;
-const designChoices = ["auto", "uz", "ru", "en"] as const;
+const themeChoices = ["system", "light", "dark"] as const;
+const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
 const topicChoices = ["general", "news", "sport", "health", "science", "politics"] as const;
 const fontStyles: Record<(typeof fontChoices)[number], CSSProperties> = {
-  original: { fontFamily: "var(--font-manrope), sans-serif" },
-  sans: { fontFamily: "var(--font-manrope), Arial, sans-serif" },
-  serif: { fontFamily: "var(--font-lora), Georgia, serif" },
+  original: { fontFamily: "var(--font-onest), system-ui, sans-serif" },
+  sans: { fontFamily: "var(--font-onest), system-ui, sans-serif" },
+  serif: { fontFamily: "var(--font-literata), Georgia, serif" },
 };
-const swatches = { auto: ["#173d46", "#e47b40", "#078c91"], uz: ["#173d46", "#078c91", "#dcecea"], ru: ["#102f50", "#da4925", "#f0e9df"], en: ["#192e49", "#ad653f", "#eee8df"] } as const;
 
 function SettingCard({ title, description, icon, children, id }: { title: string; description: string; icon: ReactNode; children: ReactNode; id?: string }) {
   return (
@@ -80,8 +80,8 @@ export function ProfileSettings({ onClose, onRestore, restoreDisabled = false }:
           </SettingCard>
 
           <div className="grid min-w-0 gap-4">
-            <SettingCard title={copy.design} description={copy.designText} icon={<Palette size={20} />}>
-              <fieldset disabled={!ready} data-testid="profile-design"><legend className="sr-only">{copy.design}</legend><div className="grid grid-cols-2 gap-2">{designChoices.map(value => <label key={value} className="min-w-0 cursor-pointer"><input type="radio" name="profile-design" value={value} checked={preferences.design === value} onChange={() => setPreference("design", value)} className="peer sr-only" /><span className={`flex min-h-[104px] flex-col rounded-xl border p-3 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${preferences.design === value ? "border-ink bg-ink/5" : "border-[#d7dedc] bg-white"}`}><span className="mb-2 flex items-center justify-between gap-2"><span className="flex -space-x-1" aria-hidden="true">{swatches[value].map(colour => <span key={colour} style={{ background: colour }} className="h-5 w-5 rounded-full border-2 border-white" />)}</span>{preferences.design === value ? <Check size={14} aria-hidden="true" /> : null}</span><span className="text-sm font-bold">{copy.designs[value]}</span><span className="mt-0.5 text-xs leading-relaxed text-muted">{copy.designNotes[value]}</span></span></label>)}</div></fieldset>
+            <SettingCard title={copy.theme} description={copy.themeText} icon={<Palette size={20} />}>
+              <fieldset disabled={!ready} data-testid="profile-theme"><legend className="sr-only">{copy.theme}</legend><div className="grid gap-2 sm:grid-cols-3">{themeChoices.map(value => { const Icon = themeIcons[value]; const selected = preferences.theme === value; return <label key={value} className="min-w-0 cursor-pointer"><input type="radio" name="profile-theme" value={value} checked={selected} onChange={() => setPreference("theme", value)} className="peer sr-only" /><span className={`flex min-h-[88px] flex-col rounded-xl border p-3 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${selected ? "border-brand bg-brand-soft" : "border-line bg-surface"}`}><span className="mb-2 flex items-center justify-between gap-2 text-ink"><Icon size={18} aria-hidden="true" />{selected ? <Check size={14} aria-hidden="true" /> : null}</span><span className="text-sm font-bold text-ink">{copy.themes[value]}</span><span className="mt-0.5 text-xs leading-relaxed text-muted">{copy.themeNotes[value]}</span></span></label>; })}</div></fieldset>
             </SettingCard>
             <SettingCard title={copy.topic} description={copy.topicText} icon={<Search size={20} />}>
               <fieldset disabled={!ready} data-testid="profile-topic"><legend className="sr-only">{copy.topic}</legend><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{topicChoices.map(value => <label key={value} className="min-w-0 cursor-pointer"><input type="radio" name="profile-topic" value={value} checked={preferences.topic === value} onChange={() => setPreference("topic", value)} className="peer sr-only" /><span className={`flex min-h-11 items-center justify-between gap-1.5 rounded-xl border px-3 text-sm font-semibold peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${preferences.topic === value ? "border-ink bg-ink text-white" : "border-[#d7dedc] bg-white"}`}>{copy.topics[value]}{preferences.topic === value ? <Check size={14} className="shrink-0" aria-hidden="true" /> : null}</span></label>)}</div></fieldset><p className="mt-3 text-xs leading-relaxed text-muted">{copy.topicCaution}</p>

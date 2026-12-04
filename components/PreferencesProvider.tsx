@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_PREFERENCES, LEGACY_TEXT_SIZE_KEY, PREFERENCES_STORAGE_KEY, parsePreferences, serializePreferences, type Preferences } from "@/lib/preferences";
-import { useLanguage } from "./LanguageProvider";
 
 interface PreferencesContextValue {
   preferences: Preferences;
@@ -13,8 +13,10 @@ interface PreferencesContextValue {
 }
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
+// useLayoutEffect warns during server rendering; the attributes only matter in the browser.
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-  const { locale } = useLanguage();
   const [preferences, updatePreferences] = useState<Preferences>({ ...DEFAULT_PREFERENCES });
   const [ready, setReady] = useState(false);
   const [persistent, setPersistent] = useState(true);
@@ -37,12 +39,17 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", sync);
   }, []);
 
-  useEffect(() => {
+  // The inline boot script (app/layout.tsx) applies saved values before the
+  // first paint. This keeps them applied afterwards, including after React's
+  // development remount resets attributes on <html>. Until the saved values
+  // are read, it leaves the boot script's attributes alone.
+  useBrowserLayoutEffect(() => {
+    if (!ready) return;
     const html = document.documentElement;
-    html.dataset.theme = preferences.design === "auto" ? locale : preferences.design;
+    html.dataset.theme = preferences.theme;
     html.dataset.font = preferences.font;
     html.dataset.textSize = preferences.textSize;
-  }, [preferences.design, preferences.font, preferences.textSize, locale]);
+  }, [ready, preferences.theme, preferences.font, preferences.textSize]);
 
   const commit = useCallback((next: Preferences) => {
     const encoded = serializePreferences(next);
@@ -61,7 +68,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, [commit]);
   const resetPreferences = useCallback(() => commit({ ...DEFAULT_PREFERENCES }), [commit]);
   const value = useMemo(() => ({ preferences, ready, persistent, setPreference, resetPreferences }), [preferences, ready, persistent, setPreference, resetPreferences]);
-  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
+  // Animations follow the person's "reduce motion" system setting.
+  return <PreferencesContext.Provider value={value}><MotionConfig reducedMotion="user">{children}</MotionConfig></PreferencesContext.Provider>;
 }
 
 export function usePreferences() {

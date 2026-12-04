@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Brand } from "./Brand";
+import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
 import { useLanguage } from "./LanguageProvider";
 import { chatCopy } from "@/lib/chat-copy";
@@ -82,7 +83,7 @@ export function Header() {
         <Brand />
 
         <nav aria-label={copy.navigation.main} className="hidden xl:block">
-          <ul className="flex items-center gap-4 text-[0.875rem] font-medium text-[#173552]">
+          <ul className="flex items-center gap-4 text-[0.875rem] font-medium text-ink">
             <li>
               <ChatNavigationLink
                 label={chatCopy[locale].nav}
@@ -93,7 +94,7 @@ export function Header() {
             {navigation.map((item) => (
               <li key={item.href}>
                 <Link
-                  className="focus-ring rounded-md transition-colors hover:text-accent"
+                  className="focus-ring rounded-md transition-colors hover:text-brand"
                   href={item.href}
                   aria-current={pathname === item.href ? "page" : undefined}
                 >
@@ -106,13 +107,14 @@ export function Header() {
 
         <div className="hidden items-center gap-2 xl:flex">
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"} aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
-            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[13px] border border-[var(--region-border,#d7d8d3)] bg-white/70 px-4 text-sm font-semibold">
+            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[13px] border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-sunken">
             <UserRound size={17} aria-hidden="true" />{profileLabels[locale]}
           </button>
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => openFeedback({ source: "header" })}
-            className="header-feedback focus-ring inline-flex min-h-11 items-center rounded-[13px] bg-ink-deep px-6 text-[0.875rem] font-semibold text-white shadow-[0_7px_18px_rgba(10,41,73,0.16)] transition-transform hover:-translate-y-0.5"
+            className="header-feedback focus-ring inline-flex min-h-11 items-center rounded-[13px] bg-brand px-6 text-[0.875rem] font-semibold text-brand-ink transition-colors hover:bg-brand/90"
           >
             {copy.navigation.feedback}
           </button>
@@ -128,12 +130,12 @@ export function Header() {
             />
           ) : null}
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"} aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
-            className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--region-border,#d7d8d3)] bg-white/70">
+            className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink">
             <UserRound size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="header-menu focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-[#d7d8d3] bg-[#fbfaf6] text-ink xl:hidden"
+            className="header-menu focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface text-ink xl:hidden"
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             aria-label={isOpen ? copy.navigation.closeMenu : copy.navigation.openMenu}
@@ -153,7 +155,7 @@ export function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="absolute left-[14px] right-[14px] top-full max-h-[75dvh] overflow-y-auto rounded-[14px] border border-[#dedbd4] bg-[#fbf9f4] p-2.5 shadow-[0_18px_38px_rgba(21,38,54,0.14)] xl:hidden"
+            className="absolute left-[14px] right-[14px] top-full max-h-[75dvh] overflow-y-auto rounded-[14px] border border-line bg-surface p-2.5 text-ink shadow-[var(--shadow-raised)] xl:hidden"
           >
             <ul className="grid gap-1 text-[0.875rem] font-semibold">
               <li>
@@ -170,21 +172,24 @@ export function Header() {
                     href={item.href}
                     onClick={() => setIsOpen(false)}
                     aria-current={pathname === item.href ? "page" : undefined}
-                    className="focus-ring block rounded-xl px-3 py-2.5 hover:bg-[#f0ece4]"
+                    className="focus-ring block rounded-xl px-3 py-2.5 hover:bg-sunken"
                   >
                     {item.label}
                   </Link>
                 </li>
               ))}
+              <li>
+                <ThemeToggle variant="row" />
+              </li>
             </ul>
-            <div className="mt-2 border-t border-[#e3dfd7] px-3 pt-3">
+            <div className="mt-2 border-t border-line px-3 pt-3">
               <button
                 type="button"
                 onClick={() => {
                   setIsOpen(false);
                   openFeedback({ source: "header" });
                 }}
-                className="focus-ring min-h-9 rounded-lg text-xs font-bold text-accent"
+                className="focus-ring min-h-9 rounded-lg text-xs font-bold text-brand"
               >
                 {copy.navigation.feedback}
               </button>
