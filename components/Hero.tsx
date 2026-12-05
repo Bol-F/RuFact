@@ -35,7 +35,7 @@ export function Hero() {
         <motion.p
           variants={enter}
           transition={{ duration: 0.45 }}
-          className="mb-1.5 text-[0.5625rem] font-bold uppercase tracking-[0.23em] text-[#718097] sm:mb-2 sm:text-xs sm:tracking-[0.28em]"
+          className="mb-1.5 text-[0.5625rem] font-bold uppercase tracking-[0.23em] text-muted sm:mb-2 sm:text-xs sm:tracking-[0.28em]"
         >
           {copy.hero.eyebrow}
         </motion.p>
@@ -61,7 +61,7 @@ export function Hero() {
         <motion.p
           variants={enter}
           transition={{ duration: 0.5 }}
-          className="mt-2 max-w-[615px] text-[0.75rem] leading-[1.45] text-[#607087] sm:mt-3 sm:text-[1rem] sm:leading-[1.52]"
+          className="mt-2 max-w-[615px] text-[0.75rem] leading-[1.45] text-muted sm:mt-3 sm:text-[1rem] sm:leading-[1.52]"
         >
           <span className="md:hidden">
             {copy.hero.mobileDescription}

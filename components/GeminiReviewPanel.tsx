@@ -27,13 +27,13 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
   return (
     <section
       aria-label={labels.aria}
-      className="mt-3 rounded-[13px] border border-[#d6dde5] bg-[#f5f7f9] px-3 py-3 sm:px-4 sm:py-3.5"
+      className="mt-3 rounded-[13px] border border-line bg-sunken px-3 py-3 sm:px-4 sm:py-3.5"
       data-source-review
     >
       <div className="min-w-0 [&>*:first-child]:mt-0">
           {review.coverage === "partial" ? (
             <p
-              className="mt-3 rounded-lg border border-[#ead8ba] bg-[#fff8eb] px-3 py-2 text-xs leading-relaxed text-[#76552b]"
+              className="mt-3 rounded-lg border border-mixed/30 bg-mixed-soft px-3 py-2 text-xs leading-relaxed text-mixed"
               data-testid="claim-partial-coverage"
             >
               {claimExplanationCopy[locale].partialCoverage}
@@ -43,10 +43,10 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
           {contradictedClaim ? (
             <section
               aria-label={claimExplanationCopy[locale].highlight}
-              className="mt-3 min-w-0 rounded-[11px] border border-[#edcdc8] bg-[#fff8f6] p-3"
+              className="mt-3 min-w-0 rounded-[11px] border border-contradicted/30 bg-surface p-3"
               data-testid="claim-correction-highlight"
             >
-              <h4 className="text-sm leading-relaxed font-extrabold text-[#9d3940]">
+              <h4 className="text-sm leading-relaxed font-extrabold text-contradicted">
                 {claimExplanationCopy[locale].highlight}
               </h4>
               <ClaimExplanation
@@ -57,7 +57,7 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
             </section>
           ) : null}
 
-          <p className="mt-3 text-[0.6875rem] leading-[1.55] text-[#5c7082]">
+          <p className="mt-3 text-[0.6875rem] leading-[1.55] text-muted">
             {review.explanation}
           </p>
 
@@ -66,9 +66,9 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
               {review.warningSigns.map((sign, index) => (
                 <li
                   key={`${index}-${sign}`}
-                  className="flex gap-2 text-[0.65625rem] leading-[1.45] text-[#627383]"
+                  className="flex gap-2 text-[0.65625rem] leading-[1.45] text-muted"
                 >
-                  <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#6f8fa9]" />
+                  <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-unverified" />
                   <span>{sign}</span>
                 </li>
               ))}
@@ -81,21 +81,21 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
             highlightedClaimId={contradictedClaim?.id}
           />
 
-          <details open className="group mt-3 overflow-hidden rounded-[11px] border border-[#cbd8e2]/90 bg-white/55">
-            <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-[#294a65] marker:hidden">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#dce9f2] text-[#356783]">
+          <details open className="group mt-3 overflow-hidden rounded-[11px] border border-line bg-surface">
+            <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-ink marker:hidden">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
                 <SearchCheck size={15} strokeWidth={2} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1 text-[0.71875rem] font-extrabold">
                 {labels.sources}
               </span>
-              <span className="rounded-md bg-white/80 px-2 py-0.5 text-[0.5625rem] font-bold tabular-nums text-[#60768a]">
+              <span className="rounded-md bg-sunken px-2 py-0.5 text-[0.5625rem] font-bold tabular-nums text-muted">
                 {safeSources.length}
               </span>
             </summary>
             <ul
               aria-label={labels.sourcesAria}
-              className="grid gap-2 border-t border-[#cbd8e2]/80 px-3 py-3"
+              className="grid gap-2 border-t border-line px-3 py-3"
             >
               {safeSources.map((source, index) => (
                 <li key={source.id}>
@@ -103,9 +103,9 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
                     href={source.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="focus-ring flex min-h-9 items-start gap-2 rounded-lg px-2 py-1.5 text-[0.625rem] font-bold leading-[1.4] text-[#315d7b] transition-colors hover:bg-white"
+                    className="focus-ring flex min-h-9 items-start gap-2 rounded-lg px-2 py-1.5 text-[0.625rem] font-bold leading-[1.4] text-brand transition-colors hover:bg-sunken"
                   >
-                    <span className="mt-0.5 text-[0.5625rem] tabular-nums text-[#8293a1]">
+                    <span className="mt-0.5 text-[0.5625rem] tabular-nums text-muted">
                       {index + 1}.
                     </span>
                     <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{source.title}</span>
@@ -116,7 +116,7 @@ export function GeminiReviewPanel({ review }: GeminiReviewPanelProps) {
             </ul>
           </details>
 
-          <p className="mt-3 border-t border-[#cbd8e2]/80 pt-2 text-[0.6875rem] leading-[1.5] text-[#5f6f7f]" data-method-note>
+          <p className="mt-3 border-t border-line pt-2 text-[0.6875rem] leading-[1.5] text-muted" data-method-note>
             {verdictCopy[locale].methodNote}
           </p>
       </div>

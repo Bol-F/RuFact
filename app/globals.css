@@ -30,6 +30,8 @@
   --opinion-soft: light-dark(#f0eff5, #353445);
   --shadow: 0 1px 2px light-dark(rgb(22 27 38 / 0.06), rgb(0 0 0 / 0.4)), 0 4px 16px light-dark(rgb(22 27 38 / 0.05), rgb(0 0 0 / 0.25));
   --focus: var(--brand);
+  /* Dims the page behind modal dialogs. */
+  --scrim: light-dark(rgb(22 27 38 / 0.45), rgb(0 0 0 / 0.6));
   --shadow-raised: 0 8px 32px light-dark(rgb(22 27 38 / 0.14), rgb(0 0 0 / 0.5));
 
   /* Older names kept as aliases while screens move to the tokens above. */

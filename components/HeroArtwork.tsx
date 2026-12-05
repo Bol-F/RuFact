@@ -84,7 +84,7 @@ export function HeroArtwork({ locale, noteLeft, noteRight }: { locale: AppLocale
         <span className="hero-note-underline mt-2 block h-px w-14 -rotate-6" />
       </div>
       {status === "error" ? <button type="button" data-artwork-retry onClick={() => setAttempt(value => value + 1)}
-        className="focus-ring absolute bottom-1 right-1 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#cbd8d0] bg-white/90 px-3 text-xs font-semibold text-ink">
+        className="focus-ring absolute bottom-1 right-1 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 text-xs font-semibold text-ink">
         <RefreshCw size={14} aria-hidden="true" />{retryLabels[locale]}
       </button> : null}
     </motion.div>

@@ -30,13 +30,13 @@ export interface AnalysisFailure {
   occurredAt: number;
 }
 
-const RESULT_CARD_CLASS = "analysis-result min-w-0 rounded-[16px] border border-white/70 bg-[rgba(255,248,246,0.91)] p-3.5 shadow-[0_12px_28px_rgba(59,40,34,0.09)] sm:rounded-[22px] sm:p-6 sm:pb-8 sm:shadow-[0_20px_42px_rgba(59,40,34,0.11)]";
+const RESULT_CARD_CLASS = "analysis-result min-w-0 rounded-[16px] border border-line bg-surface p-3.5 shadow-[var(--shadow)] sm:rounded-[22px] sm:p-6 sm:pb-8";
 
 const TONE_STYLES: Record<VerdictTone, { panel: string; badge: string; accent: string; Icon: typeof CircleHelp }> = {
-  contradicted: { panel: "border-[#f2d9d4] bg-[linear-gradient(110deg,#ffefec,#fae6e2)]", badge: "bg-[#f5c8c8] text-[#c63840]", accent: "#b3262d", Icon: AlertTriangle },
-  supported: { panel: "border-[#d6e7d8] bg-[linear-gradient(110deg,#eef7ef,#e3f0e5)]", badge: "bg-[#cfe4d2] text-[#347a4d]", accent: "#2f7447", Icon: CheckCircle2 },
-  mixed: { panel: "border-[#e8d9b9] bg-[#fff7e9]", badge: "bg-[#f0e2c8] text-[#8a622f]", accent: "#8a622f", Icon: SearchCheck },
-  neutral: { panel: "border-[#d6dde5] bg-[#f2f5f7]", badge: "bg-[#e1e7ed] text-[#4a5f73]", accent: "#29465f", Icon: CircleHelp },
+  contradicted: { panel: "border-contradicted/30 bg-contradicted-soft", badge: "bg-contradicted/15 text-contradicted", accent: "var(--contradicted)", Icon: AlertTriangle },
+  supported: { panel: "border-supported/30 bg-supported-soft", badge: "bg-supported/15 text-supported", accent: "var(--supported)", Icon: CheckCircle2 },
+  mixed: { panel: "border-mixed/30 bg-mixed-soft", badge: "bg-mixed/15 text-mixed", accent: "var(--mixed)", Icon: SearchCheck },
+  neutral: { panel: "border-unverified/30 bg-unverified-soft", badge: "bg-unverified/15 text-unverified", accent: "var(--unverified)", Icon: CircleHelp },
 };
 
 interface AnalysisResultProps {
@@ -87,7 +87,7 @@ function RetryButton({ error, label, onRetry }: { error: AnalysisFailure; label:
       type="button"
       onClick={onRetry}
       disabled={retryIn > 0}
-      className={`focus-ring mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[0.8125rem] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60 ${isCancelled ? "bg-[#29465f]" : "bg-[#a83a3e]"}`}
+      className={`focus-ring mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[0.8125rem] font-bold text-surface disabled:cursor-not-allowed disabled:opacity-60 ${isCancelled ? "bg-unverified" : "bg-contradicted"}`}
     >
       <RefreshCw size={15} aria-hidden="true" />
       {retryIn > 0 ? resultStateCopy[locale].retryIn(retryIn) : label}
@@ -133,8 +133,8 @@ export function AnalysisResult({
     return (
       <article className={`${RESULT_CARD_CLASS} result-empty`}>
         <header className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#e2edf6] text-[#285b87] sm:h-9 sm:w-9 sm:rounded-[11px]" aria-hidden="true"><SearchCheck size={18} strokeWidth={2} /></span>
-          <h2 className="min-w-0 break-words text-[0.75rem] font-extrabold text-[#112f4d] sm:text-[1rem]">{copy.result.heading}</h2>
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-soft text-brand sm:h-9 sm:w-9 sm:rounded-[11px]" aria-hidden="true"><SearchCheck size={18} strokeWidth={2} /></span>
+          <h2 className="min-w-0 break-words text-[0.75rem] font-extrabold text-ink sm:text-[1rem]">{copy.result.heading}</h2>
         </header>
         <div className="result-empty-body">
           <span className="result-empty-icon" aria-hidden="true"><SearchCheck size={36} strokeWidth={1.6} /></span>
@@ -162,18 +162,18 @@ export function AnalysisResult({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div className="flex min-w-0 flex-1 basis-[12rem] items-center gap-2 sm:gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#e2edf6] text-[#285b87] sm:h-9 sm:w-9 sm:rounded-[11px]">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-soft text-brand sm:h-9 sm:w-9 sm:rounded-[11px]">
             <SearchCheck size={18} strokeWidth={2} aria-hidden="true" />
           </span>
-          <h2 className="min-w-0 break-words text-[0.75rem] font-extrabold text-[#112f4d] sm:text-[1rem]">
+          <h2 className="min-w-0 break-words text-[0.75rem] font-extrabold text-ink sm:text-[1rem]">
             {copy.result.heading}
           </h2>
         </div>
         {result && verdict && status === "success" ? <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          <span className="rounded-md bg-[#e6ebf0] px-2 py-0.5 text-[0.6875rem] font-bold text-[#3c5064] sm:py-1 sm:text-[0.75rem]" data-verdict-basis-label>
+          <span className="rounded-md bg-sunken px-2 py-0.5 text-[0.6875rem] font-bold text-muted sm:py-1 sm:text-[0.75rem]" data-verdict-basis-label>
             {isDemo && verdict.basis === "statistical" ? copy.result.demo : verdict.basisLabel}
           </span>
-          <time className="max-w-[72px] text-right text-[0.5rem] leading-tight font-medium text-[#5b6779] sm:max-w-none sm:text-[0.6875rem]">
+          <time className="max-w-[72px] text-right text-[0.5rem] leading-tight font-medium text-muted sm:max-w-none sm:text-[0.6875rem]">
             {timestamp}
           </time>
         </div> : null}
@@ -190,21 +190,21 @@ export function AnalysisResult({
             key={`error-${outcomeId}`}
             ref={registerFocusTarget}
             tabIndex={-1}
-            className={`mt-5 scroll-mt-24 rounded-[15px] border p-5 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4f82ce] ${isCancelled ? "border-[#d6dde5] bg-[#f2f5f7]" : "border-[#efc9c4] bg-[#fff0ed]"}`}
+            className={`mt-5 scroll-mt-24 rounded-[15px] border p-5 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand ${isCancelled ? "border-unverified/30 bg-unverified-soft" : "border-contradicted/30 bg-contradicted-soft"}`}
             data-error-kind={failure.kind}
           >
             <div className="flex gap-3">
               {isCancelled
-                ? <Square className="mt-1 shrink-0 text-[#4a5f73]" size={16} fill="currentColor" aria-hidden="true" />
-                : <AlertTriangle className="mt-0.5 shrink-0 text-[#be3f43]" size={21} aria-hidden="true" />}
+                ? <Square className="mt-1 shrink-0 text-unverified" size={16} fill="currentColor" aria-hidden="true" />
+                : <AlertTriangle className="mt-0.5 shrink-0 text-contradicted" size={21} aria-hidden="true" />}
               <div>
                 {/* Only the message is live; the retry countdown stays outside it
                     so a screen reader does not repeat it every second. */}
                 <div role={isCancelled ? "status" : "alert"}>
-                  <h3 className={`text-[0.9375rem] font-extrabold ${isCancelled ? "text-[#29465f]" : "text-[#a93239]"}`}>
+                  <h3 className={`text-[0.9375rem] font-extrabold ${isCancelled ? "text-unverified" : "text-contradicted"}`}>
                     {errorText.title}
                   </h3>
-                  <p className="mt-1 text-[0.8125rem] leading-relaxed text-[#5f5358]">
+                  <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink">
                     {failure.kind === "rate-limited" && failure.retryAfterSeconds
                       ? stateCopy.serverWait(failure.retryAfterSeconds) : errorText.body}
                     {" "}{stateCopy.textKept}
@@ -220,7 +220,7 @@ export function AnalysisResult({
             <section
               ref={registerFocusTarget}
               tabIndex={-1}
-              className={`mt-2.5 flex scroll-mt-24 items-start gap-2.5 rounded-[12px] border px-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4f82ce] sm:mt-3 sm:gap-4 sm:rounded-[15px] sm:px-4 sm:py-4 ${tone.panel}`}
+              className={`mt-2.5 flex scroll-mt-24 items-start gap-2.5 rounded-[12px] border px-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:mt-3 sm:gap-4 sm:rounded-[15px] sm:px-4 sm:py-4 ${tone.panel}`}
               data-verdict-basis={verdict.basis}
               data-verdict-label={verdict.label}
               data-verdict-tone={verdict.tone}
@@ -239,7 +239,7 @@ export function AnalysisResult({
                 >
                   {verdict.headline}
                 </h3>
-                <p id={descriptionId} className="mt-1 max-w-[38rem] text-[0.8125rem] leading-[1.5] text-[#4f5a68] sm:text-[0.875rem]">
+                <p id={descriptionId} className="mt-1 max-w-[38rem] text-[0.8125rem] leading-[1.5] text-ink sm:text-[0.875rem]">
                   {verdict.description}
                 </p>
               </div>
@@ -252,8 +252,8 @@ export function AnalysisResult({
             {verdict.basis === "calculation" ? <CalculationPanel result={result} /> : null}
             {verdict.basis === "statistical" ? <StyleSignalDetails result={result} analyzedText={analyzedText} /> : null}
 
-            <aside className="mt-3 flex gap-2 rounded-[11px] bg-[#e7eef9] px-3 py-2.5 text-[#3c608e] sm:mt-4 sm:gap-3 sm:rounded-[13px] sm:px-4 sm:py-3">
-              <Info className="mt-0.5 shrink-0" size={16} fill="#5f8ed8" color="white" aria-hidden="true" />
+            <aside className="mt-3 flex gap-2 rounded-[11px] bg-brand-soft px-3 py-2.5 text-ink sm:mt-4 sm:gap-3 sm:rounded-[13px] sm:px-4 sm:py-3">
+              <Info className="mt-0.5 shrink-0" size={16} fill="var(--brand)" color="var(--brand-ink)" aria-hidden="true" />
               <p className="text-[0.6875rem] leading-[1.5] sm:text-[0.75rem] sm:leading-[1.55]">
                 {verdict.basis === "calculation" ? verdictCopy[locale].calculationDisclaimer : copy.result.disclaimer}
               </p>

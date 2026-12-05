@@ -77,14 +77,14 @@ export function ResultActions({
   return (
     <section
       aria-label={labels.actions}
-      className="mt-3 border-t border-[#e1dcd6] pt-2.5 sm:mt-4 sm:pt-3"
+      className="mt-3 border-t border-line pt-2.5 sm:mt-4 sm:pt-3"
     >
       <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
         <button
           type="button"
           aria-label={labels.copyReport}
           onClick={handleCopy}
-          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[#d8dcde] bg-white/55 px-1.5 text-[0.5625rem] font-extrabold text-[#3d5870] transition-colors hover:bg-white sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
+          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1.5 text-[0.5625rem] font-extrabold text-ink transition-colors hover:bg-sunken sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
         >
           {status === "copied" ? (
             <Check size={14} strokeWidth={2.2} aria-hidden="true" />
@@ -100,7 +100,7 @@ export function ResultActions({
             downloadReport(report);
             setStatus("downloaded");
           }}
-          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[#d8dcde] bg-white/55 px-1.5 text-[0.5625rem] font-extrabold text-[#3d5870] transition-colors hover:bg-white sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
+          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1.5 text-[0.5625rem] font-extrabold text-ink transition-colors hover:bg-sunken sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
         >
           <Download size={14} strokeWidth={2} aria-hidden="true" />
           <span>{labels.download}</span><span className="hidden sm:inline"> .txt</span>
@@ -109,7 +109,7 @@ export function ResultActions({
           type="button"
           aria-label={labels.share}
           onClick={handleShare}
-          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[#d8dcde] bg-white/55 px-1.5 text-[0.5625rem] font-extrabold text-[#3d5870] transition-colors hover:bg-white sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
+          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1.5 text-[0.5625rem] font-extrabold text-ink transition-colors hover:bg-sunken sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
         >
           <Share2 size={14} strokeWidth={2} aria-hidden="true" />
           {labels.share}
@@ -122,13 +122,13 @@ export function ResultActions({
               summary: `${labels.result}: ${verdict.headline} (${verdict.basisLabel}).`,
             })
           }
-          className="focus-ring col-span-3 mx-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.5625rem] font-bold text-[#826258] transition-colors hover:bg-[#f5e9e3] sm:col-auto sm:ml-auto sm:mr-0 sm:min-h-9 sm:gap-2 sm:text-[0.625rem]"
+          className="focus-ring col-span-3 mx-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.5625rem] font-bold text-mixed transition-colors hover:bg-mixed-soft sm:col-auto sm:ml-auto sm:mr-0 sm:min-h-9 sm:gap-2 sm:text-[0.625rem]"
         >
           <MailWarning size={14} strokeWidth={1.9} aria-hidden="true" />
           {labels.reportIssue}
         </button>
       </div>
-      <p className="mt-1.5 min-h-4 text-[0.53125rem] leading-[1.35] text-[#798795] sm:mt-2 sm:text-[0.59375rem] sm:leading-[1.4]" role="status">
+      <p className="mt-1.5 min-h-4 text-[0.53125rem] leading-[1.35] text-muted sm:mt-2 sm:text-[0.59375rem] sm:leading-[1.4]" role="status">
         {status === "shared"
           ? labels.shared
           : status === "share-copied"

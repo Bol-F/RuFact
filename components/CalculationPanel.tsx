@@ -27,27 +27,27 @@ export function CalculationPanel({ result }: { result: AnalysisResponse }) {
       id="result-explanation"
       aria-labelledby="calculation-title"
       data-testid="calculation-panel"
-      className="mt-3 min-w-0 rounded-xl border border-[#d8dfe4] bg-white/45 p-3 sm:p-4"
+      className="mt-3 min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4"
     >
       <div className="flex items-center gap-2">
-        <Calculator size={18} className="shrink-0 text-[#285b87]" aria-hidden="true" />
-        <h3 id="calculation-title" className="text-[0.8125rem] font-extrabold text-[#173451] sm:text-[0.9375rem]">
+        <Calculator size={18} className="shrink-0 text-brand" aria-hidden="true" />
+        <h3 id="calculation-title" className="text-[0.8125rem] font-extrabold text-ink sm:text-[0.9375rem]">
           {copy.result.why}
         </h3>
       </div>
       <dl className="mt-3 min-w-0">
-        <dt className="text-xs font-bold text-[#4d6176]">{text.originalEquation}</dt>
-        <dd data-testid="calculation-original" className="mt-1 break-all rounded-lg bg-[#eef3f8] px-3 py-2 font-mono text-sm text-[#173451]">
+        <dt className="text-xs font-bold text-muted">{text.originalEquation}</dt>
+        <dd data-testid="calculation-original" className="mt-1 break-all rounded-lg bg-sunken px-3 py-2 font-mono text-sm text-ink">
           {calculation.expression}
         </dd>
       </dl>
-      <p data-testid="calculation-reason" className="mt-3 break-words text-[0.8125rem] leading-relaxed text-[#506174]">
+      <p data-testid="calculation-reason" className="mt-3 break-words text-[0.8125rem] leading-relaxed text-muted">
         {reason}
       </p>
       {calculation.correction ? (
-        <dl className="mt-3 min-w-0 rounded-lg border border-[#d6e7d8] bg-[#eef7ef] px-3 py-2.5">
-          <dt className="text-xs font-bold text-[#2f7447]">{text.correctEquation}</dt>
-          <dd data-testid="calculation-correction" className="mt-1 break-all font-mono text-sm font-bold text-[#2f7447]">
+        <dl className="mt-3 min-w-0 rounded-lg border border-supported/30 bg-supported-soft px-3 py-2.5">
+          <dt className="text-xs font-bold text-supported">{text.correctEquation}</dt>
+          <dd data-testid="calculation-correction" className="mt-1 break-all font-mono text-sm font-bold text-supported">
             {calculation.correction}
           </dd>
         </dl>

@@ -121,19 +121,19 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) closeFeedback();
         }}
-        className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 text-ink open:flex backdrop:bg-[#10283d]/45 backdrop:backdrop-blur-[2px]"
+        className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 text-ink open:flex backdrop:bg-[var(--scrim)] backdrop:backdrop-blur-[2px]"
       >
-        <section className="w-full max-w-[560px] rounded-[22px] border border-[#dedbd4] bg-[#fbfaf6] p-5 shadow-[0_24px_70px_rgba(16,35,52,0.22)] sm:p-7">
+        <section className="w-full max-w-[560px] rounded-[22px] border border-line bg-surface p-5 shadow-[var(--shadow-raised)] sm:p-7">
           <header className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-[#e3edf2] text-[#315e7b]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand">
                 <MessageSquareText size={20} strokeWidth={1.9} aria-hidden="true" />
               </span>
               <div>
                 <h2 id="feedback-title" className="font-serif text-[1.5625rem] font-semibold tracking-[-0.03em] text-ink">
                   {labels.messageHeading}
                 </h2>
-                <p id="feedback-description" className="mt-1 text-[0.6875rem] leading-[1.5] text-[#6d7b88]">
+                <p id="feedback-description" className="mt-1 text-[0.6875rem] leading-[1.5] text-muted">
                   {labels.description}
                 </p>
               </div>
@@ -141,7 +141,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={closeFeedback}
-              className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-[#d9d9d3] bg-white/70 text-[#52677a] hover:bg-white"
+              className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-sunken"
               aria-label={labels.close}
             >
               <X size={18} aria-hidden="true" />
@@ -149,12 +149,12 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           </header>
 
           <div className="mt-5 grid gap-4">
-            <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-[#365269]">
+            <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-ink">
               {labels.topic}
               <select
                 value={category}
                 onChange={(event) => setCategory(event.target.value as keyof typeof labels.categories)}
-                className="focus-ring min-h-11 rounded-xl border border-[#d5d9da] bg-white px-3 text-[0.8125rem] font-medium text-[#334b5f]"
+                className="focus-ring min-h-11 rounded-xl border border-field bg-surface px-3 text-[0.8125rem] font-medium text-ink"
               >
                 {Object.entries(labels.categories).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -162,7 +162,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               </select>
             </label>
 
-            <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-[#365269]">
+            <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-ink">
               {labels.message}
               <textarea
                 ref={messageRef}
@@ -174,9 +174,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                   setCopySucceeded(false);
                 }}
                 placeholder={labels.placeholder}
-                className="focus-ring resize-none rounded-xl border border-[#d5d9da] bg-white px-3 py-3 text-[0.8125rem] leading-[1.55] text-[#334b5f]"
+                className="focus-ring resize-none rounded-xl border border-field bg-surface px-3 py-3 text-[0.8125rem] leading-[1.55] text-ink"
               />
-              <span className="text-right text-[0.59375rem] font-medium tabular-nums text-[#83909a]">
+              <span className="text-right text-[0.59375rem] font-medium tabular-nums text-muted">
                 {message.length} / {MAX_MESSAGE_LENGTH}
               </span>
             </label>
@@ -193,8 +193,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               }}
               className={`focus-ring inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[0.75rem] font-extrabold ${
                 isReady
-                  ? "bg-ink-deep text-white shadow-[0_8px_20px_rgba(10,41,73,0.16)]"
-                  : "cursor-not-allowed bg-[#e4e5e2] text-[#8b9398]"
+                  ? "bg-brand text-brand-ink hover:bg-brand/90"
+                  : "cursor-not-allowed bg-sunken text-muted"
               }`}
             >
               {labels.github}
@@ -204,14 +204,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleCopy}
               disabled={!isReady}
-              className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#d4d9dc] bg-white px-4 text-[0.6875rem] font-extrabold text-[#3c5870] disabled:cursor-not-allowed disabled:opacity-45"
+              className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[0.6875rem] font-extrabold text-ink enabled:hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-45"
             >
               {copySucceeded ? <Check size={15} aria-hidden="true" /> : <ClipboardCopy size={15} aria-hidden="true" />}
               {copySucceeded ? labels.copied : labels.copy}
             </button>
           </div>
 
-          <p className="mt-3 text-[0.59375rem] leading-[1.5] text-[#7c8994]" role="status">
+          <p className="mt-3 text-[0.59375rem] leading-[1.5] text-muted" role="status">
             {copySucceeded
               ? labels.copiedStatus
               : labels.publicStatus}

@@ -51,14 +51,14 @@ export function TextAnalyzer({
 
   return (
     <article
-      className="text-analyzer rounded-[16px] border border-white/70 bg-[rgba(252,250,247,0.94)] p-3.5 shadow-[0_10px_26px_rgba(24,41,55,0.07)] sm:rounded-[21px] sm:p-5 sm:shadow-[0_14px_34px_rgba(24,41,55,0.075)]"
+      className="text-analyzer rounded-[16px] border border-line bg-surface p-3.5 shadow-[var(--shadow)] sm:rounded-[21px] sm:p-5"
     >
       <div className="analyzer-heading-row mb-2.5 flex items-center justify-between gap-3 sm:mb-3 sm:gap-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#e6f0fa] text-[#3574ba] sm:h-9 sm:w-9 sm:rounded-[10px]">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-soft text-brand sm:h-9 sm:w-9 sm:rounded-[10px]">
             <FileText size={17} strokeWidth={2} aria-hidden="true" />
           </span>
-          <h2 className="text-[0.9375rem] leading-snug font-extrabold tracking-[-0.02em] text-[#102a49] sm:text-[1rem]">
+          <h2 className="text-[0.9375rem] leading-snug font-extrabold tracking-[-0.02em] text-ink sm:text-[1rem]">
             {copy.analyzer.heading}
           </h2>
         </div>
@@ -68,7 +68,7 @@ export function TextAnalyzer({
             onClick={onClear}
             disabled={isBusy || !canClear}
             aria-label={copy.analyzer.clearAria}
-            className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[0.75rem] font-medium text-[#78869a] transition-colors hover:bg-[#f1eeea] hover:text-[#4d5c72] disabled:cursor-not-allowed disabled:opacity-45"
+            className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[0.75rem] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
             <span className="hidden sm:inline">{copy.analyzer.clear}</span>
@@ -98,17 +98,17 @@ export function TextAnalyzer({
             event.preventDefault();
             if (!isBusy && !event.repeat) onSubmit();
           }}
-          className={`focus-ring block min-h-[152px] w-full resize-none rounded-[12px] border bg-[rgba(255,255,255,0.42)] px-3 py-2.5 text-[0.78125rem] leading-[1.42] text-[#303b4d] shadow-inner shadow-[#16324a]/[0.015] transition-colors placeholder:text-[#8993a0] disabled:cursor-wait disabled:opacity-75 sm:min-h-[184px] sm:rounded-[14px] sm:px-4 sm:py-3 sm:text-[1rem] sm:leading-[1.48] ${
+          className={`focus-ring block min-h-[152px] w-full resize-none rounded-[12px] border bg-surface px-3 py-2.5 text-[0.78125rem] leading-[1.42] text-ink transition-colors placeholder:text-muted disabled:cursor-wait disabled:opacity-75 sm:min-h-[184px] sm:rounded-[14px] sm:px-4 sm:py-3 sm:text-[1rem] sm:leading-[1.48] ${
             validationMessage
-              ? "border-[#d98383]"
-              : "border-[#d7d9dc] hover:border-[#c6cbd0]"
+              ? "border-contradicted"
+              : "border-field hover:border-muted"
           }`}
           placeholder={copy.analyzer.placeholder}
         />
         <div className="mt-1 flex justify-end pr-1">
           <span
             id="text-counter"
-            className="text-[0.59375rem] font-medium tabular-nums text-[#78859a] sm:text-[0.6875rem]"
+            className="text-[0.59375rem] font-medium tabular-nums text-muted sm:text-[0.6875rem]"
           >
             {text.length} / {MAX_LENGTH}
           </span>
@@ -119,16 +119,16 @@ export function TextAnalyzer({
         <p
           id="text-validation"
           aria-live="polite"
-          className="pt-2 text-[0.75rem] font-semibold text-[#b73c42]"
+          className="pt-2 text-[0.75rem] font-semibold text-contradicted"
         >
           {validationMessage}
         </p>
       ) : null}
 
-      <div className="mt-2.5 rounded-[11px] border border-dashed border-[#b9c9d8] bg-[#f5f8fa]/80 px-2.5 py-2 sm:mt-3 sm:rounded-[12px] sm:px-3 sm:py-2.5">
+      <div className="mt-2.5 rounded-[11px] border border-dashed border-line bg-sunken px-2.5 py-2 sm:mt-3 sm:rounded-[12px] sm:px-3 sm:py-2.5">
         <div className="grid grid-cols-[auto_1fr] items-center gap-2 sm:flex sm:flex-row sm:justify-between">
           <label
-            className={`focus-within:ring-2 focus-within:ring-[#7ea4c7] focus-within:ring-offset-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[9px] border border-[#c8d4df] bg-white px-2.5 text-[0.65625rem] font-extrabold text-[#214b70] shadow-sm transition-colors hover:bg-[#eef5fa] sm:min-h-10 sm:gap-2 sm:rounded-[10px] sm:px-3.5 sm:text-[0.75rem] ${
+            className={`focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 focus-within:ring-offset-sunken inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[9px] border border-line bg-surface px-2.5 text-[0.65625rem] font-extrabold text-ink shadow-sm transition-colors hover:bg-brand-soft sm:min-h-10 sm:gap-2 sm:rounded-[10px] sm:px-3.5 sm:text-[0.75rem] ${
               isBusy ? "cursor-wait opacity-60" : "cursor-pointer"
             }`}
           >
@@ -151,7 +151,7 @@ export function TextAnalyzer({
               }}
             />
           </label>
-          <p className="text-[0.53125rem] leading-[1.35] text-[#697b8e] sm:text-right sm:text-[0.65625rem] sm:leading-[1.45]">
+          <p className="text-[0.53125rem] leading-[1.35] text-muted sm:text-right sm:text-[0.65625rem] sm:leading-[1.45]">
             {copy.analyzer.fileTypes}
             <br />{copy.analyzer.filePrivacy}
           </p>
@@ -161,10 +161,10 @@ export function TextAnalyzer({
             role={documentMessage.kind === "error" ? "alert" : "status"}
             className={`mt-2 text-[0.6875rem] font-semibold leading-[1.45] ${
               documentMessage.kind === "error"
-                ? "text-[#b33b42]"
+                ? "text-contradicted"
                 : documentMessage.kind === "warning"
-                  ? "text-[#9a5b24]"
-                  : "text-[#2f6a52]"
+                  ? "text-mixed"
+                  : "text-supported"
             }`}
           >
             {documentMessage.text}
@@ -180,7 +180,7 @@ export function TextAnalyzer({
           disabled={isBusy}
           onClick={onSubmit}
           aria-describedby="analyzer-source-notice"
-          className="analyzer-submit focus-ring group inline-flex min-h-12 flex-1 items-center justify-center gap-3 rounded-[12px] bg-[linear-gradient(100deg,#0b2a4a,#244f78)] px-5 text-[0.875rem] font-bold text-white shadow-[0_10px_20px_rgba(13,47,79,0.15)] disabled:cursor-wait disabled:opacity-85 sm:min-h-[58px] sm:max-w-[345px] sm:gap-4 sm:rounded-[14px] sm:px-7 sm:text-[1rem]"
+          className="analyzer-submit focus-ring group inline-flex min-h-12 flex-1 items-center justify-center gap-3 rounded-[12px] bg-brand px-5 text-[0.875rem] font-bold text-brand-ink shadow-[var(--shadow)] hover:bg-brand/90 disabled:cursor-wait disabled:opacity-85 sm:min-h-[58px] sm:max-w-[345px] sm:gap-4 sm:rounded-[14px] sm:px-7 sm:text-[1rem]"
         >
           {isLoading ? (
             <>
@@ -200,12 +200,12 @@ export function TextAnalyzer({
           )}
         </motion.button>
 
-        <p id="text-helper" className="text-center text-[0.59375rem] leading-[1.35] text-[#77859a] sm:max-w-[230px] sm:text-left sm:text-[0.75rem] sm:leading-[1.45]">
+        <p id="text-helper" className="text-center text-[0.59375rem] leading-[1.35] text-muted sm:max-w-[230px] sm:text-left sm:text-[0.75rem] sm:leading-[1.45]">
           {copy.analyzer.helper}
           <span className="block mt-1">{copy.analyzer.helperDesktop}</span>
         </p>
       </div>
-      <p id="analyzer-source-notice" data-testid="analyzer-source-notice" className="mt-3 text-[0.6875rem] leading-[1.45] text-[#718092] sm:text-[0.75rem]">
+      <p id="analyzer-source-notice" data-testid="analyzer-source-notice" className="mt-3 text-[0.6875rem] leading-[1.45] text-muted sm:text-[0.75rem]">
         {geminiConfigured ? (
           <>
             {copy.analyzer.sourcePrivacy} {copy.analyzer.privacyShort}{" "}

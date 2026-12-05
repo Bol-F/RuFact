@@ -31,8 +31,8 @@ function ClaimEvidence({
   if (entries.length === 0) return null;
 
   return (
-    <div className="mt-3 border-t border-[#d8e0e6]/90 pt-2.5" data-testid={testId}>
-      <p className="text-xs font-extrabold text-[#526b7f]">{label}</p>
+    <div className="mt-3 border-t border-line pt-2.5" data-testid={testId}>
+      <p className="text-xs font-extrabold text-muted">{label}</p>
       <ul className="mt-1.5 grid gap-2.5" aria-label={label}>
         {entries.map(({ source, quote }, index) => (
           <li key={`${source.id}-${index}`} className="min-w-0">
@@ -40,12 +40,12 @@ function ClaimEvidence({
               href={source.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="focus-ring inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md text-xs leading-relaxed font-bold text-[#315d7b] underline decoration-[#a6bac8] underline-offset-2 hover:text-[#173b59]"
+              className="focus-ring inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md text-xs leading-relaxed font-bold text-brand underline decoration-brand/40 underline-offset-2 hover:text-ink"
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">{source.title}</span>
               <ExternalLink className="shrink-0" size={12} aria-hidden="true" />
             </a>
-            <blockquote className="border-l-2 border-[#a6bac8] pl-2.5 text-xs leading-relaxed whitespace-pre-wrap text-[#627383] [overflow-wrap:anywhere]">
+            <blockquote className="border-l-2 border-line pl-2.5 text-xs leading-relaxed whitespace-pre-wrap text-muted [overflow-wrap:anywhere]">
               {quote}
             </blockquote>
           </li>
@@ -75,10 +75,10 @@ export function ClaimExplanation({ claim, sources, locale }: ClaimExplanationPro
     <div className="mt-3 min-w-0">
       <dl className="grid gap-3">
         <div>
-          <dt className="text-xs font-extrabold text-[#526b7f]">{labels.original}</dt>
+          <dt className="text-xs font-extrabold text-muted">{labels.original}</dt>
           <dd className="mt-1">
             <blockquote
-              className="border-l-2 border-[#7897ad] pl-2.5 text-sm leading-relaxed font-semibold whitespace-pre-wrap text-[#354f65] [overflow-wrap:anywhere]"
+              className="border-l-2 border-field pl-2.5 text-sm leading-relaxed font-semibold whitespace-pre-wrap text-ink [overflow-wrap:anywhere]"
               data-testid="claim-original"
             >
               {claim.quote}
@@ -86,21 +86,21 @@ export function ClaimExplanation({ claim, sources, locale }: ClaimExplanationPro
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-extrabold text-[#526b7f]">
+          <dt className="text-xs font-extrabold text-muted">
             {contradicted ? labels.whyWrong : labels.explanation}
           </dt>
           <dd
-            className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-[#536879] [overflow-wrap:anywhere]"
+            className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-muted [overflow-wrap:anywhere]"
             data-testid="claim-reason"
           >
             {claim.explanation}
           </dd>
         </div>
         {correction ? (
-          <div className="rounded-lg border border-[#d4e5d8] bg-[#edf5ef] px-3 py-2.5">
-            <dt className="text-xs font-extrabold text-[#306d45]">{labels.correction}</dt>
+          <div className="rounded-lg border border-supported/30 bg-supported-soft px-3 py-2.5">
+            <dt className="text-xs font-extrabold text-supported">{labels.correction}</dt>
             <dd
-              className="mt-1 text-sm leading-relaxed font-semibold whitespace-pre-wrap text-[#28533a] [overflow-wrap:anywhere]"
+              className="mt-1 text-sm leading-relaxed font-semibold whitespace-pre-wrap text-supported [overflow-wrap:anywhere]"
               data-testid="claim-correction"
             >
               {correction.text}

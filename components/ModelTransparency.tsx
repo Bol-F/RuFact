@@ -43,37 +43,37 @@ export function ModelTransparency() {
 
   return (
     <section id="model-quality" aria-labelledby="model-quality-heading" className="tool-gutter scroll-mt-8 pb-7 pt-1" data-testid="ru-model-quality">
-      <div className="overflow-hidden rounded-[22px] border border-[#cfd9df] bg-[linear-gradient(118deg,#eaf2f5_0%,#f7f2e9_48%,#f2e8dc_100%)] shadow-[0_14px_34px_rgba(24,41,55,0.055)]">
+      <div className="overflow-hidden rounded-[22px] border border-line bg-surface shadow-[var(--shadow)]">
         <div className="grid lg:grid-cols-[0.82fr_1.18fr]">
-          <div className="border-b border-[#ccd7dc] px-5 py-6 sm:px-8 lg:border-b-0 lg:border-r lg:py-8">
-            <p className="flex items-center gap-2 text-[0.6875rem] font-extrabold uppercase tracking-[0.12em] text-[#8a5b42]"><FlaskConical size={16} aria-hidden="true" />{copy.eyebrow}</p>
-            <p className="mt-3 break-all text-xs font-semibold text-[#607087]">{quality.modelVersion}</p>
+          <div className="border-b border-line px-5 py-6 sm:px-8 lg:border-b-0 lg:border-r lg:py-8">
+            <p className="flex items-center gap-2 text-[0.6875rem] font-extrabold uppercase tracking-[0.12em] text-brand"><FlaskConical size={16} aria-hidden="true" />{copy.eyebrow}</p>
+            <p className="mt-3 break-all text-xs font-semibold text-muted">{quality.modelVersion}</p>
             <h2 id="model-quality-heading" className="mt-3 max-w-[520px] font-serif text-[1.875rem] leading-[1.1] font-semibold tracking-[-0.035em] text-ink sm:text-[2.3125rem]">{copy.title}</h2>
-            <p className="mt-4 text-[0.8125rem] leading-[1.65] text-[#5d6e81]">{copy.intro}</p>
-            <div className="mt-5 flex gap-3 rounded-[14px] border border-white/60 bg-white/50 px-4 py-4" data-testid="model-system-accuracy-note">
-              <Scale className="mt-0.5 shrink-0 text-[#315d78]" size={21} aria-hidden="true" />
-              <p className="text-[0.75rem] leading-[1.65] text-[#3d607f]">{copy.system}</p>
+            <p className="mt-4 text-[0.8125rem] leading-[1.65] text-muted">{copy.intro}</p>
+            <div className="mt-5 flex gap-3 rounded-[14px] border border-line bg-brand-soft px-4 py-4" data-testid="model-system-accuracy-note">
+              <Scale className="mt-0.5 shrink-0 text-brand" size={21} aria-hidden="true" />
+              <p className="text-[0.75rem] leading-[1.65] text-ink">{copy.system}</p>
             </div>
           </div>
           <div className="px-5 py-6 sm:px-8 lg:py-8">
             <p className="text-[0.8125rem] font-bold leading-[1.6] text-ink">{copy.dataset}</p>
-            <p className="mt-1 text-[0.75rem] leading-[1.65] text-[#687689]">{russianEvaluation.dataset.training.samples} {copy.trained} · TF-IDF + logistic regression</p>
-            <div className="mt-3 text-[0.75rem] leading-[1.65] text-[#687689]" data-testid="ru-evaluation-context">
+            <p className="mt-1 text-[0.75rem] leading-[1.65] text-muted">{russianEvaluation.dataset.training.samples} {copy.trained} · TF-IDF + logistic regression</p>
+            <div className="mt-3 text-[0.75rem] leading-[1.65] text-muted" data-testid="ru-evaluation-context">
               <p>{copy.evaluation}</p>
               <p>{copy.interval}: {quality.confidenceInterval.map(percent).join("–")}</p>
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-3">
               {quality.metrics.map((metric, index) => (
-                <div key={metric.key} className="min-w-0 rounded-xl border border-[#cfd9df] bg-white/55 p-3">
-                  <dt className="text-xs font-semibold text-[#607087]">{metric.label}</dt>
+                <div key={metric.key} className="min-w-0 rounded-xl border border-line bg-sunken p-3">
+                  <dt className="text-xs font-semibold text-muted">{metric.label}</dt>
                   <dd className="mt-1">
                     <span className="text-[1.4375rem] font-bold text-ink">{metric.value === null ? "—" : percent(metric.value)}</span>
-                    <span className="mt-1 block text-[0.6875rem] leading-[1.5] text-[#718092]">{copy.metrics[index]}</span>
+                    <span className="mt-1 block text-[0.6875rem] leading-[1.5] text-muted">{copy.metrics[index]}</span>
                   </dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-4 text-[0.75rem] leading-[1.65] text-[#785f49]">{copy.caveat}</p>
+            <p className="mt-4 text-[0.75rem] leading-[1.65] text-mixed">{copy.caveat}</p>
           </div>
         </div>
       </div>

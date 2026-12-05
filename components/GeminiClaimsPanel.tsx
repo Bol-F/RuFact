@@ -21,11 +21,11 @@ interface GeminiClaimsPanelProps {
 }
 
 const assessmentTone: Record<GeminiClaimAssessment, string> = {
-  SUPPORTED: "bg-[#dcecdf] text-[#306d45]",
-  CONTRADICTED: "bg-[#f4d9d6] text-[#a63c43]",
-  MIXED: "bg-[#f7dfd3] text-[#92502f]",
-  UNVERIFIED: "bg-[#e5e8eb] text-[#526475]",
-  NOT_APPLICABLE: "bg-[#e8e2f0] text-[#66547a]",
+  SUPPORTED: "bg-supported-soft text-supported",
+  CONTRADICTED: "bg-contradicted-soft text-contradicted",
+  MIXED: "bg-mixed-soft text-mixed",
+  UNVERIFIED: "bg-unverified-soft text-unverified",
+  NOT_APPLICABLE: "bg-opinion-soft text-opinion",
 };
 
 function buildVerificationUrl(quote: string, sourceTerm: string) {
@@ -63,27 +63,27 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
       : factualClaimSummary(factualCount);
 
   return (
-    <details open className="group mt-3 overflow-hidden rounded-[11px] border border-[#cbd8e2]/90 bg-white/45">
-      <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-[#294a65] marker:hidden">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#dce9f2] text-[#356783]">
+    <details open className="group mt-3 overflow-hidden rounded-[11px] border border-line bg-surface">
+      <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[10px] px-3 text-ink marker:hidden">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
           <MessageSquareQuote size={15} strokeWidth={2} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 text-[0.71875rem] font-extrabold">
           {labels.title}
         </span>
-        <span className="rounded-md bg-white/80 px-2 py-0.5 text-[0.5625rem] font-bold tabular-nums text-[#4f6275]">
+        <span className="rounded-md bg-sunken px-2 py-0.5 text-[0.5625rem] font-bold tabular-nums text-muted">
           {claims.length}
         </span>
-        <span className="text-[0.5625rem] font-bold text-[#56677a] group-open:hidden">
+        <span className="text-[0.5625rem] font-bold text-muted group-open:hidden">
           {labels.show}
         </span>
-        <span className="hidden text-[0.5625rem] font-bold text-[#56677a] group-open:inline">
+        <span className="hidden text-[0.5625rem] font-bold text-muted group-open:inline">
           {labels.hide}
         </span>
       </summary>
 
-      <div className="border-t border-[#cbd8e2]/80 px-3 py-3">
-        <p className="mb-3 flex items-start gap-2 text-[0.59375rem] leading-[1.45] text-[#56677a]">
+      <div className="border-t border-line px-3 py-3">
+        <p className="mb-3 flex items-start gap-2 text-[0.59375rem] leading-[1.45] text-muted">
           <FileQuestion className="mt-0.5 shrink-0" size={13} aria-hidden="true" />
           {factualCount
             ? factualSummary
@@ -94,13 +94,13 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
           {claims.map((claim, index) => (
             <li
               key={claim.id}
-              className="rounded-[10px] border border-[#d8e0e6] bg-white/70 p-3"
+              className="rounded-[10px] border border-line bg-surface p-3"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[0.5625rem] font-extrabold tabular-nums text-[#5b6b7a]">
+                <span className="text-[0.5625rem] font-extrabold tabular-nums text-muted">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <span className="rounded-md bg-[#e8eef2] px-2 py-0.5 text-[0.53125rem] font-extrabold uppercase tracking-[0.06em] text-[#526b7f]">
+                <span className="rounded-md bg-sunken px-2 py-0.5 text-[0.53125rem] font-extrabold uppercase tracking-[0.06em] text-muted">
                   {claimKindCopy[locale][claim.kind]}
                 </span>
                 <span
@@ -111,7 +111,7 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
               </div>
 
               {claim.id === highlightedClaimId ? (
-                <blockquote className="mt-2 border-l-2 border-[#7897ad] pl-2.5 text-sm leading-relaxed font-semibold whitespace-pre-wrap text-[#354f65] [overflow-wrap:anywhere]">
+                <blockquote className="mt-2 border-l-2 border-field pl-2.5 text-sm leading-relaxed font-semibold whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
                   {claim.quote}
                 </blockquote>
               ) : (
@@ -123,7 +123,7 @@ export function GeminiClaimsPanel({ claims, sources, highlightedClaimId }: Gemin
                   href={buildVerificationUrl(claim.quote, labels.source)}
                   target="_blank"
                   rel="noreferrer"
-                  className="focus-ring mt-2.5 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#d7e0e5] bg-[#f7fafb] px-2.5 text-[0.59375rem] font-extrabold text-[#315d7b] transition-colors hover:bg-white"
+                  className="focus-ring mt-2.5 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-sunken px-2.5 text-[0.59375rem] font-extrabold text-brand transition-colors hover:bg-brand-soft"
                 >
                   <Search size={12} strokeWidth={2} aria-hidden="true" />
                   {labels.verify}
