@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { checkResultCopy } from "@/lib/check-result-copy";
 import { copyText } from "@/lib/copy-text";
 import { useLanguage } from "./LanguageProvider";
 
@@ -65,6 +66,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSummary(info.summary ?? "");
+    // A report from a result is about that result; other entry points start neutral.
+    setCategory(info.source === "result" ? "result" : "suggestion");
     setMessage("");
     setCopySucceeded(false);
     setIsOpen(true);
@@ -161,6 +164,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 ))}
               </select>
             </label>
+
+            {summary ? (
+              <div className="rounded-xl bg-sunken px-3 py-2.5 text-[0.8125rem] leading-snug text-ink" data-feedback-context>
+                <p className="font-semibold text-muted">{checkResultCopy[locale].feedbackContext}</p>
+                <p className="mt-0.5 [overflow-wrap:anywhere]">{summary}</p>
+              </div>
+            ) : null}
 
             <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-ink">
               {labels.message}

@@ -311,10 +311,11 @@ test("Uzbek source-only replies render usable links, no ML score, and no runtime
       await expect(verdict).toHaveAttribute("data-verdict-label", "REAL");
       await expect(page.locator(".analysis-result [data-style-signal]")).toHaveCount(0);
       await expect(page.locator(".analysis-result")).not.toContainText(/\b(?:REAL|FAKE|UNSURE)\b|%/u);
-      // Claims are now open by default and link the same source, so target the sources list.
-      const sourcesList = page.getByRole("list", { name: { uz: "Topilgan manbalar", ru: "Найденные источники", en: "Sources found" }[locale], exact: true });
-      const source = sourcesList.locator('a[href="https://example.org/uzbek-routing-source"]');
+      // The only factual claim opens by itself; its source card links to the
+      // quoted passage, so the source is not listed a second time below.
+      const source = page.locator('[data-source-review] [data-claim-row] [data-source-card] a[href^="https://example.org/uzbek-routing-source#:~:text="]');
       await expect(source).toBeVisible();
+      await expect(page.locator('.analysis-result a[href="https://example.org/uzbek-routing-source"]')).toHaveCount(0);
       await expect(source).toHaveAttribute("target", "_blank");
       expect(analyzeInputs.at(-1)).toEqual({ text, locale, useGemini: true });
     }

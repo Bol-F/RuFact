@@ -13,30 +13,32 @@ const SOURCE_URL = "https://constitution.gov.uz/en";
 const SOURCE_TITLE = "Constitution of the Republic of Uzbekistan — Article 6";
 const SOURCE_QUOTE = "The capital of the Republic of Uzbekistan is the city of Tashkent.";
 const SOURCE_EVIDENCE = [{ sourceId: "source-1", quote: SOURCE_QUOTE }];
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A source card links to the quoted passage itself, through a text fragment. */
+const quoteHref = (url: string) => new RegExp(`^${escapeRegExp(url)}#:~:text=`);
+/** The row of the contradicted claim in the claim list. */
+const contradictedRow = (page: Page) => page.locator('[data-source-review] [data-claim-row][data-assessment="CONTRADICTED"]');
 const localized = {
   en: {
     claim: "Samarkand is the capital of Uzbekistan.",
     reason: "The cited constitutional passage names Tashkent as the capital, not Samarkand.",
     correction: "Tashkent is the capital of Uzbekistan.",
-    heading: "Why this claim is wrong",
     why: "Why it is wrong",
-    correct: "Correct fact",
+    correct: "Correction based on sources",
   },
   ru: {
     claim: "Самарканд — столица Узбекистана.",
     reason: "В приведённой статье Конституции столицей указан Ташкент, а не Самарканд.",
     correction: "Ташкент — столица Узбекистана.",
-    heading: "Почему это утверждение неверно",
     why: "Почему это неверно",
-    correct: "Верный факт",
+    correct: "Исправление по источникам",
   },
   uz: {
     claim: "Samarqand O‘zbekistonning poytaxti.",
     reason: "Keltirilgan Konstitutsiya moddasida poytaxt Samarqand emas, Toshkent deb ko‘rsatilgan.",
     correction: "Toshkent O‘zbekistonning poytaxti.",
-    heading: "Nega bu da’vo noto‘g‘ri",
     why: "Nega bu noto‘g‘ri",
-    correct: "To‘g‘ri fakt",
+    correct: "Manbalar asosida tuzatish",
   },
 } as const;
 
@@ -135,29 +137,37 @@ for (const locale of ["en", "ru", "uz"] as const) {
     await expect(headline).not.toContainText("62%");
     await expect(page.locator('.analysis-result [role="meter"]')).toHaveCount(0);
 
-    const highlight = page.getByTestId("claim-correction-highlight");
-    await expect(highlight).toBeVisible();
-    await expect(highlight).toContainText(copy.heading);
-    await expect(highlight).toContainText(copy.why);
-    await expect(highlight).toContainText(copy.correct);
-    await expect(highlight.getByTestId("claim-original")).toHaveText(copy.claim);
-    await expect(highlight.getByTestId("claim-reason")).toContainText(copy.reason);
-    await expect(highlight.getByTestId("claim-correction")).toContainText(copy.correction);
-    const evidence = highlight.getByTestId("claim-evidence");
+    const row = contradictedRow(page);
+    await expect(row).toHaveCount(1);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText(copy.why);
+    await expect(row).toContainText(copy.correct);
+    await expect(row.getByTestId("claim-original")).toHaveText(copy.claim);
+    await expect(row.getByTestId("claim-reason")).toContainText(copy.reason);
+    await expect(row.getByTestId("claim-correction")).toContainText(copy.correction);
+    // The contradicted claim opens from the start: seeing what is wrong and
+    // which passage says so needs no extra click.
+    await expect(row.locator("[data-claim-toggle]")).toHaveAttribute("aria-expanded", "true");
+    const evidence = row.getByTestId("claim-evidence");
+    await expect(evidence).toBeVisible();
     await expect(evidence).toContainText(SOURCE_QUOTE);
     const link = evidence.getByRole("link", { name: SOURCE_TITLE });
-    await expect(link).toHaveAttribute("href", SOURCE_URL);
+    await expect(link).toHaveAttribute("href", quoteHref(SOURCE_URL));
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
     // The correction independently references this same validated passage.
     // Display it once, rather than repeating a source/quote beneath the card.
-    await expect(highlight.getByTestId("correction-evidence")).toHaveCount(0);
-    await expect(highlight.getByRole("link", { name: SOURCE_TITLE })).toHaveCount(1);
+    await expect(row.getByTestId("correction-evidence")).toHaveCount(0);
+    await expect(row.getByRole("link", { name: SOURCE_TITLE })).toHaveCount(1);
+    // Every source is cited by a claim, so no separate list repeats it.
+    await expect(page.locator(`.analysis-result a[href="${SOURCE_URL}"]`)).toHaveCount(0);
 
-    // The explanation is already expanded; opening the claims accordion is not
-    // a prerequisite for seeing what is wrong or what the evidence establishes.
-    expect(await highlight.evaluate(element => !element.closest("details:not([open])"))).toBe(true);
-    await highlight.scrollIntoViewIfNeeded();
+    // The phrase is marked in the user's own text with the same state.
+    const mark = page.locator("[data-proof-text] [data-claim-mark]");
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toHaveAttribute("data-assessment", "CONTRADICTED");
+    await expect(mark).toContainText(copy.claim);
+    await row.scrollIntoViewIfNeeded();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: join(tmpdir(), `rufact-claim-correction-${locale}-${testInfo.project.name}.png`), fullPage: false });
     await expectHealthyPage(page, errors);
@@ -168,9 +178,9 @@ test("Uzbek Cyrillic original wording is kept intact beside a Latin Uzbek correc
   const errors = collectRuntimeErrors(page);
   const quote = "Самарқанд Ўзбекистоннинг пойтахти.";
   await submitFixture(page, "uz", correctionFixture("uz", { quote }), quote);
-  const highlight = page.getByTestId("claim-correction-highlight");
-  await expect(highlight.getByTestId("claim-original")).toHaveText(quote);
-  await expect(highlight.getByTestId("claim-correction")).toContainText(localized.uz.correction);
+  const row = contradictedRow(page);
+  await expect(row.getByTestId("claim-original")).toHaveText(quote);
+  await expect(row.getByTestId("claim-correction")).toContainText(localized.uz.correction);
   await expect(page.locator("#analysis-text")).toHaveValue(quote);
   await expectHealthyPage(page, errors);
 });
@@ -184,10 +194,10 @@ test("a reversed relationship is preserved as the original claim and corrected s
   result.geminiReview.explanation = reason;
   result.geminiReview.claims[0].explanation = reason;
   await submitFixture(page, "en", result, quote);
-  const highlight = page.getByTestId("claim-correction-highlight");
-  await expect(highlight.getByTestId("claim-original")).toHaveText(quote);
-  await expect(highlight.getByTestId("claim-reason")).toHaveText(reason);
-  await expect(highlight.getByTestId("claim-correction")).toHaveText(localized.en.correction);
+  const row = contradictedRow(page);
+  await expect(row.getByTestId("claim-original")).toHaveText(quote);
+  await expect(row.getByTestId("claim-reason")).toHaveText(reason);
+  await expect(row.getByTestId("claim-correction")).toHaveText(localized.en.correction);
   await expect(page.locator("#analysis-text")).toHaveValue(quote);
   await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "FAKE");
   await expectHealthyPage(page, errors);
@@ -205,27 +215,27 @@ test("a correction with distinct evidence displays its own linked supporting pas
   result.geminiReview.sources.push({ id: "source-2", title, url });
   correction.evidence = [{ sourceId: "source-2", quote }];
   await submitFixture(page, "en", result, localized.en.claim);
-  const highlight = page.getByTestId("claim-correction-highlight");
-  await expect(highlight.getByTestId("claim-correction")).toHaveText(localized.en.correction);
-  await expect(highlight.getByTestId("claim-evidence")).toContainText(SOURCE_QUOTE);
-  const correctionEvidence = highlight.getByTestId("correction-evidence");
+  const row = contradictedRow(page);
+  await expect(row.getByTestId("claim-correction")).toHaveText(localized.en.correction);
+  await expect(row.getByTestId("claim-evidence")).toContainText(SOURCE_QUOTE);
+  const correctionEvidence = row.getByTestId("correction-evidence");
   await expect(correctionEvidence).toBeVisible();
   await expect(correctionEvidence).toContainText(quote);
-  await expect(correctionEvidence.getByRole("link", { name: title })).toHaveAttribute("href", url);
-  await expect(highlight.getByRole("link", { name: SOURCE_TITLE })).toHaveCount(1);
-  await expect(highlight.getByRole("link", { name: title })).toHaveCount(1);
+  await expect(correctionEvidence.getByRole("link", { name: title })).toHaveAttribute("href", quoteHref(url));
+  await expect(row.getByRole("link", { name: SOURCE_TITLE })).toHaveCount(1);
+  await expect(row.getByRole("link", { name: title })).toHaveCount(1);
   await expectHealthyPage(page, errors);
 });
 
 test("contradiction without a known replacement explains the evidence and invents no corrected fact", async ({ page }) => {
   const errors = collectRuntimeErrors(page);
   await submitFixture(page, "en", correctionFixture("en", { correction: false }), localized.en.claim);
-  const highlight = page.getByTestId("claim-correction-highlight");
-  await expect(highlight.getByTestId("claim-original")).toHaveText(localized.en.claim);
-  await expect(highlight.getByTestId("claim-reason")).toContainText(localized.en.reason);
-  await expect(highlight.getByTestId("claim-evidence")).toContainText(SOURCE_QUOTE);
-  await expect(highlight.getByTestId("claim-correction")).toHaveCount(0);
-  await expect(highlight.getByTestId("correction-evidence")).toHaveCount(0);
+  const row = contradictedRow(page);
+  await expect(row.getByTestId("claim-original")).toHaveText(localized.en.claim);
+  await expect(row.getByTestId("claim-reason")).toContainText(localized.en.reason);
+  await expect(row.getByTestId("claim-evidence")).toContainText(SOURCE_QUOTE);
+  await expect(row.getByTestId("claim-correction")).toHaveCount(0);
+  await expect(row.getByTestId("correction-evidence")).toHaveCount(0);
   await expectHealthyPage(page, errors);
 });
 
@@ -234,12 +244,15 @@ test("missing evidence remains unsure rather than manufacturing a contradiction 
   const quote = "Samarkand will become the capital of Uzbekistan in 2030.";
   await submitFixture(page, "en", correctionFixture("en", { quote, unverified: true }), quote);
   await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "UNSURE");
-  await expect(page.getByTestId("claim-correction-highlight")).toHaveCount(0);
+  await expect(contradictedRow(page)).toHaveCount(0);
   await expect(page.getByTestId("claim-correction")).toHaveCount(0);
-  const claims = page.getByRole("list", { name: "Claims identified by Gemini" });
+  const claims = page.getByRole("region", { name: "Claims", exact: true });
   await expect(claims).toContainText("Not enough evidence");
   await expect(claims.getByTestId("claim-original")).toHaveText(quote);
   await expect(claims.getByTestId("claim-evidence")).toHaveCount(0);
+  // The only factual claim opens by itself and says plainly that nothing was found.
+  await expect(claims).toContainText("Search found no passages that directly support or contradict this claim.");
+  await expect(claims.getByRole("link", { name: /Search for yourself/ })).toHaveAttribute("href", /^https:\/\/www\.google\.com\/search\?q=/);
   await expectHealthyPage(page, errors);
 });
 
@@ -248,13 +261,18 @@ test("a mixed paragraph highlights the actual false sentence even when a support
   const text = `Tashkent is the capital of Uzbekistan. ${localized.en.claim}`;
   await submitFixture(page, "en", correctionFixture("en", { supportedFirst: true }), text);
   await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "FAKE");
-  const highlight = page.getByTestId("claim-correction-highlight");
-  await expect(highlight.getByTestId("claim-original")).toHaveText(localized.en.claim);
-  await expect(highlight.getByTestId("claim-correction")).toContainText(localized.en.correction);
-  const claims = page.getByRole("list", { name: "Claims identified by Gemini" });
+  const row = contradictedRow(page);
+  await expect(row.getByTestId("claim-original")).toHaveText(localized.en.claim);
+  await expect(row.getByTestId("claim-correction")).toContainText(localized.en.correction);
+  await expect(row.locator("[data-claim-toggle]")).toHaveAttribute("aria-expanded", "true");
+  const claims = page.getByRole("region", { name: "Claims", exact: true });
   await expect(claims).toContainText("Supported");
   await expect(claims).toContainText("Contradicted");
   await expect(claims.getByTestId("claim-original").filter({ hasText: "Tashkent is the capital" })).toHaveCount(1);
+  // The false sentence is opened first, even though it is the second claim.
+  const supported = page.locator('[data-claim-row][data-assessment="SUPPORTED"]');
+  await expect(supported.locator("[data-claim-toggle]")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("[data-proof-text] [data-claim-mark]")).toHaveCount(2);
   await expectHealthyPage(page, errors);
 });
 
@@ -277,8 +295,11 @@ test("partial claim coverage cannot give a green verdict even when the checked c
   await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "UNSURE");
   await expect(page.getByTestId("claim-partial-coverage")).toBeVisible();
   await expect(page.getByTestId("claim-partial-coverage")).toContainText(/partial|not.*checked|not.*verified/i);
-  await expect(page.getByTestId("claim-correction-highlight")).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Claims identified by Gemini" })).toContainText("Supported");
+  await expect(contradictedRow(page)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Claims", exact: true })).toContainText("Supported");
+  // The sentence no claim covers is shown as not checked, never as fine.
+  await expect(page.locator("[data-proof-text] [data-unchecked]")).toContainText("Its population will double next year.");
+  await expect(page.locator("[data-proof-text]")).toContainText("No line: not checked");
   await expectHealthyPage(page, errors);
 });
 
@@ -286,12 +307,48 @@ test("legacy v3 reviews still explain a false claim without invented correction 
   const errors = collectRuntimeErrors(page);
   await submitFixture(page, "en", correctionFixture("en", { legacy: true }), localized.en.claim);
   await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "FAKE");
-  const highlight = page.getByTestId("claim-correction-highlight");
-  await expect(highlight.getByTestId("claim-original")).toHaveText(localized.en.claim);
-  await expect(highlight.getByTestId("claim-reason")).toContainText(localized.en.reason);
-  await expect(highlight.getByTestId("claim-correction")).toHaveCount(0);
-  await expect(highlight.getByTestId("claim-evidence")).toHaveCount(0);
+  const row = contradictedRow(page);
+  await expect(row.getByTestId("claim-original")).toHaveText(localized.en.claim);
+  await expect(row.getByTestId("claim-reason")).toContainText(localized.en.reason);
+  await expect(row.getByTestId("claim-correction")).toHaveCount(0);
+  await expect(row.getByTestId("claim-evidence")).toHaveCount(0);
   await expect(page.locator(`.analysis-result a[href="${SOURCE_URL}"]`)).toBeVisible();
+  await expectHealthyPage(page, errors);
+});
+
+test("by keyboard at 320 px a marked phrase opens its claim, and the claim leads back to the phrase", async ({ page }) => {
+  const errors = collectRuntimeErrors(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  const text = `Tashkent is the capital of Uzbekistan. ${localized.en.claim}`;
+  await submitFixture(page, "en", correctionFixture("en", { supportedFirst: true }), text);
+
+  // From the outcome, Tab reaches the first marked phrase in the user's text.
+  let onMark = false;
+  for (let step = 0; step < 25 && !onMark; step++) {
+    await page.keyboard.press("Tab");
+    onMark = await page.evaluate(() => document.activeElement?.hasAttribute("data-claim-mark") ?? false);
+  }
+  expect(onMark).toBe(true);
+  const mark = page.locator("#mark-claim-1");
+  await expect(mark).toBeFocused();
+  // The supported claim is not the one opened first.
+  const row = page.locator("#row-claim-1");
+  await expect(row.locator("[data-claim-toggle]")).toHaveAttribute("aria-expanded", "false");
+
+  await page.keyboard.press("Enter");
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
+  await expect(row.locator("[data-claim-toggle]")).toHaveAttribute("aria-expanded", "true");
+  await expect(row.getByTestId("claim-evidence")).toBeVisible();
+  await expect(mark).toHaveAttribute("aria-current", "true");
+
+  await page.keyboard.press("Tab");
+  await expect(row.locator("[data-claim-toggle]")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(row.getByRole("button", { name: /^Show in text/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(mark).toBeFocused();
+  await expect(mark).toBeInViewport();
   await expectHealthyPage(page, errors);
 });
 

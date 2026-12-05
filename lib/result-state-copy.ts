@@ -34,7 +34,7 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     elapsed: seconds => `${seconds} s elapsed`,
     loadingSources: "Looking for sources and comparing the claims with them.",
     loadingStyle: "Assessing the writing style. Source checking is not available for this text.",
-    started: "Check started. The result will appear below.",
+    started: "Check started.",
   },
   ru: {
     errors: {
@@ -53,7 +53,7 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     elapsed: seconds => `Прошло ${seconds} с`,
     loadingSources: "Ищем источники и сверяем с ними утверждения.",
     loadingStyle: "Оцениваем стиль текста. Проверка по источникам для этого текста недоступна.",
-    started: "Проверка началась. Результат появится ниже.",
+    started: "Проверка началась.",
   },
   uz: {
     errors: {
@@ -72,6 +72,6 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     elapsed: seconds => `${seconds} soniya o‘tdi`,
     loadingSources: "Manbalar qidirilmoqda va da’volar ular bilan solishtirilmoqda.",
     loadingStyle: "Matn uslubi baholanmoqda. Bu matn uchun manbalar bo‘yicha tekshiruv mavjud emas.",
-    started: "Tekshiruv boshlandi. Natija quyida chiqadi.",
+    started: "Tekshiruv boshlandi.",
   },
 };

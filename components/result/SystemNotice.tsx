@@ -1,0 +1,100 @@
+"use client";
+
+import { AlertTriangle, Clock, RefreshCw, Square, WifiOff } from "lucide-react";
+import { useEffect, useState, type Ref } from "react";
+import type { AnalysisErrorKind } from "@/lib/api";
+import { resultStateCopy } from "@/lib/result-state-copy";
+import { useLanguage } from "../LanguageProvider";
+
+export interface AnalysisFailure {
+  kind: AnalysisErrorKind;
+  retryAfterSeconds: number | null;
+  /** Epoch milliseconds, so a Retry-After countdown survives re-renders. */
+  occurredAt: number;
+}
+
+/** Seconds until a rate-limited check may be retried; 0 when nothing is pending. */
+export function retryWaitSeconds(error: AnalysisFailure | null, now: number) {
+  if (error?.kind !== "rate-limited" || !error.retryAfterSeconds) return 0;
+  return Math.max(0, Math.ceil((error.occurredAt + error.retryAfterSeconds * 1000 - now) / 1000));
+}
+
+const ICONS: Record<AnalysisErrorKind, typeof AlertTriangle> = {
+  cancelled: Square,
+  timeout: Clock,
+  network: WifiOff,
+  "rate-limited": Clock,
+  rejected: AlertTriangle,
+  unavailable: AlertTriangle,
+};
+
+/**
+ * Mounted afresh for every failure (keyed by its time), so the clock starts at
+ * the failure instead of whenever the result card first rendered.
+ */
+function RetryButton({ error, label, onRetry }: { error: AnalysisFailure; label: string; onRetry: () => void }) {
+  const { locale } = useLanguage();
+  const [now, setNow] = useState(() => Date.now());
+  const retryIn = retryWaitSeconds(error, now);
+  useEffect(() => {
+    if (retryIn <= 0) return;
+    const timeoutId = window.setTimeout(() => setNow(Date.now()), 1000);
+    return () => window.clearTimeout(timeoutId);
+  }, [now, retryIn]);
+  return (
+    <button
+      type="button"
+      onClick={onRetry}
+      disabled={retryIn > 0}
+      className="focus-ring mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-brand px-4 text-[0.875rem] font-semibold text-brand-ink disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <RefreshCw size={15} aria-hidden="true" />
+      {retryIn > 0 ? resultStateCopy[locale].retryIn(retryIn) : label}
+    </button>
+  );
+}
+
+interface SystemNoticeProps {
+  failure: AnalysisFailure;
+  retryLabel: string;
+  onRetry: () => void;
+  focusRef: Ref<HTMLDivElement>;
+}
+
+/**
+ * A technical outcome, kept visually apart from verdicts: neutral colours, no
+ * red, and the reminder that the text was not assessed.
+ */
+export function SystemNotice({ failure, retryLabel, onRetry, focusRef }: SystemNoticeProps) {
+  const { locale } = useLanguage();
+  const stateCopy = resultStateCopy[locale];
+  const text = stateCopy.errors[failure.kind];
+  const cancelled = failure.kind === "cancelled";
+  const Icon = ICONS[failure.kind];
+  return (
+    <div
+      ref={focusRef}
+      tabIndex={-1}
+      className="mt-3 scroll-mt-24 rounded-[12px] bg-sunken p-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-solid focus-visible:outline-brand sm:p-5"
+      data-error-kind={failure.kind}
+    >
+      <div className="flex gap-3.5">
+        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${failure.kind === "rate-limited" ? "bg-brand-soft text-brand" : "bg-unverified-soft text-unverified"}`}>
+          <Icon size={cancelled ? 14 : 18} fill={cancelled ? "currentColor" : "none"} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          {/* Only the message is live; the retry countdown stays outside it so a
+              screen reader does not repeat it every second. */}
+          <div role={cancelled ? "status" : "alert"}>
+            <h3 className="text-[0.9375rem] font-semibold text-ink">{text.title}</h3>
+            <p className="mt-1 text-[0.875rem] leading-relaxed text-muted">
+              {failure.kind === "rate-limited" && failure.retryAfterSeconds ? stateCopy.serverWait(failure.retryAfterSeconds) : text.body}
+              {" "}{stateCopy.textKept}
+            </p>
+          </div>
+          <RetryButton key={failure.occurredAt} error={failure} onRetry={onRetry} label={retryLabel} />
+        </div>
+      </div>
+    </div>
+  );
+}

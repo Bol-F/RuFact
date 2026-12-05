@@ -326,13 +326,12 @@ test("optional live Gemini review renders validated claims", async ({ page }, te
   await page.locator("#analysis-text").fill("Ташкент — столица Узбекистана.");
   await page.getByRole("button", { name: /Проверить текст/u }).click();
 
-  await expect(
-    page.getByRole("region", { name: "Проверка по источникам", exact: true }),
-  ).toBeVisible();
-  const claims = page.getByRole("list", { name: "Утверждения Gemini" });
+  await expect(page.getByRole("region", { name: "Ваш текст", exact: true })).toBeVisible();
+  const claims = page.getByRole("region", { name: "Утверждения", exact: true });
   await expect(claims).toBeVisible();
   expect(await claims.getByRole("listitem").count()).toBeGreaterThan(0);
-  await expect(page.getByRole("list", { name: "Найденные источники" })).toBeVisible();
+  // Sources appear either as quotes under a claim or in the list of other sources.
+  expect(await page.locator("[data-source-review] a[href^='http']").count()).toBeGreaterThan(0);
 
   if (process.env.CAPTURE_QA === "1") {
     await page.screenshot({

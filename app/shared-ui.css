@@ -199,3 +199,61 @@
   .hero-heading { font-size: 2.625rem; line-height: 1.02; }
   .hero-note { font-size: 0.875rem; }
 }
+
+/* P2 result: claim marks in the checked text. Each state differs by line style
+   as well as colour, so the marks survive colour blindness and forced colours. */
+.claim-mark {
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+  text-decoration-skip-ink: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 120ms ease-out;
+}
+.claim-mark:hover { background: var(--brand-soft); }
+/* The selected claim: a tint plus a thin brand ring, visible in both themes. */
+.claim-mark[aria-current="true"] {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.claim-mark[data-assessment="SUPPORTED"] { text-decoration-style: solid; text-decoration-color: var(--supported); }
+.claim-mark[data-assessment="CONTRADICTED"] { text-decoration-style: wavy; text-decoration-thickness: 1.5px; text-decoration-color: var(--contradicted); }
+.claim-mark[data-assessment="MIXED"] { text-decoration-style: dashed; text-decoration-color: var(--mixed); }
+.claim-mark[data-assessment="UNVERIFIED"] { text-decoration-style: dotted; text-decoration-color: var(--unverified); }
+.claim-mark[data-assessment="NOT_APPLICABLE"] { text-decoration-line: none; }
+.claim-mark-number {
+  margin-right: 0.15em;
+  font-family: var(--font-onest), system-ui, sans-serif;
+  font-size: 0.68em;
+  font-weight: 700;
+  line-height: 0;
+}
+.claim-mark-bracket { color: var(--opinion); font-weight: 600; }
+
+.claim-legend-line {
+  display: inline-block;
+  width: 28px;
+  height: 0.7em;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0;
+}
+.claim-legend-line::before { content: "\00a0\00a0\00a0\00a0\00a0\00a0\00a0\00a0"; }
+.claim-legend-line[data-assessment="SUPPORTED"] { text-decoration-style: solid; text-decoration-color: var(--supported); }
+.claim-legend-line[data-assessment="CONTRADICTED"] { text-decoration-style: wavy; text-decoration-thickness: 1.5px; text-decoration-color: var(--contradicted); }
+.claim-legend-line[data-assessment="MIXED"] { text-decoration-style: dashed; text-decoration-color: var(--mixed); }
+.claim-legend-line[data-assessment="UNVERIFIED"] { text-decoration-style: dotted; text-decoration-color: var(--unverified); }
+.claim-legend-line[data-assessment="NOT_APPLICABLE"] { width: auto; height: auto; text-decoration-line: none; color: var(--opinion); font-weight: 600; }
+.claim-legend-line[data-assessment="NOT_APPLICABLE"]::before { content: "\2308\2026\230B"; }
+
+@keyframes pending-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.pending-line { animation: pending-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pending-line { animation: none; }
+  .claim-mark { transition: none; }
+}
+@media (forced-colors: active) {
+  .claim-mark[aria-current="true"] { outline: 2px solid Highlight; }
+}

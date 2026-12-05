@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Copy, Download, MailWarning, Share2 } from "lucide-react";
+import { Check, Copy, Download, Flag, Plus, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { AnalysisResponse } from "@/lib/api";
 import { buildAnalysisReport } from "@/lib/analysis-report";
+import { checkResultCopy } from "@/lib/check-result-copy";
 import { copyText } from "@/lib/copy-text";
 import { describeVerdict } from "@/lib/verdict-presentation";
 import { useFeedback } from "./FeedbackProvider";
@@ -14,6 +15,8 @@ interface ResultActionsProps {
   result: AnalysisResponse;
   analyzedText: string;
   timestamp: string;
+  /** Starts over with an empty field. */
+  onNewCheck?: () => void;
 }
 
 type ActionStatus = "idle" | "copied" | "downloaded" | "shared" | "share-copied" | "error";
@@ -34,15 +37,16 @@ export function ResultActions({
   result,
   analyzedText,
   timestamp,
+  onNewCheck,
 }: ResultActionsProps) {
   const [status, setStatus] = useState<ActionStatus>("idle");
   const { openFeedback } = useFeedback();
   const { locale } = useLanguage();
   const labels = locale === "uz"
-    ? { actions: "Natija amallari", copy: "Nusxalash", copyReport: "Hisobotni nusxalash", done: "Tayyor", download: "Yuklash", share: "Ulashish", reportIssue: "Xato haqida xabar berish", shareTitle: "RuFact tahlil natijasi", result: "Natija", shared: "Hisobot tizim menyusiga yuborildi.", shareCopied: "Tizim menyusi mavjud emas — hisobot nusxalandi.", copied: "Hisobot buferga nusxalandi.", downloaded: "Matnli hisobot qurilmaga saqlandi.", error: "Amal bajarilmadi. Hisobotni fayl sifatida yuklab oling.", privacy: "Asl matn hisobotga kiradi, lekin RuFact uni avtomatik yubormaydi." }
+    ? { actions: "Natija amallari", copy: "Nusxalash", copyReport: "Hisobotni nusxalash", done: "Tayyor", download: "Yuklash", share: "Ulashish", reportIssue: "Natijadagi xato haqida xabar berish", shareTitle: "RuFact tahlil natijasi", result: "Natija", shared: "Hisobot tizim menyusiga yuborildi.", shareCopied: "Tizim menyusi mavjud emas — hisobot nusxalandi.", copied: "Hisobot buferga nusxalandi.", downloaded: "Matnli hisobot qurilmaga saqlandi.", error: "Amal bajarilmadi. Hisobotni fayl sifatida yuklab oling.", privacy: "Asl matn hisobotga kiradi, lekin RuFact uni avtomatik yubormaydi." }
     : locale === "en"
-      ? { actions: "Result actions", copy: "Copy", copyReport: "Copy report", done: "Done", download: "Download", share: "Share", reportIssue: "Report an error", shareTitle: "RuFact analysis result", result: "Result", shared: "The report was sent to the system share menu.", shareCopied: "Sharing is unavailable — the report was copied.", copied: "The report was copied to the clipboard.", downloaded: "The text report was saved to this device.", error: "The action failed. Download the report as a file.", privacy: "The source text is included in the report but is not sent automatically by RuFact." }
-      : { actions: "Действия с результатом", copy: "Копировать", copyReport: "Копировать отчёт", done: "Готово", download: "Скачать", share: "Поделиться", reportIssue: "Сообщить об ошибке", shareTitle: "Результат анализа RuFact", result: "Результат", shared: "Отчёт передан в системное меню.", shareCopied: "Системное меню недоступно — отчёт скопирован.", copied: "Отчёт скопирован в буфер обмена.", downloaded: "Текстовый отчёт сохранён на устройство.", error: "Не удалось выполнить действие. Скачайте отчёт файлом.", privacy: "Исходный текст входит в отчёт, но не отправляется RuFact автоматически." };
+      ? { actions: "Result actions", copy: "Copy", copyReport: "Copy report", done: "Done", download: "Download", share: "Share", reportIssue: "Report an error in the result", shareTitle: "RuFact analysis result", result: "Result", shared: "The report was sent to the system share menu.", shareCopied: "Sharing is unavailable — the report was copied.", copied: "The report was copied to the clipboard.", downloaded: "The text report was saved to this device.", error: "The action failed. Download the report as a file.", privacy: "The source text is included in the report but is not sent automatically by RuFact." }
+      : { actions: "Действия с результатом", copy: "Копировать", copyReport: "Копировать отчёт", done: "Готово", download: "Скачать", share: "Поделиться", reportIssue: "Сообщить об ошибке в результате", shareTitle: "Результат анализа RuFact", result: "Результат", shared: "Отчёт передан в системное меню.", shareCopied: "Системное меню недоступно — отчёт скопирован.", copied: "Отчёт скопирован в буфер обмена.", downloaded: "Текстовый отчёт сохранён на устройство.", error: "Не удалось выполнить действие. Скачайте отчёт файлом.", privacy: "Исходный текст входит в отчёт, но не отправляется RuFact автоматически." };
   const report = buildAnalysisReport({ result, analyzedText, timestamp, locale });
   const verdict = describeVerdict(result, locale);
 
@@ -74,22 +78,28 @@ export function ResultActions({
     }
   }
 
+  const secondary = "focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border border-field bg-surface px-3.5 text-[0.875rem] font-semibold text-ink transition-colors hover:bg-sunken";
   return (
     <section
       aria-label={labels.actions}
-      className="mt-3 border-t border-line pt-2.5 sm:mt-4 sm:pt-3"
+      className="mt-4 border-t border-line pt-4"
     >
-      <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-        <button
-          type="button"
-          aria-label={labels.copyReport}
-          onClick={handleCopy}
-          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1.5 text-[0.5625rem] font-extrabold text-ink transition-colors hover:bg-sunken sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        {onNewCheck ? (
+          <button
+            type="button"
+            onClick={onNewCheck}
+            className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-brand px-4 text-[0.875rem] font-semibold text-brand-ink"
+          >
+            <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+            {checkResultCopy[locale].newCheck}
+          </button>
+        ) : null}
+        <button type="button" aria-label={labels.copyReport} onClick={handleCopy} className={secondary}>
           {status === "copied" ? (
-            <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+            <Check size={15} strokeWidth={2.2} aria-hidden="true" />
           ) : (
-            <Copy size={14} strokeWidth={2} aria-hidden="true" />
+            <Copy size={15} strokeWidth={2} aria-hidden="true" />
           )}
           {status === "copied" ? labels.done : <><span className="sm:hidden">{labels.copy}</span><span className="hidden sm:inline">{labels.copyReport}</span></>}
         </button>
@@ -100,18 +110,13 @@ export function ResultActions({
             downloadReport(report);
             setStatus("downloaded");
           }}
-          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1.5 text-[0.5625rem] font-extrabold text-ink transition-colors hover:bg-sunken sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
+          className={secondary}
         >
-          <Download size={14} strokeWidth={2} aria-hidden="true" />
-          <span>{labels.download}</span><span className="hidden sm:inline"> .txt</span>
+          <Download size={15} strokeWidth={2} aria-hidden="true" />
+          <span>{labels.download} .txt</span>
         </button>
-        <button
-          type="button"
-          aria-label={labels.share}
-          onClick={handleShare}
-          className="focus-ring inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-1.5 text-[0.5625rem] font-extrabold text-ink transition-colors hover:bg-sunken sm:gap-2 sm:px-3 sm:text-[0.65625rem]"
-        >
-          <Share2 size={14} strokeWidth={2} aria-hidden="true" />
+        <button type="button" aria-label={labels.share} onClick={handleShare} className={secondary}>
+          <Share2 size={15} strokeWidth={2} aria-hidden="true" />
           {labels.share}
         </button>
         <button
@@ -122,13 +127,13 @@ export function ResultActions({
               summary: `${labels.result}: ${verdict.headline} (${verdict.basisLabel}).`,
             })
           }
-          className="focus-ring col-span-3 mx-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[0.5625rem] font-bold text-mixed transition-colors hover:bg-mixed-soft sm:col-auto sm:ml-auto sm:mr-0 sm:min-h-9 sm:gap-2 sm:text-[0.625rem]"
+          className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] px-2 text-left text-[0.875rem] font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand"
         >
-          <MailWarning size={14} strokeWidth={1.9} aria-hidden="true" />
-          {labels.reportIssue}
+          <Flag size={15} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+          <span className="min-w-0">{labels.reportIssue}</span>
         </button>
       </div>
-      <p className="mt-1.5 min-h-4 text-[0.53125rem] leading-[1.35] text-muted sm:mt-2 sm:text-[0.59375rem] sm:leading-[1.4]" role="status">
+      <p className="mt-2 min-h-5 text-[0.8125rem] leading-snug text-muted" role="status">
         {status === "shared"
           ? labels.shared
           : status === "share-copied"

@@ -109,6 +109,9 @@ function AnalyzerWorkspaceSession({
     setAnalyzedAt(null);
     setStatus("initial");
     setError(null);
+    // The Clear button becomes disabled once there is nothing to clear, and the
+    // result's own "New check" button disappears; keep focus in the analyzer.
+    requestAnimationFrame(() => document.getElementById("analysis-text")?.focus());
   };
 
   const handleDocumentSelect = async (file: File) => {
@@ -308,6 +311,7 @@ function AnalyzerWorkspaceSession({
             error={error}
             onRetry={handleSubmit}
             onCancel={handleCancel}
+            onNewCheck={handleClear}
             sourcesRequested={sourcesRequested}
             outcomeId={outcomeId}
           />
