@@ -27,7 +27,7 @@ export function ProfileDialog({ onClose }: { onClose: () => void }) {
   return <dialog ref={dialog} data-testid="profile-dialog" aria-labelledby="profile-heading"
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose(); } }}
-    className="profile-dialog m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-[940px] overflow-y-auto rounded-[22px] border border-line bg-page p-0 text-ink shadow-[var(--shadow-raised)] backdrop:bg-[var(--scrim)] backdrop:backdrop-blur-sm sm:w-[calc(100%_-_48px)]">
+    className="profile-dialog m-auto max-h-[92dvh] w-[calc(100%_-_24px)] max-w-[940px] overflow-y-auto rounded-[22px] border border-line bg-page p-0 text-ink shadow-[var(--shadow-raised)] backdrop:backdrop-blur-sm sm:w-[calc(100%_-_48px)]">
     <div className="sm:p-3"><ProfileSettings onClose={onClose} restoreDisabled={restoreDisabled} onRestore={item => {
       if (document.getElementById("analyzer")) {
         if (document.getElementById("analyzer")?.getAttribute("aria-busy") === "true") return;

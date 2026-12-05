@@ -1,16 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { REGIONAL_ARTWORK } from "@/lib/regional-artwork";
 
 import { MODEL_QUALITY } from "@/lib/model-quality";
 import { useLanguage } from "./LanguageProvider";
 import { HeroArtwork } from "./HeroArtwork";
-
-const enter = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0 },
-};
 
 export function Hero() {
   const accuracy = MODEL_QUALITY.metrics.find((metric) => metric.key === "accuracy")?.value;
@@ -26,24 +20,17 @@ export function Hero() {
       data-region={region}
       className={`site-hero content-gutter${artwork ? " regional-hero" : ""}`}
     >
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        transition={{ staggerChildren: 0.08, delayChildren: 0.05 }}
+      <div
         className="hero-copy relative z-10 min-w-0"
       >
-        <motion.p
-          variants={enter}
-          transition={{ duration: 0.45 }}
+        <p
           className="mb-1.5 text-[0.5625rem] font-bold uppercase tracking-[0.23em] text-muted sm:mb-2 sm:text-xs sm:tracking-[0.28em]"
         >
           {copy.hero.eyebrow}
-        </motion.p>
+        </p>
 
-        <motion.h1
+        <h1
           id="hero-heading"
-          variants={enter}
-          transition={{ duration: 0.5 }}
           className="hero-heading font-serif font-semibold text-ink"
         >
           <span className="md:hidden">
@@ -56,11 +43,9 @@ export function Hero() {
             <span className="hero-title-accent block">{copy.hero.desktopLine2}</span>
             <span className="hero-title-accent block">{copy.hero.desktopLine3}</span>
           </span>
-        </motion.h1>
+        </h1>
 
-        <motion.p
-          variants={enter}
-          transition={{ duration: 0.5 }}
+        <p
           className="mt-2 max-w-[615px] text-[0.75rem] leading-[1.45] text-muted sm:mt-3 sm:text-[1rem] sm:leading-[1.52]"
         >
           <span className="md:hidden">
@@ -69,8 +54,8 @@ export function Hero() {
           <span className="hidden md:inline">
             {copy.hero.desktopDescription}{locale === "ru" ? ` Русская ML-модель показала ${Math.round((accuracy ?? 0) * 100)}% accuracy на отдельной внешней выборке.` : ""}
           </span>
-        </motion.p>
-      </motion.div>
+        </p>
+      </div>
 
       <HeroArtwork locale={locale} noteLeft={copy.hero.noteLeft} noteRight={copy.hero.noteRight} />
     </section>

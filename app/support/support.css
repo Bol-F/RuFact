@@ -24,7 +24,7 @@
 .support-custom-amount > label { display: block; margin-bottom: 8px; color: var(--ink); font-size: .8125rem; font-weight: 650; line-height: 1.5; }
 .support-custom-input { position: relative; }
 .support-custom-input input { display: block; width: 100%; min-height: 51px; padding: 12px 44px 12px 15px; border: 1px solid var(--field); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; outline-offset: 3px; transition: border-color 150ms, background 150ms; }
-.support-custom-input input::placeholder { color: var(--muted); opacity: .8; }
+.support-custom-input input::placeholder { color: var(--muted); opacity: 1; }
 .support-custom-input > svg { position: absolute; top: 50%; right: 15px; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
 .support-custom-amount[data-active="true"] input { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 4%, var(--surface)); }
 .support-custom-amount[data-active="true"] .support-custom-input > svg { color: var(--brand); }

@@ -30,16 +30,40 @@ test("a saved dark theme and reading settings apply before any application scrip
   await expect(page.locator("#hero-heading")).toHaveCSS("color", "rgb(231, 233, 237)");
 });
 
+async function themeControl(page: Page) {
+  const menu = page.locator('header button[aria-controls="mobile-navigation"]');
+  if (await menu.isVisible()) {
+    // The menu button works only after hydration.
+    await expect(page.locator("[data-profile-trigger]:visible").first()).toBeEnabled();
+    await menu.click();
+    return page.locator("#mobile-navigation [data-theme-toggle]");
+  }
+  return page.locator("header [data-theme-toggle]:visible");
+}
+
 test("the default theme follows the device and switches with it", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
   await expect(page.locator("body")).toHaveCSS("background-color", BACKDROP.dark);
+  // The control offers the opposite of what is on screen, in both states.
+  const control = await themeControl(page);
+  await expect(control).toHaveAccessibleName("Yorug‘ rejimni yoqish");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("body")).toHaveCSS("background-color", BACKDROP.light);
-  // The toggle offers the opposite of what is on screen.
-  const toggle = page.locator("[data-theme-toggle]:visible");
-  if (await toggle.count()) await expect(toggle.first()).toHaveAccessibleName("Qorong‘i rejimni yoqish");
+  await expect(control).toHaveAccessibleName("Qorong‘i rejimni yoqish");
+});
+
+test("the control is labelled for the theme on screen before React hydrates", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "The icon control is in the desktop header");
+  await savePreferences(page, { theme: "dark" });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.route("**/_next/**", route => route.request().resourceType() === "script" ? route.abort() : route.fallback());
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const toggles = page.locator("[data-theme-toggle]");
+  await expect(toggles).toHaveCount(1);
+  await expect(toggles.first()).toHaveAccessibleName("Yorug‘ rejimni yoqish");
 });
 
 test("an explicit light theme wins over a dark device setting", async ({ page }) => {
@@ -61,14 +85,18 @@ test("the header theme control is labelled, keyboard operable and fits narrow ph
   if (await menu.isVisible()) {
     await menu.click();
     const row = page.locator("#mobile-navigation [data-theme-toggle]");
-    await expect(row).toHaveText("Qorong‘i rejimni yoqish");
+    await expect(row).toHaveAccessibleName("Qorong‘i rejimni yoqish");
+    // The control stays disabled until saved preferences have been read.
+    await expect(row).toBeEnabled();
     await row.focus();
     await page.keyboard.press("Enter");
-    await expect(row).toHaveText("Yorug‘ rejimni yoqish");
+    await expect(row).toHaveAccessibleName("Yorug‘ rejimni yoqish");
   } else {
     const toggle = page.locator("header [data-theme-toggle]:visible");
     await expect(toggle).toHaveAccessibleName("Qorong‘i rejimni yoqish");
+    await expect(toggle).toBeEnabled();
     await toggle.focus();
+    await expect(toggle).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAccessibleName("Yorug‘ rejimni yoqish");
     await expect(toggle).toBeFocused();

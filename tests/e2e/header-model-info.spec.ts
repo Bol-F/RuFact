@@ -188,7 +188,9 @@ test("chat call to action is keyboard accessible and has an active state", async
   await page.keyboard.press("Tab");
   await expect(chat).toBeFocused();
   await expect(chat).toHaveCSS("outline-style", "solid");
-  await expect(chat).toHaveCSS("outline-width", "3px");
+  // A solid 2px ring in the brand colour (8:1 against the page) replaced the old translucent 3px ring.
+  await expect(chat).toHaveCSS("outline-width", "2px");
+  await expect(chat).toHaveCSS("outline-color", "rgb(43, 58, 192)");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/chat$/u);
   await expect(chat).toHaveAttribute("aria-current", "page");

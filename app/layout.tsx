@@ -3,21 +3,23 @@ import { Literata, Onest } from "next/font/google";
 import { FeedbackProvider } from "@/components/FeedbackProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
-import { PREFERENCES_BOOT_SCRIPT } from "@/lib/preferences";
+import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "@/lib/preferences";
 import "./globals.css";
 import "./shared-ui.css";
 
-// Onest is the interface face. Every subset stays available through
-// unicode-range (Uzbek Cyrillic letters such as ў, қ, ғ, ҳ live in
-// cyrillic-ext); only the common Latin and Cyrillic files are preloaded.
+// Onest is the interface face. Every Google subset stays available through
+// unicode-range; only latin (which has the Uzbek ʻ ʼ ‘) and cyrillic (which
+// has ў) are preloaded. Uzbek Cyrillic қ, ғ and ҳ live in cyrillic-ext and
+// load on demand.
 const onest = Onest({
   variable: "--font-onest",
-  subsets: ["latin", "cyrillic", "latin-ext", "cyrillic-ext"],
+  subsets: ["latin", "cyrillic"],
   display: "swap",
 });
 
 // Literata sets headings and quoted text. It is not preloaded, so it never
-// competes with the interface font for the first paint.
+// competes with the interface font for the first paint. It has no ҳ/Ҳ; those
+// two letters fall back to the metric-matched system serif.
 const literata = Literata({
   variable: "--font-literata",
   subsets: ["latin", "cyrillic", "latin-ext", "cyrillic-ext"],
@@ -43,8 +45,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#121418" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
   ],
 };
 

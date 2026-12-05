@@ -66,7 +66,7 @@ export function Header() {
   function openProfile(event: { currentTarget: HTMLButtonElement }) {
     setIsOpen(false);
     if (pathname === "/profile") {
-      document.getElementById("profile-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("profile-heading")?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       return;
     }
     profileReturnFocus.current = event.currentTarget;

@@ -130,7 +130,7 @@ test("conversation survives refresh and language changes until explicitly ended"
 
 test("chat is discoverable on home and the composer stays in the viewport", async ({ page }, testInfo) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "AI chatni ochish", exact: false }).first().click();
+  await page.getByRole("link", { name: "AI chat sahifasini ochish", exact: false }).first().click();
   await expect(page).toHaveURL(/\/chat$/);
   const input = page.getByRole("textbox", { name: "AI chat uchun savol" });
   if (testInfo.project.name.startsWith("mobile")) await page.setViewportSize({ width: 360, height: 600 });

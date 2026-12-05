@@ -121,7 +121,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) closeFeedback();
         }}
-        className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 text-ink open:flex backdrop:bg-[var(--scrim)] backdrop:backdrop-blur-[2px]"
+        className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 text-ink open:flex backdrop:backdrop-blur-[2px]"
       >
         <section className="w-full max-w-[560px] rounded-[22px] border border-line bg-surface p-5 shadow-[var(--shadow-raised)] sm:p-7">
           <header className="flex items-start justify-between gap-4">

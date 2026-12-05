@@ -2,7 +2,7 @@
 
 import { MotionConfig } from "framer-motion";
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DEFAULT_PREFERENCES, LEGACY_TEXT_SIZE_KEY, PREFERENCES_STORAGE_KEY, parsePreferences, serializePreferences, type Preferences } from "@/lib/preferences";
+import { DEFAULT_PREFERENCES, LEGACY_TEXT_SIZE_KEY, PREFERENCES_STORAGE_KEY, THEME_COLORS, parsePreferences, serializePreferences, type Preferences } from "@/lib/preferences";
 
 interface PreferencesContextValue {
   preferences: Preferences;
@@ -49,6 +49,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     html.dataset.theme = preferences.theme;
     html.dataset.font = preferences.font;
     html.dataset.textSize = preferences.textSize;
+    // The browser bar follows an explicit choice; "system" keeps the media-keyed colours.
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => {
+      const forDark = meta.media.includes("dark");
+      meta.content = preferences.theme === "system" ? THEME_COLORS[forDark ? "dark" : "light"] : THEME_COLORS[preferences.theme];
+    });
   }, [ready, preferences.theme, preferences.font, preferences.textSize]);
 
   const commit = useCallback((next: Preferences) => {

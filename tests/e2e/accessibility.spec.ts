@@ -25,7 +25,11 @@ async function prepare(page: Page, theme: (typeof THEMES)[number]) {
 }
 
 async function settle(page: Page) {
+  // Every earlier check passes on the server HTML, so wait for React to hydrate.
+  await expect(page.locator("[data-profile-trigger]:visible").first()).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
+  // Animations start a frame after mount; give them two frames to appear.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== "running"));
 }
 
@@ -60,7 +64,7 @@ function sourceFixture(): AnalysisResponse {
 
 const RESULT_STATES = [
   { name: "source check", fulfil: { json: sourceFixture() }, ready: '[data-verdict-basis="sources"]' },
-  { name: "writing-style only", fulfil: { json: analysisFixture("FAKE", 0.87) }, ready: "[data-verdict-headline]" },
+  { name: "writing-style only", fulfil: { json: analysisFixture("FAKE", 0.87) }, ready: '[data-verdict-basis="statistical"]' },
   { name: "service unavailable", fulfil: { status: 503, json: { error: "fixture" } }, ready: "[data-error-kind]" },
 ] as const;
 

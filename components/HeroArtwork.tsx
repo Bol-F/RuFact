@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RefreshCw } from "lucide-react";
@@ -59,9 +58,7 @@ export function HeroArtwork({ locale, noteLeft, noteRight }: { locale: AppLocale
   const artwork = HERO_ARTWORK[displayed];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+    <div
       data-region={regions[displayed]} data-artwork-locale={displayed} data-artwork-state={status}
       className={`hero-artwork${isRegional ? " regional-artwork" : ""}`}
     >
@@ -87,6 +84,6 @@ export function HeroArtwork({ locale, noteLeft, noteRight }: { locale: AppLocale
         className="focus-ring absolute bottom-1 right-1 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 text-xs font-semibold text-ink">
         <RefreshCw size={14} aria-hidden="true" />{retryLabels[locale]}
       </button> : null}
-    </motion.div>
+    </div>
   );
 }

@@ -164,7 +164,8 @@
 .hero-picture { position: absolute; inset: 0 -12px; display: block; }
 .hero-collage { object-fit: contain; object-position: right bottom; }
 .hero-artwork[data-region="russia"] .hero-picture { top: -64px; right: -40px; }
-.hero-note { position: absolute; z-index: 1; font-size: 1.1875rem; line-height: 1.03; color: var(--muted); pointer-events: none; }
+/* Set in Onest now that the handwriting face is gone; Onest is wider, so the notes are smaller. */
+.hero-note { position: absolute; z-index: 1; font-size: 0.9375rem; font-weight: 500; line-height: 1.2; color: var(--muted); pointer-events: none; border-radius: 10px; background: light-dark(transparent, var(--page)); box-shadow: 0 0 0 6px light-dark(transparent, var(--page)); }
 .hero-note-start { left: 11%; top: 2%; max-width: 38%; transform: rotate(-6deg); }
 .hero-note-end { right: 3%; top: 5%; max-width: 45%; transform: rotate(-4deg); }
 
@@ -196,5 +197,5 @@
 
 @media (min-width: 1024px) and (max-width: 1279px) {
   .hero-heading { font-size: 2.625rem; line-height: 1.02; }
-  .hero-note { font-size: 1.125rem; }
+  .hero-note { font-size: 0.875rem; }
 }

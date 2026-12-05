@@ -136,10 +136,14 @@ async function toggleTheme(page: Page) {
   const menu = page.locator('header button[aria-controls="mobile-navigation"]');
   if (await menu.isVisible()) {
     await menu.click();
-    await page.locator("#mobile-navigation [data-theme-toggle]").click();
+    const row = page.locator("#mobile-navigation [data-theme-toggle]");
+    await expect(row).toBeEnabled();
+    await row.click();
     await menu.click();
   } else {
-    await page.locator("header [data-theme-toggle]:visible").click();
+    const toggle = page.locator("header [data-theme-toggle]:visible");
+    await expect(toggle).toBeEnabled();
+    await toggle.click();
   }
 }
 

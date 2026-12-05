@@ -69,8 +69,8 @@ for (const locale of ["uz", "ru", "en"] as const) {
       }
       await page.screenshot({ path: join(tmpdir(), `rufact-support-${locale}-${width}.png`), fullPage: true, scale: "css" });
     }
-    await expect(page.getByRole("link", { name: copy.githubAction, exact: true })).toHaveAttribute("href", "https://github.com/Bol-F/RuFact");
-    await page.locator(".support-alternatives").getByRole("button", { name: copy.feedbackAction, exact: true }).click();
+    await expect(page.getByRole("link", { name: copy.githubTitle, exact: false })).toHaveAttribute("href", "https://github.com/Bol-F/RuFact");
+    await page.locator(".support-alternatives").getByRole("button", { name: copy.feedbackTitle, exact: false }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).not.toBeVisible();
@@ -84,7 +84,7 @@ test("support sharing shares only the public website, not page state", async ({ 
   });
   await page.goto("/support?private-transaction=do-not-share");
   await changeLanguage(page, "en");
-  await page.getByRole("button", { name: supportCopy.en.shareAction, exact: true }).click();
+  await page.getByRole("button", { name: supportCopy.en.shareTitle, exact: false }).click();
   await expect(page.getByRole("status")).toHaveText(supportCopy.en.shareDone);
   expect(await page.evaluate(() => Reflect.get(window, "supportShareFixture"))).toEqual({ title: "RuFact", text: supportCopy.en.shareText, url: "https://rufact.vercel.app/" });
 });
