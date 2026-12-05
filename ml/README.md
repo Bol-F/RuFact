@@ -109,8 +109,11 @@ the release checklist. Development-only packages are not copied into the contain
 ## Important limitations
 
 English LIAR is research-only. Its held-out score cannot be transferred to Russian,
-Uzbek, current UK news or the complete Tavily/Gemini pipeline. Language routing is
-a script/lexical heuristic for these supported languages, not a universal detector.
+Uzbek, current UK news or the complete Tavily/Gemini pipeline. Language routing
+(`lib/text-language.ts`) is a naive Bayes model over character n-grams for these
+supported languages only, not a universal detector. It is trained and tested on
+texts written for that purpose (`tests/text-language.test.mjs`); its accuracy on
+real user texts has not been measured.
 
 - The core FAKE class is synthetic; auxiliary data contrasts Panorama satire with a
   deterministic Lenta news sample.

@@ -21,8 +21,14 @@ Uzbek web chat and Telegram `/uz` chat prefer `president.uz`, `gov.uz`
 Both Latin and Cyrillic questions use this policy. The fixed server-owned list
 uses Tavily's `include_domains_mode: "prefer"`, so the same request also searches
 the wider web. It is not a restricted Uzbekistan-only search and does not add
-per-site requests, retries, keys or environment variables. RU/EN chat and the
-statement analyzer retain their existing search policy.
+per-site requests, retries, keys or environment variables. RU/EN chat keeps the
+unrestricted search.
+
+The statement analyzer applies the same list (`lib/server/analysis-search.ts`)
+to texts detected as Uzbek, Latin or Cyrillic, whatever the interface language,
+and to text of undetermined language checked from the Uzbek interface. Russian
+and English texts keep the unrestricted search. When the preference is applied,
+Gemini is also told that the ranking is a retrieval preference, not proof.
 
 The prompt still requires relevant, current evidence, prioritises primary
 documents over summaries and surfaces unresolved conflicts. Preferred sites

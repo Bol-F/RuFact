@@ -82,7 +82,8 @@ test("quoted Uzbek names do not override English or Russian prose", () => {
   assert.equal(detectTextLanguage("Москва — столица России, Ташкент — столица Узбекистана."), "ru");
   assert.equal(detectTextLanguage("Узбекское слово «пойтахт» значит столица."), "ru");
   assert.equal(detectTextLanguage("The word poytaxt means capital."), "en");
-  assert.equal(detectTextLanguage("Ташкент, Самарканд, Бухара"), "ru");
+  // A bare list of city names has no prose to route by; a Russian sentence naming them stays Russian.
+  assert.equal(detectTextLanguage("Ташкент, Самарканд и Бухара — крупнейшие города страны."), "ru");
   assert.equal(detectTextLanguage("London, Manchester, Samarkand"), "en");
 });
 

@@ -3,10 +3,9 @@ import "server-only";
 import type { GeminiReviewUnavailable } from "../gemini-review";
 import {
   DEFAULT_GEMINI_MODEL,
-  requestGeminiAssessment,
   type GeminiAssessment,
 } from "./gemini-review-core";
-import { requestTavilyEvidence } from "./tavily-search";
+import { requestAnalysisAssessment } from "./analysis-search";
 import type { AppLocale } from "../i18n";
 import { detectTextLanguage, type TextLanguage } from "../text-language";
 import type { SearchTopic } from "../search-topics";
@@ -58,22 +57,14 @@ export async function getGeminiAssessment(
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   if (!tavilyApiKey) return unavailable("search-not-configured");
 
-  const search = await requestTavilyEvidence({
+  return requestAnalysisAssessment({
     text,
-    locale: inputLanguage === "unknown" ? locale : inputLanguage,
-    apiKey: tavilyApiKey,
-    signal,
-    topic,
-  });
-  if (!search.ok) return unavailable(search.reason);
-
-  return requestGeminiAssessment({
-    text,
-    apiKey,
-    model: configuredModel(),
-    evidence: search.evidence,
     locale,
-    signal,
+    inputLanguage,
     topic,
+    tavilyApiKey,
+    geminiApiKey: apiKey,
+    model: configuredModel(),
+    signal,
   });
 }

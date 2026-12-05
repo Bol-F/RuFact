@@ -118,7 +118,7 @@ const translations = {
       intro: "Avtomatik tekshiruvni professional faktcheking bilan adashtirmaslik uchun.",
       items: [
         { question: "Nega natijada foiz yo‘q?", answer: "Statistik model foizi matn uslubini baholardi, da’voning to‘g‘ri bo‘lish ehtimolini emas. Shuning uchun xulosa faqat manbalar va tekshirilgan iqtiboslarga tayanadi. Ruscha va inglizcha modellar ko‘rsatkichlari tizim haqidagi sahifada keltirilgan." },
-        { question: "RuFact internetdagi faktlarni tekshiradimi?", answer: "Internet tekshiruvi yoqilganda Tavily manbalarni topadi, Gemini esa da’volarni topilgan parchalar bilan solishtiradi va havolalarni ko‘rsatadi. Muhim manbalarni baribir ochib, kontekstini tekshiring." },
+        { question: "RuFact internetdagi faktlarni tekshiradimi?", answer: "Internet tekshiruvi yoqilganda Tavily manbalarni topadi, Gemini esa da’volarni topilgan parchalar bilan solishtiradi va havolalarni ko‘rsatadi. O‘zbekcha matnlarda qidiruv president.uz, gov.uz, lex.uz, kun.uz va daryo.uz saytlarini yuqoriroq qo‘yadi, lekin internetning boshqa manbalarida ham qidiradi. Muhim manbalarni baribir ochib, kontekstini tekshiring." },
         { question: "O‘zbek kirill yozuvi qo‘llab-quvvatlanadimi?", answer: "Ha. O‘zbekcha matn lotin yoki kirill alifbosida bo‘lishi mumkin. Manba qidiruvi ikkala yozuvdagi so‘rovlarni qabul qiladi." },
         { question: "Matnim qayerda saqlanadi?", answer: "Tarix sukut bo‘yicha o‘chirilgan. Yoqilganda tekshiruvlar faqat shu brauzerning localStorage xotirasida 30 kun saqlanadi. Yuklangan fayl serverda saqlanmaydi." },
       ],
@@ -145,7 +145,7 @@ const translations = {
     ],
     faq: { title: "Коротко о главном", intro: "Ответы помогают не перепутать автоматическую проверку с профессиональным фактчекингом.", items: [
       { question: "Почему в результате нет процента?", answer: "Процент статистической модели оценивал стиль текста, а не вероятность того, что утверждение верно. Поэтому вывод строится только по источникам и проверенным цитатам. Метрики русской и английской моделей приведены на странице о системе." },
-      { question: "RuFact проверяет факты в интернете?", answer: "При включённой интернет-проверке Tavily находит источники, а Gemini сопоставляет утверждения с найденными фрагментами и показывает ссылки. Важные источники всё равно нужно открыть и проверить в контексте." },
+      { question: "RuFact проверяет факты в интернете?", answer: "При включённой интернет-проверке Tavily находит источники, а Gemini сопоставляет утверждения с найденными фрагментами и показывает ссылки. Для текстов на узбекском поиск ставит выше president.uz, gov.uz, lex.uz, kun.uz и daryo.uz, но ищет и по остальному интернету. Важные источники всё равно нужно открыть и проверить в контексте." },
       { question: "Поддерживается узбекская кириллица?", answer: "Да. Узбекский текст можно вводить как латиницей, так и кириллицей. Поиск источников принимает обе письменности." },
       { question: "Где хранится мой текст?", answer: "По умолчанию история выключена. После включения проверки хранятся только в localStorage этого браузера 30 дней. Загруженный файл на сервере не сохраняется." },
     ] },
@@ -167,7 +167,7 @@ const translations = {
     ],
     faq: { title: "The essentials", intro: "Answers that keep an automated check separate from professional fact-checking.", items: [
       { question: "Why is there no percentage in the result?", answer: "The statistical model’s percentage rated the writing style, not the probability that a claim is true. Conclusions are therefore based only on sources and checked quotations. Russian and English model metrics are listed on the model-info page." },
-      { question: "Does RuFact check facts online?", answer: "When internet verification is enabled, Tavily finds sources and Gemini compares claims with retrieved passages and displays links. You should still open important sources and check their context." },
+      { question: "Does RuFact check facts online?", answer: "When internet verification is enabled, Tavily finds sources and Gemini compares claims with retrieved passages and displays links. For Uzbek texts, search ranks president.uz, gov.uz, lex.uz, kun.uz and daryo.uz higher but also searches the rest of the web. You should still open important sources and check their context." },
       { question: "Is Uzbek Cyrillic supported?", answer: "Yes. Uzbek text may be entered in either Latin or Cyrillic script. Source search accepts both scripts." },
       { question: "Where is my text stored?", answer: "History is off by default. When enabled, checks are stored only in this browser’s localStorage for 30 days. Uploaded files are not stored on the server." },
     ] },

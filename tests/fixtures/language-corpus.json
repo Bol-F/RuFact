@@ -1,0 +1,2826 @@
+{
+ "about": "Fixture texts for the language detector, written for testing (not facts, not real posts). Items with an even index form the development half, odd the held-out half.",
+ "items": [
+  {
+   "text": "Benzin narxi yana 300 soʻmga oshdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "short price headline, no function words, modifier letter ʻ (U+02BB)"
+  },
+  {
+   "text": "Markaziy bank asosiy stavkani 13,5 foizda saqlab qoldi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "no o‘/g‘ letters, loanwords bank/stavka; Uzbek only via morphology"
+  },
+  {
+   "text": "Metroda yoʻl haqi yanvardan 2000 soʻmga koʻtariladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "transport fare headline with modifier letter ʻ"
+  },
+  {
+   "text": "Samarqandga tezyurar poyezd qatnovi qishda qisqartiriladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "no apostrophe letters, no function words; q-heavy vocabulary"
+  },
+  {
+   "text": "Maktablarda qishki taʼtil 28-dekabrdan boshlanadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "5 words, modifier apostrophe ʼ (U+02BC) for tutuq belgisi"
+  },
+  {
+   "text": "Dollar kursi 12 800 so‘mdan oshib ketdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "currency headline with turned comma ‘ (U+2018), number with space separator"
+  },
+  {
+   "text": "Endi haydovchilik guvohnomasini onlayn olish mumkin boladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "typed without apostrophes (boladi for bo‘ladi)"
+  },
+  {
+   "text": "Elektr energiyasi tariflari bahorda yana o‘zgarishi mumkin",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "loanword-heavy (elektr, energiya, tarif) Uzbek headline"
+  },
+  {
+   "text": "Avtobuslarda naqd pul bilan to‘lash butunlay bekor qilinadimi?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "question headline with -mi interrogative suffix"
+  },
+  {
+   "text": "Bozorlarda un narxi barqarorlashdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "4 words only, no apostrophes, no function words"
+  },
+  {
+   "text": "Qorakoʻlda chigirtka bosqini: fermerlar hosilning yarmini yoʻqotdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "colon headline style, place name, modifier letter ʻ"
+  },
+  {
+   "text": "SHOSHILINCH: ERTAGA BARCHA MAKTABLAR YOPILADI",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "all-caps forwarded alert, no apostrophe letters"
+  },
+  {
+   "text": "Ipoteka krediti bo‘yicha foiz stavkalari pasaydi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "Russian-origin loanwords (ipoteka, kredit, stavka) in Uzbek"
+  },
+  {
+   "text": "Qor yog`ishi sababli Kamchiq dovonida harakat to`xtatildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "grave accent ` used instead of ‘ in g‘ and o‘"
+  },
+  {
+   "text": "Buxoro–Xiva yo'nalishida elektropoyezd qatnovi yo'lga qo'yildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "ASCII apostrophe in o'; two place names"
+  },
+  {
+   "text": "Talabalar yotoqxonasi to‘lovi ikki baravar oshirilmaydi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "negative verb form, education/prices topic"
+  },
+  {
+   "text": "Ishsizlik darajasi yil yakuniga ko‘ra 8,9 foizni tashkil etdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "statistics headline, decimal comma"
+  },
+  {
+   "text": "Ertaga Toshkentda havo +2 darajagacha soviydi, yomg‘ir aralash qor",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "weather headline with signed temperature"
+  },
+  {
+   "text": "Sinoptiklar dam olish kunlari tog‘li hududlarda kuchli qor yog‘ishi va ko‘chki xavfi borligidan ogohlantirib, aholini dovonlardan foydalanmaslikka chaqirdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "long weather warning with converb chain"
+  },
+  {
+   "text": "Pensiya va nafaqalar 1-dekabrdan 12 foizga indeksatsiya qilinishi haqida Moliya vazirligi matbuot xizmati ma’lum qildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "government decision, ’ (U+2019) as tutuq belgisi"
+  },
+  {
+   "text": "Oliy ta'lim muassasalariga kirish imtihonlari bu yil test emas, yozma shaklda o'tkaziladi degan gaplar rasmiy tasdiqlanmagan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "education rumour, ASCII apostrophes throughout"
+  },
+  {
+   "text": "Hukumat chetdan olib kelinadigan elektromobillar uchun bojxona imtiyozlarini yana ikki yilga uzaytirish to‘g‘risida qaror qabul qildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "official decree phrasing, both o‘ and g‘ in one word"
+  },
+  {
+   "text": "Kommunal to‘lovlar bo‘yicha qarzi bor xonadonlarda gaz o‘chirilishi haqidagi xabar soxta ekani ma’lum bo‘ldi, deb ta’kidladi hududiy gaz ta’minoti korxonasi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "debunk of a fake claim, long reported-speech sentence"
+  },
+  {
+   "text": "Respublika bo‘ylab 120 ta yangi maktab qurilishi rejalashtirilgan bo‘lsa-da, ularning faqat yarmi o‘quv yili boshlanishiga qadar foydalanishga topshirildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "concessive -sa-da clause, education infrastructure"
+  },
+  {
+   "text": "Telegramda tarqalgan «har bir oilaga 5 million so'm beriladi» degan xabar hech bir rasmiy manbada tasdiqlanmadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "quoted viral claim in guillemets, ASCII apostrophe"
+  },
+  {
+   "text": "Farg‘ona vodiysida suv tanqisligi sababli keyingi mavsumda sholi ekiladigan maydonlar 30 foizgacha qisqartirilishi kutilmoqda",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "agriculture/water forecast, -moqda progressive"
+  },
+  {
+   "text": "Viloyat hokimligi yo‘lovchi tashish narxlarini asossiz oshirgan taksi xizmatlariga nisbatan jarima qo‘llanilishini va litsenziyasi to‘xtatilishi mumkinligini bildirdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "long regulatory sentence, nested nominalizations"
+  },
+  {
+   "text": "Statistika agentligi ma’lumotlariga ko‘ra, yanvar–oktyabr oylarida yalpi ichki mahsulot 6,4 foizga o‘sgan, sanoat ishlab chiqarishi esa 7 foizdan ortiq ko‘paygan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "economic statistics with month names shared with Russian"
+  },
+  {
+   "text": "Yangi soliq kodeksi kichik biznes vakillari uchun choraklik hisobot topshirish tartibini soddalashtirib, ayrim jarimalarni bekor qiladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "long sentence with no o‘/g‘ letters at all"
+  },
+  {
+   "text": "Eshitdingizmi, kelasi oydan non narxini davlat belgilarkan, 3000 so‘mdan qimmatga sotganlarga katta jarima solinarkan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "colloquial forwarded message with contracted evidential -arkan"
+  },
+  {
+   "text": "Qashqadaryo viloyatida kuzgi bug‘doy ekish rejasi 95 foizga bajarilgan bo‘lib, qolgan maydonlarga ekish ishlari hafta oxirigacha yakunlanadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "agriculture report, regional place name"
+  },
+  {
+   "text": "Ogohlantirish: kuchli shamol sababli ertaga Navoiy va Buxoro viloyatlarida chang bo'roni kuzatilishi, ko'rinish 500 metrgacha pasayishi mumkin",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "weather alert, ASCII apostrophe"
+  },
+  {
+   "text": "Ota-onalar e'tiboriga: maktab formasi endi majburiy emas, deb yozilgan post ijtimoiy tarmoqlarda tez tarqaldi, ammo vazirlik buni rad etdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "social-media rumour plus denial, ASCII apostrophe in e'tibor"
+  },
+  {
+   "text": "Qishda maktablar onlayn talimga otkaziladi degan xabar togri emas, vazirlik bunday qaror qabul qilinmaganini malum qildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "long text typed without apostrophes (talim, otkaziladi, togri, malum)"
+  },
+  {
+   "text": "Andijon–Toshkent yo‘nalishidagi aviareyslar soni haftasiga ikki martadan to‘rt martagacha ko‘paytirilib, chipta narxlari ham biroz arzonlashishi kutilmoqda",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "news",
+   "note": "air transport, ablative-terminative range (-dan ... -gacha)"
+  },
+  {
+   "text": "Суюлтирилган газ нархи ноябрда икки марта ўзгарди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "short price headline with ў"
+  },
+  {
+   "text": "Марказий банк қайта молиялаш ставкасини пасайтирди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "only one special letter (қ); Russian loanwords банк/ставка"
+  },
+  {
+   "text": "Метрода учта янги бекат йўловчилар учун очилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "transport headline, numeral with -та counter"
+  },
+  {
+   "text": "Ғалла экиш мавсуми муддатидан олдин якунланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "starts with Ғ, no function words"
+  },
+  {
+   "text": "Қишки таътил 28 декабрдан бошланади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "5 words, Russian month stem with Uzbek suffix"
+  },
+  {
+   "text": "Ҳаво ҳарорати кечаси минус 12 даражагача пасаяди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "weather headline with ҳ"
+  },
+  {
+   "text": "Нон нархи ошмайди, деди ҳоким ўринбосари",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "short quoted statement, reported speech"
+  },
+  {
+   "text": "Пахта хом ашёсининг давлат харид нархи оширилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "no ў қ ғ ҳ; Uzbek only via vocabulary and suffixes"
+  },
+  {
+   "text": "Электр энергияси учун янги тарифлар тасдиқланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "loanword-heavy, many Russian-looking stems"
+  },
+  {
+   "text": "Хоразмда кучли шамол туфайли электр таъминотида узилишлар кузатилмоқда",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "weather and utilities, -моқда progressive"
+  },
+  {
+   "text": "Мактабларда укитувчилар маоши 20 фоизга оширилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "typed on Russian layout: у/к instead of ў/қ in ўқитувчилар"
+  },
+  {
+   "text": "Ҳайдовчилик гувоҳномаси энди онлайн берилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "government service headline, 5 words"
+  },
+  {
+   "text": "Валюта бозорида доллар яна арзонлашди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "no ў қ ғ ҳ at all; looks superficially Russian"
+  },
+  {
+   "text": "Чет эл автомобилларига божхона тўловлари камайтирилмоқда",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "customs policy headline"
+  },
+  {
+   "text": "Олий таълим муассасаларига қабул квоталари кўпайтирилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "education headline with ъ in таълим"
+  },
+  {
+   "text": "Синоптикларнинг маълум қилишича, келгуси ҳафтада мамлакатнинг аксарият ҳудудларида ёғингарчилик кутилмоқда, тоғли туманларда эса қор кўчкиси хавфи сақланиб қолади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "long weather forecast, all four special letters"
+  },
+  {
+   "text": "Молия вазирлиги пенсия ва ижтимоий нафақалар миқдори 1 январдан бошлаб ўртача 12 фоизга индексация қилинишини эълон қилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "government decision with Russian loanword индексация"
+  },
+  {
+   "text": "Ижтимоий тармоқларда тарқалган «ҳар бир пенсионерга бир марталик 2 миллион сўм тўланади» деган хабар расмий манбаларда тасдиқланмади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "viral claim in guillemets, debunk framing"
+  },
+  {
+   "text": "Самарқанд вилоятида янги темир йўл вокзали қурилиши якунига етиб, келаси йил баҳорида биринчи йўловчи поездлари қабул қилиниши режалаштирилган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "transport infrastructure, long converb clause"
+  },
+  {
+   "text": "Давлат статистика қўмитаси маълумотларига кўра, йил бошидан буён озиқ-овқат маҳсулотлари нархи ўртача 9,5 фоизга қимматлашган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "inflation statistics, decimal comma"
+  },
+  {
+   "text": "Хукумат карорига кура, кишлок хужалиги ерларини ижарага олган фермерлар учун солик имтиёзлари яна уч йилга узайтирилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "long text typed on Russian layout: х/к/у instead of ҳ/қ/ў throughout"
+  },
+  {
+   "text": "Шаҳарлараро автобуслар учун чипта нархлари ошгани ҳақидаги хабарга транспорт агентлиги муносабат билдириб, тарифлар ўзгармаганини маълум қилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "fare rumour response, official register"
+  },
+  {
+   "text": "Совуқ ҳаво сабабли эртадан бошланғич синф ўқувчилари учун дарслар масофавий тарзда ўтказилади, деган хабар мессенжерларда тарқалмоқда",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "education rumour spreading in messengers"
+  },
+  {
+   "text": "Тошкент–Наманган йўналишида электрлаштирилган поезд қатнови йўлга қўйилиб, йўл вақти тўрт ярим соатдан уч соатгача қисқарди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "rail transport, place names, -дан ... -гача range"
+  },
+  {
+   "text": "Банклар аҳолига ипотека кредитларини 17 фоиздан юқори бўлмаган ставкада бериши керак, деган қарор лойиҳаси муҳокамага қўйилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "banking draft decree, Russian loanwords ипотека/кредит/ставка"
+  },
+  {
+   "text": "Фарғона вилоятида суғориш суви танқислиги сабабли деҳқонлар баҳорги экин майдонларини қисқартиришга мажбур бўлаётгани айтилмоқда",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "agriculture and water shortage, no numbers"
+  },
+  {
+   "text": "Эшитдингларми, келаси ойдан бошлаб газ баллонлари фақат паспорт билан сотиларкан, навбатлар яна узаяркан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "colloquial forwarded message with -аркан evidential"
+  },
+  {
+   "text": "Мактабгача ва мактаб таълими вазирлиги 2027 йилдан барча мактабларда 11 йиллик таълимдан 12 йиллик тизимга ўтиш режаси йўқлигини билдирди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "education policy denial, several numbers"
+  },
+  {
+   "text": "Қорақалпоғистон ва Хоразмда эртага кучли шамол ҳамда чанг бўрони кутилмоқда, шу боис аҳолига кўчага кам чиқиш ва деразаларни ёпиқ тутиш тавсия этилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "long weather advisory, regional names"
+  },
+  {
+   "text": "Ўзбекистон ҳаво йўллари қишки жадвалга ўтиб, айрим хорижий йўналишлардаги рейслар сонини вақтинча қисқартирганини маълум қилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "airline schedule news, starts with Ў"
+  },
+  {
+   "text": "Цены на бензин в Узбекистане снова выросли",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "short Russian price headline"
+  },
+  {
+   "text": "ЦБ сохранил ключевую ставку на уровне 13,5%",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "abbreviation ЦБ, percent sign"
+  },
+  {
+   "text": "Проезд в ташкентском метро подорожает до 2000 сумов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "Russian with Uzbek currency name сум"
+  },
+  {
+   "text": "Хокимият Самарканда ограничил въезд грузовиков в центр города",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "Russian text with Uzbek loanword хокимият"
+  },
+  {
+   "text": "Зимние каникулы в школах начнутся 28 декабря",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "education headline, short"
+  },
+  {
+   "text": "Синоптики: в Ферганской долине ожидается снег и гололёд",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "colon headline, Uzbek place name, ё"
+  },
+  {
+   "text": "Курс доллара превысил 12 800 сумов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "5 words, currency"
+  },
+  {
+   "text": "Пенсии проиндексируют с 1 января",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "very short government decision"
+  },
+  {
+   "text": "СРОЧНО! С понедельника закрывают все рынки",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "forwarded alarm with caps prefix"
+  },
+  {
+   "text": "Минвуз опроверг слухи об отмене контрактной формы обучения",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "Russian bureaucratic abbreviation Минвуз"
+  },
+  {
+   "text": "По данным Агентства статистики, за январь–октябрь ВВП Узбекистана вырос на 6,4%, а промышленное производство — более чем на 7%",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "economic statistics, dashes and percents"
+  },
+  {
+   "text": "В соцсетях распространяется сообщение о том, что каждой семье выплатят по 5 миллионов сумов, однако официального подтверждения этой информации нет",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "viral claim plus lack of confirmation"
+  },
+  {
+   "text": "Скоростной поезд Afrosiyob между Ташкентом и Бухарой зимой будет ходить реже из-за ремонта путей на участке Навои — Бухара",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "Russian with Latin-script Uzbek train name Afrosiyob"
+  },
+  {
+   "text": "Правительство продлило льготы по таможенным пошлинам на ввоз электромобилей ещё на два года, следует из постановления президента",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "government decree, official register"
+  },
+  {
+   "text": "В Каракалпакстане и Хорезме завтра ожидается сильный ветер с пыльной бурей, видимость местами снизится до 500 метров",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "weather warning, Uzbek region names in Russian form"
+  },
+  {
+   "text": "Жителям махалли Чиланзар-9 пообещали подключить газ до конца декабря, но работы так и не начались",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "Russian with Uzbek loanword махалля and district name"
+  },
+  {
+   "text": "Говорят, с нового года хлеб будут продавать только по фиксированной цене, а за превышение будут штрафовать — правда ли это?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "colloquial forwarded question"
+  },
+  {
+   "text": "Министерство дошкольного и школьного образования сообщило, что переход на 12-летнее обучение в ближайшие годы не планируется",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "education policy denial"
+  },
+  {
+   "text": "Тарифы на электроэнергию для населения с 1 мая вырастут, однако социальная норма потребления сохранится, сообщили в Минэнерго",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "utility tariffs, abbreviation Минэнерго"
+  },
+  {
+   "text": "Uzbekistan Airways предупредила о задержке рейсов из-за густого тумана в аэропорту Ташкента, пассажирам советуют заранее уточнять время вылета",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "news",
+   "note": "Russian text starting with a Latin-script airline name"
+  },
+  {
+   "text": "Uzbekistan raises fuel prices for the third time this year",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "short English price headline"
+  },
+  {
+   "text": "Central bank holds key rate at 13.5%",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "headline-style, decimal point"
+  },
+  {
+   "text": "Metro fares in Tashkent to rise to 2,000 soums",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "English with Uzbek currency name soum"
+  },
+  {
+   "text": "Heavy snow closes Kamchik pass to traffic",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "English with Uzbek place name"
+  },
+  {
+   "text": "Winter school holidays begin December 28",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "6 words, education"
+  },
+  {
+   "text": "Samarkand hokimiyat bans trucks from city centre",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "English with Uzbek loanword hokimiyat, British spelling"
+  },
+  {
+   "text": "Minimum wage set to rise next year, ministry says",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "short attributed claim"
+  },
+  {
+   "text": "BREAKING: all markets closed from Monday?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "forwarded alarm with caps prefix"
+  },
+  {
+   "text": "Dollar tops 12,800 som on currency exchange",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "English with Uzbek word som (also valid Uzbek Latin)"
+  },
+  {
+   "text": "Fergana Valley farmers cut rice planting amid water shortage",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "headlinese, no articles"
+  },
+  {
+   "text": "According to the Statistics Agency, Uzbekistan's GDP grew 6.4% in January–October, while industrial output expanded by more than 7%",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "economic statistics, possessive apostrophe that could confuse Uzbek o' detection"
+  },
+  {
+   "text": "A viral Telegram post claims students will get free public transport passes from January, but the transport agency says no such decision has been made",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "viral claim with official denial"
+  },
+  {
+   "text": "The Afrosiyob high-speed train between Tashkent and Bukhara will run less frequently this winter due to track repairs near Navoi",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "English with several Uzbek proper names"
+  },
+  {
+   "text": "The government has extended customs duty exemptions for imported electric vehicles for another two years, according to a presidential decree",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "government decision, formal register"
+  },
+  {
+   "text": "Forecasters warn of strong winds and dust storms in Karakalpakstan and Khorezm tomorrow, with visibility dropping to 500 metres in places",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "weather warning with Uzbek region names"
+  },
+  {
+   "text": "The Ministry of Preschool and School Education says there are no plans to switch schools to a 12-year system in the coming years",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "education policy denial"
+  },
+  {
+   "text": "Is it true that bread will only be sold at a fixed state price starting next month, with fines for shops that charge more?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "user-typed fact-check question"
+  },
+  {
+   "text": "Electricity tariffs for households will rise from May 1, but the social consumption norm will remain unchanged, the energy ministry said",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "utility tariffs, reported speech"
+  },
+  {
+   "text": "Uzbekistan Airways has cut several international routes for the winter season, citing lower demand and higher fuel costs",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "transport business news"
+  },
+  {
+   "text": "Residents of a mahalla in Chilanzar say they were promised a gas connection by December, yet no work has started",
+   "lang": "en",
+   "script": "latin",
+   "genre": "news",
+   "note": "English with Uzbek loanword mahalla and district name"
+  },
+  {
+   "text": "Tarqating! Ertaga soat 10 dan 14 gacha butun mahallada suv o‘chiriladi 💧",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "forwarded outage notice, ‘ (U+2018) apostrophe, emoji"
+  },
+  {
+   "text": "Diqqat!!! Click orqali «500 ming so‘m bonus» degan havola tarqalyapti, bosmang. Firibgarlar kartangizdagi pulni yechib olishyapti, yaqinlaringizga ham yuboring 🙏",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "scam warning with payment brand name and guillemets"
+  },
+  {
+   "text": "Har kuni ertalab och qoringa bir qoshiq asal yesangiz, qon bosimi butunlay me'yoriga keladi, dorilarni tashlab yuborsangiz ham bo'ladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "health myth, straight ASCII apostrophes"
+  },
+  {
+   "text": "200 minglik yangi kupyura chiqarilarkan rasmini korganlar bormi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "typed without apostrophes (korganlar), no punctuation"
+  },
+  {
+   "text": "Pensionerlarga 1 mln so'm qo'shimcha to'lov! Ro'yxatdan o'tish uchun pastdagi linkka kiring 👇👇",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "pension payout scam, abbreviation mln, emoji arrows"
+  },
+  {
+   "text": "Bugundan benzin narxi 30 foizga oshadi deyishyapti, kim biladi rostmi? Hozirdan bakni to‘ldirib qo‘yish kerakmi yoki vahima qilishyaptimi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "price rumour phrased as a question, colloquial verb forms"
+  },
+  {
+   "text": "Telegram akkauntingizga kelgan kodni hech kimga bermang, hatto o‘zini «Telegram xodimi» deb tanishtirsa ham",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "account-takeover warning with English brand name repeated"
+  },
+  {
+   "text": "Shu rasmni 10 ta guruhga tashlasangiz, 3 kun ichida omadingiz kulib boqadi. Tashlamasangiz, o‘zingizdan ko‘ring...",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "chain letter with veiled threat"
+  },
+  {
+   "text": "Qizim maktabdan kelib aytdi, notanish odamlar bolalarga konfet tarqatyapti, ichida dori bor ekan. Ehtiyot bo'linglar onajonlar!!!",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "parental panic rumour, informal plural imperative"
+  },
+  {
+   "text": "Yuqumli gripp avj olgan, kasalxonalarda joy qolmabdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "no function words, no apostrophes needed"
+  },
+  {
+   "text": "aka bu rostmi endi kartadan kartaga pul o'tkazsa soliq olinarkan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "all lowercase, no punctuation, chat style"
+  },
+  {
+   "text": "Ertalab och qoringa ikki tishcha sarimsoq yeng, qand kasalligi bir haftada yo‘qoladi. O‘zim sinab ko‘rdim, natija zo‘r!",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "miracle cure testimonial"
+  },
+  {
+   "text": "🔥SROCHNO🔥 Humo karta egalari! Bank tizimida nosozlik, kartangizni bugun tasdiqlamasangiz ertaga bloklanadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "transliterated Russian loanword SROCHNO, card-phishing scam"
+  },
+  {
+   "text": "Oʻchirib yuborishlaridan oldin koʻrib qoling! Bu video hamma narsani ochib beradi 😱",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "modifier letter ʻ (U+02BB), share-before-deleted clickbait"
+  },
+  {
+   "text": "Do‘stlar, kimning qon guruhi uchinchi musbat bo‘lsa, viloyat shifoxonasiga zudlik bilan boringlar, yosh bola operatsiyada yotibdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "urgent blood donation appeal, forwarded style"
+  },
+  {
+   "text": "Dollar yana ko‘tarilyapti, so‘mni tezroq almashtirib oling!",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "short money advice"
+  },
+  {
+   "text": "Gʻallaorolda zilzila boʻlarmish, odamlar tunda koʻchaga chiqib ketishibdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "modifier letter ʻ in Gʻ, place name, hearsay suffix -mish"
+  },
+  {
+   "text": "Kriptoga 1 million soling, bir oyda 10 million qilib qaytaramiz. Kafolat 100%, lichkaga yozing",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "investment scam, Russian-derived slang lichka"
+  },
+  {
+   "text": "Qo`shnimiz aytdi, ertadan non narxi ikki baravar qimmatlasharkan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "backtick used as o` apostrophe"
+  },
+  {
+   "text": "Bolaga har yo‘talda antibiotik bermang, avval pediatrga ko‘rsating",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "genuine health advice, no function words"
+  },
+  {
+   "text": "yangi qonun chiqibdi tonirovkali mashinalarga 5 mln jarima",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "lowercase, no punctuation, Russian loanword tonirovka"
+  },
+  {
+   "text": "Shu gap rostmi o‘zi? 😳",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "very short, four words"
+  },
+  {
+   "text": "Ushbu xabarni 20 kishiga yuboring, aks holda WhatsApp akkauntingiz pullik bo'lib qoladi. Bu rasmiy ma'lumot!",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "classic WhatsApp hoax with fake official claim"
+  },
+  {
+   "text": "Mikroto‘lqinli pechda isitilgan ovqat saraton keltirib chiqarar ekan, Yaponiya olimlari buni isbotlashibdi. Plastik idishda umuman isitmang, oilangizni asrang!",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "pseudo-science health scare citing vague scientists"
+  },
+  {
+   "text": "Oyiga 5 million daromad, uydan chiqmasdan! Faqat telefon kerak, kuniga 2 soat vaqt ajratsangiz bo‘ldi. Joylar soni cheklangan, batafsil kanalimizda 👇",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "work-from-home scam ad"
+  },
+  {
+   "text": "Bratlar, kim biladi, endi YPX kamerasiz ham shtraf yozib yuborarkanmi? Kecha telefonga SMS keldi, o‘sha kuni umuman shaharga chiqmagandim",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "code-mixed with Russian slang (bratlar, shtraf), abbreviation YPX"
+  },
+  {
+   "text": "Ko‘k choyga limon qo‘shib ichsa jigar tozalanadi degan gap qanchalik to‘g‘ri?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "user asking to verify a health claim"
+  },
+  {
+   "text": "Ogohlantirish: kechqurun sekundiga 25 metrgacha kuchli shamol turishi kutilmoqda. Balkondagi narsalarni yig‘ishtirib, derazalarni mahkam yopib qo‘ying, daraxtlar tagiga mashina qo‘ymang",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "weather warning with numbers and units"
+  },
+  {
+   "text": "Sizga bank xodimi deb qo‘ng‘iroq qilib SMS kodni so‘rashsa, darhol go‘shakni qo‘ying!",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "scam warning, dense o‘ and g‘"
+  },
+  {
+   "text": "Bir tanishim aytib berdi: bozordagi tarvuzlarga shprits bilan bo'yoq va shakar yuborishyapti. Bolalarga bermang, uyda tekshirib ko'ring — bo'lagini suvga solsangiz, suv qizarib ketadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "longer food-safety rumour with home test"
+  },
+  {
+   "text": "Muhim!!! 'Tabriklaymiz, siz iPhone yutib oldingiz' degan SMS kelsa, havolani ochmang",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "quoted scam SMS inside warning"
+  },
+  {
+   "text": "TEZKOR: ertadan barcha maktablar masofaviy ta’limga o‘tarkan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "caps label, ’ (U+2019) for tutuq belgisi"
+  },
+  {
+   "text": "Uyda uyutilgan qatiq ichak uchun eng zo‘r dori, aptekadan qimmat probiotik olishga hojat yo‘q",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "folk health advice, Russian loanword apteka"
+  },
+  {
+   "text": "#tezkor #xabar Navoiyda yangi oltin koni topildi, aksiyalari oddiy fuqarolarga ham sotuvga chiqarilarkan. Ulgurib qoling, keyin kech bo‘ladi 💰",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "hashtags, fake investment rumour"
+  },
+  {
+   "text": "Tuxum narxi keskin tushdi 🥚",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "social",
+   "note": "four words, no function words or apostrophes"
+  },
+  {
+   "text": "Тарқатинг! Эртага бутун туманда газ ўчирилади, олдиндан баллонга газ олиб қўйинг 🔥",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "forwarded outage notice with emoji"
+  },
+  {
+   "text": "Диққат! Пенсионерларга 2 миллион сўм бир марталик ёрдам пули берилар экан. Рўйхатдан ўтиш учун пастдаги ҳаволага кириб, карта рақамингизни ёзинг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "pension payout phishing scam"
+  },
+  {
+   "text": "Ҳар куни эрталаб оч қоринга бир стакан илиқ сув ичсангиз, ошқозон яраси бир ойда бутунлай тузалади, дори ичиш шарт эмас",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "health myth, shared Russian word стакан"
+  },
+  {
+   "text": "Бу хабарни ўчириб юборишларидан олдин ўқиб олинг!!!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "share-before-deleted, short"
+  },
+  {
+   "text": "Долларни ҳозироқ сотиб олинг, келаси ҳафта курс 15 мингдан ошиб кетади дейишяпти",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "currency panic advice"
+  },
+  {
+   "text": "Қўшнимнинг қизи айтди, мактабда болаларга текин эмлаш қилишаркан, лекин ота-оналардан ҳеч қандай рухсат сўралмаяпти. Эртага болаларни мактабга юборманглар!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "vaccination rumour, hearsay chain"
+  },
+  {
+   "text": "Хамма картасидаги пулини ечиб олсин, эртага банклар ёпиларкан деган гап юрибди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "typed without ҳ (Хамма), few Uzbek-specific letters, looks Russian-like"
+  },
+  {
+   "text": "Нон нархи яна ошди 😡",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "four words, no ў қ ғ ҳ at all"
+  },
+  {
+   "text": "Саримсоқ ва асал аралашмаси қон томирларни тозалайди, юрак хуружидан сақлайди. Ҳар куни кечқурун бир қошиқдан ичинг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "folk remedy health claim"
+  },
+  {
+   "text": "Телеграмда «Президент совғаси» деган бот тарқаляпти, телефон рақамингизни ва SMS кодни ҳеч қачон берманг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "scam bot warning, Latin abbreviation SMS inside Cyrillic"
+  },
+  {
+   "text": "Ёмғирли кунларда кўчадаги узилган симларга яқинлашманг, ток уриши ҳолатлари кўпайган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "safety advice, no function words"
+  },
+  {
+   "text": "ака шу ростми ўзи заправкаларда бензин йўқ дейишяпти",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "lowercase, no punctuation, Russian loanword заправка"
+  },
+  {
+   "text": "ТЕЗКОР: Самарқанд трассасида катта авария, йўл ёпилган, бошқа йўлдан юринглар",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "caps label, traffic rumour"
+  },
+  {
+   "text": "Онлайн кредит олманглар! Кейин уч баравар қилиб қайтаришга мажбурлашяпти, телефонингиздаги ҳамма контактларга қўнғироқ қилиб уялтиришади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "money warning about online lenders"
+  },
+  {
+   "text": "Бир стакан кефирга бир чой қошиқ долчин қўшиб ичинг — бир ҳафтада 5 кило озасиз",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "diet myth with Russian-shared words кефир, стакан, кило"
+  },
+  {
+   "text": "Ҳурматли мижоз! Картангиз вақтинча блокланди. Қайта фаоллаштириш учун SMS орқали келган кодни шу рақамга юборинг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "bank SMS phishing text"
+  },
+  {
+   "text": "Мана шу дуони 7 кишига юборсангиз, 3 кун ичида ниятингиз амалга ошади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "religious chain message"
+  },
+  {
+   "text": "Кечаги зилзиладан кейин яна кучлироқ силкиниш бўлади деб тарқатишяпти. Бу ёлғон, сейсмологлар ҳеч қандай прогноз бермаган, ваҳимага берилманг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "debunk of earthquake rumour"
+  },
+  {
+   "text": "Боғчада овқатдан заҳарланиш, 12 бола касалхонада",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "headline-style, no function words"
+  },
+  {
+   "text": "Узбекистонда хам мобил интернет тарифлари арзонлашаркан, янги йилдан кучга кирармиш",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "typed without ў and ҳ (Узбекистонда, хам)"
+  },
+  {
+   "text": "Кўк чой ичсангиз қон босими пасаяди, лекин кечқурун кўп ичманг, буйракка зарар",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "health advice with caveat"
+  },
+  {
+   "text": "Янги йил олдидан «бепул совға» деб келган ҳаволаларни очманг ⚠️",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "holiday scam warning with emoji"
+  },
+  {
+   "text": "Мен ҳам аввал ишонмагандим, лекин шу усул билан бир ойда ҳамма қарзимдан қутулдим. Ҳеч қандай сармоя керак эмас, батафсил каналимда 👇",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "fake testimonial money scam"
+  },
+  {
+   "text": "Қишда иситгични ёқиб ухламанг, ис гази хавфи бор!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "short genuine safety advice"
+  },
+  {
+   "text": "Иш бор! Кунига 300 минг сўм, тажриба шарт эмас. Чет элга йўл кира ва ётоқхона бепул, паспортни бизга топширасиз холос",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "labour-migration job scam"
+  },
+  {
+   "text": "Ишончли манбадан: сув таъминоти таъмирлаш ишлари сабабли уч кунга тўхтатилар экан, идишларга сув тўлдириб қўйинглар",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "hard sign ъ in таъминот, таъмирлаш; vague source"
+  },
+  {
+   "text": "Ғўза далаларига сепилган дори одамларда аллергия чиқаряпти дейишяпти, ростми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "rare letters ғ and ў together, rumour question"
+  },
+  {
+   "text": "Шу гап ростми ўзи? 🤔",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "very short, four words"
+  },
+  {
+   "text": "Дўстлар, ёрдам керак! Кимда биринчи гуруҳ манфий қон бўлса, шошилинч вилоят шифохонасига боринглар, ёш болага операция қилинаяпти",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "urgent blood appeal"
+  },
+  {
+   "text": "Ота-оналар диққатига! Болалар ўйнайдиган онлайн ўйинда «бепул олмос» деб ота-онанинг картасини боғлашни сўрашяпти. Кеча бир танишимнинг картасидан 4 миллион сўм ечиб олинибди. Болангизнинг телефонини текшириб туринг, бошқа гуруҳларга ҳам юборинг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "long forwarded parental warning about game scam"
+  },
+  {
+   "text": "Срочно! Завтра с 9 до 18 на Чиланзаре не будет света, перешлите соседям",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "Russian text with Uzbek district name"
+  },
+  {
+   "text": "Внимание, мошенники звонят от имени Uzcard и просят код из СМС",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "Latin brand name inside Russian scam warning"
+  },
+  {
+   "text": "Лимон с содой убивает раковые клетки, а врачи молчат 😱",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "health myth, short"
+  },
+  {
+   "text": "говорят доллар к концу месяца будет по 15к кто знает правда или нет",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "lowercase, no punctuation, slang 15к"
+  },
+  {
+   "text": "Перешлите всем! Если позвонят с этого номера, не берите трубку — сразу снимают все деньги с карты",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "classic phone-number hoax"
+  },
+  {
+   "text": "Мамочки, у школ в Юнусабаде мужчина на белой машине пытается увезти детей, будьте внимательны!!! Скиньте в родительские чаты",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "parent-chat rumour with Uzbek place name"
+  },
+  {
+   "text": "Вакцина от гриппа вызывает бесплодие — правда или фейк?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "user asking to verify health claim"
+  },
+  {
+   "text": "Вложите 100$ и получайте 30% в неделю, вывод в любое время, гарантия 💸",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "investment scam, symbols"
+  },
+  {
+   "text": "Пейте тёплую воду натощак — и забудете про гастрит навсегда",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "health myth, letter ё"
+  },
+  {
+   "text": "Удалят через час, успейте посмотреть 🔥🔥🔥",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "very short share-before-deleted"
+  },
+  {
+   "text": "Пенсионерам начислят единовременную выплату к празднику, проверить себя можно по ссылке в профиле канала",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "pension phishing rumour"
+  },
+  {
+   "text": "правда что с января коммуналку поднимут в два раза??",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "lowercase colloquial question"
+  },
+  {
+   "text": "Ребята, на Алайском базаре продают просроченную самсу, не берите там",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "Russian with Uzbek words (Алайский, самса)"
+  },
+  {
+   "text": "Сделай репост и выиграй iPhone, итоги в пятницу",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "giveaway scam, short"
+  },
+  {
+   "text": "Врач из Ташкента рассказал, как вылечить диабет за две недели без таблеток и уколов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "clickbait health headline"
+  },
+  {
+   "text": "Не открывайте файл «фото.apk» в Телеграме, это вирус: он ворует доступ к Click и Payme и рассылает себя всем контактам",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "malware warning with Latin brand names"
+  },
+  {
+   "text": "Кондиционер ночью = пневмония. Проверено",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "no function words, symbol as verb"
+  },
+  {
+   "text": "Знакомая работает в хокимияте, говорит, скоро отменят прописку для приезжих в столице. Кто что слышал?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "Uzbek loanword хокимият in Russian rumour"
+  },
+  {
+   "text": "Дорогие соседи, сегодня в подъезд приходили двое под видом газовой службы, просили показать счётчик и документы. Никакой проверки газовая служба не объявляла, не открывайте дверь и предупредите пожилых родственников",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "long neighbourhood chat warning"
+  },
+  {
+   "text": "Курс сума обвалится после праздников, меняйте всё в доллары, пока не поздно",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "social",
+   "note": "currency panic advice, сум"
+  },
+  {
+   "text": "Forward this to 10 friends or WhatsApp will start charging you monthly!!!",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "classic chain hoax"
+  },
+  {
+   "text": "BREAKING: banks will freeze all cards tomorrow, withdraw your cash now 🚨",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "caps label, bank panic rumour"
+  },
+  {
+   "text": "Drinking hot water with lemon every morning kills cancer cells and doctors don't want you to know this",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "health myth with conspiracy framing"
+  },
+  {
+   "text": "Is it true Tashkent airport is closing for two weeks? Saw it on some Telegram channel, nobody official is saying anything",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "English text with Uzbek place name"
+  },
+  {
+   "text": "Congrats! You've been selected for a $500 gift card. Claim within 24h, link in bio 👉",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "gift-card scam, abbreviation 24h"
+  },
+  {
+   "text": "lol my aunt just sent me this saying 5G towers spread the flu",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "lowercase, slang lol"
+  },
+  {
+   "text": "Watch before it gets deleted 😳 they don't want this out",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "share-before-deleted, short"
+  },
+  {
+   "text": "Earn $300 a day from home, no experience needed, DM for details",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "work-from-home scam"
+  },
+  {
+   "text": "Garlic in your ear overnight clears ear infections, try it on your kids",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "dangerous folk remedy"
+  },
+  {
+   "text": "Heads up: fake delivery texts are going around asking you to pay a 'customs fee' before your parcel is released. Don't click the link, it steals card details.",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "longer genuine scam warning"
+  },
+  {
+   "text": "Samarkand to get new international airport, sources say",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "headline style, Uzbek city name"
+  },
+  {
+   "text": "anyone know if the plov at Chorsu bazaar is made with horse meat now? my friend swears it is",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "English with Uzbek words (plov, Chorsu)"
+  },
+  {
+   "text": "Your Telegram account will be deleted in 24 hours unless you verify here",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "account phishing message"
+  },
+  {
+   "text": "Vitamin C megadoses don't prevent colds, review finds",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "headline-style true claim"
+  },
+  {
+   "text": "crypto tip: put your savings in this coin before Friday, 100x guaranteed 🚀🚀",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "crypto pump scam, lowercase"
+  },
+  {
+   "text": "SHARE WIDELY: missing 7 year old girl last seen near the metro, please call the police if you see her",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "missing-child hoax template"
+  },
+  {
+   "text": "Microwaving food in plastic causes cancer?? Viral post debunked",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "short, double question mark"
+  },
+  {
+   "text": "they say the som is getting redenominated next year, three zeros gone. true??",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "Uzbek currency name in English rumour"
+  },
+  {
+   "text": "Grandma's remedy: onion and honey syrup beats any pharmacy cough syrup",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "folk health advice"
+  },
+  {
+   "text": "Officials deny bread prices will double next month",
+   "lang": "en",
+   "script": "latin",
+   "genre": "social",
+   "note": "short headline, no punctuation"
+  },
+  {
+   "text": "Messi sakkizta Oltin to‘p yutganmi?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "sport question with -mi suffix, uses U+2018 in to‘p"
+  },
+  {
+   "text": "Oy har yili Yerdan uzoqlashmoqda",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "no o‘/g‘ letters, no function words"
+  },
+  {
+   "text": "Amir Temur 1336-yilda tug‘ilgan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "date with Uzbek -yilda suffix, 4 words"
+  },
+  {
+   "text": "Everest cho‘qqisining balandligi qancha?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "geography question, foreign proper noun first"
+  },
+  {
+   "text": "Koinotga birinchi uchgan odam kim?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "question without any apostrophe letters"
+  },
+  {
+   "text": "Inson tanasida 206 ta suyak bor",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "number with 'ta' counter"
+  },
+  {
+   "text": "Ulugʻbek rasadxonasi qachon qurilgan?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "uses modifier letter U+02BB in Ulugʻbek"
+  },
+  {
+   "text": "OROL DENGIZI BUTUNLAY QURIB BITDI",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "all-caps headline, false claim"
+  },
+  {
+   "text": "Suv 100 darajada qaynaydi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "very short science claim, 4 words"
+  },
+  {
+   "text": "Ibn Sino «Tib qonunlari»ni yozgan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "guillemets with case suffix attached"
+  },
+  {
+   "text": "Dunyodagi eng uzun daryo Nil emasmish",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "hearsay suffix -mish, geography"
+  },
+  {
+   "text": "Bobur Hindistonda Boburiylar saltanatiga asos solgan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "history claim, proper nouns dominate"
+  },
+  {
+   "text": "Olimpiada oyinlari har tort yilda otkaziladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "typed without apostrophes (o'yinlari, to'rt, o'tkaziladi)"
+  },
+  {
+   "text": "Chempionlar ligasini eng ko'p yutgan klub",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "ASCII apostrophe, headline fragment"
+  },
+  {
+   "text": "Toshkent metrosi 1977-yilda ochilgan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "date claim with local place name"
+  },
+  {
+   "text": "Yorugʻlik tezligi sekundiga 300 ming km",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "number with unit abbreviation, no verb"
+  },
+  {
+   "text": "Chumoli o‘z vaznidan 50 barobar og‘ir yuk ko‘taradi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "many o‘/g‘ letters, animal fact"
+  },
+  {
+   "text": "Nega Mars qizil rangda?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "4 words, ambiguous proper noun"
+  },
+  {
+   "text": "Xitoy devori kosmosdan ko`rinadimi?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "backtick used instead of apostrophe"
+  },
+  {
+   "text": "Alisher Navoiy nechta asar yozgan?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "famous person, question word nechta"
+  },
+  {
+   "text": "Banan aslida rezavor meva hisoblanadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "no o‘/g‘, botany fact"
+  },
+  {
+   "text": "Ko‘rshapalaklar aslida ko‘r emas",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "myth debunk, 4 words"
+  },
+  {
+   "text": "Delfinlar bir ko‘zini ochib uxlaydi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "animal science claim"
+  },
+  {
+   "text": "Samarqand Rimdan qadimiyroq shahar",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "comparative -roq, ablative -dan"
+  },
+  {
+   "text": "Qog'oz ilk bor Xitoyda ixtiro qilingan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "ASCII apostrophe, history of invention"
+  },
+  {
+   "text": "Ronaldu 900-golini urdi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "3 words, mostly name and number"
+  },
+  {
+   "text": "Qaysi sayyoraning yo‘ldoshlari eng ko‘p?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "astronomy question"
+  },
+  {
+   "text": "Kit baliq emas, sut emizuvchi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "short claim with comma, no verb"
+  },
+  {
+   "text": "Zuhrada bir kun bir yildan uzunroq",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "Uzbek planet name Zuhra, comparative"
+  },
+  {
+   "text": "Qodiriy «O‘tkan kunlar»ni qachon yozgan?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "literary title in guillemets"
+  },
+  {
+   "text": "Miyaning atigi 10 foizi ishlaydimi?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "popular myth as question, percent word"
+  },
+  {
+   "text": "Hasanboy Do‘smatov olimpiada chempioni bo‘lganmi?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "famous athlete name, sport"
+  },
+  {
+   "text": "Eng chuqur ko‘l — Baykal",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "4 words with em dash, no verb"
+  },
+  {
+   "text": "Mustaqillik 1991-yil 31-avgustda e’lon qilingan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "tutuq belgisi with U+2019 in e’lon, dates"
+  },
+  {
+   "text": "Sahroi Kabir eng katta cho‘lmi?",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "short",
+   "note": "Uzbek name for Sahara, -mi question"
+  },
+  {
+   "text": "Амир Темур қайси йили вафот этган?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "history question with қ"
+  },
+  {
+   "text": "Ер юзидаги энг баланд тоғ қайси?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "geography question with ғ and қ"
+  },
+  {
+   "text": "Қуёш ҳам юлдуз ҳисобланади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "4 words, қ and ҳ"
+  },
+  {
+   "text": "Улуғбек юлдузлар жадвалини тузган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "history, only one ғ letter"
+  },
+  {
+   "text": "Жаҳон чемпионати 2026 йилда учта давлатда",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "sport with year, no verb"
+  },
+  {
+   "text": "Одам ДНКсининг 60 фоизи бананникига ўхшайди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "acronym with Uzbek suffix attached"
+  },
+  {
+   "text": "Навоий «Хамса»ни неча йилда ёзган?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "no ў қ ғ ҳ, Uzbek only by morphology"
+  },
+  {
+   "text": "Ой юзасида шамол бўлмайди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "4 words, single ў"
+  },
+  {
+   "text": "Байкал дунёдаги энг чуқур кўл",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "geography claim, no verb"
+  },
+  {
+   "text": "Олимпиада ўйинлари илк бор Афинада ўтган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "sport history, Russian-like loanword Олимпиада"
+  },
+  {
+   "text": "Сув молекуласида иккита водород атоми бор",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "chemistry, Russian loanwords with Uzbek suffixes"
+  },
+  {
+   "text": "Буюк ипак йўли қачон пайдо бўлган?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "history question"
+  },
+  {
+   "text": "Узбекистон терма жамоаси жахон чемпионатига чикди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "typed on Russian keyboard: у/к/х instead of ў/қ/ҳ"
+  },
+  {
+   "text": "Ибн Сино 1000 йил олдин яшаган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "no Uzbek-specific Cyrillic letters"
+  },
+  {
+   "text": "Каспий аслида денгиз эмас, кўл",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "geography claim with comma"
+  },
+  {
+   "text": "Гепард соатига 110 км тезликда югуради",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "no ў қ ғ ҳ, number and unit"
+  },
+  {
+   "text": "Форобий «Иккинчи муаллим» деб аталган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "famous person, quoted epithet"
+  },
+  {
+   "text": "Энг кўп олимпиада медали кимда?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "sport question, loanwords"
+  },
+  {
+   "text": "Тилла балиқнинг хотираси уч сония",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "popular myth, no verb"
+  },
+  {
+   "text": "Бобур «Бобурнома»ни ҳинд тилида ёзганми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "false claim as -ми question"
+  },
+  {
+   "text": "Хитой девори космосдан куринадими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "куринадими typed without ў"
+  },
+  {
+   "text": "Марс иккита йўлдошга эга",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "4 words, astronomy"
+  },
+  {
+   "text": "Шахмат Ҳиндистонда ўйлаб топилган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "word Шахмат shared with Russian"
+  },
+  {
+   "text": "Пеле уч карра жаҳон чемпиони",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "famous athlete, no verb"
+  },
+  {
+   "text": "Нил ёки Амазонка: қайси дарё узунроқ?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "comparison question with colon"
+  },
+  {
+   "text": "1991 йил 1 сентябрь — Мустақиллик куни",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "date heavy, Russian month name"
+  },
+  {
+   "text": "Ёруғлик Қуёшдан Ергача 8 дақиқада етиб келади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "physics claim, several ғ/қ"
+  },
+  {
+   "text": "Инсон юраги кунига 100 минг марта уради",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "no Uzbek-specific letters, number"
+  },
+  {
+   "text": "Сирдарё Орол денгизига қуйилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "geography, 4 words"
+  },
+  {
+   "text": "ЭВЕРЕСТ ҲАР ЙИЛИ БАЛАНДЛАШМОҚДА",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "all-caps headline"
+  },
+  {
+   "text": "Месси выиграл восемь Золотых мячей?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "sport question"
+  },
+  {
+   "text": "Луна каждый год удаляется от Земли",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "science claim"
+  },
+  {
+   "text": "Когда родился Амир Темур?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "Russian question about Uzbek historical figure"
+  },
+  {
+   "text": "Самарканд старше Рима — правда?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "Uzbek city in Russian spelling"
+  },
+  {
+   "text": "В человеческом теле 206 костей",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "number claim, 5 words"
+  },
+  {
+   "text": "Кто первым полетел в космос?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "short history question"
+  },
+  {
+   "text": "Аральское море полностью высохло",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "4 words, local geography"
+  },
+  {
+   "text": "Великая Китайская стена видна из космоса?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "popular myth question"
+  },
+  {
+   "text": "Ибн Сина написал «Канон врачебной науки»",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "Russian form Ибн Сина vs Uzbek Ибн Сино"
+  },
+  {
+   "text": "Вода кипит при 100 градусах",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "very short science claim"
+  },
+  {
+   "text": "Улугбек построил обсерваторию в Самарканде",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "Uzbek names without ғ/қ in Russian text"
+  },
+  {
+   "text": "Сколько золотых медалей у Узбекистана?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "sport question mentioning Uzbekistan"
+  },
+  {
+   "text": "Летучие мыши на самом деле не слепые",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "myth debunk"
+  },
+  {
+   "text": "Эверест растёт каждый год на 4 мм",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "ё letter, unit abbreviation"
+  },
+  {
+   "text": "Ташкентское метро открыли в 1977 году",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "date claim, local place"
+  },
+  {
+   "text": "Чемпионат мира 2026 пройдёт в трёх странах",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "sport with year, ё letters"
+  },
+  {
+   "text": "Человек использует только 10% мозга",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "percent sign, popular myth"
+  },
+  {
+   "text": "Венера вращается в обратную сторону",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "4 words, astronomy"
+  },
+  {
+   "text": "День Мустакиллик отмечают 1 сентября",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "Russian text with Uzbek loanword"
+  },
+  {
+   "text": "ДНК человека и банана совпадает на 60%",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "short",
+   "note": "acronym and percent"
+  },
+  {
+   "text": "Did Messi win eight Ballon d'Or awards?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "apostrophe in French term, sport"
+  },
+  {
+   "text": "The Moon drifts away from Earth yearly",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "science claim"
+  },
+  {
+   "text": "When was Amir Timur born?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "English question with Uzbek historical name"
+  },
+  {
+   "text": "Samarkand is older than Rome",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "5 words, Uzbek city name"
+  },
+  {
+   "text": "Humans have 206 bones",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "4 words with number"
+  },
+  {
+   "text": "Who was the first man in space?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "history question"
+  },
+  {
+   "text": "The Aral Sea has completely dried up",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "local geography in English"
+  },
+  {
+   "text": "Great Wall visible from space?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "headline-style, no verb or article"
+  },
+  {
+   "text": "Avicenna wrote The Canon of Medicine",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "Latinized name of Ibn Sino"
+  },
+  {
+   "text": "Water boils at 100 degrees",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "very short science claim"
+  },
+  {
+   "text": "Bats aren't actually blind",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "contraction with apostrophe, 4 words"
+  },
+  {
+   "text": "Mount Everest grows 4 mm per year",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "number and unit"
+  },
+  {
+   "text": "Goldfish only remember three seconds",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "popular myth"
+  },
+  {
+   "text": "Usain Bolt ran 100m in 9.58 seconds",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "famous athlete, decimal number"
+  },
+  {
+   "text": "Light from the Sun takes 8 minutes",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "physics claim"
+  },
+  {
+   "text": "is pluto still a planet",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "all lowercase, no punctuation"
+  },
+  {
+   "text": "Ulugh Beg mapped over 1,000 stars",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "English spelling of Uzbek name, comma in number"
+  },
+  {
+   "text": "Lake Baikal: deepest lake on Earth",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "colon headline, no verb"
+  },
+  {
+   "text": "WWII ended in September 1945",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "abbreviation and date"
+  },
+  {
+   "text": "Who has the most Olympic medals ever?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "short",
+   "note": "sport question"
+  },
+  {
+   "text": "Rostdan ham bogchalar yopiladimi? Hamma guruhlarda shu xabar aylanyapti",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes (bogcha for bog‘cha), forwarded-message question"
+  },
+  {
+   "text": "Oqituvchilarning oyligi yanvardan 30 foizga oshirilarkan, kimdir rasmiy manbasini biladimi? Telegramda hamma shuni tarqatyapti",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes (oqituvchi for o‘qituvchi), numbers, no 'va/bu/uchun'"
+  },
+  {
+   "text": "Yol harakati qoidalari ozgardi: qizil chiroqqa otgan haydovchi guvohnomasidan mahrum qilinadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes; 'otgan' (o‘tgan) collides with a different real word"
+  },
+  {
+   "text": "Sogliqni saqlash vazirligi gripp emlashini hammaga majburiy qilmoqchi degan gap tarqaldi, shu togrimi yoki yana yolgon xabarmi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes in sog‘liq, to‘g‘ri, yolg‘on"
+  },
+  {
+   "text": "Ozbek tilida eng kop oqilgan kitob qaysi ekan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "short question typed without apostrophes, no function words"
+  },
+  {
+   "text": "Kop qavatli uylar tomiga quyosh panellari ornatish majburiy boladi, ornatmaganlarga jarima solinadi deyishyapti, lekin hech qanday qaror chiqmagan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes (ko‘p, o‘rnatish, bo‘ladi), rumor with a rebuttal"
+  },
+  {
+   "text": "Qoshni davlatdan kelgan yuk mashinalari chegarada toxtatildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "short headline without apostrophes, no function words"
+  },
+  {
+   "text": "Telegramda tarqalgan videoda ogir yuk ortilgan avtobus koprikdan qulab tushgani korsatilgan, lekin u eski video bolishi mumkin",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes, many o‘ words flattened to o"
+  },
+  {
+   "text": "Gallaorolda dol tushib, bugdoy hosilining yarmi nobud boldi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "place name and g‘ words typed without apostrophes (G‘allaorol, do‘l, bug‘doy)"
+  },
+  {
+   "text": "Talabalar stipendiyasi kelasi semestrdan toliq bekor qilinarmish, universitetlar esa hozircha bu haqda hech narsa demadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes, loanwords stipendiya/semestr"
+  },
+  {
+   "text": "Dorixonalarda insulin yoq, bemorlar qiynalyapti",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "very short; 'yoq' (yo‘q) typed without apostrophe"
+  },
+  {
+   "text": "Ogil bolalarni harbiy xizmatga 17 yoshdan chaqirish togrisida qonun loyihasi tayyorlangan emish, aslida bunday hujjat yoq",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "typed without apostrophes (o‘g‘il, to‘g‘risida), false claim with rebuttal"
+  },
+  {
+   "text": "Хаммага юборинг: эртадан нон нархи кимматлашади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Uzbek Cyrillic typed on a Russian keyboard (х for ҳ, к for қ), chain-message style"
+  },
+  {
+   "text": "Мактабларда укитувчилар етишмаяпти, айрим синфларда бир ойдан бери математика дарси утилмаяпти, ота-оналар хокимликка шикоят килишди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "no special letters: у for ў, к for қ, х for ҳ"
+  },
+  {
+   "text": "Тугри йулда кетаётган хайдовчини хеч сабабсиз жарима килишибди, видео интернетда таркалди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "typed without ў/қ/ғ/ҳ (тугри, йулда, хайдовчи)"
+  },
+  {
+   "text": "Кишлок жойларда газ булмаса, одамлар кумир ёкиб иситишга мажбур булишяпти, бу киш хам шундай давом этадими",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian-keyboard Uzbek; 'киш' and 'хам' look like Russian fragments"
+  },
+  {
+   "text": "Согликни саклаш вазирлиги янги вирус хакида огохлантирди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "short headline without special letters, no function words"
+  },
+  {
+   "text": "Пенсия ёши 65 гача кутарилар экан, хамма нафакахурлар норози",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "no special letters; starts with Russian loanword 'Пенсия'"
+  },
+  {
+   "text": "Бугун кечкурун кучли шамол эсиб, айрим худудларда дул ёгиши кутилмокда, деб хабар берди Гидрометеорология хизмати",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "weather report typed without ў/қ/ғ/ҳ, with a Russian loanword"
+  },
+  {
+   "text": "Бозорда гушт нархи бир хафтада икки баробар ошиб кетди, хокимият эса хеч нарса демаяпти",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "typed without special letters; 'хокимият' is also used in Russian texts"
+  },
+  {
+   "text": "Узбек футболчиси Европадаги клубга утди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "very short, Ўзбек typed as Узбек, looks Russian at a glance"
+  },
+  {
+   "text": "Махалла раиси уйма-уй юриб пул йигаётгани хакидаги хабар ёлгон чикди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "fact-check verdict typed without ҳ/ғ/қ"
+  },
+  {
+   "text": "Ёз ойларида сув таксимоти кискартирилади, шунинг учун дехконлар хозирдан пахта урнига бошка экин экишни уйлаб колишди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "long Russian-keyboard Uzbek, all special letters replaced"
+  },
+  {
+   "text": "Болалар богчасига навбат энди факат электрон тарзда олинади, когоз ариза кабул килинмайди, деган хабар тугрими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "typed without ғ/қ/ў; 'факат', 'электрон' look Russian"
+  },
+  {
+   "text": "Markaziy bank dollar kursini yana ko‘tardi, kompaniyalar importni qisqartirmoqda",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "loanwords bank, dollar, kompaniya, import"
+  },
+  {
+   "text": "Prezident barcha maktablarni yuqori tezlikdagi internet bilan taʼminlash boʻyicha farmon imzoladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "loanwords prezident, internet; uses modifier-letter apostrophes"
+  },
+  {
+   "text": "Futbol federatsiyasi terma jamoaga yangi bosh trener tayinladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "sports headline with loanwords futbol, federatsiya, trener"
+  },
+  {
+   "text": "Mobil operatorlar roaming tariflarini qayta ko‘rib chiqmoqda, abonentlar o‘zgarishlar haqida SMS orqali xabardor qilinadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "telecom loanwords (mobil, operator, roaming, tarif, abonent, SMS)"
+  },
+  {
+   "text": "Onlayn kredit bo‘yicha yangi firibgarlik sxemasi fosh etildi: bank kartangiz ma'lumotlari va SMS-kodni hech kimga, hatto bank xodimiga ham bermang",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "scam warning full of loanwords (onlayn, kredit, sxema, bank, SMS)"
+  },
+  {
+   "text": "Startap kompaniya xorijiy investorlardan million dollar investitsiya jalb qildi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "heavy business loanwords, no function words"
+  },
+  {
+   "text": "Президент футбол академияси учун янги стадион қуришни топширди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Uzbek Cyrillic with Russian loanwords президент, футбол, академия, стадион"
+  },
+  {
+   "text": "Blogerlar reklama daromadidan soliq to‘lashi shart, deya ogohlantirdi Soliq qo‘mitasi, aks holda akkauntlar bloklanishi mumkin",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "loanwords bloger, reklama, akkaunt, bloklanish"
+  },
+  {
+   "text": "Supermarketlarda shakar defitsiti haqidagi post feyk bo‘lib chiqdi: distribyutorlar omborlarda yetarli zaxira borligini aytmoqda",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "loanwords supermarket, defitsit, post, feyk, distribyutor"
+  },
+  {
+   "text": "Электромобиль сотиб олганларга банк кредит фоизини камайтиради, автосалонлар эса чегирма акциясини эълон қилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Uzbek Cyrillic packed with Russian loanwords (электромобиль, банк, кредит, автосалон, акция)"
+  },
+  {
+   "text": "Мирзиёев подписал указ о повышении пенсий с 1 января",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian headline with Uzbek president's surname"
+  },
+  {
+   "text": "Хокимият Ташкента закрывает рынок Чорсу на реконструкцию до весны",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek terms хокимият and Чорсу"
+  },
+  {
+   "text": "Председатели махаллей теперь будут получать зарплату из местного бюджета, а не из средств хокимията, сообщает пресс-служба министерства",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with inflected Uzbek terms махалля, хокимият"
+  },
+  {
+   "text": "Курс доллара превысил 13 000 сумов, в ЦБ объяснили причины",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek currency 'сум' and numbers"
+  },
+  {
+   "text": "Жители Чиланзара третий день сидят без света, а в РЭС говорят, что авария устранена",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Tashkent district name Чиланзар"
+  },
+  {
+   "text": "В Самарканде открылся новый вокзал, поезда «Афросиаб» будут ходить чаще",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek city and train name"
+  },
+  {
+   "text": "Хоким Ферганской области пообещал снести все незаконные постройки вдоль арыков до конца года, жители кишлаков против",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek terms хоким, арык, кишлак"
+  },
+  {
+   "text": "Говорят, в Намангане будут штрафовать за той больше чем на 200 гостей — это правда?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek word 'той' (wedding) that also looks like a Russian pronoun"
+  },
+  {
+   "text": "Олий Мажлис принял закон о защите прав потребителей в онлайн-торговле",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian headline starting with Uzbek parliament name"
+  },
+  {
+   "text": "В махалле Юнусабадского района прошёл хашар: жители высадили 300 саженцев чинары",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with махалля, хашар, Юнусабад"
+  },
+  {
+   "text": "Узгидромет предупредил о пыльной буре в Каракалпакстане и Хорезме",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "short Russian, Uzbek agency and region names"
+  },
+  {
+   "text": "На Навруз в Бухаре прошли соревнования по курашу и улак-купкари, собралось несколько тысяч зрителей со всей области",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek cultural terms Навруз, кураш, улак-купкари"
+  },
+  {
+   "text": "С 1 апреля тариф на электроэнергию вырастет до 1000 сумов за кВт·ч — фейк или нет? В Минэнерго пока молчат",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian fact-check question with сум, numbers and units"
+  },
+  {
+   "text": "Сообщение о том, что хокимият Андижана запретил продавать самсу на улицах, оказалось фейком",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian verdict with хокимият, Андижан, самса"
+  },
+  {
+   "text": "Агентство «Ёшлар» обещает гранты молодёжи из Сурхандарьи и Кашкадарьи",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek agency name and region names"
+  },
+  {
+   "text": "Mirziyoyev signs decree raising the minimum wage",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "short English headline with an Uzbek surname"
+  },
+  {
+   "text": "Samarkand to host international tourism summit in the spring",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English headline with an Uzbek city"
+  },
+  {
+   "text": "Chirchiq chemical plant denies reports of a toxic leak, saying air quality readings in the city remain within normal limits",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek-transliterated city containing q"
+  },
+  {
+   "text": "Wheat harvest in Qashqadaryo falls short after dry summer",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek Latin region name (Qashqadaryo)"
+  },
+  {
+   "text": "Viral post claims a loaf of bread now costs 5,000 so'm at Tashkent bazaars; prices actually vary widely by district",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English fact-check with so'm and apostrophe"
+  },
+  {
+   "text": "Is it true that the Oliy Majlis voted to ban plastic bags?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English question with Uzbek parliament name"
+  },
+  {
+   "text": "The Xorazm regional hokimiyat says the new bridge over the Amu Darya will open by autumn, despite earlier delays",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek Latin words Xorazm, hokimiyat"
+  },
+  {
+   "text": "Flights between Urgench and Istanbul resume after two-year pause",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "short English with Uzbek city name"
+  },
+  {
+   "text": "Residents of a mahalla in Qarshi say they have had no gas for a week and nobody from the district office has come",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek term mahalla and city Qarshi"
+  },
+  {
+   "text": "Photo of flooded streets in Farg'ona is from 2019, not this week",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek Latin city name containing g'"
+  },
+  {
+   "text": "Navoi Mining and Metallurgical Company reports record gold output for the third quarter",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English business headline with Uzbek company name"
+  },
+  {
+   "text": "Students in Nukus protest dormitory fee hike, local media report",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Karakalpak capital name"
+  },
+  {
+   "text": "Uzbekistan Airways adds direct route from Termiz to Moscow",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek Latin spelling Termiz"
+  },
+  {
+   "text": "Claim: Qoraqalpog'iston will get its own currency next year. No official source confirms this, and the central bank has called it false",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with long Uzbek Latin name full of q and g'"
+  },
+  {
+   "text": "Tourists in Bukhara and Khiva complain that taxi drivers ask to be paid in dollars instead of so'm",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with Uzbek city names and currency so'm"
+  },
+  {
+   "text": "В Ташкенте закрыли на ремонт парк «Ғафур Ғулом»",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian quoting an Uzbek name with ғ"
+  },
+  {
+   "text": "Хоким пообещал, что новая школа в кишлаке Қорасув будет готова к сентябрю, но стройка стоит уже полгода",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with one Uzbek village name containing қ"
+  },
+  {
+   "text": "Слово «ҳашар» снова в моде: горожане сами убирают дворы",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian quoting one Uzbek word with ҳ"
+  },
+  {
+   "text": "В Қўқоне задержали продавцов поддельных лекарств",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "short Russian with Uzbek city spelled with қ and ў, Russian case ending"
+  },
+  {
+   "text": "Блогер утверждает, что под Ғиждуваном нашли древний клад, но археологи из Бухары называют это выдумкой",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with Uzbek place name in ғ plus Russian instrumental ending"
+  },
+  {
+   "text": "На упаковке крупными буквами написано «Ўзбекча», но производитель на самом деле зарегистрирован в Казахстане",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian quoting one Uzbek word with ў"
+  },
+  {
+   "text": "Телеграм-канал «Ҳақиқат» распространил ложную новость о закрытии границы",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian quoting an Uzbek channel name with ҳ and қ"
+  },
+  {
+   "text": "АО «Ўзбекнефтгаз» опровергло слухи о дефиците бензина АИ-92 на заправках и призвало водителей не создавать очереди",
+   "lang": "ru",
+   "script": "cyrillic",
+   "genre": "tricky",
+   "note": "Russian with one Uzbek company name containing ў"
+  },
+  {
+   "text": "Qatar announces major airport expansion",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "very short English with q and x (Qatar, expansion)"
+  },
+  {
+   "text": "Iraq's oil exports hit highest level in a decade",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with q and x (Iraq, exports)"
+  },
+  {
+   "text": "New tax rules for freelancers take effect next month, but the viral claim that all side income will be taxed at 40% is false",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with x words (tax, next, taxed)"
+  },
+  {
+   "text": "Local pub quiz raises $3,000 for flood relief",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "short English with q and z (quiz)"
+  },
+  {
+   "text": "Fact check: no, every ballot box in the county was not replaced overnight",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with x (box)"
+  },
+  {
+   "text": "Exxon and QatarEnergy sign a long-term liquefied natural gas supply deal worth an estimated $20 billion",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with q and x (Exxon, QatarEnergy, liquefied)"
+  },
+  {
+   "text": "Quick question: did Mexico really ban vaping next to schools?",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with q and x (quick, Mexico, next)"
+  },
+  {
+   "text": "Experts question the claim that a fax machine was used to leak the exam answers; the quickest explanation is a hacked email account",
+   "lang": "en",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "English with many q/x words (question, fax, exam, quickest, explanation)"
+  },
+  {
+   "text": "2025-yilda mobil internetning 1 GB narxi 3 ming so‘mgacha tushadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek with year suffix -yilda, GB and so‘m"
+  },
+  {
+   "text": "Inflyatsiya 9,8% ga pasaydi — MB",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "very short; percent and abbreviation MB (Markaziy bank)"
+  },
+  {
+   "text": "1-martdan YHQ o‘zgaradi: tezlikni 20 km/soatdan ortiq oshirganlarga 3 BHM miqdorida jarima solinadi, takroriy holatda esa guvohnoma olib qo‘yiladi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek with abbreviations YHQ, BHM, units km/soat and ordinal date"
+  },
+  {
+   "text": "IIV ma'lumotiga ko‘ra, 2024-yilning 9 oyida internet firibgarligi holatlari 27% ga oshgan",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek with abbreviation IIV, year and percent"
+  },
+  {
+   "text": "Telefoningizga 500 MB bepul trafik va'da qilingan SMS kelsa, havolani bosmang — bu firibgarlik",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek scam warning with MB, SMS and numbers"
+  },
+  {
+   "text": "OTMlarga qabul: 2025/2026 o‘quv yilida grant o‘rinlari 15% ko‘payadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek with abbreviation plus suffix (OTMlarga), academic year and percent"
+  },
+  {
+   "text": "BMT hisobotiga ko‘ra, aholi soni 2030-yilga borib 40 mln dan oshadi",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek with BMT, year suffix and 'mln'"
+  },
+  {
+   "text": "QQS stavkasi 12% dan 10% ga tushiriladi degan xabar hozircha DSQ tomonidan tasdiqlanmagan, rasmiy qaror e'lon qilinishini kuting",
+   "lang": "uz",
+   "script": "latin",
+   "genre": "tricky",
+   "note": "Uzbek with tax abbreviations QQS, DSQ and percents"
+  }
+ ]
+}

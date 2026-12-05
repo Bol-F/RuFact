@@ -9,8 +9,9 @@ import { getPublicVerdict } from "../../lib/api";
 import type { AppLocale } from "../../lib/i18n";
 import type { TextLanguage } from "../../lib/text-language";
 import { resolveAnalysis } from "../../lib/server/analysis-routing";
-import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../../lib/server/gemini-review-core";
-import { requestTavilyEvidence } from "../../lib/server/tavily-search";
+import { requestAnalysisAssessment } from "../../lib/server/analysis-search";
+import { DEFAULT_GEMINI_MODEL } from "../../lib/server/gemini-review-core";
+import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../../lib/server/uzbek-sources";
 import { consumeMemoryLimit } from "../../lib/server/rate-limit";
 
 const LATIN_TEXT = "Bu xabar rost emas va uning manbasi yo‘q.";
@@ -96,10 +97,10 @@ async function fakeProviders(mode: ProviderMode = "complete") {
     },
     getAssessment: async (text: string, locale: AppLocale, language: TextLanguage) => {
       assessmentInputs.push({ text, locale, language });
-      const search = await requestTavilyEvidence({ text, locale: language === "unknown" ? locale : language, apiKey: FAKE_TAVILY_KEY, fetchImpl });
-      if (!search.ok) return { status: "unavailable" as const, provider: "gemini" as const, reason: search.reason };
-      return requestGeminiAssessment({
-        text, locale, apiKey: FAKE_GEMINI_KEY, model: DEFAULT_GEMINI_MODEL, evidence: search.evidence, fetchImpl,
+      // The same composition as production (lib/server/gemini-review.ts), with fake keys and endpoints.
+      return requestAnalysisAssessment({
+        text, locale, inputLanguage: language, tavilyApiKey: FAKE_TAVILY_KEY, geminiApiKey: FAKE_GEMINI_KEY,
+        model: DEFAULT_GEMINI_MODEL, fetchImpl,
       });
     },
   };
@@ -129,9 +130,13 @@ test("Latin and Cyrillic Uzbek go directly through Tavily then Gemini in every o
         const [search, review] = providers.calls.slice(before);
         expect(search.headers.authorization).toBe(`Bearer ${FAKE_TAVILY_KEY}`);
         expect(search.body).toMatchObject({ query: text, language: "uz", filter_by_language: false });
+        // Uzbek official and news sites are preferred, in every interface language.
+        expect(search.body.include_domains).toEqual([...UZBEK_PREFERRED_DOMAINS]);
+        expect(search.body.include_domains_mode).toBe("prefer");
         expect(review.headers["x-goog-api-key"]).toBe(FAKE_GEMINI_KEY);
         const languageInstruction = (review.body.systemInstruction as { parts: { text: string }[] }).parts[0].text;
         expect(languageInstruction).toContain(locale === "en" ? "in English" : locale === "ru" ? "in Russian" : "in Uzbek");
+        expect(languageInstruction).toContain(UZBEK_SOURCE_GUIDANCE);
         if (result.geminiReview?.status === "complete") {
           expect(result.geminiReview.sources).toEqual([{ id: "source-1", title: "Deterministic primary source", url: "https://example.org/uzbek-routing-source" }]);
         }

@@ -7,12 +7,29 @@ import type { HistoryItem } from "@/lib/analysis-history";
 import { extractDocumentText } from "@/lib/document-upload";
 import { localeTags, type AppLocale } from "@/lib/i18n";
 import { resultStateCopy } from "@/lib/result-state-copy";
-import { detectTextLanguage } from "@/lib/text-language";
 import { AnalysisResult, retryWaitSeconds, type AnalysisFailure, type AnalysisStatus } from "./AnalysisResult";
 import { TextAnalyzer } from "./TextAnalyzer";
 import { useLanguage } from "./LanguageProvider";
 import { usePreferences } from "./PreferencesProvider";
 import type { SearchTopic } from "@/lib/search-topics";
+
+// The language model behind the detector is about 200 KB, so it loads after
+// the page rather than with it.
+const loadLanguageDetector = () => import("@/lib/text-language");
+
+/**
+ * Whether the text is Uzbek, which is always checked against sources. If the
+ * detector cannot load, the request goes out without that hint: the server
+ * detects the language again and routes Uzbek to sources regardless.
+ */
+async function isUzbekText(text: string) {
+  try {
+    const { detectTextLanguage } = await loadLanguageDetector();
+    return detectTextLanguage(text) === "uz";
+  } catch {
+    return false;
+  }
+}
 
 interface AnalyzerWorkspaceProps {
   geminiConfigured: boolean;
@@ -86,6 +103,8 @@ function AnalyzerWorkspaceSession({
 
   // Leaving the page aborts a pending check instead of letting it finish unseen.
   useEffect(() => () => requestController.current?.abort(), []);
+  // Fetch the language detector once the page is up, so a check does not wait for it.
+  useEffect(() => { void loadLanguageDetector().catch(() => undefined); }, []);
 
   const handleCancel = useCallback(() => {
     requestController.current?.abort();
@@ -168,7 +187,7 @@ function AnalyzerWorkspaceSession({
     setValidationMessage(null);
     setError(null);
     setText(normalizedText);
-    const useGemini = detectTextLanguage(normalizedText) === "uz" || geminiConfigured;
+    const useGemini = geminiConfigured || await isUzbekText(normalizedText);
     setSourcesRequested(useGemini);
     setStatus("loading");
     const controller = new AbortController();

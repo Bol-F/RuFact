@@ -1,70 +1,57 @@
-/** Bounded routing heuristic for RuFact's supported input languages, not a universal detector. */
+/**
+ * Routes a text to Uzbek (Latin or Cyrillic script), Russian or English for
+ * RuFact's checks. It is not a universal language detector.
+ *
+ * A multinomial naive Bayes model over character n-grams (lib/text-language-model.ts,
+ * built by scripts/language-model.mjs from reviewed training texts). Character
+ * n-grams catch what word lists miss: Uzbek typed without o‘/g‘ or on a Russian
+ * keyboard, inflected forms, loanwords and brand names inside a sentence, and
+ * short headlines. tests/text-language.test.mjs measures it on texts it was not
+ * trained on.
+ */
+import { LANGUAGE_MODEL } from "./text-language-model.ts";
+import { characterNgrams, readForLanguage } from "./text-language-features.ts";
+
 export type TextLanguage = "uz" | "ru" | "en" | "unknown";
 
-const LATIN = /\p{Script=Latin}/u;
-const CYRILLIC = /\p{Script=Cyrillic}/u;
-const LETTER = /\p{L}/u;
-const UZBEK_LETTERS = /[ўқғҳ]/gu;
-const UZBEK_APOSTROPHE = /\b(?:o'|g'|bo'l|to'g'|ma'lumot|e'lon|ta'lim)[a-z]*/gu;
-// A city alone is not a language signal. These forms are Uzbek linguistic markers,
-// including Cyrillic text typed without the special Ў character.
-const UZBEK_LATIN_MARKER = /^(?:poytaxt(?:i|idir|dir|ga|da)?|o'zbek(?:cha|iston(?:ning|da|dan|ga)?)?|uzbek(?:cha|iston(?:ning|da|dan|ga)?)?)$/u;
-const UZBEK_CYRILLIC_MARKER = /^(?:пойтахт(?:и|идир|дир|га|да)?|[ўу]збек(?:ча|истон(?:нинг|да|дан|га)?)?)$/u;
-const uzbekLatin = new Set([
-  "va", "bu", "uchun", "bilan", "ham", "emas", "bir", "deb", "bo'lgan", "shuningdek",
-  "orqali", "yoki", "haqida", "uning", "ular", "edi", "bo'ladi", "tomonidan", "kerak",
-  "mumkin", "toshkent", "poytaxti", "xabar", "matn", "axborot", "rost", "yolg'on", "yer", "tekis",
-]);
-const uzbekCyrillic = new Set([
-  "ва", "бу", "учун", "билан", "ҳам", "эмас", "деб", "бўлган", "ўзбекистон", "орқали",
-  "ёки", "ҳақида", "унинг", "улар", "эди", "бўлади", "томонидан", "тошкент", "пойтахти",
-  "хабар", "матн", "ахборот", "рост", "ёлғон", "ер", "текис",
-]);
-const english = new Set([
-  "the", "and", "is", "are", "was", "were", "of", "to", "in", "that", "for", "on", "with",
-  "as", "by", "from", "this", "it", "has", "have", "will", "an", "be", "or", "not", "which", "who",
-  "capital", "means", "word", "translated",
-]);
-const russian = new Set([
-  "и", "в", "на", "что", "это", "как", "по", "из", "для", "не", "от", "но", "уже", "был",
-  "она", "они", "который", "сообщил", "об", "статье", "говорится",
-  "слово", "значит", "столица", "столицей", "является",
-]);
+let weights: ReadonlyMap<string, readonly number[]> | null = null;
+
+/** Log-probability of each n-gram in each class, with additive smoothing. Parsed once. */
+function ngramWeights() {
+  if (weights) return weights;
+  const { alpha, classes, table } = LANGUAGE_MODEL;
+  const counts = new Map<string, number[]>();
+  const totals = classes.map(() => 0);
+  for (const line of table.split("\n")) {
+    const tab = line.indexOf("\t");
+    const row = line.slice(tab + 1).split(",").map(count => (count ? Number(count) : 0));
+    row.forEach((count, index) => { totals[index] += count; });
+    counts.set(line.slice(0, tab), row);
+  }
+  const denominators = totals.map(total => Math.log(total + alpha * counts.size));
+  const result = new Map<string, readonly number[]>();
+  for (const [gram, row] of counts) result.set(gram, row.map((count, index) => Math.log(count + alpha) - denominators[index]));
+  weights = result;
+  return result;
+}
 
 export function detectTextLanguage(text: string): TextLanguage {
-  // URLs have no useful linguistic content and can otherwise dominate a short claim.
-  const normalized = text.slice(0, 5_000).normalize("NFKC").toLowerCase()
-    .replace(/https?:\/\/\S+/gu, " ").replace(/[`´ʻʼ‘’]/gu, "'");
-  let latin = 0;
-  let cyrillic = 0;
-  let letters = 0;
-  for (const character of normalized) {
-    if (!LETTER.test(character)) continue;
-    letters += 1;
-    if (LATIN.test(character)) latin += 1;
-    else if (CYRILLIC.test(character)) cyrillic += 1;
+  const { tokens, latinLetters, cyrillicLetters, otherLetters } = readForLanguage(text);
+  const letters = latinLetters + cyrillicLetters;
+  // Do not guess on too little text, on text mostly in another script, or on a
+  // short text split between Latin and Cyrillic with no main script.
+  if (letters < 3 || letters < otherLetters) return "unknown";
+  if (letters < 12 && Math.max(latinLetters, cyrillicLetters) < 0.6 * letters) return "unknown";
+  const table = ngramWeights();
+  const scores = LANGUAGE_MODEL.classes.map(() => 0);
+  let known = 0;
+  for (const gram of characterNgrams(tokens, LANGUAGE_MODEL.maxOrder)) {
+    const row = table.get(gram);
+    if (!row) continue;
+    known += 1;
+    row.forEach((weight, index) => { scores[index] += weight; });
   }
-  if (letters < 3) return "unknown";
-  const tokens = normalized.match(/\p{L}+(?:'\p{L}+)*/gu) ?? [];
-  if (cyrillic / letters >= 0.6) {
-    const hasUzbekMarker = tokens.some(token => UZBEK_CYRILLIC_MARKER.test(token));
-    const uzScore = tokens.filter(token => uzbekCyrillic.has(token) || UZBEK_CYRILLIC_MARKER.test(token)).length;
-    const ruScore = tokens.filter(token => russian.has(token)).length;
-    const specialLetters = normalized.match(UZBEK_LETTERS)?.length ?? 0;
-    if (ruScore >= 2 && ruScore > uzScore + 1) return "ru";
-    if ((hasUzbekMarker && uzScore > ruScore) || specialLetters >= 2 || (specialLetters >= 1 && uzScore >= 1 && uzScore > ruScore) ||
-        (uzScore >= 2 && uzScore > ruScore)) return "uz";
-    return "ru";
-  }
-  if (latin / letters >= 0.6) {
-    const hasUzbekMarker = tokens.some(token => UZBEK_LATIN_MARKER.test(token));
-    const uzScore = tokens.filter(token => uzbekLatin.has(token) || UZBEK_LATIN_MARKER.test(token)).length;
-    const enScore = tokens.filter(token => english.has(token)).length;
-    const apostrophes = normalized.match(UZBEK_APOSTROPHE)?.length ?? 0;
-    if (enScore >= 2 && enScore > uzScore + 1) return "en";
-    if ((hasUzbekMarker && uzScore > enScore) || (apostrophes >= 1 && uzScore >= 1 && uzScore > enScore) ||
-        (uzScore >= 2 && uzScore > enScore)) return "uz";
-    return "en";
-  }
-  return "unknown";
+  if (known === 0) return "unknown";
+  const best = LANGUAGE_MODEL.classes[scores.indexOf(Math.max(...scores))];
+  return best === "uz-latin" || best === "uz-cyrillic" ? "uz" : best;
 }
