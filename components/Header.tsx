@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
@@ -60,8 +61,11 @@ export function Header() {
   const pathname = usePathname();
   const profileReturnFocus = useRef<HTMLElement | null>(null);
   function closeProfile() {
-    setIsProfileOpen(false);
-    requestAnimationFrame(() => profileReturnFocus.current?.focus({ preventScroll: true }));
+    // Remove the modal dialog now, so the trigger is no longer inert, and return focus in the
+    // same task as the closing key press or click. A requestAnimationFrame callback ran up to
+    // ~120 ms later and pulled focus back from wherever the user had already moved it.
+    flushSync(() => setIsProfileOpen(false));
+    profileReturnFocus.current?.focus({ preventScroll: true });
   }
   function openProfile(event: { currentTarget: HTMLButtonElement }) {
     setIsOpen(false);
