@@ -4,16 +4,15 @@ import Link from "next/link";
 import { useLanguage } from "./LanguageProvider";
 
 /**
- * The mark is a proofreader's correction: a line of text with a wavy line
- * under it, the sign an editor uses to flag a statement for checking.
+ * The original RuFact emblem: a navy and an orange leaf. In the dark theme the
+ * navy leaf turns cream, as on the app icon, so it stays visible.
  */
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 28" className={className} aria-hidden="true" focusable="false">
-      <rect x="0.5" y="0.5" width="27" height="27" rx="7" fill="var(--brand)" />
-      <path d="M7.5 10.5h13" stroke="var(--brand-ink)" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M7.5 18.5q1.625-2.6 3.25 0t3.25 0t3.25 0t3.25 0" fill="none" stroke="var(--brand-ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className={`relative block ${className}`} aria-hidden="true">
+      <span className="absolute left-0 top-1 h-[22px] w-3 rotate-[13deg] rounded-[70%_35%_68%_32%] bg-[color:light-dark(#113656,#f7f2e8)] sm:h-[25px] sm:w-3.5" />
+      <span className="absolute bottom-0 right-0 h-[22px] w-3 rotate-[32deg] rounded-[35%_70%_32%_68%] bg-[#e27a42] sm:h-[25px] sm:w-3.5" />
+    </span>
   );
 }
 
