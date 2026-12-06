@@ -3,8 +3,8 @@
 //   npm run build:language-model
 // The output is deterministic: the same texts always give the same file, and a
 // unit test fails if the committed model was not rebuilt after the texts changed.
-import { readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { characterNgrams, LANGUAGE_CLASSES, readForLanguage } from "../lib/text-language-features.ts";
 
 export const TRAINING_TEXTS = fileURLToPath(new URL("./language-id/training-texts.json", import.meta.url));
@@ -68,7 +68,9 @@ export function buildLanguageModel(training) {
   ].join("\n");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Compare real paths: through a symlink or junction, argv[1] keeps the link
+// while import.meta.url is the resolved file.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const source = buildLanguageModel(JSON.parse(readFileSync(TRAINING_TEXTS, "utf8")));
   writeFileSync(MODEL_FILE, source);
   console.log(`Wrote ${MODEL_FILE} (${Buffer.byteLength(source)} bytes)`);

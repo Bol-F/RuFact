@@ -1,5 +1,5 @@
 {
- "about": "Texts written by language models to break earlier versions of the language detector (red-team rounds), each miss confirmed by a separate reviewer. Written for testing: not facts, not real posts. Never use them for training.",
+ "about": "Texts written by language models to test the language detector in red-team rounds: rounds 1 and 2 tried to break earlier versions, round 3 measured a frozen model with realistic texts and then probed its weak spots. Misses were kept only when a separate reviewer confirmed the text is natural and clearly in its language. Written for testing: not facts, not real posts. Never use them for training.",
  "items": [
   {
    "text": "Uzbek President Mirziyoyev visits Qatar",
@@ -10920,6 +10920,4668 @@
    "lang": "uz",
    "script": "latin",
    "round": 2
+  },
+  {
+   "text": "Uzbekistan to introduce visa-free regime for citizens of 30 more countries from January 1",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent metro fare will rise to 2,000 soums starting next month, the city administration announced on Monday.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is it true that Uzbekistan is banning cash payments for cars from 2027?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "BREAKING: Earthquake of magnitude 5.2 felt in Tashkent and Fergana valley. No casualties reported so far.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Forwarded from a friend: Don't drink tap water in Samarkand this week, the water utility found E. coli in the pipes. Share with your family!!!",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "President Shavkat Mirziyoyev signed a decree on Friday establishing a new free economic zone in the Navoi region, aimed at attracting foreign investment in textiles and pharmaceuticals.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The Central Bank of Uzbekistan kept its key rate unchanged at 13.5 percent, citing persistent inflationary pressures from rising energy tariffs.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan Airways will launch direct flights from Tashkent to New York in spring, according to a statement on the carrier's website.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "heard that the government will give every family 5 million soum before elections, anyone know if this is real??",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbek gymnast wins gold at the World Championships in Antwerp",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "WHO confirms first case of new flu strain in Central Asia",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "My cousin says they are going to close the Chorsu bazaar and move all sellers to a new mall outside the city. Can someone confirm?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "According to the State Statistics Committee, Uzbekistan's population exceeded 37 million people as of October 1.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Electricity prices for households will double from next year, a viral post claims. The Ministry of Energy has not commented.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan ranks first in the world for gold reserves per capita, says a video circulating on TikTok.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "\"We will build 1,000 new schools by 2030,\" the minister of preschool and school education said during a press conference in Tashkent.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Attention parents! A new app called Lucky Bonus is stealing bank card data. Never enter your Humo or Uzcard details there.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The Aral Sea is refilling thanks to a new dam, scientists say",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Can foreigners now buy apartments in Tashkent without a residence permit?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan and Kazakhstan agreed to build a joint international center for industrial cooperation on their border, with construction expected to finish by the end of 2027.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Just landed in Bukhara and the taxi driver told me that tourists now have to pay a 50 dollar city entry fee. Is this a scam or a new rule?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Gas supply will be cut off in Chilanzar district on Saturday from 9 am to 6 pm due to repair works.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan's GDP grew by 6.5% in the first nine months of the year",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Vaccines given in schools contain microchips, claims a message spreading in parent group chats. Health officials call it a hoax.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The national football team qualified for the World Cup for the first time in history after a draw with the UAE in Abu Dhabi.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "is the new minimum wage really 1.3 million?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Thousands of migrants from Uzbekistan are returning home after Russia tightened rules for foreign workers, the Agency for External Labor Migration said.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Apple is opening its first official store in Central Asia in Tashkent City Mall",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "A 14-year-old student from Andijan developed an app that detects cotton diseases from photos and won an international science fair in the US.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Police warn residents about fake calls from people pretending to be bank employees. Never share SMS codes with anyone.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Did Uzbekistan really ban the hijab in schools again? Saw a post about it on Instagram.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Air quality in Tashkent was rated the worst in the world on Tuesday morning, according to IQAir.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Snow is expected in the capital this weekend, with temperatures dropping to minus 8 degrees",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Former deputy governor of Surkhandarya region sentenced to 9 years for bribery",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The World Bank approved a 300 million dollar loan to Uzbekistan for modernizing irrigation systems in Karakalpakstan and Khorezm.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Guys, they say from December all phones bought abroad must be registered or they'll be blocked. True?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Exam results for university entrance tests will be published on the my.uzbmb.uz portal on August 10.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan has the youngest population in the CIS, with nearly half of its citizens under 30.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bread prices will rise by 20 percent next week because of the wheat shortage, says a voice message going around WhatsApp.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Samarkand hosted the UNESCO General Conference for the first time outside Paris in nearly 40 years.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "New rules for mahalla elections announced",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbek parliament approves new Tax Code",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent: hokimiyat to demolish old houses in Yakkasaray",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Who won?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is this true?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Fake news!",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "So apparently Korzinka is closing all its stores in Tashkent because of tax problems. My sister works there and she says nobody told them anything. Has anyone else heard this?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "lol another fake. Uzbekistan did NOT legalize crypto mining for individuals, only licensed companies can do it",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Prices for plov at Besh Qozon went up to 60k per portion, is that true or just rumors?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Dear residents of Yunusabad! From tomorrow, hot water will not be available for 10 days. Please prepare in advance.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan will hold early presidential elections on July 9",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "A plane carrying 120 passengers made an emergency landing in Urgench after a bird strike, the airline said. All passengers are safe.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent ranked among the top 10 cheapest cities for expats in 2026",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "URGENT!!! Kids are being kidnapped near schools in Namangan by people in a white Damas. Police are searching. Please repost!!!",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Navoi Mining and Metallurgical Company reported record gold production of 3 million ounces last year, making it one of the largest producers in the world.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ministry of Health: there is no outbreak of cholera in Karakalpakstan. Information spreading on social networks is false.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan to switch completely to the Latin alphabet by 2030, official says",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "How much does a visa to Uzbekistan cost for Indian citizens now? Someone told me it's free since last year.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yandex Go raised taxi fares in Tashkent by 30% overnight, users complain",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Teachers' salaries will increase by 25 percent from September 1, the Ministry of Preschool and School Education said.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan is building a nuclear power plant in Jizzakh with Russian Rosatom. The first unit should start working in 2029.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Can't believe people still share this. There's no 'free internet from the government' link, it's phishing. Don't click it.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbek wrestler stripped of Olympic medal after doping test",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Our hotel in Khiva said the Ichan Kala will be closed for tourists for the whole of March for restoration. Can anyone confirm before we book flights?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The European Union granted Uzbekistan GSP+ status, allowing over 6,000 products to enter EU markets duty-free.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "A heatwave with temperatures up to 47 degrees is expected in Termez next week, forecasters warn.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Will the government really confiscate land from farmers who don't plant cotton?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "BREAKING — Fire at Abu Sahiy market, several pavilions burned down, firefighters on site",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan banned the import of cars older than 3 years",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "An Uzbek startup raised $10 million in a Series A round led by a Silicon Valley fund, becoming the largest tech deal in the country this year.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The Constitutional Court ruled that the referendum results are valid",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rumor: from 2027 all men under 27 will be required to serve 2 years in the army instead of 1. Is that confirmed anywhere?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "I read that 40% of the cotton harvest is still picked by forced labor. Isn't that outdated? ILO said forced labor was eliminated in 2021.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan's foreign debt reached 64 billion dollars, half of GDP",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent shahar hokimligi says no such decision was made — English version of the statement is below. The city has no plans to restrict cars with out-of-town plates.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Women in Uzbekistan can now get a driver's license at 16, a viral video claims.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Payme and Click will start charging a 1% fee on all transfers from January",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Thank you for checking. Please verify this one too: the new IT Park residents don't pay any taxes until 2040.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan beats Japan 2-1 to reach the Asian Cup semifinal",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is Telegram going to be blocked in Uzbekistan?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mirziyoyev meets Tokayev in Khiva",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Samarkand Darvoza mall on fire",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Navruz holidays extended",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hokim of Andijan dismissed",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Real or fake?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Any source?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "true?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Pls chek this informacion, is it tru that goverment give money to all pensioners in december?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "hello, i want to know this news is real or not. they say in tashkent metro will be free for students from next year",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The Telegram channel «Хабарлар 24» claims that schools in Tashkent will switch to online learning from Monday. The Ministry denied it.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan Bans Sale Of Nasvay Near Schools And Universities",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent Hokim Shavkat Umurzakov Announces New Parking Rules For Downtown",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "O'zbekiston Respublikasi Prezidenti signed a new law on mass media, the press service said.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kurash champion from Qashqadaryo wins Asian Games gold",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is it true that somsa sellers on the street will be fined 1 million soum?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "#Uzbekistan #Tashkent #news New metro line to Sergeli opens tomorrow",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "URGENT: TASHKENT AIRPORT CLOSED DUE TO FOG, ALL FLIGHTS DELAYED",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ozbekiston vs Eron 2:1 full time",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekneftegaz CEO detained",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bobur Shodiyev scores twice as Pakhtakor beat Nasaf",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mahalla chairman in Chirchiq caught taking bribe",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Navoiy, Buxoro and Xorazm regions to get new airports",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Price of 1 kg of meat in Tashkent bazaars reached 120,000 sum",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ok thx",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "nope",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "this is fake",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Source: kun.uz, they posted it an hour ago",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "check pls",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbek oligarch Alisher Usmanov sanctions lifted by EU court",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ulugbek Madrasah in Samarkand closed for repairs",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yangi Toshkent project: 20,000 apartments by 2030",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Gulnara Karimova released from prison",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Khorezm residents protest over gas shortages",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Nukus–Moynaq highway reopens",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shymkent–Tashkent train tickets sold out",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "ilm-fan va innovatsiyalar vazirligi is now called Ministry of Higher Education, Science and Innovation",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent City Park opens new aquapark",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Akfa Medline hospital denies rumours",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "is it real",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "My neighbour sent this in our building chat: «С 1 января пенсии повысят на 30%». Is there any official confirmation of this anywhere? I couldn't find it on the government website.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "According to the newspaper «Халқ сўзи», the Senate approved the budget for next year.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The Russian-language channel Podyom wrote «Узбекистан вводит визы для россиян», but the Foreign Ministry says it is fake.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Saw this on Telegram: the Ministry of Interior will fine drivers 5 million for tinted windows. Original post was in Russian, «штраф за тонировку».",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is the news about «бесплатный проезд» for students in Tashkent real?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yashnobod tumani hokimligi announced that mahalla fuqarolar yig'ini elections will be held next week.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "In Uzbekistan from next year will be cancelled propiska, is it true information?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hello brother, plz check this news. In Fergana they give free gas balon for each family, my uncle say this",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "FYI MoH says no lockdown in TAS, pls RT",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan: Oliy Majlis Senati approves amendments to Labor Code",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Halal certification now mandatory for all cafes in Bukhara",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kun.uz reports that Uzum Market will start delivering to all regions within 24 hours",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is Uzum Bank safe? People say it went bankrupt",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ipoteka Bank sold to OTP Bank",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mustaqillik Maydoni closed for parade rehearsal",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bunyodkor stadium to host the Super Cup final",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ishonch telefoni for migrants launched",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent–Samarkand Afrosiyob train ticket prices up 15%",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shavkat Mirziyoyev bilan uchrashuv: what we know about the Putin visit",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "So is it true or not that Uzbekistan Temir Yo'llari will stop selling tickets at stations and move everything online?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Beeline Uzbekistan raises tariffs again",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ucell and Uztelecom merger confirmed",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Artel to open factory in Egypt",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bukhara Kalon minaret is leaning, experts warn",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is Chimgan ski resort open?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Navbahor Namangan coach sacked",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Amir Temur Hiyoboni metro station renamed",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Qoraqalpog'iston: Nukus airport gets international status",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ulugbek Rashitov wins taekwondo gold",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent shahar hokimligi denies the rumours",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ministry of Ecology bans plastic bags in Tashkent",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbek oil and gas sector gets $2bn investment",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Olmaliq kon-metallurgiya kombinati to build copper plant",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Khokimiyat says no",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bank card fraud on the rise",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toy season: prices for wedding halls double",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Fire at Andijan bazaar kills 3, emergency ministry says",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Sardoba dam collapse: who is to blame?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Karakalpakstan sovereignty debate explained",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The fake website looked like my.gov.uz but the header said «Ягона интерактив давлат хизматлари портали» with a spelling mistake. Do not enter your passport data there.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Qashqadaryo hokimi Zoyir Mirzayev sacked",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Surxondaryo: Termiz to Sherobod road closed",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Assalomu alaykum, can you check this news please? They say from next month bread will cost 5000 sum everywhere.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rahmat aka, but is the second part also true?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Opa, this is old news from 2022, don't share it again please",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The decree «Yangi O'zbekistonning taraqqiyot strategiyasi» sets a goal of doubling GDP per capita by 2030.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shaxsiy kabinet on my.gov.uz is down again, anyone else?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Did the hokim of Xorazm really slap a farmer? There is a video going around",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ozbekistonda yangi qonun: what changes for drivers from January",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Navoiy kon-metallurgiya kombinati sold 5% stake on London Stock Exchange",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mahallabay system will be abolished, sources say",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is Tashkent safe for solo female travelers?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Is it true that Uzbekistan will join the EAEU?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ozbekiston Respublikasi Oliy Majlisi Qonunchilik palatasi passed the bill in the first reading",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "why everyone sharing this, its fake 100%",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mirziyoyev: we will not tolerate corruption",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkentda snow tomorrow?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Iftar time in Tashkent today is 18:42",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan wins bid to host 2031 Asian Games",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbek pilaf (osh) added to UNESCO list",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bolalar sport maktabi coach arrested for abuse",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Chilonzor tumani, 9-kvartal: water cut until Friday",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hamza Hakimzoda Niyoziy Theater to reopen after reconstruction",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Do'kon owners in Chorsu say taxes tripled",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent viloyati, Bo'stonliq tumani: mudslide warning issued for mountain villages",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Gazeta.uz: Ministry says no plans to raise retirement age",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Dunyo bo'ylab: Uzbek diaspora in Turkey reaches 100,000",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Xalq banki starts issuing pension cards online",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "PLEASE SHARE!!! A MAN IN A BLACK COBALT IS FOLLOWING SCHOOLGIRLS IN SERGELI. CALL 102 IF YOU SEE HIM",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ichki ishlar vazirligi press service: the video of police beating a man in Jizzakh is from 2019",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "New bridge over the Amudaryo opens between Termez and Afghanistan",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Can Uzbek citizens travel to Turkey with an ID card now?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Lots of people asking about the Yangi Hayot industrial zone, here is what we know so far.",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ayollar daftari and Yoshlar daftari to be merged into one program",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan raises pensions by 10%",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kun.uz yozishicha, the minister resigned. Is that confirmed?",
+   "lang": "en",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "В Ташкенте с 1 января повысят тарифы на электроэнергию на 20%",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Срочно!!! С понедельника в Узбекистане запрещают ввоз автомобилей старше 3 лет. Перешлите всем, кто собирается покупать машину",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Правда ли, что пенсии в Узбекистане с декабря увеличатся на 15 процентов?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Президент Шавкат Мирзиёев подписал указ о создании нового свободной экономической зоны в Навоийской области.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Внимание родители! В школах Чиланзарского района выявлены случаи гепатита А. Не отпускайте детей на занятия!",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Центральный банк Узбекистана снизил ставку рефинансирования до 13,5% годовых",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Говорят, что в метро Ташкента теперь можно платить только картой Humo, наличные больше не принимают. Это правда?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Минздрав предупреждает: новый штамм гриппа уже в Самарканде, больницы переполнены",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Цены на мясо на Алайском базаре выросли до 130 тысяч сумов за килограмм",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Друзья, с завтрашнего дня отключат газ во всём Юнусабаде на неделю, запасайтесь баллонами",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Узбекистан вошёл в десятку стран с самым быстрым ростом ВВП в 2024 году, сообщает Всемирный банк.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Фергане задержали группу мошенников, которые от имени банка выманивали у пенсионеров данные карт. По данным МВД, ущерб составил более 400 млн сумов.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Это фейк? Пишут, что в Узбекистане отменяют обязательную прописку",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хокимият Ташкента объявил о сносе домов на улице Нукусская ради строительства бизнес-центра",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Лимон с содой на голодный желудок полностью убивает раковые клетки, проверено учёными",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "С 2025 года въезд в Узбекистан для граждан Китая станет безвизовым",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Кто-нибудь знает, правда ли что в Бухаре нашли древний клад золотых монет?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Министерство дошкольного и школьного образования сообщило, что зимние каникулы продлятся с 28 декабря по 10 января.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Uzum Market начнёт доставку продуктов по всей республике в течение одного дня",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Дорогие мои, будьте осторожны! По городу ездит белая Нексия, люди в ней предлагают детям конфеты и увозят. Перешлите в чаты родителей.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Курс доллара в Узбекистане превысил 13 000 сумов впервые в истории",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Депутаты Олий Мажлиса одобрили законопроект об ужесточении наказания за нарушение ПДД",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Говорят снова будут отключения света по графику, по 4 часа в день. Где можно проверить?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Аэропорт Ташкента будет перенесён за город, а на его месте построят парк",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Каракалпакстане высохла последняя часть Аральского моря — так ли это?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "«Мы не планируем повышать цены на хлеб», — заявил заместитель министра экономики и финансов.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сколько стоит обучение в Вестминстерском университете в Ташкенте?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Внимание! Звонят с неизвестных номеров и представляются сотрудниками Click, просят код из СМС. Никому не сообщайте!",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сборная Узбекистана по футболу впервые в истории вышла на чемпионат мира 2026 года.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Андижане землетрясение магнитудой 5 баллов, есть разрушения",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ВОЗ признала узбекский плов самым полезным блюдом в мире",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "С 1 марта штраф за непристёгнутый ремень безопасности составит 1 БРВ",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мне в вотсапе прислали, что за пост в соцсетях с критикой властей теперь дают 5 лет. Это реально так?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Ташкентской области построят первую в Центральной Азии атомную электростанцию при участии «Росатома». Строительство начнётся в следующем году, а первый энергоблок планируют запустить к 2030 году.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Почему подорожал бензин АИ-92 на всех заправках?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мэрия обещала, что новые автобусы с кондиционерами выйдут на линии уже в мае",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Граждан Узбекистана, работающих в России, обяжут сдавать экзамен по русскому языку и истории.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ребята кто в курсе, Корзинка правда закрывается?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Доля зелёной энергетики в Узбекистане достигнет 40% к 2030 году",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Вчера на Чорсу видела, как продают просроченные продукты с перебитыми датами. Куда жаловаться?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Снегопад в Ташкенте",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Отмена ОСАГО с 2025 года",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ВНИМАНИЕ!!! ВСЕМ ЖИТЕЛЯМ ТАШКЕНТА! ЗАВТРА НЕ ПЕЙТЕ ВОДУ ИЗ-ПОД КРАНА, ИДЁТ ХЛОРИРОВАНИЕ!!!",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Жители махалли «Бешагач» жалуются, что хоким района так и не выполнил обещание проложить новую дорогу",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "рахмат за инфу, а где ты это прочитал?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сегодня в 18:00 на площади Амира Темура пройдёт праздничный салют 🎆🎆",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Говорят каршеринг Yandex Drive уходит из Узбекистана, кто слышал?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мирзиёев: «Ни один ребёнок не должен остаться без места в детском саду»",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Госкомстат опубликовал данные: численность населения Узбекистана превысила 37 миллионов человек",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "У нас в доме на Себзаре уже третий день нет горячей воды, а в ЖЭКе говорят что так по всему городу. Это правда или нам врут?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "#фейк или нет? Узбекистан продаёт газ Афганистану по цене ниже, чем населению",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Опа, скиньте ссылку на постановление про детские пособия",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Самолет Uzbekistan Airways совершил экстренную посадку в Минеральных Водах",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ученые доказали, что 5G вышки вызывают головную боль и бессонницу",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Кабмин утвердил новые правила въезда иностранцев: теперь регистрация онлайн через E-mehmon",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "в самарканде кто-то видел медведя на окраине города?? говорят сбежал из зоопарка",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Задержан бывший замхокима Сурхандарьинской области по подозрению во взяточничестве",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ташкент занял первое место в рейтинге самых дешёвых городов для жизни",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Объявлен набор в президентские школы. Подача документов до 15 мая через my.gov.uz",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сотрудники ГУБДД теперь могут штрафовать за тонировку без предупреждения",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ака, а это правда что с нового года все сим-карты надо заново регистрировать по биометрии?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Генпрокуратура возбудила уголовное дело по факту обрушения строящегося здания в Мирабадском районе. По предварительным данным, погибли два рабочих.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хлеб подорожает",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Иностранцы смогут покупать квартиры в новостройках Узбекистана",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Пожалуйста, распространите! Пропал мальчик 9 лет, ушёл из дома в Сергелийском районе вчера вечером, был в синей куртке.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ну и кто в это поверит? Опять обещают, что пробки на Кольцевой исчезнут после ремонта",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тошкент шахар хокимлиги сообщает о временном перекрытии улицы Шота Руставели",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Намангане открылся крупнейший в регионе текстильный кластер на 3 тысячи рабочих мест",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Минобороны опровергло слухи о массовом призыве резервистов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Скажите, Payme реально берёт комиссию за переводы с карты на карту с 1 числа?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хорезмский облхокимият выделит 50 млрд сумов на ремонт ирригационных каналов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "А вы знали, что в Узбекистане самое большое количество солнечных дней в году в мире?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сегодня ночью ожидается сильный ветер до 25 м/с, Узгидромет просит не парковать машины под деревьями",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "«Узбекнефтегаз» объявил о открытии крупного месторождения газа в Устюрте",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мне кажется это вброс. Нигде официально не писали",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Цитата дня: «Тот, кто не знает истории, не имеет будущего» — Ислам Каримов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Нукусе прошёл митинг против изменения статуса Каракалпакстана",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Чай с мёдом и имбирём лечит коронавирус за три дня",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Узбекистан и Казахстан договорились о строительстве общей ГЭС на Пскеме",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Курс доллара",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Курс доллара к суму",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тариф на газ",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Талон на газ",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сумма штрафа",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тариф на мусор",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Аренда квартир",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Дорога на Чимган",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сумма субсидии",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тариф на интернет",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Налог на самозанятых",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Штраф за тонировку",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Газ по талонам",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Свет по графику",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Лук по 10 тысяч",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Рейсы в Москву отменены",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Пенсионный возраст повысят?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Отмена прописки",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Комиссия за перевод",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хлеб по 3000",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Цена бензина",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бензин по 12 тысяч?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Банк Асака закрывается",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тариф на воду",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сумма алиментов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Минималка повысится",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Минимальная зарплата 2025",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ставка налога на дом",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Кредит без процентов",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Махалля без газа",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Санкции против Узбекистана?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Квота на хлопок отменена",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хлопок собирают студенты?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тариф на такси",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Налог на дачу",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Банкомат Хумо",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Газ на зиму",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ташкент без света",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Билет на метро",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "payme или click лучше?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Что с click?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "click лежит?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "скачал uzum bank, а там кэшбэк 5%",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "пишет error connection refused, что делать",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "при оплате пишет transaction declined",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В Ташкенте выпал снег. ✅ @uzbekistan_news_today",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "#uzbekistan #tashkent #news Сегодня в Ташкенте снег",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сегодня в Ташкенте сильный снегопад, будьте осторожны на дорогах #tashkent #uzbekistan #snow #winter",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Говорят, что hamster kombat запретят в Узбекистане",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Правда что notcoin листинг на binance?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "на olx продают поддельные айфоны",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "в tiktok пишут что школы закроют",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "видел в reels что метро бесплатное",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "youtube заблокируют?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "говорят vpn запретят",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Получил смс от soliq.uz про долг по налогу, это развод?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Пенсии повысят на 10% (kun.uz)",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бензин подорожал на 500 сумов. t.me/kunuzru",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Внимание мошенники! Не переходите по ссылке bit.ly/click-bonus",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "продаю iphone 15 pro max 256 гб состояние идеал",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "у кого mygov не открывается?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "кто брал рассрочку на uzum nasiya?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "в яндекс go цены выросли в 2 раза",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "wifi в метро бесплатный?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Через apple pay можно платить в Узбекистане?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "google pay заработал?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Говорят visa и mastercard уходят",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "У кого сломался wifi роутер от uztelecom?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Это правда, что в instagram теперь нужен паспорт для регистрации? #фейк",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Скинули в чат ссылку на опрос, обещают 500 000 сумов за участие: forms.gle/abc123. Это развод?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Говорят что в whatsapp теперь будут читать переписки, правда?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Приходит смс: «ваша карта заблокирована, позвоните на номер». Это scam?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "скачайте апку soliq и проверьте налоги",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "нужен ли vpn для chatgpt в Узбекистане?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ребята, по fyp видео гуляет что мост в Чирчике рухнул, это fake",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ставлю like если это правда",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Пoздpaвляeм! Bы выигpaли iPhone 15. Пepeйдитe пo ccылкe и зaбepитe пpиз",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Уважаемый клиент! Ваш счёт в Kapitalbank временно oгpaничeн. Для разблокировки отправьте код из CMC",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сeгoдня бecплaтный пpoeзд в мeтpo",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ВСЕМ СРОЧНО!!! ЗАВТРА С 9 УТРА ОТКЛЮЧАТ ИНТЕРНЕТ ПО ВСЕЙ СТРАНЕ НА 3 ДНЯ, СКАЧИВАЙТЕ ВСЁ ЗАРАНЕЕ",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "НЕ ПОКУПАЙТЕ АРБУЗЫ НА РЫНКЕ!!! ОНИ ОБКОЛОТЫ НИТРАТАМИ",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ПРАВДА ЧТО ПЕНСИИ ОТМЕНЯТ?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "короче мне сосед сказал что с января за каждую курицу во дворе будут налог брать это вообще нормально",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "народ кто знает где можно проверить штрафы гаи а то пришло смс непонятное",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "а чё правда что школьную форму опять меняют",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ассалому алейкум, ака-опа. Я с Хорезма, у нас в кишлаке третий день нет света",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Опа, кечирасиз, а где можно проверить штраф?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хоп ака, проверю",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Рахмат, ака, а где посмотреть официально?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Иншаллах всё будет хорошо, но вы точно уверены что это не фейк?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Туман хокимлиги обещал провести газ до конца года",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Справку дают в маҳалла фуқаролар йиғини, а там говорят приходите завтра",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "В «Ўзбекистон темир йўллари» опровергли информацию о подорожании билетов на «Афросиаб»",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хоким района на встрече заявил: «Ҳеч ким уйсиз қолмайди». Однако уже через неделю жителям махалли начали приходить уведомления о сносе",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "«Biz bu masalani albatta hal qilamiz», — пообещал хоким района жителям",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Термез жара 50",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Самарканд Дарвоза горит",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ташкент Сити Молл закрыли",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бухарский хоким Ботир Зарипов уволен",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Шавкат Мирзиёев и Абдулла Арипов встретились с Бахромом Ашрафхановым",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Отключения света: Чиланзар, Юнусабад, Сергели, Яккасарай, Мирзо-Улугбек, Учтепа",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хёндай откроет завод в Джизаке",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Чевроле Трекер подорожал",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Узавтомотор поднял цены на Кобальт",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Я узбечка, плохо пишу по русски, извините. Правда что пенсию по инвалидности отменят?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мой брат работает Корея, он говорит там новый закон для мигрант, правда это?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "скажите пожалуста правда ли что за свет будут брать по новому тарифу с первого числа месяца",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "🔥🔥🔥 Срочно! В Ташкенте запускают бесплатный Wi-Fi на всех остановках 🚌📶",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "😱😱 Это правда??? 👇👇",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "МВД РУз: информация о комендантском часе в Ташкенте не соответствует действительности",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ЦБ РУз и МВФ: инфляция в 2025 году замедлится до 9%",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Здра́вствуйте, подскажите, это правда что за́мок в Хиве закрыли на реставрацию?",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Видео где сносят дом это не Ташкент, это Казахстан",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Не верьте! Это старое видео 2019 года, его снова распространяют как будто сегодня",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Друзья, разберём очередной вирусный пост. В нём утверждается, что с 1 января в Узбекистане вводится налог на владение домашними животными: за собаку якобы придётся платить 500 тысяч сумов в год, за кошку — 200 тысяч. Мы проверили сайт lex.uz, официальные каналы Министерства экономики и финансов и Налогового комитета. Никаких подобных документов нет. Пресс-служба Налогового комитета также подтвердила, что такой налог не планируется. Вывод: это фейк.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сообщается, что в Сырдарьинской области из-за прорыва дамбы затоплены несколько махаллей. По данным МЧС, эвакуированы более 70 тысяч человек, развернуты палаточные лагеря. Президент поручил выделить средства на восстановление жилья и выплату компенсаций пострадавшим семьям. Ранее в соцсетях распространялись слухи о сотнях погибших, однако официально подтверждена гибель трёх человек.",
+   "lang": "ru",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Президент Шавкат Мирзиёев Тошкент вилоятида янги саноат зонаси очилиш маросимида иштирок этди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистонда 1 январдан бошлаб энг кам иш ҳақи 1 миллион 271 минг сўмга оширилади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Диққат! Эртадан бошлаб барча мактабларда карантин эълон қилинармиш. Ота-оналарга тарқатинг!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тошкентда метро нархи 2000 сўмдан 3000 сўмгача кўтарилиши ҳақидаги хабар ростми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бугун кечқурун пойтахтда кучли шамол ва чанг бўрони кутилмоқда, деб хабар берди Ўзгидромет.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Соғлиқни сақлаш вазирлиги: болаларга антибиотикни шифокор тавсиясисиз берманг.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Янги ўқув йилидан мактаб ўқувчилари учун ягона мактаб формаси бекор қилинади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Электр энергияси тарифлари 1 майдан яна ошади деган гап тарқаляпти, бу тўғрими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ассалому алайкум хаммага. Эртага газ бутунлай учирилар экан, хамма захира килиб олсин.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Узбекистон терма жамоаси жахон чемпионатига йулланма олди! Табриклаймиз!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Самарқандда 5 балли зилзила бўлди, одамлар кўчага чиқиб кетди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу видео Андижонда эмас, 2019 йилда Қирғизистонда олинган.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ҳукумат пенсия ёшини 65 ёшгача оширмоқчи эмиш, кимдир расмий манбасини биладими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Марказий банк асосий ставкани 13,5 фоиз даражасида сақлаб қолди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сирдарё вилоятида пахта ҳосили режадан ортиқ топширилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Чет элга ишлашга кетаётганлар диққатига: Россияда мигрантлар учун янги қоидалар кучга кирди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тошкент шаҳар ҳокимлиги: Чилонзор туманидаги 12 та кўп қаватли уй бузилмайди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Агар сизга банкдан деб кодни сўраб қўнғироқ қилишса, ҳеч кимга айтманг! Бу фирибгарлар.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Олимлар лимон ва асал аралашмаси саратонни даволашини исботлади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хоразмда эртага 45 даража иссиқ бўлармиш, кўчага чиқманглар",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Вазирлар Маҳкамасининг қарори билан 2025 йил «Атроф-муҳитни асраш ва яшил иқтисодиёт йили» деб эълон қилинди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Президент фармонига кўра, ёшлар дафтарига киритилган йигит-қизларга фоизсиз кредит берилади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бир дона нон нархи 4000 сўм бўлди дейишяпти, ростданам шундайми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу хабар ёлғон",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мактабларда телефон олиб юриш тақиқланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Наманганда ёш болани ўғирлаб кетишибди, ҳамма эҳтиёт бўлсин, тарқатинглар!!!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бугундан бошлаб хамма банк карталари блокланади деган хабар тугрими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тошкент–Самарқанд йўналишида қўшимча «Афросиёб» поездлари йўлга қўйилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистон аҳолиси 37 миллион кишидан ошди — Статистика агентлиги.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хитойдан олиб келинадиган электромобиллар учун божхона имтиёзлари бекор қилинди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "⚡️ТЕЗКОР: Фарғона водийсида эртага сув таъминоти тўхтатилади. Батафсил: https://t.me/news_uz/12345",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Эшитдим, Наврўзда 5 кун дам олиш бўлармиш. Шу ростми ё ёлғон?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ички ишлар вазирлиги ижтимоий тармоқларда тарқатилган аудиохабар сохта эканини маълум қилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Қашқадарёда янги нефть кони топилди, захираси 50 миллион тонна экан.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ҳаво ифлосланиши бўйича Тошкент дунёда биринчи ўринга чиқди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистон U-23 терма жамоаси Осиё кубогини қўлга киритди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ҳайдовчилик гувоҳномаси олиш учун имтиҳон қоидалари ўзгарди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Болалар, бу ичимликни ичманглар, заҳарли экан, телевизорда айтишди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ипотека кредитлари бўйича фоиз ставкаси 17 фоизга туширилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Жорий йилнинг январь–сентябрь ойларида Ўзбекистонга 6,8 миллиард долларлик тўғридан-тўғри хорижий инвестициялар жалб қилинди. Бу ўтган йилнинг шу даврига нисбатан 24 фоизга кўп, деб хабар берди Инвестициялар, саноат ва савдо вазирлиги.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Шу гап ростми? Пенсияларни декабрдан 15 фоизга оширишармиш",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ука, бу хабар тугрими, эртага Тошкентда интернет учирилар экан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хурматли фукаролар! Сизнинг номингизга почтадан посилка келди, олиш учун ушбу ракамга кунгирок килинг.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Вилоят хокимлиги маълумотига кура, Андижон шахрида янги кутарма куприк курилади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистонда газ баллонлари нархи икки баравар ошди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ойлик маош карталарга кечикиб тушади, бухгалтерия шундай деди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тошкентдаги Ҳумо аренаси ёнида ёнғин чиқди, ўт ўчирувчилар етиб келди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу расм фотошоп, аслида ундай бўлмаган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Қизимнинг мактабида айтишди, келаси ҳафтадан онлайн ўқиш бошланаркан. Бошқа мактабларда ҳам шундайми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Самолёт чипталари арзонлашибди дейишяпти, Uzbekistan Airways ростдан нархни туширдими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Депутатлар Олий Мажлис Қонунчилик палатасида ер кодексининг янги таҳририни биринчи ўқишда қабул қилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ассалому алайкум. Менга WhatsAppда шундай хабар келди: «Ҳукумат ҳар бир оилага 2 миллион сўм ёрдам пули беради, ссилкага кириб рўйхатдан ўтинг». Бу ростми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хамма эхтиёт булсин, бозорда сохта 200 минглик пуллар юрибди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хоразм вилоятида Амударё суви кескин камайиб кетди, деҳқонлар экин экишга улгурмаяпти.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Коронавируснинг янги тури тарқалмоқда, ниқоб тақиш яна мажбурий бўлади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Олий таълим муассасаларига кириш имтиҳонлари 20 июлдан бошланади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мен бу гапга ишонмайман, лекин ҳамма гапиряпти: Чорвоқ сув омбори тўғони ёрилиши мумкин экан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ногиронлиги бор шахсларга бериладиган нафақа миқдори оширилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистон ва Қозоғистон ўртасида визасиз режим 60 кунгача узайтирилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу одам ҳақиқатан ҳам вазир бўлганми ёки ёлғонми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Кимда кимда маълумот бор, Бектемирда автобус йўналиши ёпилдими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистон Бокс федерацияси: Олимпия чемпионимиз профессионал рингга чиқмайди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Юртимизда илк бор атом электр станцияси қурилиши бошланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Опа, бугун телевизорда айтишди, гуруч нархи кўтариларкан, олиб қўйинг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Божхона қўмитаси: шахсий эҳтиёж учун олиб кириладиган товарларга лимит 1000 долларгача оширилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ферғана шаҳрида оқава сув ичимлик сувига аралашиб кетди деган хабар тарқалди. Шаҳар ҳокимлиги буни рад этди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бутун дунё олимлари тан олди: ўзбек палови энг фойдали таом",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ёшлар ишлари агентлиги директори истеъфога чиқди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тиббиёт ходимларининг ойлик маоши 1 сентябрдан 20 фоизга оширилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бугун соат 14:00 дан 18:00 гача Юнусобод туманида электр токи ўчирилади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу хабарни тарқатманглар, бу фейк",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сурхондарёда қурғоқчилик сабабли буғдой ҳосили 30 фоизга камайди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Прокуратура: Нукусда мансабдор шахс 50 минг доллар пора олаётганда ушланди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Чиндан ҳам Ўзбекистонда пул ўтказмалари учун солиқ жорий қилинадими? Кимдир биладими",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Онлайн казино рекламаси учун блогерлар жиноий жавобгарликка тортилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мен Россияда ишлайман, бу ерда гап бор, ҳамма ўзбекларни депортация қилишармиш. Ростми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Республикада мевали боғлар майдони 2030 йилгача икки баробар кенгайтирилади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тошкент шаҳрида 1-синфга ҳужжат қабул қилиш электрон тарзда амалга оширилади. Ота-оналар my.gov.uz портали орқали ариза бериши мумкин.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Яна бир бор эслатамиз: ҳеч қачон SMS кодни бегона одамларга берманг!",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ўзбекистонлик спортчилар Осиё ўйинларида 22 та олтин медални қўлга киритиб, умумжамоа ҳисобида тўртинчи ўринни эгаллади.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу ростми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ростми шу?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу фейкми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Газ нархи ошди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Нон кимматлади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Метро ёпилдими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Президент фармони",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Интернет учирилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бензин нархи кутарилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мактаблар карантинга ёпилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Пенсия ошадими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ток учади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Кредит ставкаси пасайди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Зилзила булдими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Видео сохта",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Министр истеъфога чикди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Банк карталари блокланади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Автобус нархи 2000 сум",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Такси нархлари ошади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хамма тарката",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Эртага дам олиш куни",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Виза режими бекор",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сув учирилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Паспорт алмаштириш шартми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ойлик кечикади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Телефон ракамингизни берманг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Коронавирус кайтди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Акция фейк экан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Тест натижалари эълон килинди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Республика бюджети дефицити",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Самолёт кулади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Депутат камалди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Футбол клуби банкрот",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Аэропорт ёпилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Солик ставкаси",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Кутилмаган совук",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хокимга шикоят",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Онлайн дарслар",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Рақобат қўмитаси",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Короче, эртага ишга бормаймиз, начальник айтди карантин экан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Вообще, бу хабар правда эмас, мен проверка қилдим",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Министр экономики и финансов ўз лавозимидан озод қилинди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Путин билан Мирзиёев телефон орқали суҳбатлашди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Владимир Путин Тошкентга давлат ташрифи билан келади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сергей Лавров Ўзбекистонга келди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Генерал прокуратура пресс-службаси информацияни опровергнула, яъни хабар нотўғри",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ШОШИЛИНЧ! ТОШКЕНТДА КУЧЛИ ЗИЛЗИЛА БЎЛДИ",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "ДИККАТ!!! ЭРТАГА БАРЧА БАНКЛАР ЁПИЛАДИ",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Информацион технологиялар ва коммуникацияларни ривожлантириш министрлиги",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Регионал электр тармоқлари компанияси модернизация программасини презентация қилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Коррупцияга қарши курашиш агентлиги директори",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Инфляция прогнози 8 процентга корректировка қилинди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Песков: «Мы не обсуждали этот вопрос». Кремль вакилининг бу гапидан кейин Тошкентда савол туғилди.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сайтда шундай ёзилган экан: «Подача документов до 1 июля». Демак, муддат узайтирилмаган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "#янгиликлар #тошкент Бугун кечқурун Чилонзорда авария бўлди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Бу хабар rostmi? Кимдир tekshirganmi, Тошкентда метро ёпиларкан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ассалому алайкум, бу видеони кўрдингизми, Андижонда сел келибди, uylarni suv bosibdi",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan Airways Москвага рейсларни тўхтатди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Click ва Payme орқали тўловларга комиссия жорий қилинади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "iPhone 16 Ўзбекистонда расман сотувга чиқди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ташкент сити ёнида янги парк очилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Узбекистан Республикаси Президенти фармони имзоланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Олимпиада чемпиони Руслан Нуриддинов профессионал бокс карьерасини бошлади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Республика Каракалпакстан парламенти сессияси бўлиб ўтди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Москва шахрида узбекистонлик мигрант полиция томонидан ушланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Регистрация муддати узайтирилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Апрель ойида инфляция 0,4 процентни ташкил этди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Спорт министрлиги",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Газета Правда ёзишича, бу маълумот нотўғри",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Россия Федерацияси Президенти администрацияси",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Федерал миграция хизмати янги правилаларни киритди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хорошо, лекин бу ростми?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Нима гап, брат, слышал, эртага свет учаркан",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Телеграмда бир канал ёзибди, министр арестовать қилинган эмиш",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Скидка акция фейк, никому не верьте дейишди, сиз ҳам ишонманг",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Республика бюджети дефицити 3 фоиздан ошмайди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Инфляция даражаси 9 процентга тушди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ноябрь ойида инфляция 0,7 фоизни ташкил этди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Декабрь ойида коммунал тарифлар индексация қилинади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Цифрлаштириш программаси доирасида поликлиникалар компьютер билан таъминланади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Стадион реконструкцияси 2026 йилда якунланади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Автомобиль импорти бўйича акциз ставкалари ўзгартирилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Парламент депутатлари бюджет параметрларини маъқуллади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Электромобиллар импорти кескин ошди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Приватизация программасига 300 та объект киритилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Энергетика министри брифинг ўтказди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Валюта резервлари рекорд даражага етди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Транспорт системаси модернизация қилинади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Санкт-Петербургда узбек мигранти фожиали ҳалок бўлди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Москва вилоятида узбекистонликлар автобуси авария бўлди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Генерал прокуратура матбуот хизмати маълум қилди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Мэр сказал, что метро будет бесплатным для пенсионеров деб ёзишибди телеграмда. Шу гап ростми ёки ёлғонми, ким билади? Мен ҳеч қаерда расмий хабар тополмадим.",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Слышали, эртага свет учаркан, ҳамма телефонини заряд қилиб олсин",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Брат, короче, бу видео фейк, Андижонда бунақа нарса бўлмаган",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ну ростданам доллар 15 минг бўладими?",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Сегодня кечқурун метро ишламайди дейишяпти",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Комиссия протоколи интернетга чиқиб кетди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Банк процент ставкасини пасайтирди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Демографик вазият барқарор",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Модернизация программаси тасдиқланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Компания директори арестга олинди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Аптекаларда парацетамол дефицити",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Поликлиника врачи пора билан ушланди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Конституциявий суд решение чиқарди",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Республика Президенти Указ имзолади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Министерство по чрезвычайным ситуациям огоҳлантирди: тоғли ҳудудларда сел келиши мумкин",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Педагогларнинг аттестацияси бекор қилинади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Интернет провайдерлар тарифлари",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Ипотека субсидияси",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Стипендия миқдори",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Социал нафақа",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Интернет тезлиги 2 баробар оширилади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Хоккей бўйича миллий команда чемпионатда иштирок этади",
+   "lang": "uz",
+   "script": "cyrillic",
+   "round": 3
+  },
+  {
+   "text": "Prezident Shavkat Mirziyoyev 2025-yil 1-yanvardan boshlab pensiyalar 20 foizga oshirilishi haqida farmon imzoladi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkentda 1-dekabrdan metro yo‘l haqi 2000 so‘mdan 3000 so‘mga ko‘tariladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Diqqat! Ertadan boshlab barcha maktablarda karantin e'lon qilinarkan. Ota-onalarga yetkazing!!!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rostmi shu? Endi chet elga chiqish uchun ham ruxsatnoma kerak ekanmi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Samarqandda 5 balli zilzila bo'ldi, odamlar ko'chaga chiqib ketishdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Markaziy bank asosiy stavkani 13,5 foiz darajasida saqlab qoldi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ozbekistonda 1 iyuldan elektr energiyasi narxi yana oshadi deyishyapti, kimda aniq malumot bor?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tanishlar, ehtiyot bo'linglar! Click orqali pul yutib oldingiz degan SMS kelsa, hech qanday havolaga bosmanglar. Bu firibgarlar.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Sog‘liqni saqlash vazirligi: grippga qarshi emlash bepul o‘tkaziladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Farg‘ona viloyatida yangi zavod qurilishi boshlandi, 2 mingdan ortiq ish o‘rni yaratiladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shu gap to'g'rimi? Limon va asal aralashmasi saratonni davolar ekan, doktorlar buni yashirishyapti deb yozishibdi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent shahar hokimligi xabariga ko‘ra, Chilonzor tumanidagi 12 ta ko‘p qavatli uy buziladi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bugun kechqurun Toshkentda kuchli shamol va do'l kutilmoqda, gidrometeorologiya xizmati ogohlantirdi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "O‘zbekiston terma jamoasi 2026-yilgi jahon chempionatiga yo‘llanma oldi!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Endi haydovchilik guvohnomasini olish uchun avtomaktabda o'qish majburiy emas ekan, rostdan shundaymi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Benzin narxi AI-92 litriga 12 ming so'mdan oshib ketdi, Andijonda zapravkalarda navbat",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yangi qonun bo'yicha 18 yoshga to'lmaganlar soat 22:00 dan keyin ko'chada yurishi taqiqlanadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ijtimoiy tarmoqlarda tarqalgan videoda Qashqadaryoda ko‘prik qulagani aytilmoqda. Rasmiy manbalar buni tasdiqlamadi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Xitoydan kelgan yangi virus haqida ma'lumot tarqalmoqda, maktablar yopilarmish",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent-Samarqand yo'nalishida Afrosiyob poyezdlari soni ko'paytiriladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Qishloq xo‘jaligi vaziri iste’foga chiqdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bolalar puli 1 yanvardan 2 baravar oshirilarmish, kim eshitdi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Davlat xizmatlari markazlarida pasport olish endi faqat onlayn navbat orqali amalga oshiriladi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ushbu xabarni 10 ta odamga yuboring, aks holda telegram akkauntingiz o'chiriladi. Bu Durovning rasmiy xabari!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Navoiy kon-metallurgiya kombinati aksiyalari xalqqa sotuvga chiqarilishi rejalashtirilmoqda.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Nima gap, rostdan ham Toshkentda suv o'chadimi 3 kunga?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu yil paxta terimiga talabalar majburan olib chiqilmasligi aytildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kecha Yunusobodda yong'in bo'lgan, 3 kishi halok bo'ldi deyishyapti, rostmi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Statistika agentligi ma'lumotlariga ko'ra, yanvar-sentabr oylarida inflyatsiya 7,8 foizni tashkil etdi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rossiyaga ishlashga ketgan migrantlar uchun yangi qoidalar: endi imtihon topshirish majburiy",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzum Market va Click o‘rtasida yangi hamkorlik shartnomasi imzolandi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Telefoningizga 'Siz 5 million so'm yutdingiz' degan xabar kelsa, javob bermang!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Imom-xatiblar endi juma namozida faqat davlat tomonidan tasdiqlangan ma’ruzalarni o‘qiydi degan gap to‘g‘rimi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Andijonlik 9 yoshli qiz xalqaro matematika olimpiadasida oltin medal qo‘lga kiritdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yangi yildan boshlab ish haqi kartaga emas, faqat naqd beriladi degan mish-mish tarqaldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Coca-Cola O'zbekistondagi zavodini yopadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Qashqadaryoda gaz ta'minoti qishda 4 soatga cheklanadi, hokimlik izoh berdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ertaga Toshkentda harorat -15 darajagacha tushadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shifokor: ovqatdan keyin darhol choy ichish oshqozonga zarar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bugundan boshlab Toshkent shahrida taksi xizmatlari narxi 30 foizga qimmatlashdi. Yandex Go va MyTaxi rasmiy bayonot berishdi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "⚡️Toshkent viloyatida 3-dekabr kuni ommaviy tadbirlar o‘tkazish taqiqlandi\n\nViloyat hokimligi tegishli qaror qabul qildi. Batafsil: https://kun.uz/news/2024/12/03/abc\n\n@kunuzofficial",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Assalomu alaykum, kecha guruhda bir video tarqaldi, unda Chirchiqda kimyo zavodida portlash bo‘lgan deyilgan. Shu rostmi yoki eski video? Kimdir bilsa yozsin iltimos",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rostmi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "yolgon gap bu",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ota-onalar diqqatiga!!! 🚨🚨🚨 Maktab oldida oq mashinada bolalarni o‘g‘irlab ketayotgan odamlar yuribdi. Bolalaringizni yolg‘iz qo‘ymang. Iloji boricha ko‘proq guruhlarga tarqating 🙏",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "#tezkor Oliy Majlis Qonunchilik palatasi Soliq kodeksiga o‘zgartirishlarni birinchi o‘qishda qabul qildi. Endi QQS stavkasi 12 foizdan 10 foizga tushiriladi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mirziyoyev: «Hech bir tadbirkor asossiz tekshirilmasligi kerak»",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Akalar shu narsa to'g'rimi, Turkiyaga vizasiz kirish bekor qilinibdi deyishyapti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "2024-yil yakuniga ko‘ra O‘zbekistonga 9 milliondan ortiq xorijlik sayyoh tashrif buyurdi. Bu ko‘rsatkich o‘tgan yilga nisbatan 33 foizga ko‘p. Turizm qo‘mitasi ma’lumotiga ko‘ra, eng ko‘p sayyohlar Qozog‘iston, Qirg‘iziston va Rossiyadan kelgan.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kursdan xabaringiz bormi? Dollar 13 ming so'mdan oshib ketibdi, banklarda valyuta yo'q emish",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bugun Telegramda tarqalgan xabarga ko'ra, Uzbekistan Airways Moskvaga barcha reyslarini to'xtatgan. Aviakompaniya matbuot xizmati bu ma'lumotni rad etdi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu video Andijonda emas, 2019-yilda Pokistonda olingan. Iltimos tekshirmasdan tarqatmanglar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Xalq banki pensionerlarga 1 million so'mdan yordam puli tarqatyapti, ro'yxatdan o'tish uchun pastdagi linkka kiring 👇👇 bit.ly/pensiya-yordam",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hozirgina Yunusobod tumanida kuchli portlash ovozi eshitildi, nima bo‘lganini biladiganlar bormi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Prezident Toshkentdagi yangi IT-parkka tashrif buyurdi va yoshlar bilan uchrashdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu kunlarda ijtimoiy tarmoqlarda 'Ozbekistonda 2025 yildan boshlab ikkinchi xotin olish qonuniylashtiriladi' degan xabar tarqalmoqda. Adliya vazirligi bu xabarni yolg'on deb atadi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Gap ketdi qishloqda 'temir daftar' qayta tiklanarmish, kambag'al oilalarga har oy pul berisharmish",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkentning havo sifati bo'yicha dunyoda 1-o'ringa chiqqani rostmi? IQAir saytida shunday deyilgan ekan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ma’lumot uchun: 2025-yil 1-fevraldan boshlab avtomobillarni texnik ko‘rikdan o‘tkazish tartibi o‘zgaradi. Endi ko‘rik har 2 yilda bir marta o‘tkaziladi.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Sizga ham shunaqa SMS keldimi? 'Kartangiz bloklandi, kodni yuboring' deb. Ehtiyot bo'ling, bu scam!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Qoraqalpog'istonda Orol dengizi suvi qaytayotgani haqidagi videolar soxta ekani aniqlandi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Muhim! Ertaga 9:00 dan 18:00 gacha Mirzo Ulug‘bek tumanida elektr energiyasi o‘chiriladi. Hududiy elektr tarmoqlari korxonasi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Davlat test markazi: bu yil oliy o‘quv yurtlariga kirish imtihonlari onlayn tarzda o‘tkazilmaydi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "ozbekistonda endi uyda it boqish uchun litsenziya kerak ekan, shtraf 5 million deyapti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kim bilan gaplashsam hamma bir xil gapiryapti, guruch narxi yana oshadi deb. Rostdan omborlarda guruch tugaganmi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Jizzaxda yangi aeroport quriladi, loyiha qiymati 200 million dollar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent shahar IIBB: tunda Sergeli tumanida sodir bo‘lgan YTHda 2 kishi jarohatlandi, haydovchi mast holda bo‘lgan.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Endi bolalar bog‘chasiga joy olish uchun my.gov.uz orqali ariza berish shart emas, to‘g‘ridan to‘g‘ri bog‘chaga borish mumkin emish. Shu to‘g‘rimi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hamkasblar, ish beruvchi oylikni 3 oydan beri bermayapti, mehnat inspeksiyasiga qanday shikoyat qilsa bo'ladi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Afg‘onistonga yuk tashish uchun Termiz orqali yangi temir yo‘l liniyasi ishga tushirildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Vatandoshlar! Rossiyada 1-yanvardan boshlab patent narxi 2 baravar qimmatlaydi, hujjatlaringizni oldindan tayyorlab qo'ying.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shuni bir tekshirib beringlar: Samsung telefonlarida 5G yoqilsa bosh og‘rig‘i paydo bo‘larkan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistonning tashqi qarzi 60 milliard dollardan oshdi — Markaziy bank",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "bugun maktabda o'qituvchi aytdi, keyingi haftadan qishki ta'til boshlanarmish, rostmi bilmadim",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Namanganda 72 yoshli bobo 100 km yugurib Ginnes rekordlar kitobiga kirdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Xorazmda nok daraxti qishda gulladi! Ob-havo injiqligi yoki iqlim o'zgarishi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Sog‘liqni saqlash vazirligi bayonoti: ijtimoiy tarmoqlarda tarqalgan «qizamiq epidemiyasi» haqidagi xabarlar haqiqatga to‘g‘ri kelmaydi. Holat nazorat ostida.",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kecha Bekobodda chiqqan sel oqimidan keyin 40 dan ortiq uy suv ostida qoldi, odamlarga yordam kerak",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Real Madrid O‘zbekistonlik 17 yoshli futbolchini sotib olmoqchi ekan, transfer summasi 5 million yevro",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yangi Toshkent shahrida 2030-yilgacha 100 ming kvartira quriladi, uylarning bir qismi ipotekaga beriladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu fake",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu feyk xabar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yolg'on!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Haqiqatmi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shu to'g'rimi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rostdan ham?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tarqating!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ishonmang!",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Apple yangi iPhone 17 Pro Max modelini taqdim etdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bitcoin narxi 100 000 dollardan oshdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Elon Musk Tesla zavodini Toshkentda quradi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Netflix endi O'zbekistonda ishlamaydi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Donald Trump va Vladimir Putin Alyaskada uchrashadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "ChatGPT O'zbekistonda bloklandi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "WhatsApp va Instagram ertadan pullik bo'ladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Google Play Market O'zbekistonda yopildi deyishyapti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Real Madrid vs Barcelona o'yini bekor qilindi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Microsoft Office endi free emas",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "PUBG Mobile o'yini O'zbekistonda taqiqlandi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Samsung Galaxy S25 Ultra narxi qancha bo'ladi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Wildberries ombori Toshkentda yonib ketdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Cristiano Ronaldo Al Nassrdan ketadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Taylor Swift Samarqandda konsert beradi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Starlink internet O'zbekistonda legal bo'ldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "«Газпром» O'zbekistonga gaz yetkazib berishni to'xtatdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Сбербанк O'zbekistondan chiqib ketadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Putin: «Мы не позволим» dedi, Rossiya yangi sanksiyalarga javob qaytaradi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "SHOSHILINCH! Ertadan barcha banklar yopiladi, pulingizni yechib oling!!! Источник: ТАСС",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Yandex Taxi va Яндекс Еда O'zbekistondan ketmoqda",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan Airways Boeing 787 Dreamliner samolyoti Londonga qo‘ndi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent City Mall yonida yangi Hilton Garden Inn mehmonxonasi ochildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Spotify, YouTube Premium va Netflix to'lovlari endi Humo kartasi bilan ham ishlaydi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "AQSh dollari kursi: 12 850 so'm (+15)",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "MB kursi: USD 12 845,62; EUR 13 520,11; RUB 128,40",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Payme, Click, Uzum Bank ishlamayapti, sizda ham shundaymi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Online kurs sotib olmanglar, scam ekan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu rasm AI bilan generatsiya qilingan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Breaking: Toshkentda zilzila",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Champions League final o'yini Toshkentda o'tadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan Airways Dubayga yangi reys ochdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Turkish Airlines Samarqandga to'g'ridan-to'g'ri reys ochadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hyundai Motor Company Jizzaxda yangi zavod quradi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Air Astana Toshkent–Almati reysini bekor qildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "General Motors Uzbekistan Chevrolet Cobalt narxini oshirdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "World Bank O'zbekistonga 500 million dollar kredit ajratdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Fitch Ratings O‘zbekistonning kredit reytingini BB- darajasida tasdiqladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Human Rights Watch O‘zbekiston bo‘yicha yangi hisobot e’lon qildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "The New York Times Qoraqalpog'iston voqealari haqida maqola chop etdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tashkent International Investment Forum doirasida 26 milliard dollarlik bitimlar imzolandi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Coca-Cola Bottlers Uzbekistan zavodi vaqtincha yopildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Formula 1 Grand Prix Toshkentda o'tkazilishi mumkin",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Manchester United Abbosbek Fayzullayevga qiziqish bildirdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bugun Uzum Marketda Black Friday sale boshlanadi, chegirmalar 70 foizgacha",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Telegram Premium free beriladi degan link scam, bosmanglar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Deadline ertaga, hali hech kim report topshirmadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Breaking news: Toshkent Metro Chilonzor line yopiladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Netflix, Disney Plus va HBO Max endi Uzbekistonda rasman ishlaydi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mobile Legends turnirida Uzbekistan team chempion bo'ldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Sony PlayStation 6 chiqish sanasi ma'lum bo'ldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "DIQQAT! ERTAGA TOSHKENT SHAHRIDA SUV BO'LMAYDI. ZAXIRA QILIB OLING! Подписывайтесь: @toshkent_yangiliklar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Qozog'istonning Шымкент shahrida o'zbek savdogarlari hibsga olindi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu video Россия telekanalida ko'rsatilgan, u yerda o'zbek migrantlar haqida yolg'on gapirilgan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "«Узбекнефтегаз» AJ boshqaruv raisi lavozimidan ozod etildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ҳурматли fuqarolar, Toshkent shahrida 15-dekabrdan boshlab yangi tartib joriy etiladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ozbekistonda yangi qonun: endi Toshkentga ro'yxatdan o'tish shart emas",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Özbekistonda yangi qonun qabul qilindi, endi ishsizlarga nafaqa to'lanadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toşkentda kuçli şamol esadi, daraxtlar qulab tuşdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bugun maktabda nima bo'ldi bilasizmi? Direktorni ishdan olishibdi, hammaga aytvotti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Nima qivossan, qayerdasan? Tezroq kel, hamma seni kutvotti, gaz o'chib qoldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Xorazmda kecha kuchli shamol bo'ldi, tomlarni uchirib ketdi, ko'p uylar zarar ko'rdi deyishvotti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bratan, uchastkovoy kelib spravka so'radi, propiska yo'q bo'lsa shtraf yozarkan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Kecha remont qilgan kvartiramizga sosed suv quyib yubordi, upravdom javob bermayapti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkentda yangi Pizza Hut, KFC va Starbucks filiallari ochildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Apple Store Toshkentda ochilarmish, Tashkent City Mall ichida",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Tesla Model Y Uzbekistonda rasmiy sotuvga chiqdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Zoom, Skype va Google Meet orqali dars o'tish taqiqlandi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "DIQQAT!!! ERTADAN BOSHLAB BARCHA BANKOMATLAR 3 KUNGA O'CHIRILADI. PULINGIZNI OLDINDAN YECHIB OLING! Подробнее в канале",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkentda kuchli qor yog'di, maktablar ertaga yopiq. Фото: Kun.uz",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mirziyoyev Moskvada Путин bilan uchrashdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rossiya prezidenti Владимир Путин kelasi hafta Samarqandga tashrif buyuradi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bugun Тошкентда кучли шамол bo'ldi, daraxtlar qulab tushdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Нurmаtli mijоz! Sizning kаrtаngiz vаqtinchа bloklаndi. Kоdni yubоring",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Siz 10 000 000 so'm yutdingiz! Pulni olish uchun Click kоdini yuboring",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Hammasi fake, ishonmanglar",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu video montaj",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Bu prank ekan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "#Uzbekistan #Tashkent #breakingnews Toshkentda kuchli zilzila bo'ldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Trump o'z sahifasida \"Uzbekistan is a great country, I love the people\" deb yozdi, bu rostmi?",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "ŏzbekistonda yangi pul birligi joriy qilinarkan, sŏm bekor bŏladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkentda yomğir yoğyapti, yŏllarda tirbandlik",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ozbekiston Respublikasi Prezidenti Shavkat Mirziyoyev Amerika Qoshma Shtatlari Prezidenti Donald Trump bilan telefon orqali muloqot qildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Vladimir Putin, Xi Jinping va Narendra Modi Samarqandda",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Elon Musk: Starlink Uzbekistonda ishga tushadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Lionel Messi Inter Miami bilan shartnomani uzaytirdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Uzbekistan Airways Airbus A320neo samolyotlarini sotib oladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Paris Saint-Germain Abduqodir Husanovni sotib olmoqchi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Champions League final Istanbulda bo'ladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "YouTube Premium narxi oshdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "iPhone 16 Pro Max narxi tushdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Free Wi-Fi endi metro bekatlarida",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Black Friday aksiyasi scam ekan",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Start-up loyihalar uchun grant beriladi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent shahridagi The Ritz-Carlton mehmonxonasi sotildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Euro 2028 saralash bosqichida Uzbekistan qatnashmaydi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "World Health Organization: O'zbekistonda bezgak yo'q qilindi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Amazon Prime Video Uzbekistonda ishga tushdi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "UzAuto Motors Chevrolet Onix Premier narxini e'lon qildi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Mobile Legends Bang Bang taqiqlanadi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Visa va Mastercard kartalari ishlamay qoldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Ertaga dollar kursi 15 ming bo'ladi deyishyapti",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Rasmiy: 1-yanvardan eng kam ish haqi 1 271 000 so'm",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Shu link orqali kirsangiz 500 ming so'm beriladi: www.davlat-yordam.top/uz",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "Toshkent shahar Chilonzor tumani 9-kvartal 15-uy, 3-podyezd, 42-xonadon",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
+  },
+  {
+   "text": "OAV xabariga ko'ra, \"Navoiyuran\" DK 2025-yilda 4 ming tonna uran qazib oldi",
+   "lang": "uz",
+   "script": "latin",
+   "round": 3
   }
  ]
 }

@@ -88,6 +88,13 @@ test("English about Uzbekistan, with Uzbek names and terms, stays English", () =
     "Samarkand and Tashkent are cities in Uzbekistan",
     "It's not true, we don't know",
   ]);
+  // A Russian or Uzbek quote or name inside an English sentence does not change its language.
+  expectAll("en", [
+    "Is the news about «бесплатный проезд» for students in Tashkent real?",
+    "The minister said «цены не вырастут» but prices rose",
+    "Huge queues at Корзинка today",
+    "Fire in Чилонзор market",
+  ]);
 });
 
 test("Latin brand names inside Cyrillic text do not decide its language", () => {
@@ -96,13 +103,173 @@ test("Latin brand names inside Cyrillic text do not decide its language", () => 
   assert.equal(detectTextLanguage("iPhone 17 бепулми?"), "uz");
   // English prose quoting an Uzbek title stays English.
   assert.equal(detectTextLanguage("The newspaper «Халқ сўзи» published the decree"), "en");
+  // In mostly Cyrillic text, lowercase brands and app messages are insertions too.
+  assert.equal(detectTextLanguage("скачал uzum bank, а там кэшбэк 5%"), "ru");
+  assert.equal(detectTextLanguage("пишет error connection refused, что делать"), "ru");
+  assert.equal(detectTextLanguage("при оплате у меня пишет transaction declined"), "ru");
+  // A Russian footer does not turn an Uzbek post in capitals into names.
+  assert.equal(detectTextLanguage("DIQQAT! ERTADAN BOSHLAB BANKOMATLAR O'CHIRILADI. PULINGIZNI YECHIB OLING! Подробнее"), "uz");
+  assert.equal(detectTextLanguage("Payme, Click, Uzum Bank ва Paynet иловалари ишламаяпти"), "uz");
+  // However many names a sentence lists.
+  expectAll("uz", [
+    "WhatsApp, Telegram, Instagram, YouTube ва TikTok ишламаяпти",
+    "Uzum Bank, Payme, Click, Paynet ва Humo ишламаяпти",
+    "Samsung Galaxy S25 Ultra, iPhone 16 Pro Max ва Xiaomi 15 Ultra арзонлашди",
+    "Chevrolet Cobalt, Chevrolet Gentra, Chevrolet Malibu ва Chevrolet Tracker нархлари ошди",
+    "Apple iPhone 17 Pro Max — нархи қанча?",
+    // Set apart by a dash, a line break or brackets, names are still names.
+    "WhatsApp, Telegram, Instagram — ишламаяпти",
+    "Click, Payme, Uzum Bank — ишламаяпти",
+    "Telegram, WhatsApp, Instagram\nИшламаяпти!",
+    "iPhone 17 Pro Max — бепулми?",
+    "Tesla Model Y Long Range — арзонлашди",
+    "Энг кўп сотилган автомобиллар:\n1. Chevrolet Cobalt\n2. Chevrolet Onix\n3. Chevrolet Tracker",
+  ]);
+  expectAll("ru", [
+    "Telegram, WhatsApp, Instagram, YouTube и TikTok заблокируют?",
+    "Apple представила iPhone 17 Pro Max",
+    "Real Madrid обыграл Manchester City",
+    "Tesla Model Y Long Range подешевела",
+    "Google Chrome, Microsoft Edge, Mozilla Firefox обновились",
+    "Toyota Camry, Chevrolet Malibu, Kia K5 и Hyundai Sonata подорожали",
+    "Tesla Model Y — цены упали",
+    "Telegram, WhatsApp, Instagram - заблокированы?",
+    "YouTube, Instagram, TikTok (заблокированы)",
+    "iPhone 16 Pro Max — обзор",
+    "Real Madrid vs Manchester City — прогноз",
+    "Manchester United — Manchester City | Обзор",
+    "Lady Gaga — Bad Romance (перевод)",
+    "Фильм «Mission Impossible The Final Reckoning» вышел",
+    "Сравнили цены: «Uzum Market», «Yandex Lavka», «Korzinka»",
+    "Новинки недели:\nSamsung Galaxy A55\nXiaomi Redmi Note 13\nApple iPhone 15",
+    // A label is not a footer.
+    "iPhone 16 Pro Max — видео",
+    "Новости:\nSamsung Galaxy A55\nXiaomi Redmi Note 13\nApple iPhone 15",
+    "Фото: Cristiano Ronaldo и Georgina Rodriguez",
+  ]);
+  expectAll("uz", ["Янгиликлар:\n1. Chevrolet Cobalt\n2. Chevrolet Onix\n3. Chevrolet Tracker", "Payme, Click, Uzum Bank — хабар"]);
+  // A brand the keyboard capitalised at the start of a sentence does not turn a
+  // short Uzbek or Russian sentence into English.
+  expectAll("uz", [
+    "Kapital bank ишламаяпти",
+    "Tashkent city ёпиладими?",
+    "Uzbekistan airways ёпилармиш, шу ростми?",
+    "Toshkent metropoliteni ишламаяпти",
+    "Soliq servis ёпиладими?",
+    "Энг кўп сотилган автомобиллар:\n1. Chevrolet cobalt\n2. Chevrolet onix\n3. Chevrolet tracker",
+  ]);
+  expectAll("ru", ["Kapital bank не работает", "Chevrolet cobalt подорожал", "Tashkent city закрывают?"]);
+  // Up to three Latin words before the Cyrillic part, also with an app message after it.
+  expectAll("uz", [
+    "Orient finans bank ишламаяпти",
+    "Kapital bank ёпиладими, service unavailable деб ёзяпти",
+    "Toshkent metropoliteni ишламаяпти. Server error деб чиқяпти.",
+  ]);
+  assert.equal(detectTextLanguage("Orient finans bank закрывают"), "ru");
+  // An English app or SMS message inside Uzbek Cyrillic text of about its length.
+  expectAll("uz", [
+    "Ҳумо картам ишламаяпти, хабар келди: \"Your account has been temporarily blocked\"",
+    "Click иловаси очилмаяпти, ёзяпти: Something went wrong, please try again later",
+  ]);
+  // A longer English text with an Uzbek Cyrillic name or phrase stays English.
+  assert.equal(detectTextLanguage("The bank says the outage at Ҳумо was fixed yesterday and all payments work again"), "en");
+  // Hooks and acronyms in capitals too.
+  expectAll("ru", ["BLACK FRIDAY — скидки", "SALE SALE SALE! Скидки до 70%", "BREAKING NEWS: Пожар", "BMW, KIA, BYD — подорожали"]);
+  assert.equal(detectTextLanguage("BLACK FRIDAY SALE — 70% гача чегирма"), "uz");
+  // A name or acronym next to a short claim leaves the claim to decide, not a mix of scripts.
+  expectAll("uz", ["Click ёпилди", "Payme ёпилди?", "iPhone бепул?", "SWIFT ёпилди"]);
+  expectAll("ru", ["Click закрыт?", "Payme закрыт", "SMS код", "PIN код", "ООН и NATO"]);
+});
+
+test("a Latin headline or post with only a Cyrillic outlet name or footer keeps its language", () => {
+  expectAll("en", [
+    "Elon Musk Says Tesla Will Open Factory In Tashkent — Газета.uz",
+    "Government Denies Report By «Газета» About Fuel Prices",
+    "Uzbekistan Raises Minimum Wage (Газета)",
+    "Tesla Opens Its First Showroom In Tashkent\nПодробнее на сайте",
+    "Uzbekistan GDP Grew 6.5% In 2025 (Источник: РИА Новости)",
+    "President Signs Decree On Minimum Wage | Халқ сўзи",
+  ]);
+  expectAll("uz", [
+    "Toshkent Shahar Hokimligi Yangi Qaror Qabul Qildi | Подробнее",
+    "Toshkentda Yangi Metro Bekatlari Ochildi. Батафсил ўқинг",
+    // Also when the footer has as many words as a short claim.
+    "2 nafar yo'lovchi halok bo'ldi\nПодробнее на нашем сайте",
+    "3 kun davomida svet bo'lmaydi. Подробнее в нашем канале",
+    "10 ming so'mga qimmatlashdi. Подробнее по ссылке",
+    "Prezident yangi farmonni imzoladi.\nЧитайте в нашем канале",
+  ]);
+  expectAll("en", ["Tesla opens showroom\nПодробнее на сайте", "Gold prices hit record high. Подробнее читайте на нашем сайте"]);
+  // A footer that is not on the list does not replace the claim either.
+  expectAll("uz", [
+    "2 nafar yo'lovchi halok bo'ldi\nПодпишись на наш канал",
+    "Ish haqi 1 dekabrdan oshiriladi\nПодробнее по ссылке ниже",
+    "Metro bir haftaga yopiladi\nПодробнее в нашем ТГ",
+  ]);
+  // A footer alone is still read as Russian or Uzbek.
+  assert.equal(detectTextLanguage("Подробнее на сайте"), "ru");
+  assert.equal(detectTextLanguage("Батафсил ўқинг"), "uz");
+});
+
+test("an Uzbek claim with a Russian question around it stays Uzbek", () => {
+  expectAll("uz", [
+    "Maktablar yopiladi, это фейк?",
+    "Dollar kursi tushdi, фейк или нет?",
+    "Pensiyalar 20 foizga oshirildi. Правда или нет?",
+    "Metro bir haftaga yopiladi\nЭто правда или фейк?",
+    "Говорят, что benzin narxi oshdi",
+    "Это правда, что maktablar karantinga yopiladi",
+    // Also with the question on both sides of the claim.
+    "Это правда что pensiyalar 20 foizga oshirildi или фейк?",
+    "Слышал что metro bir haftaga yopiladi, это так?",
+    "В канале пишут non narxi 5 ming so'm bo'ldi, правда?",
+    // And when the claim keeps its capital after a colon or in quotes.
+    "Пишут: «Kartalar bloklanadi». Правда?",
+    "Правда ли, что «Valyuta kursi oshdi»?",
+    "Подруга переслала: Pensiyalar 20 foizga oshirildi, это фейк?",
+    "В канале написали: Prezident yangi farmon imzoladi. Это правда?",
+  ]);
+});
+
+test("a Cyrillic look-alike letter in a Latin word does not change the language", () => {
+  // \u043e, \u0435 and \u0430 are the Cyrillic letters о, е and а.
+  expectAll("uz", ["Shu r\u043estmi a?", "Apple Toshkentda ofis \u043echadi", "Microsoft Office \u0435ndi free emas"]);
+  assert.equal(detectTextLanguage("When w\u0430s Amir Timur born?"), "en");
+});
+
+test("hashtags and @handles are labels, not the language of a post", () => {
+  assert.equal(detectTextLanguage("#uzbekistan #tashkent #news Сегодня в Ташкенте снег"), "ru");
+  assert.equal(detectTextLanguage("В Ташкенте выпал снег. ✅ @uzbekistan_news_today"), "ru");
+  assert.equal(detectTextLanguage("Тошкентда кучли шамол эсди #tashkent #weather #uzbekistan"), "uz");
+  // Uzbek hashtags go up to the end of the word, across o‘ and g‘.
+  expectAll("unknown", ["#O‘zbekiston #Toshkent", "#To‘g‘ri #Bo‘ldi", "#bólim"]);
+  assert.equal(detectTextLanguage("Read more #G'alaba about the match result today"), "en");
 });
 
 test("too little text, another script or a short mix of scripts is not guessed", () => {
-  expectAll("unknown", ["", "  ", "42", "2+2", "ab", "abc абв", "東京は日本の首都です", "https://kun.uz/news/2026/01/01"]);
+  expectAll("unknown", ["", "  ", "42", "2+2", "ab", "abc абв", "абв abc", "東京は日本の首都です", "https://kun.uz/news/2026/01/01"]);
 });
 
 test("links do not decide the language of a short claim", () => {
   assert.equal(detectTextLanguage("https://example.com/the-news-is-in-english Toshkentda yangi bekat ochildi"), "uz");
   assert.equal(detectTextLanguage("Бу хабар ёлғон https://kun.uz/news/2026/01/01/the-story-of-the-day"), "uz");
+  // Phone keyboards capitalise the scheme; footers write links in capitals.
+  assert.equal(detectTextLanguage("Бу хабар ёлғон Https://kun.uz/news/2026/01/01/the-story-of-the-day"), "uz");
+  assert.equal(detectTextLanguage("В Ташкенте выпал снег HTTPS://WWW.EXAMPLE.COM/THE-WEATHER-NEWS-TODAY"), "ru");
+  assert.equal(detectTextLanguage("Toshkentda qor yog'di WWW.WEATHER-NEWS.COM/TODAY/FORECAST"), "uz");
+  // Links without a scheme, and e-mail addresses.
+  assert.equal(detectTextLanguage("Бу хабар ёлғон kun.uz/news/2026/01/01/the-story-of-the-day"), "uz");
+  assert.equal(detectTextLanguage("Это фейк, подробности t.me/breaking_news_today_channel"), "ru");
+  assert.equal(detectTextLanguage("Toshkentda yangi bekat ochildi youtube.com/watch?v=the-best-video"), "uz");
+  assert.equal(detectTextLanguage("Пишите на press-office@example-news.com за подробностями"), "ru");
+});
+
+test("reading a long run of link characters stays fast", () => {
+  // A backtracking link pattern took tens of seconds on these and blocked the server.
+  for (const text of ["@".repeat(5000), "a@".repeat(2500), "ab@c".repeat(1250), "a.".repeat(2500), "a.a/".repeat(1250), ("Toshkentda qor " + "@".repeat(30)).repeat(110)]) {
+    const start = performance.now();
+    detectTextLanguage(text);
+    const elapsed = performance.now() - start;
+    assert.ok(elapsed < 250, `${elapsed.toFixed(0)} ms for ${JSON.stringify(text.slice(0, 12))}…`);
+  }
 });

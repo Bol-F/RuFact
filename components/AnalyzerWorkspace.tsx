@@ -12,23 +12,51 @@ import { TextAnalyzer } from "./TextAnalyzer";
 import { useLanguage } from "./LanguageProvider";
 import { usePreferences } from "./PreferencesProvider";
 import type { SearchTopic } from "@/lib/search-topics";
+import type { TextLanguage } from "@/lib/text-language";
 
 // The language model behind the detector is about 200 KB, so it loads after
 // the page rather than with it.
-const loadLanguageDetector = () => import("@/lib/text-language");
+let detectLanguage: ((text: string) => TextLanguage) | null = null;
+async function loadLanguageDetector() {
+  detectLanguage ??= (await import("@/lib/text-language")).detectTextLanguage;
+  return detectLanguage;
+}
 
 /**
- * Whether the text is Uzbek, which is always checked against sources. If the
- * detector cannot load, the request goes out without that hint: the server
- * detects the language again and routes Uzbek to sources regardless.
+ * Whether the text is Uzbek, which is always checked against sources; null
+ * while the detector has not loaded or when it fails. Without that hint the
+ * request goes out as it is: the server detects the language again and routes
+ * Uzbek to sources regardless.
  */
-async function isUzbekText(text: string) {
+function isUzbekWithLoadedDetector(text: string): boolean | null {
+  if (!detectLanguage) return null;
   try {
-    const { detectTextLanguage } = await loadLanguageDetector();
-    return detectTextLanguage(text) === "uz";
+    return detectLanguage(text) === "uz";
   } catch {
-    return false;
+    return null;
   }
+}
+
+// A stalled download must not hold the check: the server decides the route anyway.
+const DETECTOR_WAIT_MS = 5_000;
+
+/** Loads the detector if needed; null once the check is stopped, the wait runs out or the detector fails. */
+function isUzbekText(text: string, signal: AbortSignal) {
+  return new Promise<boolean | null>(resolve => {
+    if (signal.aborted) {
+      resolve(null);
+      return;
+    }
+    const finish = (isUzbek: boolean | null) => {
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", stop);
+      resolve(isUzbek);
+    };
+    const stop = () => finish(null);
+    const timer = window.setTimeout(stop, DETECTOR_WAIT_MS);
+    signal.addEventListener("abort", stop, { once: true });
+    loadLanguageDetector().then(() => finish(isUzbekWithLoadedDetector(text)), stop);
+  });
 }
 
 interface AnalyzerWorkspaceProps {
@@ -88,7 +116,8 @@ function AnalyzerWorkspaceSession({
   const timestamp = analyzedAt ? formatTimestamp(analyzedAt, locale) : "";
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [error, setError] = useState<AnalysisFailure | null>(null);
-  const [sourcesRequested, setSourcesRequested] = useState(true);
+  // null while the language detector decides the route.
+  const [sourcesRequested, setSourcesRequested] = useState<boolean | null>(true);
   // Every finished check or restore gets a new outcome node, so focus always
   // moves to it even when the result reads the same as the previous one.
   const [outcomeId, setOutcomeId] = useState(0);
@@ -103,8 +132,12 @@ function AnalyzerWorkspaceSession({
 
   // Leaving the page aborts a pending check instead of letting it finish unseen.
   useEffect(() => () => requestController.current?.abort(), []);
-  // Fetch the language detector once the page is up, so a check does not wait for it.
-  useEffect(() => { void loadLanguageDetector().catch(() => undefined); }, []);
+  // Fetch the language detector once the page is up, so a check does not wait
+  // for it. With source review configured every check uses sources and the
+  // detector is never needed here.
+  useEffect(() => {
+    if (!geminiConfigured) void loadLanguageDetector().catch(() => undefined);
+  }, [geminiConfigured]);
 
   const handleCancel = useCallback(() => {
     requestController.current?.abort();
@@ -187,15 +220,23 @@ function AnalyzerWorkspaceSession({
     setValidationMessage(null);
     setError(null);
     setText(normalizedText);
-    const useGemini = geminiConfigured || await isUzbekText(normalizedText);
+    // The detector has usually loaded by now, so the pending state names the
+    // right path at once. If not, the check is already busy and can be stopped
+    // while it loads, and the pending state names no path until it is known.
+    let useGemini = geminiConfigured || isUzbekWithLoadedDetector(normalizedText);
     setSourcesRequested(useGemini);
     setStatus("loading");
     const controller = new AbortController();
     requestController.current = controller;
 
     try {
+      if (useGemini === null) {
+        useGemini = await isUzbekText(normalizedText, controller.signal);
+        if (useGemini !== null) setSourcesRequested(useGemini);
+      }
+      // analyzeText sends nothing when the check was cancelled or the page left meanwhile.
       const nextResult = await analyzeText(normalizedText, {
-        useGemini,
+        useGemini: useGemini === true,
         locale,
         signal: controller.signal,
         ...(topic !== "general" ? { topic } : {}),

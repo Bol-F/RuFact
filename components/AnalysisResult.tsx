@@ -31,8 +31,8 @@ interface AnalysisResultProps {
   onCancel?: () => void;
   /** Starts over: clears the text and the result. */
   onNewCheck?: () => void;
-  /** Whether the pending check asked for a source check. */
-  sourcesRequested?: boolean;
+  /** Whether the pending check asked for a source check; null while that is not known yet. */
+  sourcesRequested?: boolean | null;
   /** Changes with every finished check, so each outcome mounts a fresh node. */
   outcomeId?: number;
 }

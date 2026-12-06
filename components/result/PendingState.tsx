@@ -7,7 +7,8 @@ import { useLanguage } from "../LanguageProvider";
 
 interface PendingStateProps {
   onCancel?: () => void;
-  sourcesRequested?: boolean;
+  /** null while the route is not known yet: no path is named. */
+  sourcesRequested?: boolean | null;
   focusRef: Ref<HTMLDivElement>;
 }
 
@@ -46,9 +47,11 @@ export function PendingState({ onCancel, sourcesRequested = true, focusRef }: Pe
         </span>
         <div className="min-w-0">
           <p id={titleId} className="text-[1rem] font-semibold text-ink sm:text-[1.0625rem]">{copy.loading.title}</p>
-          <p className="mt-1 text-[0.875rem] leading-relaxed text-muted">
-            {sourcesRequested ? stateCopy.loadingSources : stateCopy.loadingStyle}
-          </p>
+          {sourcesRequested === null ? null : (
+            <p className="mt-1 text-[0.875rem] leading-relaxed text-muted">
+              {sourcesRequested ? stateCopy.loadingSources : stateCopy.loadingStyle}
+            </p>
+          )}
         </div>
       </div>
       <div className="mt-4 grid gap-2.5" aria-hidden="true">

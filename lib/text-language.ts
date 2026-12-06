@@ -13,6 +13,12 @@ import { LANGUAGE_MODEL } from "./text-language-model.ts";
 import { characterNgrams, readForLanguage } from "./text-language-features.ts";
 
 export type TextLanguage = "uz" | "ru" | "en" | "unknown";
+type LanguageClass = (typeof LANGUAGE_MODEL.classes)[number];
+
+const CYRILLIC = /\p{Script=Cyrillic}/u;
+const LATIN = /\p{Script=Latin}/u;
+const CYRILLIC_CLASSES: readonly LanguageClass[] = ["uz-cyrillic", "ru"];
+const LATIN_CLASSES: readonly LanguageClass[] = ["uz-latin", "en"];
 
 let weights: ReadonlyMap<string, readonly number[]> | null = null;
 
@@ -35,13 +41,11 @@ function ngramWeights() {
   return result;
 }
 
-export function detectTextLanguage(text: string): TextLanguage {
-  const { tokens, latinLetters, cyrillicLetters, otherLetters } = readForLanguage(text);
-  const letters = latinLetters + cyrillicLetters;
-  // Do not guess on too little text, on text mostly in another script, or on a
-  // short text split between Latin and Cyrillic with no main script.
-  if (letters < 3 || letters < otherLetters) return "unknown";
-  if (letters < 12 && Math.max(latinLetters, cyrillicLetters) < 0.6 * letters) return "unknown";
+/**
+ * The most likely of these classes for these words, or null when the model
+ * knows none of their n-grams.
+ */
+function classify(tokens: readonly string[], among: readonly LanguageClass[] = LANGUAGE_MODEL.classes) {
   const table = ngramWeights();
   const scores = LANGUAGE_MODEL.classes.map(() => 0);
   let known = 0;
@@ -51,7 +55,48 @@ export function detectTextLanguage(text: string): TextLanguage {
     known += 1;
     row.forEach((weight, index) => { scores[index] += weight; });
   }
-  if (known === 0) return "unknown";
-  const best = LANGUAGE_MODEL.classes[scores.indexOf(Math.max(...scores))];
-  return best === "uz-latin" || best === "uz-cyrillic" ? "uz" : best;
+  if (known === 0) return null;
+  let best: LanguageClass = among[0];
+  for (const candidate of among) {
+    if (scores[LANGUAGE_MODEL.classes.indexOf(candidate)] > scores[LANGUAGE_MODEL.classes.indexOf(best)]) best = candidate;
+  }
+  return best;
+}
+
+export function detectTextLanguage(text: string): TextLanguage {
+  const { tokens, uzbekCandidates, latinLetters, cyrillicLetters, otherLetters } = readForLanguage(text);
+  const letters = latinLetters + cyrillicLetters;
+  // Do not guess on too little text, on text mostly in another script, or on a
+  // short text split between Latin and Cyrillic with no main script.
+  if (letters < 3 || letters < otherLetters) return "unknown";
+  if (letters < 12 && Math.max(latinLetters, cyrillicLetters) < 0.6 * letters) return "unknown";
+  // Latin words inside Cyrillic text count when they read as Uzbek ("Говорят,
+  // что benzin narxi oshdi"), not when they are an inserted English message or
+  // a brand ("пишет access denied", "Tashkent city ёпиладими?").
+  const scored = [...tokens];
+  for (const { context, words } of uzbekCandidates) {
+    if (classify(context) === "uz-latin") scored.push(...words);
+  }
+  const best = classify(scored);
+  if (best === null) return "unknown";
+  // All the words choose the script. The language within it comes from the
+  // words in that script: n-grams of the other script are unseen in its
+  // classes, and the smoothing gives unseen n-grams a different weight in each
+  // class, which would let "Toshkent metropoliteni ишламаяпти" read as English.
+  // A word with letters of both scripts ("rоstmi" with a Cyrillic о) stays in.
+  const cyrillicBest = CYRILLIC_CLASSES.includes(best);
+  const ownScript = scored.filter(token => (cyrillicBest ? CYRILLIC : LATIN).test(token));
+  const language = ownScript.length < scored.length
+    ? classify(ownScript, cyrillicBest ? CYRILLIC_CLASSES : LATIN_CLASSES) ?? best
+    : best;
+  // An Uzbek Cyrillic text around English words of about its length is Uzbek,
+  // such as a quoted app or SMS message ("Ҳумо картам ишламаяпти, хабар келди:
+  // «Your account has been temporarily blocked»"). A longer English text with
+  // an Uzbek Cyrillic part stays English.
+  if (language === "en") {
+    const cyrillicTokens = tokens.filter(token => CYRILLIC.test(token));
+    if (cyrillicTokens.length >= 2 && cyrillicLetters >= 0.8 * latinLetters
+      && classify(cyrillicTokens, CYRILLIC_CLASSES) === "uz-cyrillic") return "uz";
+  }
+  return language === "uz-latin" || language === "uz-cyrillic" ? "uz" : language;
 }
