@@ -1,19 +1,19 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { HeroArtwork } from "./HeroArtwork";
+import Link from "next/link";
 import { useLanguage } from "./LanguageProvider";
 
 export function Faq() {
-  const { locale, copy } = useLanguage();
+  const { copy } = useLanguage();
   return (
     <div className="home-guide content-gutter">
       <section id="how-it-works" aria-labelledby="guide-title">
+        <h2 id="guide-title">{copy.navigation.how}</h2>
         <div>
-          <h2 id="guide-title" className="font-serif">{copy.navigation.how}</h2>
           <p>{copy.hero.desktopDescription}</p>
+          <Link href="/model" className="focus-ring guide-link">{copy.navigation.model} <span aria-hidden="true">→</span></Link>
         </div>
-        <HeroArtwork locale={locale} />
       </section>
       <section id="questions" className="site-faq" aria-labelledby="faq-title">
         <div>

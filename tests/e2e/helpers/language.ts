@@ -11,6 +11,12 @@ export async function openProfile(page: Page) {
 }
 
 export async function chooseProfileOption(page: Page, name: string, value: string) {
+  if (name === "topic") {
+    const topic = page.locator('select[name="profile-topic"]');
+    await topic.selectOption(value);
+    await expect(topic).toHaveValue(value);
+    return;
+  }
   const input = page.locator(`[data-testid="profile-settings"]:visible input[name="profile-${name}"][value="${value}"]`);
   // Click the visible label, as a real pointer user would, instead of forcing
   // a click on a visually hidden radio input.

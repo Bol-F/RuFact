@@ -378,6 +378,7 @@ function AnalyzerWorkspaceSession({
 
         <div className="analyzer-result-slot min-w-0">
           <AnalysisResult
+            draft={text}
             result={result}
             analyzedText={analyzedText ?? ""}
             status={status}

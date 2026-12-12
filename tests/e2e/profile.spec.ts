@@ -25,7 +25,7 @@ test("profile keeps advanced controls off the home screen and saves independent 
   await expect(page).toHaveURL(/\/$/);
   await changeLanguage(page, "en");
   await expect(profile.getByRole("heading", { name: "Profile and settings", exact: true })).toBeVisible();
-  await expect(profile.getByRole("link", { name: "Open Telegram bot: @RuFact_bot", exact: true })).toHaveAttribute("href", "https://t.me/RuFact_bot");
+  await expect(profile.getByRole("link", { name: "RuFact on Telegram @RuFact_bot", exact: true })).toHaveAttribute("href", "https://t.me/RuFact_bot");
   await chooseProfileOption(page, "font", "serif");
   await chooseProfileOption(page, "text-size", "large");
   await chooseProfileOption(page, "theme", "dark");
@@ -47,7 +47,7 @@ test("profile keeps advanced controls off the home screen and saves independent 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
   await openProfile(page);
-  await expect(profile.locator('input[name="profile-topic"][value="health"]')).toBeChecked();
+  await expect(profile.locator('select[name="profile-topic"]')).toHaveValue("health");
   // The theme never follows the interface language.
   await changeLanguage(page, "ru");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -93,7 +93,7 @@ test("profile topic guides checker and chat requests without losing active draft
   expect(checks[1].topic).toBeUndefined();
   await expect(input).toBeEnabled();
   profile = await openProfile(page);
-  await expect(profile.locator('input[name="profile-topic"][value="sport"]')).toBeChecked();
+  await expect(profile.locator('select[name="profile-topic"]')).toHaveValue("sport");
   await chooseProfileOption(page, "font", "sans");
   await page.keyboard.press("Escape");
   await expect(profile).not.toBeVisible();
@@ -120,7 +120,11 @@ test("profile history is opt-in and supports individual deletion, cancelled clea
   await page.goto("/");
   let profile = await openProfile(page);
   await changeLanguage(page, "en");
+  await profile.getByRole("button", { name: "Check history", exact: true }).press("Enter");
+  await expect(profile.getByRole("region", { name: "Check history" })).toBeFocused();
+  await page.keyboard.press("Tab");
   const enabled = profile.getByTestId("profile-history-enabled");
+  await expect(enabled).toBeFocused();
   await expect(enabled).not.toBeChecked();
   await expect(profile).toContainText("Checked texts are not saved here until you enable it.");
   await enabled.check();
@@ -141,7 +145,8 @@ test("profile history is opt-in and supports individual deletion, cancelled clea
   await expect(items).toContainText("Second saved statement.");
   await profile.getByTestId("profile-history-clear").click();
   await expect(profile.getByTestId("profile-history-confirmation")).toBeVisible();
-  await profile.getByTestId("profile-history-cancel").click();
+  await expect(profile.getByTestId("profile-history-cancel")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(items).toHaveCount(1);
   await profile.getByTestId("profile-history-clear").click();
   await profile.getByTestId("profile-history-confirm").click();

@@ -92,7 +92,7 @@
   position: absolute;
   inset: 0 50%;
   margin-inline: -51vw;
-  background: #202947;
+  background: #152b4c;
   z-index: -1;
 }
 .portal-time, .portal-help, .portal-reading { display: flex; align-items: center; gap: 8px; }
@@ -172,7 +172,7 @@
   min-width:46px;
   padding-inline:14px;
   color:var(--muted);
-  border-radius:12px;
+  border-radius:8px;
   transition:background-color .16s, color .16s;
 }
 .site-header nav a:hover, .header-chat:hover { color:var(--brand); background:var(--sunken); }

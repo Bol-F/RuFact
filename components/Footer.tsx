@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { profileCopy } from "@/lib/profile-copy";
-import { REGIONAL_ARTWORK } from "@/lib/regional-artwork";
 
 import { Brand } from "./Brand";
 import { useFeedback } from "./FeedbackProvider";
@@ -11,7 +10,6 @@ import { useLanguage } from "./LanguageProvider";
 export function Footer() {
   const { openFeedback } = useFeedback();
   const { locale, copy } = useLanguage();
-  const artwork = locale === "ru" ? null : REGIONAL_ARTWORK[locale];
 
   return (
     <footer className="site-footer content-gutter pb-3 pt-1 sm:pb-6 sm:pt-2">
@@ -21,13 +19,6 @@ export function Footer() {
           <p className="mt-2 text-xs leading-[1.5] text-muted">
             {copy.footer.tagline}
           </p>
-          {artwork ? (
-            <p className="regional-artwork-credit mt-2 max-w-[420px] text-xs leading-[1.5] text-muted">
-              {artwork.credit}: <a className="focus-ring rounded underline underline-offset-2" href={artwork.source} target="_blank" rel="noopener noreferrer">{artwork.author}</a>
-              {" · "}<a className="focus-ring rounded underline underline-offset-2" href={artwork.licenseUrl} target="_blank" rel="noopener noreferrer">{artwork.license}</a>
-              <br />{artwork.adaptation}
-            </p>
-          ) : null}
         </div>
         <nav aria-label={copy.footer.navigation}>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-muted">

@@ -5,7 +5,7 @@ import {
   LoaderCircle,
   Paperclip,
   Layers,
-  Sparkles,
+  ArrowRight,
   ChevronDown,
   Trash2,
 } from "lucide-react";
@@ -162,7 +162,7 @@ export function TextAnalyzer({
             {isLoading ? (
               <><LoaderCircle className="animate-spin" size={19} aria-hidden="true" />{copy.analyzer.submitting}</>
             ) : (
-              <><Sparkles size={18} aria-hidden="true" />{copy.analyzer.submit}</>
+              <>{copy.analyzer.submit}<ArrowRight size={18} aria-hidden="true" /></>
             )}
           </button>
         </div>

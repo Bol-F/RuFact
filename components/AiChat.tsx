@@ -1,6 +1,9 @@
 "use client";
 
-import { ArrowUp, ArrowLeft, ExternalLink, Globe2, LoaderCircle, ArrowUpRight, BookOpen, Landmark, Newspaper, ShieldCheck, Square, RotateCcw, Sparkles, LogOut } from "lucide-react";
+import {
+  ArrowUp, ArrowDown, ArrowLeft, ArrowUpLeft, Check, Copy, ExternalLink, Globe2,
+  LogOut, Maximize2, Minimize2, ShieldCheck, Square, SquarePen,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, type FormEvent } from "react";
@@ -21,6 +24,36 @@ function Answer({ reply }: { reply: Extract<ChatReply, { status: "complete" }> }
   })}</p>;
 }
 
+const controls = {
+  uz: { focus: "To‘liq ekran", exit: "Oddiy ko‘rinish", last: "Oxirgi xabarga o‘tish", copy: "Nusxalash", copied: "Nusxalandi", failed: "Nusxalab bo‘lmadi" },
+  ru: { focus: "На весь экран", exit: "Обычный вид", last: "К последнему сообщению", copy: "Копировать", copied: "Скопировано", failed: "Не удалось скопировать" },
+  en: { focus: "Full screen", exit: "Exit full screen", last: "Jump to latest message", copy: "Copy answer", copied: "Copied", failed: "Couldn’t copy answer" },
+};
+
+function CopyAnswer({ text }: { text: string }) {
+  const { locale } = useLanguage();
+  const [status, setStatus] = useState<"copy" | "copied" | "failed">("copy");
+  useEffect(() => {
+    if (status === "copy") return;
+    const timer = window.setTimeout(() => setStatus("copy"), 2200);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+  }
+  return (
+    <button type="button" className="copy-answer focus-ring" onClick={copy}>
+      {status === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+      <span aria-live="polite">{controls[locale][status]}</span>
+    </button>
+  );
+}
+
 export function AiChat() {
   const { locale } = useLanguage();
   const { preferences } = usePreferences();
@@ -34,6 +67,17 @@ export function AiChat() {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [showLatest, setShowLatest] = useState(false);
+  const focusLabel = expanded ? controls[locale].exit : controls[locale].focus;
+  useEffect(() => {
+    if (!expanded) return;
+    const exit = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing) setExpanded(false);
+    };
+    document.addEventListener("keydown", exit);
+    return () => document.removeEventListener("keydown", exit);
+  }, [expanded]);
   const controller = useRef<AbortController | null>(null);
   const thread = useRef<HTMLDivElement>(null);
   const latestReply = useRef<HTMLElement>(null);
@@ -108,7 +152,7 @@ export function AiChat() {
   function clear(end = false) {
     const active = controller.current;
     controller.current = null; active?.abort();
-    setTurns([]); setError(""); setDraft(""); setBusy(false); setRestored(false);
+    setShowLatest(false); setTurns([]); setError(""); setDraft(""); setBusy(false); setRestored(false);
     try { sessionStorage.removeItem(CHAT_SESSION_KEY); } catch { /* Optional storage. */ }
     if (end) router.push("/#analyzer"); else input.current?.focus();
   }
@@ -116,65 +160,49 @@ export function AiChat() {
   const lastReply = turns.at(-1)?.reply;
 
   return (
-    <section className="chat-workspace" aria-labelledby="chat-heading">
-      <div className="chat-toolbar flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <Link href="/#analyzer" aria-label={copy.check} title={copy.check}
-            className="focus-ring grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-brand hover:text-brand">
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Link>
-          <div className="min-w-0">
-            <h1 id="chat-heading" className="text-base leading-tight font-bold tracking-tight sm:text-xl">{copy.title}</h1>
-            <p className="mt-1 hidden text-sm text-muted sm:block">{copy.eyebrow}</p>
-          </div>
-        </div>
-        <div className="flex shrink-0 gap-1">
-          <button type="button" disabled={!ready || !turns.length} aria-label={copy.clear} title={copy.clear} onClick={() => clear()}
-            className="focus-ring flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-sm font-semibold enabled:hover:border-brand enabled:hover:text-brand disabled:opacity-50 md:px-4">
-            <RotateCcw size={17} aria-hidden="true" /><span className="hidden md:inline">{copy.clear}</span>
-          </button>
-          <button type="button" aria-label={copy.end} title={copy.end} onClick={() => clear(true)}
-            className="focus-ring flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold text-muted hover:bg-surface hover:text-ink md:px-4">
-            <LogOut size={17} aria-hidden="true" /><span className="hidden md:inline">{copy.end}</span>
-          </button>
-        </div>
+    <section className="chat-workspace" data-focus={expanded} aria-labelledby="chat-heading">
+      <div className="chat-toolbar">
+        <Link href="/#analyzer" aria-label={copy.check} title={copy.check} className="focus-ring">
+          <ArrowLeft size={19} aria-hidden="true" />
+        </Link>
+        <h1 id="chat-heading">{copy.title}</h1>
+        <button type="button" disabled={!ready || (!turns.length && !draft)} aria-label={copy.clear}
+          title={copy.clear} onClick={() => clear()} className="focus-ring">
+          <SquarePen size={17} aria-hidden="true" /><span>{copy.clear}</span>
+        </button>
+        <button type="button" aria-label={copy.end} title={copy.end} onClick={() => clear(true)} className="focus-ring">
+          <LogOut size={17} aria-hidden="true" /><span>{copy.end}</span>
+        </button>
+        <button type="button" className="expand-chat focus-ring" aria-label={focusLabel}
+          title={focusLabel} onClick={() => setExpanded(value => !value)}>
+          {expanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+        </button>
       </div>
-
-      <div className="chat-panel flex min-h-0 flex-1 flex-col rounded-[22px] border border-line bg-surface shadow-[var(--shadow)]">
-        <div ref={thread} role="log" aria-label={copy.assistant} aria-live="polite" tabIndex={0}
-          className="focus-ring min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[22px] p-4 sm:p-6">
+      <div className={`chat-panel${turns.length ? "" : " chat-welcome"}`}>
+        {!turns.length ? (
+          <div className="chat-intro">
+            <h2>{copy.emptyTitle}</h2>
+            <p>{copy.emptyText}</p>
+          </div>
+        ) : null}
+        <div ref={thread} role="log" aria-label={copy.assistant} aria-live="polite" tabIndex={turns.length ? 0 : -1}
+          className="chat-thread focus-ring"
+          onScroll={({ currentTarget }) => {
+            setShowLatest(currentTarget.scrollHeight - currentTarget.clientHeight - currentTarget.scrollTop > 100);
+          }}>
           {restored ? <p role="status" className="mb-4 text-center text-xs text-muted">{copy.restored}</p> : null}
-          {!turns.length ? (
-            <div className="chat-intro mx-auto flex min-h-full flex-col items-center justify-center text-center">
-              <div className="chat-emblem" aria-hidden="true"><Sparkles size={30} strokeWidth={1.8} /></div>
-              <h2 className="mt-6 text-balance">{copy.emptyTitle}</h2>
-              <p className="mt-2 max-w-lg text-sm leading-relaxed text-pretty text-muted sm:text-base">{copy.emptyText}</p>
-              <div className="chat-prompts grid w-full max-w-3xl gap-2 sm:grid-cols-3 sm:gap-3">
-                {copy.prompts.map((prompt, index) => {
-                  const Icon = [BookOpen, Landmark, Newspaper][index] ?? BookOpen;
-                  return (
-                    <button key={prompt} type="button" disabled={!ready} onClick={() => { setDraft(prompt); input.current?.focus(); }}
-                      className="chat-prompt focus-ring group grid w-full items-center gap-3 rounded-2xl border border-line bg-sunken p-3 text-left text-sm font-medium text-ink transition-colors hover:border-brand hover:bg-brand-soft sm:p-4">
-                      <Icon size={20} strokeWidth={1.8} className="text-brand" aria-hidden="true" />
-                      <span>{prompt}</span>
-                      <ArrowUpRight className="justify-self-end text-muted group-hover:text-brand" size={17} aria-hidden="true" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
+          {turns.length ? (
             <div className="space-y-9">
               {turns.map((turn, index) => (
-                <div key={index} className="space-y-6">
-                  <div className="chat-question ml-auto w-fit max-w-[92%] rounded-[18px] rounded-br-md bg-brand px-4 py-3 text-brand-ink sm:max-w-[80%]">
-                    <p className="mb-1 text-xs font-semibold text-brand-ink">{copy.you}</p>
+                <div key={index} className="chat-turn">
+                  <div className="chat-question">
+                    <p className="sr-only">{copy.you}</p>
                     <p className="text-base leading-relaxed break-words whitespace-pre-wrap">{turn.question}</p>
                   </div>
                   {turn.reply ? (
-                    <article ref={index === turns.length - 1 ? latestReply : undefined} className="chat-answer max-w-full rounded-[18px] rounded-tl-md bg-sunken p-4 text-ink sm:max-w-[90%] sm:p-5">
+                    <article ref={index === turns.length - 1 ? latestReply : undefined} className="chat-answer">
                       <p className="chat-answer-label mb-3 flex items-center gap-2 text-sm font-semibold text-brand">
-                        <Sparkles aria-hidden="true" size={17} />{copy.assistant}
+                        {copy.assistant}
                       </p>
                       <Answer reply={turn.reply} />
                       {turn.reply.sources.length ? (
@@ -195,15 +223,16 @@ export function AiChat() {
                           </div>
                         </details>
                       ) : null}
+                      <CopyAnswer text={turn.reply.text} />
                     </article>
                   ) : null}
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
           {busy ? (
             <p role="status" className="mt-5 flex items-center gap-2 text-sm text-muted">
-              <LoaderCircle aria-hidden="true" className="shrink-0 animate-spin" size={17} />{copy.thinking}
+              <span aria-hidden="true" className="typing"><i /><i /><i /></span>{copy.thinking}
             </p>
           ) : null}
           {error ? (
@@ -219,18 +248,24 @@ export function AiChat() {
           ) : null}
         </div>
 
-        <form onSubmit={submit} className="chat-composer shrink-0 px-3 pb-3 sm:px-6 sm:pb-4">
+        <form onSubmit={submit} className="chat-composer">
+          {showLatest && turns.length ? (
+            <button className="jump-latest focus-ring" type="button" aria-label={controls[locale].last}
+              onClick={() => thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "auto" })}>
+              <ArrowDown size={16} aria-hidden="true" />
+            </button>
+          ) : null}
           {lastReply && !busy ? (
             <div className="chat-followups mb-2 flex flex-wrap gap-2">
               {[[copy.more, copy.moreQuestion], [copy.explain, copy.explainQuestion]].map(([label, question]) => (
                 <button key={label} type="button" onClick={() => { setDraft(question); input.current?.focus(); }}
-                  className="focus-ring min-h-11 rounded-xl bg-brand-soft px-3 text-xs font-semibold text-brand hover:underline">
+                  className="focus-ring followup">
                   {label} <span aria-hidden="true">↗</span>
                 </button>
               ))}
             </div>
           ) : null}
-          <div className="rounded-[18px] border border-field bg-surface p-2 has-[textarea:focus]:border-brand has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-brand sm:p-3">
+          <div className="composer-box">
             <textarea ref={input} disabled={!ready} aria-label={copy.input} aria-describedby="chat-keys" placeholder={copy.placeholder} value={draft}
               maxLength={CHAT_MESSAGE_LIMIT} rows={1} onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {
@@ -241,7 +276,7 @@ export function AiChat() {
               }}
               className="block min-h-11 w-full resize-none px-1 py-2 text-base leading-relaxed outline-none placeholder:text-muted"
             />
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
+            <div className="composer-actions">
               <TopicControl value={topic} onChange={value => setTopicOverride({ base: preferences.topic, value })} disabled={busy} />
               <span className="ml-auto hidden text-xs text-muted tabular-nums sm:block">{draft.length} / {CHAT_MESSAGE_LIMIT}</span>
               {busy ? (
@@ -251,17 +286,27 @@ export function AiChat() {
                 </button>
               ) : (
                 <button key="send" type="submit" aria-label={copy.send} title={copy.send} disabled={!ready || !draft.trim()}
-                  className="focus-ring inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-brand-ink enabled:hover:bg-brand/90 disabled:opacity-50 sm:px-4">
+                  className="focus-ring send-message">
                   <span className="hidden sm:inline">{copy.send}</span><ArrowUp size={20} aria-hidden="true" />
                 </button>
               )}
             </div>
           </div>
-          <div className="chat-hints mt-3 flex justify-between gap-2 px-2 text-xs text-muted">
+          <div className="chat-hints">
             <p id="chat-keys"><span className="hidden sm:inline">{copy.keyboard}</span><span className="sm:hidden">{copy.hint}</span></p>
             <p className="shrink-0 tabular-nums sm:hidden">{draft.length} / {CHAT_MESSAGE_LIMIT}</p>
           </div>
         </form>
+        {!turns.length ? (
+          <div className="chat-prompts">
+            {copy.prompts.map(prompt => (
+              <button key={prompt} type="button" disabled={!ready} className="focus-ring"
+                onClick={() => { setDraft(prompt); input.current?.focus(); }}>
+                <ArrowUpLeft size={16} aria-hidden="true" /> {prompt}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
       <details className="chat-privacy relative mt-2 shrink-0 text-xs text-muted">
         <summary className="focus-ring cursor-pointer rounded-lg py-2 text-center hover:text-ink">

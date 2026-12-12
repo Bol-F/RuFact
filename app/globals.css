@@ -10,14 +10,14 @@
   --backdrop: light-dark(#f7f8fd, #0c0e11);
   --page: light-dark(#f7f8fd, #121418);
   --surface: light-dark(#ffffff, #1b1e24);
-  --sunken: light-dark(#f7f8fc, #16191e);
+  --sunken: light-dark(#f6f8fb, #16191e);
   --ink: light-dark(#151a34, #e7e9ed);
   --muted: light-dark(#59627b, #a2aab8);
   --line: light-dark(#e0e4f0, #2f343d);
   --field: light-dark(#7b8494, #6f7889);
-  --brand: light-dark(#5b40dc, #b4a6ff);
+  --brand: light-dark(#2159bb, #9dbfff);
   --brand-ink: light-dark(#ffffff, #1c1440);
-  --brand-soft: light-dark(#efedff, #30294e);
+  --brand-soft: light-dark(#eaf2ff, #243757);
   --supported: light-dark(#14593a, #6fd19f);
   --supported-soft: light-dark(#eaf0ed, #283b38);
   --contradicted: light-dark(#c42b1c, #ff7a6e);
@@ -28,7 +28,7 @@
   --unverified-soft: light-dark(#f0f0f2, #31343c);
   --opinion: light-dark(#5d4a8c, #bba9f0);
   --opinion-soft: light-dark(#f0eff5, #353445);
-  --shadow: 0 2px 4px #171d4204, 0 10px 28px light-dark(#3938750a, #0002);
+  --shadow: 0 2px 4px #171d4204, 0 10px 28px light-dark(#162d4908, #0002);
   --focus: var(--brand);
   --shadow-raised: 0 8px 32px light-dark(rgb(22 27 38 / 0.14), rgb(0 0 0 / 0.5));
 
@@ -266,7 +266,6 @@ button:enabled, select:enabled { cursor: pointer; }
     min-height: 0;
   }
 
-  .chat-heading-row,
   .chat-followups {
     display: none;
   }

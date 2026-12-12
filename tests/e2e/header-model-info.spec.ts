@@ -35,18 +35,10 @@ async function expectHealthyPage(page: Page) {
   expect(text).not.toMatch(/Build Error|Runtime Error|Application error/u);
 }
 
-async function settleHomeArtwork(page: Page, desktop: boolean) {
+async function settleHome(page: Page) {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator("#hero-heading")).toHaveCSS("opacity", "1");
-  for (const paragraph of await page.locator(".hero-copy > p").all()) {
-    await expect(paragraph).toHaveCSS("opacity", "1");
-  }
-  if (desktop) {
-    const artwork = page.locator(".hero-artwork");
-    await expect(artwork).toHaveAttribute("data-artwork-state", "ready");
-    await expect(artwork).toHaveCSS("opacity", "1");
-    await artwork.locator("img").evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())));
-  }
+  await expect(page.locator("#hero-heading")).toBeVisible();
+  await expect(page.locator(".draft-stats")).toBeVisible();
 }
 
 async function openNavigation(page: Page) {
@@ -87,7 +79,7 @@ for (const locale of locales) {
       await expect(page.locator("#how-it-works")).toHaveCount(1);
       await expect(page.locator("#questions")).toHaveCount(1);
       await expectChatCta(header.locator('a.header-chat:visible').first(), locale);
-      await settleHomeArtwork(page, width >= 1280);
+      await settleHome(page);
       await page.screenshot({ path: join(tmpdir(), `rufact-header-${locale}-${width}.png`), animations: "disabled", caret: "initial" });
 
       const navigation = await openNavigation(page);
@@ -191,7 +183,7 @@ test("chat call to action is keyboard accessible and has an active state", async
   await expect(chat).toBeFocused();
   await expect(chat).toHaveCSS("outline-style", "solid");
   await expect(chat).toHaveCSS("outline-width", "2px");
-  await expect(chat).toHaveCSS("outline-color", "rgb(91, 64, 220)");
+  await expect(chat).toHaveCSS("outline-color", "rgb(33, 89, 187)");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/chat$/u);
   await expect(chat).toHaveAttribute("aria-current", "page");

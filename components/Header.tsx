@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, MessageSquareText, Sparkles, UserRound, X, ScanSearch, Boxes, Heart, CircleHelp } from "lucide-react";
+import { Menu, MessageSquareText, MessagesSquare, UserRound, X, ScanSearch, BookOpen, Heart, CircleHelp } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -43,7 +43,7 @@ function ChatNavigationLink({
       onClick={onClick}
       className={`header-chat focus-ring${compact ? " header-chat--compact" : ""}`}
     >
-      <Sparkles size={17} aria-hidden="true" />
+      <MessagesSquare size={17} aria-hidden="true" />
       <span>{label}</span>
     </Link>
   );
@@ -89,7 +89,7 @@ export function Header() {
     setIsProfileOpen(true);
   }
   const navigation = [
-    { label: copy.navigation.model, href: "/model", icon: Boxes },
+    { label: copy.navigation.model, href: "/model", icon: BookOpen },
     { label: copy.support.nav, href: "/support", icon: Heart },
   ];
 

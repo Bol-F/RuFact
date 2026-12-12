@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changeLanguage, chooseProfileOption, openProfile } from "./helpers/language";
 import { analysisFixture, NEUTRAL_HEADLINE_COLOR, notCheckedHeadline } from "./helpers/analysis";
-import { HERO_ARTWORK } from "../../lib/hero-artwork";
 
 async function changeTextSize(page: Page, size: "normal" | "large" | "larger") {
   const profile = await openProfile(page);
@@ -62,14 +61,14 @@ test("language changes keep the shared layout without losing the analyzer draft"
   await page.goto("/");
   await expect(page).toHaveTitle(/RuFact/);
   await expect(page.locator("html")).toHaveAttribute("data-locale", "uz");
-  await expect(page.locator('.regional-hero[data-region="uzbekistan"]')).toBeVisible();
+  await expect(page.locator("#hero-heading")).toHaveText("Matnni tekshiring");
 
   const input = page.locator("#analysis-text");
   const draft = "Toshkent — O‘zbekiston poytaxti. Ўзбекистон пойтахти Тошкент.";
   await input.fill(draft);
   await changeLanguage(page, "en");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
-  await expect(page.locator('.regional-hero[data-region="united-kingdom"]')).toBeVisible();
+  await expect(page.locator("#hero-heading")).toHaveText("Check the facts");
   await expect(input).toHaveValue(draft);
   await expectNoOverflow(page);
   await page.screenshot({ path: join(tmpdir(), `rufact-theme-en-${testInfo.project.name}.png`) });
@@ -84,14 +83,14 @@ test("language changes keep the shared layout without losing the analyzer draft"
   await changeLanguage(page, "ru");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru-RU");
   await expect(page.locator("#hero-heading")).toBeVisible();
-  await expect(page.locator(".regional-hero")).toHaveCount(0);
+  await expect(page.locator("#hero-heading")).toHaveText("Проверьте текст");
   await expect(input).toHaveValue(draft);
   await expectNoOverflow(page);
   await page.screenshot({ path: join(tmpdir(), `rufact-theme-ru-${testInfo.project.name}.png`) });
 
   await changeLanguage(page, "uz");
   await expect(page.locator("html")).toHaveAttribute("lang", "uz-Latn-UZ");
-  await expect(page.locator('.regional-hero[data-region="uzbekistan"]')).toBeVisible();
+  await expect(page.locator("#hero-heading")).toHaveText("Matnni tekshiring");
   await expect(input).toHaveValue(draft);
   if (testInfo.project.name.startsWith("desktop")) {
     const uzbekColumns = await page.locator(".analyzer-grid").evaluate(element =>
@@ -129,8 +128,8 @@ test("all languages share one geometry and typography", async ({ page }) => {
 
 // Light and dark values of the ink, brand and brand-ink tokens (app/globals.css).
 const THEME_COLORS = {
-  light: { ink: "rgb(21, 26, 52)", brand: "rgb(91, 64, 220)", brandInk: "rgb(255, 255, 255)" },
-  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(180, 166, 255)", brandInk: "rgb(28, 20, 64)" },
+  light: { ink: "rgb(21, 26, 52)", brand: "rgb(33, 89, 187)", brandInk: "rgb(255, 255, 255)" },
+  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(157, 191, 255)", brandInk: "rgb(28, 20, 64)" },
 } as const;
 
 async function toggleTheme(page: Page) {
@@ -162,9 +161,6 @@ test("the colour theme stays the same in every interface language", async ({ pag
       await changeLanguage(page, locale);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "dark" : "system");
       await expect(page.locator("#hero-heading")).toHaveCSS("color", colors.ink);
-      for (const accent of await page.locator(".hero-title-accent").all()) {
-        await expect(accent).toHaveCSS("color", colors.brand);
-      }
       await expect(page.locator(".analyzer-submit")).toHaveCSS("background-color", colors.brand);
       await expect(page.locator(".analyzer-submit")).toHaveCSS("color", colors.brandInk);
       await expect(page.locator(".analyzer-submit")).toHaveCSS("background-image", "none");
@@ -246,7 +242,7 @@ test("language and theme switching remain usable when browser preference storage
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await changeLanguage(page, "en");
-  await expect(page.locator('.regional-hero[data-region="united-kingdom"]')).toBeVisible();
+  await expect(page.locator("#hero-heading")).toHaveText("Check the facts");
   await changeLanguage(page, "ru");
   await expect(page.locator("#hero-heading")).toBeVisible();
   await page.emulateMedia({ colorScheme: "light" });
@@ -359,91 +355,6 @@ test("enlarged text keeps narrow desktop verdicts and result headings readable",
     await changeLanguage(page, locale);
     await expectReadableResult();
   }
-});
-
-test("phones avoid downloading decorative regional artwork after language switching", async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith("mobile"), "Phone image source selection");
-  const artworkRequests: string[] = [];
-  page.on("request", request => {
-    if (/\/artwork\/(?:uzbek|english)-/.test(request.url())) {
-      artworkRequests.push(request.url());
-    }
-  });
-  await page.goto("/");
-  const artwork = page.locator(".regional-artwork img");
-  for (const locale of ["uz", "en"] as const) {
-    if (locale === "en") await changeLanguage(page, locale);
-    const region = locale === "uz" ? "uzbekistan" : "united-kingdom";
-    await expect(page.locator(".regional-hero")).toHaveAttribute("data-region", region);
-    await expect(artwork).toHaveAttribute("src", HERO_ARTWORK[locale].src);
-    await expect.poll(() => artwork.evaluate(element => {
-      const image = element as HTMLImageElement;
-      return image.complete && image.naturalWidth > 0 && image.currentSrc.startsWith("data:image/gif");
-    })).toBe(true);
-    await artwork.evaluate(element => (element as HTMLImageElement).decode());
-    expect(artworkRequests).toEqual([]);
-  }
-});
-
-test("regional guide illustrations fit desktop layouts and larger text", async ({ page }, testInfo) => {
-  test.skip(!testInfo.project.name.startsWith("desktop"), "Desktop collage layout coverage");
-  test.setTimeout(90_000);
-  const errors: string[] = [];
-  const failedArtworkResponses: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
-  page.on("response", response => {
-    if (/\/artwork\/(?:uzbek|english)-/.test(response.url()) && !response.ok() && response.status() !== 304) {
-      failedArtworkResponses.push(`${response.status()} ${response.url()}`);
-    }
-  });
-
-  for (const width of [1024, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto("/");
-    // Finish the persisted-preference/hydration cycle before clicking SSR controls.
-    await changeLanguage(page, "ru");
-    await changeLanguage(page, "uz");
-    for (const size of ["normal", "larger"] as const) {
-      await changeTextSize(page, size);
-      await expect(page.locator("html")).toHaveAttribute("data-text-size", size);
-      await page.goto("/");
-      for (const locale of ["uz", "en"] as const) {
-        await changeLanguage(page, locale);
-        await page.evaluate(() => document.fonts.ready);
-        const artwork = page.locator(".regional-artwork");
-        const image = artwork.locator("img.regional-collage");
-        await expect(image).toBeVisible();
-        await expect(artwork).toHaveAttribute("data-artwork-locale", locale);
-        await expect(artwork).toHaveAttribute("data-artwork-state", "ready");
-        await expect(image).toHaveAttribute("src", HERO_ARTWORK[locale].src);
-        await image.evaluate(element => (element as HTMLImageElement).decode());
-        expect(await image.evaluate(element => ({
-          loaded: (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0,
-          fit: getComputedStyle(element).objectFit,
-        }))).toEqual({ loaded: true, fit: "contain" });
-        const geometry = await artwork.evaluate(element => {
-          const bounds = element.getBoundingClientRect();
-          const guide = document.querySelector("#how-it-works")!.getBoundingClientRect();
-          const editor = document.querySelector(".editor")!.getBoundingClientRect();
-          return {
-            withinGuide: bounds.left >= guide.left && bounds.right <= guide.right + 1,
-            belowEditor: bounds.top >= editor.bottom,
-          };
-        });
-        expect(geometry).toEqual({ withinGuide: true, belowEditor: true });
-        const credit = page.locator(".regional-artwork-credit");
-        await expect(credit.locator('a[href^="https://commons.wikimedia.org/wiki/File:"]')).toHaveCount(1);
-        await expect(credit.locator('a[href^="https://creativecommons.org/"]')).toHaveCount(1);
-        await expect(credit).toContainText(/AI/);
-        await expectPanelLayout(page);
-        await expectNoOverflow(page);
-        await page.screenshot({ path: join(tmpdir(), `rufact-collage-${locale}-${width}-${size}.png`) });
-      }
-    }
-  }
-  expect(failedArtworkResponses).toEqual([]);
-  expect(errors).toEqual([]);
 });
 
 test("all regional themes and mobile menus fit 320px and 412px phones", async ({ page }, testInfo) => {

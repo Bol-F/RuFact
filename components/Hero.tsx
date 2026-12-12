@@ -3,31 +3,28 @@
 import { useLanguage } from "./LanguageProvider";
 
 const headlines = {
-  uz: ["Matnni", "tekshiring"],
-  ru: ["Проверьте", "текст"],
-  en: ["Check the", "facts"],
+  uz: "Matnni tekshiring",
+  ru: "Проверьте текст",
+  en: "Check the facts",
 };
 
 export function Hero() {
   const { locale } = useLanguage();
-  const [start, accent] = headlines[locale];
   return (
     <section
-      className={`site-hero hero-copy${locale !== "ru" ? " regional-hero" : ""}`}
-      data-region={{ uz: "uzbekistan", ru: "russia", en: "united-kingdom" }[locale]}
+      className="site-hero hero-copy"
       aria-labelledby="hero-heading"
     >
       <div className="hero-content">
         <h1 id="hero-heading" className="hero-heading">
-          {start} <span className="hero-title-accent">{accent}</span>
+          {headlines[locale]}
         </h1>
         <p>{{
-          uz: "Yangilik, maqola yoki ijtimoiy tarmoqdagi postni kiriting. RuFact undagi da’volarni tahlil qilishga yordam beradi.",
-          en: "Paste a news story, article or social post. RuFact helps you assess the claims it makes.",
-          ru: "Вставьте новость, статью или пост из соцсетей. RuFact поможет проверить утверждения из текста.",
+          uz: "Yangilik, maqola yoki postni kiriting. O‘zbek, rus va ingliz tillarida tekshirishingiz mumkin.",
+          en: "Paste an article, a post or a claim in Uzbek, Russian or English.",
+          ru: "Вставьте новость, статью или пост на узбекском, русском или английском языке.",
         }[locale]}</p>
       </div>
-      <div className="review-illustration" aria-hidden="true" />
     </section>
   );
 }

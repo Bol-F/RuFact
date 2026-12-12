@@ -69,6 +69,11 @@ test("long answers open at the beginning instead of jumping to the source footer
     const container = element.closest('[role="log"]');
     return element.getBoundingClientRect().top >= container!.getBoundingClientRect().top;
   })).toBe(true);
+  const jump = page.locator(".jump-latest");
+  await expect(jump).toBeVisible();
+  await jump.click();
+  await expect(jump).toBeHidden();
+  await expect(page.locator(".copy-answer")).toBeInViewport();
 });
 
 test("cancelling restores the draft without leaving a duplicate unfinished turn", async ({ page }) => {
@@ -159,4 +164,37 @@ test("desktop Enter sends, Shift+Enter adds a line, and follow-up shortcuts fill
   await expect(page.getByText("Answer", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Soddaroq tushuntirish" }).click();
   await expect(input).toHaveValue("Buni soddaroq tushuntirib bera olasizmi?");
+});
+
+test("focus mode preserves the draft and Escape restores navigation after copying a reply", async ({ page }) => {
+  // Keep the user's system clipboard untouched.
+  await page.addInitScript(() => {
+    let contents = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => { contents = text; },
+        readText: async () => contents,
+      },
+    });
+  });
+  await page.route("**/api/chat", route => route.fulfill({
+    json: { status: "complete", text: "Test reply", sources: [] },
+  }));
+  await page.goto("/chat");
+  await changeLanguage(page, "en");
+  const input = page.getByRole("textbox", { name: "Question for AI chat" });
+  const header = page.locator(".site-header");
+  await input.fill("A new question");
+  await page.getByRole("button", { name: "Full screen", exact: true }).click();
+  await expect(header).toBeHidden();
+  await expect(input).toHaveValue("A new question");
+  await page.locator(".send-message").click();
+  await page.getByRole("button", { name: "Copy answer" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Test reply");
+  await input.fill("Next question");
+  await input.press("Escape");
+  await expect(header).toBeVisible();
+  await expect(input).toHaveValue("Next question");
+  await expect(page.getByText("Test reply", { exact: true })).toBeVisible();
 });

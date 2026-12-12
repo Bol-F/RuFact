@@ -32,7 +32,11 @@ test("reading size persists through profile settings and mobile controls stay us
   if (mobile) {
     await page.setViewportSize({ width: 320, height: 740 });
     const narrowProfile = await openProfile(page);
-    expect(await narrowProfile.evaluate(element => element.getBoundingClientRect().right <= innerWidth)).toBe(true);
+    // Measure the drawer once its entrance transition has settled.
+    await expect.poll(() => narrowProfile.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth && element.scrollWidth <= element.clientWidth;
+    })).toBe(true);
     await expect(narrowProfile.locator('input[name="profile-text-size"][value="larger"]')).toBeChecked();
     await page.screenshot({ path: join(tmpdir(), "rufact-reading-narrow-profile.png"), caret: "initial" });
     await page.keyboard.press("Escape");

@@ -10,6 +10,7 @@ import { CalculationPanel } from "./CalculationPanel";
 import { ResultActions } from "./ResultActions";
 import { StyleSignalDetails } from "./StyleSignalDetails";
 import { useLanguage } from "./LanguageProvider";
+import { DraftSummary } from "./result/DraftSummary";
 import { PendingState } from "./result/PendingState";
 import { SourceReview } from "./result/SourceReview";
 import { SystemNotice, type AnalysisFailure } from "./result/SystemNotice";
@@ -23,6 +24,7 @@ const RESULT_CARD_CLASS = "analysis-result";
 
 interface AnalysisResultProps {
   result: AnalysisResponse | null;
+  draft: string;
   analyzedText: string;
   status: AnalysisStatus;
   timestamp: string;
@@ -48,6 +50,7 @@ function revealAndFocus(node: HTMLElement) {
 
 export function AnalysisResult({
   result,
+  draft,
   analyzedText,
   status,
   timestamp,
@@ -98,15 +101,7 @@ export function AnalysisResult({
     return (
       <article className="analysis-result result-empty">
         <header>{heading}</header>
-        <div className="result-empty-body">
-          <div className="report-illustration" aria-hidden="true" />
-          <h3>{{ uz: "Natija shu yerda ko‘rinadi", ru: "Здесь появится результат", en: "Your results will appear here" }[locale]}</h3>
-          <p>{{
-            uz: "Matn kiriting yoki fayl yuklang va «Matnni tekshirish» tugmasini bosing.",
-            ru: "Введите текст или загрузите файл и нажмите «Проверить текст».",
-            en: "Enter text or upload a file, then select “Check text”.",
-          }[locale]}</p>
-        </div>
+        <DraftSummary text={draft} />
       </article>
     );
   }

@@ -39,14 +39,8 @@ test("simplified analyzer keeps privacy, upload and history while checking only 
       // Switching via React's control also proves hydration has completed before
       // screenshot's caret-hiding style temporarily mutates input attributes.
       await expect(page.locator("#hero-heading")).toHaveCSS("opacity", "1");
-      for (const paragraph of await page.locator(".hero-copy > p").all()) {
-        await expect(paragraph).toHaveCSS("opacity", "1");
-      }
-      if (testInfo.project.name.startsWith("desktop")) {
-        await expect(page.locator(".hero-artwork")).toHaveAttribute("data-artwork-state", "ready");
-        await expect(page.locator(".hero-artwork")).toHaveCSS("opacity", "1");
-        await page.locator(".hero-artwork img").evaluate(image => (image as HTMLImageElement).decode());
-      }
+      await expect(page.locator(".hero-content p")).toBeVisible();
+      await expect(page.locator(".draft-stats")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: join(tmpdir(), `rufact-analyzer-simple-first-${testInfo.project.name}.png`), fullPage: false, caret: "initial" });
     }

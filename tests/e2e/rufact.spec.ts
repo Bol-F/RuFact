@@ -8,62 +8,6 @@ async function selectRussian(page: import("@playwright/test").Page) {
   await changeLanguage(page, "ru");
 }
 
-test("hero artwork loads from the public asset", async ({ page }, testInfo) => {
-  const failedArtworkResponses: string[] = [];
-  const consoleErrors: string[] = [];
-
-  page.on("response", (response) => {
-    if (response.url().includes("/artwork/") && !response.ok()) {
-      failedArtworkResponses.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
-  });
-
-  await page.goto("/");
-  await selectRussian(page);
-
-  await expect(page).toHaveTitle(/RuFact/u);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const frameworkPortal = page.locator("nextjs-portal");
-  const frameworkOverlayText = (await frameworkPortal.count())
-    ? await frameworkPortal.evaluate((portal) => portal.shadowRoot?.textContent ?? "")
-    : "";
-  expect(frameworkOverlayText).not.toMatch(/Build Error|Runtime Error/u);
-
-  const heroArtwork = page.locator('.hero-artwork img.hero-collage').first();
-  if (testInfo.project.name.startsWith("desktop")) {
-    await expect(page.locator(".hero-artwork")).toHaveAttribute("data-artwork-locale", "ru");
-    await expect(page.locator(".hero-artwork")).toHaveAttribute("data-artwork-state", "ready");
-  }
-  if (testInfo.project.name.startsWith("mobile")) {
-    await expect(heroArtwork).toBeHidden();
-  } else {
-    await expect(heroArtwork).toBeVisible();
-  }
-  await expect
-    .poll(() =>
-      heroArtwork.evaluate(
-        (image) => {
-          const artwork = image as HTMLImageElement;
-          return artwork.complete && artwork.naturalWidth > 0 && artwork.naturalHeight > 0;
-        },
-      ),
-    )
-    .toBe(true);
-
-  if (process.env.CAPTURE_QA === "1") {
-    await page.screenshot({
-      path: join(tmpdir(), `rufact-hero-${testInfo.project.name}.png`),
-      fullPage: false,
-    });
-  }
-
-  expect(failedArtworkResponses).toEqual([]);
-  expect(consoleErrors).toEqual([]);
-});
-
 test("publishes an Android-installable web app manifest", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("mobile"), "Mobile installability check");
 
