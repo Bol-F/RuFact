@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ClipboardCopy, ExternalLink, X } from "lucide-react";
+import { Check, ClipboardCopy, ExternalLink, MessageSquareText, X } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -132,24 +132,27 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-3 text-ink open:flex backdrop:backdrop-blur-sm"
       >
         <section className="max-h-full w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-surface shadow-[var(--shadow-raised)]">
-          <header className="flex items-start justify-between gap-3 border-b border-line bg-page p-5 sm:p-7">
-            <div className="min-w-0">
-              <h2 id="feedback-title" className="font-serif text-2xl leading-tight tracking-tight text-ink sm:text-3xl">
+          <header className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-7">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                <MessageSquareText size={22} aria-hidden="true" />
+              </span>
+              <h2 id="feedback-title" className="text-xl leading-tight font-bold tracking-tight text-ink sm:text-2xl">
                 {labels.messageHeading}
               </h2>
-              <p id="feedback-description" className="mt-3 text-sm leading-relaxed text-muted">
-                {labels.description}
-              </p>
             </div>
             <button
               type="button"
               onClick={closeFeedback}
-              className="focus-ring grid size-11 shrink-0 place-items-center rounded-full border border-line text-ink hover:bg-surface"
+              className="focus-ring grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunken hover:text-ink"
               aria-label={labels.close}
             >
               <X size={18} aria-hidden="true" />
             </button>
           </header>
+          <p id="feedback-description" className="mt-4 px-5 text-sm leading-relaxed text-muted sm:px-7">
+            {labels.description}
+          </p>
 
           <div className="grid gap-5 p-5 sm:p-7">
             <label className="grid gap-2 text-sm font-semibold text-ink">
@@ -160,7 +163,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                   setCategory(event.target.value as keyof typeof labels.categories);
                   setCopySucceeded(false);
                 }}
-                className="focus-ring min-h-12 w-full min-w-0 rounded-xl border border-field bg-surface px-3 text-base font-normal text-ink"
+                className="focus-ring min-h-12 w-full min-w-0 rounded-xl border border-field bg-sunken focus:bg-surface px-3 text-base font-normal text-ink"
               >
                 {Object.entries(labels.categories).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -169,7 +172,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </label>
 
             {summary ? (
-              <div className="border-l-2 border-brand bg-brand-soft px-4 py-3 text-sm leading-snug text-ink" data-feedback-context>
+              <div className="rounded-xl bg-brand-soft px-4 py-3 text-sm leading-snug text-ink" data-feedback-context>
                 <p className="font-semibold text-muted">{checkResultCopy[locale].feedbackContext}</p>
                 <p className="mt-0.5 [overflow-wrap:anywhere]">{summary}</p>
               </div>
@@ -183,13 +186,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 ref={messageRef}
                 value={message}
                 maxLength={MAX_MESSAGE_LENGTH}
-                rows={5}
+                rows={4}
                 onChange={(event) => {
                   setMessage(event.target.value);
                   setCopySucceeded(false);
                 }}
                 placeholder={labels.placeholder}
-                className="focus-ring min-h-24 w-full resize-y rounded-xl border border-field bg-surface p-3 text-base leading-relaxed text-ink"
+                className="focus-ring min-h-24 w-full resize-y rounded-xl border border-field bg-sunken focus:bg-surface p-3 text-base leading-relaxed text-ink"
               />
               <p id="feedback-count" className="flex justify-between gap-2 text-xs text-muted">
                 <span>{minimumHint}</span>
@@ -198,7 +201,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 px-5 sm:flex-row sm:px-7">
+          <div className="flex flex-col gap-3 border-t border-line bg-page px-5 pt-5 sm:flex-row sm:px-7">
             <a
               href={issueUrl}
               target="_blank"
@@ -209,8 +212,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               }}
               className={`focus-ring inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold ${
                 isReady
-                  ? "bg-brand text-brand-ink hover:bg-brand/90"
-                  : "cursor-not-allowed bg-sunken text-muted"
+                  ? "bg-brand text-brand-ink shadow-[var(--shadow)] hover:bg-brand/90"
+                  : "cursor-not-allowed bg-brand-soft text-brand"
               }`}
             >
               {labels.github}
@@ -227,7 +230,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </button>
           </div>
 
-          <p className="mt-3 px-5 pb-5 text-xs leading-relaxed text-muted sm:px-7 sm:pb-7" role="status">
+          <p className="bg-page px-5 pt-3 pb-5 text-xs leading-relaxed text-muted sm:px-7 sm:pb-7" role="status">
             {copySucceeded
               ? labels.copiedStatus
               : labels.publicStatus}

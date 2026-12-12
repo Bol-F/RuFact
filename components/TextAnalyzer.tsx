@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  ArrowRight,
   FileText,
   LoaderCircle,
   Paperclip,
-  ShieldCheck,
+  Layers,
+  Sparkles,
   ChevronDown,
   Trash2,
 } from "lucide-react";
@@ -23,7 +23,6 @@ interface TextAnalyzerProps {
   documentMessage: { kind: "success" | "warning" | "error"; text: string } | null;
   topic: SearchTopic;
   onTopicChange: (topic: SearchTopic) => void;
-  geminiConfigured: boolean;
   onTextChange: (value: string) => void;
   onDocumentSelect: (file: File) => void;
   onClear: () => void;
@@ -40,7 +39,6 @@ export function TextAnalyzer({
   documentMessage,
   topic,
   onTopicChange,
-  geminiConfigured,
   onTextChange,
   onDocumentSelect,
   onClear,
@@ -48,7 +46,7 @@ export function TextAnalyzer({
 }: TextAnalyzerProps) {
   const isBusy = isLoading || isExtracting;
   const { locale, copy } = useLanguage();
-  const label = { uz: "Matn", ru: "Текст", en: "Text" }[locale];
+  const label = { uz: "Matn kiritish", ru: "Введите текст", en: "Your text" }[locale];
 
   return (
     <article className="text-analyzer">
@@ -56,7 +54,7 @@ export function TextAnalyzer({
         <div className="editor-tools">
           <h2>
             <label htmlFor="analysis-text">
-              <FileText size={18} aria-hidden="true" />
+              <FileText size={20} aria-hidden="true" />
               {label}
             </label>
           </h2>
@@ -86,32 +84,41 @@ export function TextAnalyzer({
               {copy.analyzer.fileTypes}<br />{copy.analyzer.filePrivacy}
             </span>
           )}
-          <div className="editor-topic">
-            <TopicControl value={topic} onChange={onTopicChange} disabled={isBusy} />
-            <ChevronDown size={15} aria-hidden="true" />
+        </div>
+        <div className="writing-area">
+          <textarea
+            id="analysis-text"
+            aria-label={copy.analyzer.inputLabel}
+            value={text}
+            maxLength={MAX_LENGTH}
+            enterKeyHint="send"
+            disabled={isBusy}
+            aria-describedby="text-counter text-helper analyzer-source-notice"
+            aria-invalid={Boolean(validationMessage)}
+            aria-errormessage={validationMessage ? "text-validation" : undefined}
+            onChange={(event) => onTextChange(event.target.value)}
+            onKeyDown={(event) => {
+              // Leave IME confirmation and Shift+Enter to the textarea.
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+              event.preventDefault();
+              if (!isBusy && !event.repeat) onSubmit();
+            }}
+            className="focus-ring"
+            placeholder={copy.analyzer.placeholder}
+          />
+
+          <div className="writing-meta">
+            <span id="text-counter">{text.length} / {MAX_LENGTH}</span>
+            <button
+              type="button" onClick={onClear} disabled={isBusy || !canClear}
+              aria-label={copy.analyzer.clearAria} title={copy.analyzer.clear}
+              className="clear-text focus-ring"
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              <span>{copy.analyzer.clear}</span>
+            </button>
           </div>
         </div>
-        <textarea
-          id="analysis-text"
-          aria-label={copy.analyzer.inputLabel}
-          value={text}
-          maxLength={MAX_LENGTH}
-          enterKeyHint="send"
-          disabled={isBusy}
-          aria-describedby="text-counter text-helper analyzer-source-notice"
-          aria-invalid={Boolean(validationMessage)}
-          aria-errormessage={validationMessage ? "text-validation" : undefined}
-          onChange={(event) => onTextChange(event.target.value)}
-          onKeyDown={(event) => {
-            // Leave IME confirmation and Shift+Enter to the textarea.
-            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-            event.preventDefault();
-            if (!isBusy && !event.repeat) onSubmit();
-          }}
-          className="focus-ring"
-          placeholder={copy.analyzer.placeholder}
-        />
-
         {validationMessage ? (
           <p
             id="text-validation"
@@ -140,15 +147,11 @@ export function TextAnalyzer({
           </p>
         ) : null}
         <div className="editor-bottom">
-          <span id="text-counter">{text.length} / {MAX_LENGTH}</span>
-          <button
-            type="button" onClick={onClear} disabled={isBusy || !canClear}
-            aria-label={copy.analyzer.clearAria} title={copy.analyzer.clear}
-            className="clear-text focus-ring"
-          >
-            <Trash2 size={16} aria-hidden="true" />
-            <span>{copy.analyzer.clear}</span>
-          </button>
+          <div className="editor-topic">
+            <Layers size={17} aria-hidden="true" />
+            <TopicControl value={topic} onChange={onTopicChange} disabled={isBusy} />
+            <ChevronDown size={15} aria-hidden="true" />
+          </div>
           <button
             type="button"
             disabled={isBusy}
@@ -159,24 +162,12 @@ export function TextAnalyzer({
             {isLoading ? (
               <><LoaderCircle className="animate-spin" size={19} aria-hidden="true" />{copy.analyzer.submitting}</>
             ) : (
-              <>{copy.analyzer.submit}<ArrowRight size={19} aria-hidden="true" /></>
+              <><Sparkles size={18} aria-hidden="true" />{copy.analyzer.submit}</>
             )}
           </button>
         </div>
         <p id="text-helper" className="sr-only">
           {copy.analyzer.helper} {copy.analyzer.helperDesktop}
-        </p>
-      </div>
-      <div className="source-note">
-        <ShieldCheck size={16} aria-hidden="true" />
-        <p id="analyzer-source-notice" data-testid="analyzer-source-notice">
-          {geminiConfigured ? (
-            <>
-              {copy.analyzer.sourcePrivacy} {copy.analyzer.privacyShort}{" "}
-              <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer"
-                className="focus-ring rounded-sm font-semibold underline underline-offset-2">{copy.analyzer.terms}</a>
-            </>
-          ) : copy.analyzer.internetUnavailable}
         </p>
       </div>
     </article>

@@ -36,16 +36,16 @@ export function EnglishModelQuality() {
   const { locale } = useLanguage();
   const copy = translations[locale];
   return (
-    <section id="english-quality" className="scroll-mt-8 border-t border-ink/65 py-10 sm:py-14" aria-labelledby="english-quality-heading" data-testid="en-model-quality">
+    <section id="english-quality" className="mb-5 scroll-mt-8 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-8" aria-labelledby="english-quality-heading" data-testid="en-model-quality">
       <article className="max-w-5xl">
-        <p className="break-all text-xs font-semibold text-muted">{quality.modelVersion}</p>
-        <h2 id="english-quality-heading" className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl text-ink">{copy.title}</h2>
+        <p className="break-all font-mono text-xs font-medium text-muted">{quality.modelVersion}</p>
+        <h2 id="english-quality-heading" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl text-ink">{copy.title}</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">{quality.datasetName} · {count(quality.trainingSamples, locale)} {copy.trained} · {count(quality.testSamples, locale)} {copy.test}</p>
-        <dl className="my-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <dl className="my-7 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-4">
           {([['Accuracy', quality.metrics.accuracy], ['Macro F1', quality.metrics.macroF1],
             ['Precision · FAKE', quality.metrics.precisionFake], ['Recall · FAKE', quality.metrics.recallFake]] as const).map(([label, value]) => (
-            <div key={label} className="min-w-0 border-t border-line pt-3">
-              <dt className="text-xs text-muted">{label}</dt><dd className="mt-1 font-serif text-3xl font-semibold tracking-tight text-brand tabular-nums">{percent(value)}</dd>
+            <div key={label} className="min-w-0 rounded-2xl bg-sunken p-4">
+              <dt className="text-xs text-muted">{label}</dt><dd className="mt-1 text-3xl font-bold tracking-tight text-brand tabular-nums">{percent(value)}</dd>
             </div>
           ))}
         </dl>

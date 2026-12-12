@@ -15,15 +15,11 @@ test("profile keeps advanced controls off the home screen and saves independent 
   await expect(page.locator(".site-footer .text-size-control, #analysis-history-trigger")).toHaveCount(0);
   const draft = "A draft stays while I adjust my profile.";
   await page.locator("#analysis-text").fill(draft);
-  const language = page.locator(".masthead [data-language-trigger]");
-  if (testInfo.project.name.startsWith("desktop")) {
-    await language.click();
-    await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
-    await expect(page.locator("#analysis-text")).toHaveValue(draft);
-  } else {
-    await expect(language).toBeHidden();
-  }
+  const language = page.locator(".portal-bar [data-language-trigger]");
+  await language.click();
+  await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
+  await expect(page.locator("#analysis-text")).toHaveValue(draft);
   const trigger = page.locator("[data-profile-trigger]:visible").first();
   const profile = await openProfile(page);
   await expect(page).toHaveURL(/\/$/);

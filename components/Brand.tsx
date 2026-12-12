@@ -6,8 +6,9 @@ import { useLanguage } from "./LanguageProvider";
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      <polygon fill="var(--brand)" points="20,0 24.5,3.2 30,2.7 32.3,7.7 37.3,10 36.8,15.5 40,20 36.8,24.5 37.3,30 32.3,32.3 30,37.3 24.5,36.8 20,40 15.5,36.8 10,37.3 7.7,32.3 2.7,30 3.2,24.5 0,20 3.2,15.5 2.7,10 7.7,7.7 10,2.7 15.5,3.2" />
-      <path d="m11.5 20 5.4 5.5L29 13.7" stroke="var(--brand-ink)" strokeWidth="3.7" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+      <rect x="1" y="1" width="38" height="38" rx="12" fill="#6046ee"/>
+      <path d="M9 19.5 16.5 27 31 12" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+      <path d="M25 28 31 22" stroke="#c3baff" strokeWidth="4" strokeLinecap="round"/>
     </svg>
   );
 }
@@ -21,7 +22,7 @@ export function Brand() {
       aria-label={homeLabel}
       className="brand focus-ring inline-flex min-h-11 items-center gap-2.5 rounded-lg text-ink no-underline"
     >
-      <BrandMark className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
+      <BrandMark className="h-7 w-7 shrink-0 sm:h-10 sm:w-10" />
       <span className="brand-name">RuFact</span>
     </Link>
   );

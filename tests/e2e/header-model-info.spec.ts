@@ -83,7 +83,7 @@ for (const locale of locales) {
       await changeLanguage(page, locale);
       await expectHealthyPage(page);
       const header = page.locator("header");
-      await expect(header.locator('a[href="/#how-it-works"], a[href="/#questions"]')).toHaveCount(0);
+      await expect(header.locator('.portal-help')).toHaveAttribute("href", "/#questions");
       await expect(page.locator("#how-it-works")).toHaveCount(1);
       await expect(page.locator("#questions")).toHaveCount(1);
       await expectChatCta(header.locator('a.header-chat:visible').first(), locale);
@@ -191,7 +191,7 @@ test("chat call to action is keyboard accessible and has an active state", async
   await expect(chat).toBeFocused();
   await expect(chat).toHaveCSS("outline-style", "solid");
   await expect(chat).toHaveCSS("outline-width", "2px");
-  await expect(chat).toHaveCSS("outline-color", "rgb(195, 66, 28)");
+  await expect(chat).toHaveCSS("outline-color", "rgb(91, 64, 220)");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/chat$/u);
   await expect(chat).toHaveAttribute("aria-current", "page");

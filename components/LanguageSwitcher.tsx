@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Languages } from "lucide-react";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { languageNames, localeTags, SUPPORTED_LOCALES } from "@/lib/i18n";
@@ -95,7 +95,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
           }
         }}
       >
-        <Languages className="language-trigger-icon" size={16} strokeWidth={1.9} aria-hidden="true" />
+        <Globe className="language-trigger-icon" size={16} strokeWidth={1.9} aria-hidden="true" />
         <span lang={localeTags[locale]}>{languageNames[locale]}</span>
         <ChevronDown className="language-trigger-chevron" size={15} strokeWidth={1.8} aria-hidden="true" />
       </button>

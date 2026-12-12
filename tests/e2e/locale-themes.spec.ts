@@ -34,6 +34,9 @@ async function expectPanelLayout(page: Page) {
   await expect.poll(() => page.evaluate(() => {
     const input = document.querySelector(".text-analyzer")!.getBoundingClientRect();
     const result = document.querySelector(".analysis-result")!.getBoundingClientRect();
+    if (window.innerWidth >= 960) {
+      return Math.abs(result.top - input.top) < 2 && result.left > input.right;
+    }
     return result.top >= input.bottom - 1 && result.left >= input.left - 1 && result.right <= input.right + 1;
   })).toBe(true);
 }
@@ -75,7 +78,7 @@ test("language changes keep the shared layout without losing the analyzer draft"
     const englishColumns = await page.locator(".analyzer-grid").evaluate(element =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
-    expect(englishColumns).toBe(1);
+    expect(englishColumns).toBe(2);
   }
 
   await changeLanguage(page, "ru");
@@ -94,7 +97,7 @@ test("language changes keep the shared layout without losing the analyzer draft"
     const uzbekColumns = await page.locator(".analyzer-grid").evaluate(element =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
-    expect(uzbekColumns).toBe(1);
+    expect(uzbekColumns).toBe(2);
   }
   await page.screenshot({ path: join(tmpdir(), `rufact-theme-uz-${testInfo.project.name}.png`) });
   expect(errors).toEqual([]);
@@ -126,8 +129,8 @@ test("all languages share one geometry and typography", async ({ page }) => {
 
 // Light and dark values of the ink, brand and brand-ink tokens (app/globals.css).
 const THEME_COLORS = {
-  light: { ink: "rgb(36, 35, 31)", brand: "rgb(195, 66, 28)", brandInk: "rgb(255, 255, 255)" },
-  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(255, 151, 114)", brandInk: "rgb(39, 22, 15)" },
+  light: { ink: "rgb(21, 26, 52)", brand: "rgb(91, 64, 220)", brandInk: "rgb(255, 255, 255)" },
+  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(180, 166, 255)", brandInk: "rgb(28, 20, 64)" },
 } as const;
 
 async function toggleTheme(page: Page) {

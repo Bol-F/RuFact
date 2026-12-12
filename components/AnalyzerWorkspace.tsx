@@ -1,5 +1,7 @@
 "use client";
 
+import { ShieldCheck } from "lucide-react";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
@@ -355,12 +357,24 @@ function AnalyzerWorkspaceSession({
           documentMessage={documentMessage}
           topic={topic}
           onTopicChange={value => setTopicOverride({ base: preferences.topic, value })}
-          geminiConfigured={geminiConfigured}
           onTextChange={handleTextChange}
           onDocumentSelect={handleDocumentSelect}
           onClear={handleClear}
           onSubmit={handleSubmit}
         />
+
+        <div className="source-note">
+          <ShieldCheck size={16} aria-hidden="true" />
+          <p id="analyzer-source-notice" data-testid="analyzer-source-notice">
+            {geminiConfigured ? (
+              <>
+                {copy.analyzer.sourcePrivacy} {copy.analyzer.privacyShort}{" "}
+                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer"
+                  className="focus-ring rounded-sm font-semibold underline underline-offset-2">{copy.analyzer.terms}</a>
+              </>
+            ) : copy.analyzer.internetUnavailable}
+          </p>
+        </div>
 
         <div className="analyzer-result-slot min-w-0">
           <AnalysisResult
@@ -380,7 +394,6 @@ function AnalyzerWorkspaceSession({
           <p className="sr-only" role="status">{status === "loading" ? resultStateCopy[locale].started : ""}</p>
         </div>
       </div>
-
     </section>
   );
 }

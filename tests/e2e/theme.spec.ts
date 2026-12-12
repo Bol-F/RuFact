@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const STORAGE_KEY = "rufact.preferences.v1";
 // --backdrop and --page in each theme (app/globals.css).
-const BACKDROP = { light: "rgb(252, 249, 242)", dark: "rgb(12, 14, 17)" } as const;
-const PAGE = { light: "rgb(252, 249, 242)", dark: "rgb(18, 20, 24)" } as const;
+const BACKDROP = { light: "rgb(247, 248, 253)", dark: "rgb(12, 14, 17)" } as const;
+const PAGE = { light: "rgb(247, 248, 253)", dark: "rgb(18, 20, 24)" } as const;
 
 async function savePreferences(page: Page, preferences: Record<string, string>) {
   await page.addInitScript(([key, value]) => {
@@ -107,4 +107,31 @@ test("the header theme control is labelled, keyboard operable and fits narrow ph
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS("background-color", BACKDROP.dark);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("portal reading controls resize text without losing a draft", async ({ page }) => {
+  await page.goto("/");
+  const bar = page.locator(".portal-bar");
+  await expect(bar.locator("time")).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(bar.locator(".portal-date")).toHaveText(/^\d{1,2}-[a-z]+ \d{4}-yil$/);
+  const draft = "Toshkent";
+  const input = page.locator("#analysis-text");
+  await input.fill(draft);
+  for (const size of ["larger", "normal"] as const) {
+    const buttons = bar.locator(".portal-reading button");
+    const button = size === "larger" ? buttons.last() : buttons.first();
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", size);
+    await expect(input).toHaveValue(draft);
+  }
+  const shortcut = page.locator(".portal-help");
+  if (await shortcut.isVisible()) {
+    await shortcut.click();
+  } else {
+    await page.locator(".header-menu").click();
+    await page.locator('#mobile-navigation a[href="/#questions"]').click();
+  }
+  await expect(page.locator("#questions")).toBeInViewport();
+  await expect(input).toHaveValue(draft);
 });

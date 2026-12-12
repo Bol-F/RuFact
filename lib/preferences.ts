@@ -7,7 +7,7 @@ export const TEXT_SIZES = ["normal", "large", "larger"] as const;
 /** Colour theme. It is chosen by the person and never follows the interface language. */
 export const THEMES = ["system", "light", "dark"] as const;
 /** Browser UI colours (the --page token) for each resolved theme. */
-export const THEME_COLORS = { light: "#fcf9f2", dark: "#121418" } as const;
+export const THEME_COLORS = { light: "#f7f8fd", dark: "#121418" } as const;
 export interface Preferences {
   font: (typeof FONT_STYLES)[number];
   textSize: (typeof TEXT_SIZES)[number];

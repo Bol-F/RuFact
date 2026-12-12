@@ -1,12 +1,12 @@
 "use client";
 
-import { Menu, MessageSquareText, Sparkles, UserRound, X } from "lucide-react";
+import { Menu, MessageSquareText, Sparkles, UserRound, X, ScanSearch, Boxes, Heart, CircleHelp } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { LanguageSwitcher } from "./LanguageSwitcher";
+import { PortalBar } from "./PortalBar";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
@@ -89,8 +89,8 @@ export function Header() {
     setIsProfileOpen(true);
   }
   const navigation = [
-    { label: copy.navigation.model, href: "/model" },
-    { label: copy.support.nav, href: "/support" },
+    { label: copy.navigation.model, href: "/model", icon: Boxes },
+    { label: copy.support.nav, href: "/support", icon: Heart },
   ];
 
   return (
@@ -104,13 +104,15 @@ export function Header() {
         }
       }}
     >
+      <PortalBar />
       <div className="masthead">
         <Brand />
 
         <nav aria-label={copy.navigation.main} className="hidden xl:block">
-          <ul className="flex items-center gap-8 text-[0.9375rem] font-medium text-ink">
+          <ul className="flex items-center gap-1 text-[0.9375rem] font-medium text-ink">
             <li>
               <Link className="focus-ring rounded-md hover:text-brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
+                <ScanSearch size={18} aria-hidden="true" />
                 {{ uz: "Tekshirish", en: "Fact check", ru: "Проверка" }[locale]}
               </Link>
             </li>
@@ -128,6 +130,7 @@ export function Header() {
                   href={item.href}
                   aria-current={pathname === item.href ? "page" : undefined}
                 >
+                  <item.icon size={17} aria-hidden="true" />
                   {item.label}
                 </Link>
               </li>
@@ -136,7 +139,6 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-2 xl:flex">
-          <LanguageSwitcher />
           <button type="button" aria-label={copy.navigation.feedback} title={copy.navigation.feedback}
             onClick={() => openFeedback({ source: "header" })}
             className="header-feedback focus-ring grid size-11 place-items-center rounded-full hover:bg-brand-soft">
@@ -146,8 +148,9 @@ export function Header() {
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]}
             title={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"}
             aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
-            className="focus-ring inline-flex items-center transition-colors">
+            className="profile-link focus-ring inline-flex items-center transition-colors">
             <UserRound size={19} aria-hidden="true" />
+            {{ uz: "Profil", ru: "Профиль", en: "Profile" }[locale]}
           </button>
         </div>
 
@@ -201,12 +204,16 @@ export function Header() {
                   aria-current={pathname === item.href ? "page" : undefined}
                   className="focus-ring block rounded-xl px-3 py-2.5 hover:bg-sunken"
                 >
+                  <item.icon size={17} aria-hidden="true" />
                   {item.label}
                 </Link>
               </li>
             ))}
-            <li>
-              <LanguageSwitcher compact />
+            <li className="md:hidden">
+              <Link href="/#questions" onClick={() => setIsOpen(false)} className="focus-ring">
+                <CircleHelp size={17} aria-hidden="true" />
+                {copy.navigation.faq}
+              </Link>
             </li>
             <li>
               <ThemeToggle variant="row" />

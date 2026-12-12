@@ -18,19 +18,19 @@ const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
 const topicChoices = ["general", "news", "sport", "health", "science", "politics"] as const;
 const fontStyles: Record<(typeof fontChoices)[number], CSSProperties> = {
   original: { fontFamily: "var(--font-onest), system-ui, sans-serif" },
-  sans: { fontFamily: "var(--font-onest), system-ui, sans-serif" },
+  sans: { fontFamily: "system-ui, sans-serif" },
   serif: { fontFamily: "var(--font-literata), Georgia, serif" },
 };
 
 function SettingSection({ title, description, icon, children, id }: { title: string; description: string; icon: ReactNode; children: ReactNode; id?: string }) {
   return (
-    <section id={id} className="grid min-w-0 items-start gap-5 border-t border-line py-7 first:border-ink/60 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:py-9">
+    <section id={id} className="flex min-w-0 flex-col gap-5 rounded-[20px] border border-line bg-surface p-4 shadow-[var(--shadow)] sm:p-6 lg:first:row-span-2 lg:[&:nth-child(4)]:col-span-2">
       <div>
-        <h2 className="flex items-center gap-2.5 font-serif text-xl font-semibold tracking-tight">
-          <span aria-hidden="true" className="text-brand">{icon}</span>
+        <h2 className="flex items-center gap-3 text-lg font-bold tracking-tight">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">{icon}</span>
           {title}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{description}</p>
       </div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -52,8 +52,8 @@ function PreferenceChoice({ name, value, selected, onSelect, title, note, icon, 
   return (
     <label className="relative min-w-0 cursor-pointer">
       <input type="radio" name={`profile-${name}`} value={value} checked={selected} onChange={onSelect} className="peer sr-only" />
-      <span className={`flex h-full min-h-12 flex-col justify-center gap-1 rounded-xl border px-3 py-2.5 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand peer-disabled:cursor-wait ${selected ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-brand"}`}>
-        <span className="flex items-center gap-2 text-sm font-semibold" style={titleStyle}>
+      <span className={`flex h-full min-h-12 flex-col justify-center gap-1 rounded-xl border px-3 py-2.5 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand peer-disabled:cursor-wait ${selected ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface hover:border-brand"}`}>
+        <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold" style={titleStyle}>
           {icon}{title}
           {selected && <Check className="ml-auto shrink-0 text-brand" size={16} aria-hidden="true" />}
         </span>
@@ -87,7 +87,7 @@ export function ProfileSettings({ onClose, onRestore, restoreDisabled = false }:
 
   return (
     <div className="content-gutter wrap-anywhere" data-testid="profile-settings">
-      <div className="mx-auto max-w-5xl pb-8">
+      <div className="mx-auto max-w-6xl pb-12">
         {onClose ? (
           <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-page py-2">
             <span className="flex items-center gap-2 text-xs font-medium text-muted">
@@ -102,17 +102,17 @@ export function ProfileSettings({ onClose, onRestore, restoreDisabled = false }:
             <ArrowLeft size={16} aria-hidden="true" />{copy.back}
           </Link>
         )}
-        <div className="py-6 sm:py-8">
-          {!onClose && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">{copy.eyebrow}</p>}
-          <h1 id="profile-heading" className="mt-1 font-serif text-3xl leading-tight font-semibold tracking-[-0.04em] sm:text-[2.75rem]">{copy.title}</h1>
+        <div className="py-6 sm:py-7">
+          {!onClose && <p className="mb-2 text-sm font-semibold text-brand">{copy.eyebrow}</p>}
+          <h1 id="profile-heading" className="text-3xl leading-tight font-bold tracking-[-0.04em] sm:text-4xl">{copy.title}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">{copy.intro}</p>
-          <p role="status" className={`mt-4 flex items-start gap-2 text-xs leading-relaxed ${persistent ? "text-muted" : "text-mixed"}`}>
+          <p role="status" className={`mt-4 flex w-fit items-start gap-2 text-sm leading-relaxed ${persistent ? "text-muted" : "text-mixed"}`}>
             <ShieldCheck size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
             {!onClose && `${copy.local} · `}{!ready ? copy.loading : persistent ? copy.saved : copy.sessionOnly}
           </p>
         </div>
 
-        <div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <SettingSection title={copy.interface} description={copy.interfaceText} icon={<BookOpen size={20} />}>
             <fieldset disabled={!ready} data-testid="profile-language">
               <legend className="mb-2 flex items-center gap-2 text-sm font-bold"><Languages size={15} aria-hidden="true" />{copy.language}</legend>
@@ -133,11 +133,11 @@ export function ProfileSettings({ onClose, onRestore, restoreDisabled = false }:
                 {sizeChoices.map((value, index) => (
                   <PreferenceChoice key={value} name="text-size" value={value} selected={preferences.textSize === value}
                     onSelect={() => setPreference("textSize", value)} title={copy.sizes[value]}
-                    icon={<span aria-hidden="true" className="font-serif font-semibold" style={{ fontSize: `${14 + index * 3}px` }}>A</span>} />
+                    icon={<span aria-hidden="true" className="font-bold" style={{ fontSize: `${14 + index * 3}px` }}>A</span>} />
                 ))}
               </div>
             </fieldset>
-            <p className="mt-5 border-l-2 border-brand pl-4 text-sm leading-relaxed text-muted">{copy.preview}</p>
+            <p className="mt-5 rounded-xl bg-sunken p-4 text-sm leading-relaxed text-ink">{copy.preview}</p>
           </SettingSection>
 
           <SettingSection title={copy.theme} description={copy.themeText} icon={<Palette size={20} />}>
@@ -176,7 +176,7 @@ export function ProfileSettings({ onClose, onRestore, restoreDisabled = false }:
           </SettingSection>
 
           <SettingSection title={copy.telegram} description={copy.telegramText} icon={<Send size={20} />}>
-            <a href="https://t.me/RuFact_bot" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-bold text-page hover:bg-brand hover:text-brand-ink" aria-label={`${copy.telegramOpen}: @RuFact_bot`}>
+            <a href="https://t.me/RuFact_bot" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-brand-ink hover:opacity-90" aria-label={`${copy.telegramOpen}: @RuFact_bot`}>
               @RuFact_bot<ArrowUpRight size={15} aria-hidden="true" />
             </a>
           </SettingSection>

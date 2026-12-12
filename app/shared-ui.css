@@ -73,23 +73,139 @@
 .language-switcher-compact .language-menu { position: static; width: 100%; max-width: 100%; margin-top: 8px; box-shadow: none; }
 @keyframes language-menu-enter { from { opacity: 0; translate: 0 -3px; } to { opacity: 1; translate: 0 0; } }
 
+/* Public service shortcuts */
+.portal-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  min-height: 42px;
+  max-width: 1280px;
+  margin: auto;
+  color: #fff;
+  font-size: .8125rem;
+  font-weight: 500;
+}
+.portal-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 50%;
+  margin-inline: -51vw;
+  background: #202947;
+  z-index: -1;
+}
+.portal-time, .portal-help, .portal-reading { display: flex; align-items: center; gap: 8px; }
+.portal-time { margin-right: auto; font-variant-numeric: tabular-nums; }
+.portal-date, .portal-reading { border-left: 1px solid #ffffff46; padding-left: 1.35rem; }
+.portal-date { margin-left: .75rem; }
+.portal-time svg, .portal-reading svg { color: #d2d8ff; }
+.portal-reading { gap: 2px; }
+.portal-reading svg { margin-right: 6px; }
+.portal-reading button {
+  width: 30px;
+  min-height: 30px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.portal-reading button:nth-of-type(2) { font-size: 16px; }
+.portal-reading button:last-child { font-size: 19px; }
+.portal-reading button:is(:hover, [aria-pressed="true"]) { background: #ffffff26; }
+.portal-help { min-height: 32px; }
+.portal-help:hover { text-decoration: underline; }
+.portal-bar .focus-ring:focus-visible { outline-color: white; }
+.site-header .portal-bar .language-menu-trigger {
+  color: inherit;
+  min-height: 40px;
+  font-size: .8125rem;
+  padding: 0;
+  gap: 7px;
+  border-radius: 4px;
+}
+.site-header .portal-bar .language-menu-trigger:hover { color: #ddd8ff; }
+@media(max-width:767px) {
+  .portal-date, .portal-help, .portal-reading svg { display:none; }
+  .portal-bar { gap: 10px; margin-right: 6px; }
+  .portal-reading { padding-left: 0; border: 0; }
+  .portal-bar .portal-reading button { min-height: 34px; width: 26px; }
+  .portal-bar .language-trigger-icon { display:none; }
+  .portal-time { gap: 5px; }
+}
+@media(max-width:470px) {
+  .portal-bar { font-size: .75rem; gap: 6px; }
+  .portal-time { gap: 4px; }
+  .portal-time svg { display:none; }
+  .site-header .portal-bar .language-menu-trigger { font-size: .75rem; gap:4px; }
+}
+@media(max-width:365px) {
+  .portal-time span:not(.portal-date) { position:absolute; clip-path:inset(50%); width:1px; overflow:hidden; }
+  .portal-time svg { display:block; }
+}
+@media(max-width:959px) {
+  .portal-date { display:none; }
+}
+@media(max-height:600px) { .chat-shell .portal-bar { display:none; } }
+
 /* Navigation */
-.site-header { max-width: 1440px; padding-inline: clamp(16px, 5vw, 80px); }
-.site-header::after { content:""; position:absolute; inset:auto 50% 0; width:100vw; margin-left:-50vw; height:1px; background:var(--line); }
-.masthead { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:76px; }
-.brand { font-family:var(--font-literata), Georgia, serif; }
-.brand-name { font-size:1.65rem; font-weight:600; letter-spacing:-.06em; line-height:1; padding-bottom:.16em; }
-.site-header nav a, .header-chat { display:inline-flex; align-items:center; gap:8px; min-height:44px; min-width:44px; }
-.site-header nav a[aria-current], .header-chat:hover { color:var(--brand); }
-.site-header nav a[aria-current] { font-weight:650; }
-.header-chat--compact { justify-content:center; font-size:.875rem; font-weight:550; }
-.masthead :is([data-profile-trigger], [data-theme-toggle], .header-menu) { background:transparent; border:0; border-radius:50%; width:44px; height:44px; padding:0; justify-content:center; }
-.site-header [data-profile-trigger] { background:var(--ink); color:var(--page); }
-.masthead :is([data-theme-toggle], .header-menu):hover { background:var(--brand-soft); }
-.site-header [data-profile-trigger]:hover { background:var(--brand); color:var(--brand-ink); }
+.site-header {
+  max-width: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  padding-inline: 5%;
+}
+.masthead {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  min-height:76px;
+  max-width:1280px;
+  margin:auto;
+}
+.brand-name { font-family: var(--font-onest), sans-serif; font-size:1.7rem; font-weight:750; letter-spacing:-.055em; line-height:1; }
+.site-header nav a, .header-chat {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:46px;
+  min-width:46px;
+  padding-inline:14px;
+  color:var(--muted);
+  border-radius:12px;
+  transition:background-color .16s, color .16s;
+}
+.site-header nav a:hover, .header-chat:hover { color:var(--brand); background:var(--sunken); }
+.site-header nav a[aria-current] { color: var(--brand); background:var(--brand-soft); font-weight:600; }
+.header-chat--compact { justify-content:center; font-size:.875rem; font-weight:550; color:var(--brand); padding-inline:8px; }
+.masthead :is([data-profile-trigger], [data-theme-toggle], .header-menu, .header-feedback) {
+  color:var(--muted);
+  background:transparent;
+  border:0;
+  border-radius:50%;
+  width:44px;
+  height:44px;
+  padding:0;
+  justify-content:center;
+}
+.masthead [data-profile-trigger] { background:var(--brand-soft); color:var(--brand); }
+.masthead .profile-link[data-profile-trigger] {
+  width: auto;
+  padding: 0 1rem;
+  gap: 8px;
+  border-radius: 12px;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.masthead :is([data-theme-toggle], .header-menu, .header-feedback):hover { background:var(--sunken); color:var(--brand); }
+.masthead [data-profile-trigger]:hover { background:var(--brand); color:var(--brand-ink); }
 .site-header .language-menu-trigger { background:transparent; border:0; font-weight:500; min-width:0; padding-inline:8px; }
+@media(min-width:1280px) and (max-width:1440px) {
+  .site-header nav a { padding-inline:9px; }
+  .site-header { padding-inline:3%; }
+}
 #mobile-navigation { animation: language-menu-enter 160ms ease-out; }
-#mobile-navigation a { width:100%; padding-inline:12px; }
+#mobile-navigation a { width:100%; min-height:48px; padding-inline:12px; }
 @media(max-width:639px){
   .masthead { min-height:66px; gap:4px; }
   .site-header { padding-inline:16px 8px; }

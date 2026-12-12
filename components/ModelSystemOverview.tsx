@@ -80,46 +80,46 @@ export function ModelSystemOverview() {
   const copy = translations[locale];
 
   return (
-    <section aria-labelledby="system-overview-heading" id="verification" className="regional-model-architecture scroll-mt-6 py-10 sm:py-14" data-testid="model-system-overview">
-      <div className="pb-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.17em] text-brand">{copy.eyebrow}</p>
-        <h2 id="system-overview-heading" className="mt-2 font-serif text-[1.8125rem] leading-tight font-semibold tracking-[-0.035em] text-ink sm:text-[2.25rem]">{copy.title}</h2>
+    <section aria-labelledby="system-overview-heading" id="verification" className="regional-model-architecture scroll-mt-6 pt-5" data-testid="model-system-overview">
+      <div className="pb-5">
+        <p className="text-sm font-semibold text-brand">{copy.eyebrow}</p>
+        <h2 id="system-overview-heading" className="mt-1 text-2xl leading-tight font-bold tracking-tight text-ink sm:text-3xl">{copy.title}</h2>
         <p className="mt-3 max-w-[780px] text-[0.9375rem] leading-[1.65] text-muted">{copy.lead}</p>
       </div>
-      <div className="regional-model-stages grid gap-6 lg:grid-cols-3 lg:gap-10" data-testid="model-routing">
+      <div className="regional-model-stages grid gap-4 lg:grid-cols-3" data-testid="model-routing">
         {copy.routes.map((route, index) => {
           const presentation = routePresentation[index];
           const Icon = presentation.icon;
           return (
-            <article key={presentation.id} data-testid={`model-route-${presentation.id}`} className="regional-model-stage min-w-0 border-t border-line pt-5">
-              <span className={`grid h-10 w-10 place-items-center rounded-full ${presentation.iconClass}`}><Icon size={22} strokeWidth={1.9} aria-hidden="true" /></span>
-              <div className="regional-model-stage-copy min-w-0">
+            <article key={presentation.id} data-testid={`model-route-${presentation.id}`} className="regional-model-stage flex min-w-0 flex-col rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
+              <span className={`grid size-12 place-items-center rounded-2xl ${presentation.iconClass}`}><Icon size={22} strokeWidth={1.9} aria-hidden="true" /></span>
+              <div className="regional-model-stage-copy flex min-w-0 flex-1 flex-col">
                 <h3 className="mt-4 text-xl font-bold tracking-[-0.02em] text-ink">{route.title}</h3>
-                <p className="mt-2 text-xs font-bold leading-[1.5] text-brand">{route.badge}</p>
-                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-muted">{route.description}</p>
-                <p className="regional-model-stage-detail mt-4 text-xs font-semibold leading-[1.55] text-muted">{route.detail}</p>
+                <p className="mt-1 text-sm font-semibold leading-relaxed text-brand">{route.badge}</p>
+                <p className="my-4 text-[0.9375rem] leading-[1.65] text-muted">{route.description}</p>
+                <p className="regional-model-stage-detail mt-auto border-t border-line pt-4 text-xs font-semibold leading-[1.55] text-muted">{route.detail}</p>
               </div>
             </article>
           );
         })}
       </div>
-      <div className="mt-10 border-t border-line py-8" data-testid="model-verdict-rules">
-        <h3 className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl text-ink">{copy.verdictTitle}</h3>
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
+      <div className="mt-5 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-8" data-testid="model-verdict-rules">
+        <h3 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{copy.verdictTitle}</h3>
+        <div className="mt-5 grid gap-3">
           {copy.verdicts.map(verdict => (
-            <article key={verdict.label} className={`min-w-0 rounded-xl border p-5 ${verdictTones[verdict.label]}`}>
+            <article key={verdict.label} className={`grid min-w-0 items-center gap-2 rounded-xl border px-5 py-4 md:grid-cols-[1fr_2fr] md:gap-5 ${verdictTones[verdict.label]}`}>
               <h4 className="text-[0.9375rem] font-extrabold">{verdict.title}</h4>
-              <p className="mt-2 text-sm leading-[1.65]">{verdict.text}</p>
+              <p className="text-sm leading-[1.65]">{verdict.text}</p>
             </article>
           ))}
         </div>
-        <div className="mt-10" data-testid="model-claim-corrections">
-          <h3 className="font-serif text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{copy.correctionTitle}</h3>
+        <div className="mt-7" data-testid="model-claim-corrections">
+          <h3 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{copy.correctionTitle}</h3>
           <p className="mt-2 max-w-[1000px] text-[0.9375rem] leading-[1.65] text-muted">{copy.correction}</p>
-          <p className="mt-6 max-w-4xl border-l-2 border-brand pl-5 font-serif text-lg leading-relaxed text-ink">{copy.example}</p>
+          <p className="mt-4 rounded-xl bg-brand-soft p-4 text-base leading-relaxed text-ink">{copy.example}</p>
         </div>
       </div>
-      <div className="flex gap-3 max-w-4xl">
+      <div className="flex gap-3 px-3 py-6">
         <ShieldCheck className="mt-0.5 shrink-0 text-supported" size={19} aria-hidden="true" />
         <p className="text-sm leading-[1.65] text-muted">{copy.warning}</p>
       </div>

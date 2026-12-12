@@ -3,21 +3,21 @@
 /*
  * Design tokens. Every colour is light-dark(light, dark). The person picks the
  * theme (system / light / dark) in their profile; it never follows the
- * interface language. Text pairs meet WCAG AA in both themes (see docs/redesign/FRONTEND_PLAN.md).
+ * interface language.
  */
 :root {
   color-scheme: light dark;
-  --backdrop: light-dark(#fcf9f2, #0c0e11);
-  --page: light-dark(#fcf9f2, #121418);
+  --backdrop: light-dark(#f7f8fd, #0c0e11);
+  --page: light-dark(#f7f8fd, #121418);
   --surface: light-dark(#ffffff, #1b1e24);
-  --sunken: light-dark(#f7f5f0, #16191e);
-  --ink: light-dark(#24231f, #e7e9ed);
-  --muted: light-dark(#65625b, #a2aab8);
-  --line: light-dark(#dedbd3, #2f343d);
+  --sunken: light-dark(#f7f8fc, #16191e);
+  --ink: light-dark(#151a34, #e7e9ed);
+  --muted: light-dark(#59627b, #a2aab8);
+  --line: light-dark(#e0e4f0, #2f343d);
   --field: light-dark(#7b8494, #6f7889);
-  --brand: light-dark(#c3421c, #ff9772);
-  --brand-ink: light-dark(#ffffff, #27160f);
-  --brand-soft: light-dark(#fff0e7, #452c24);
+  --brand: light-dark(#5b40dc, #b4a6ff);
+  --brand-ink: light-dark(#ffffff, #1c1440);
+  --brand-soft: light-dark(#efedff, #30294e);
   --supported: light-dark(#14593a, #6fd19f);
   --supported-soft: light-dark(#eaf0ed, #283b38);
   --contradicted: light-dark(#c42b1c, #ff7a6e);
@@ -28,7 +28,7 @@
   --unverified-soft: light-dark(#f0f0f2, #31343c);
   --opinion: light-dark(#5d4a8c, #bba9f0);
   --opinion-soft: light-dark(#f0eff5, #353445);
-  --shadow: 0 1px 2px light-dark(rgb(22 27 38 / 0.06), rgb(0 0 0 / 0.4)), 0 4px 16px light-dark(rgb(22 27 38 / 0.05), rgb(0 0 0 / 0.25));
+  --shadow: 0 2px 4px #171d4204, 0 10px 28px light-dark(#3938750a, #0002);
   --focus: var(--brand);
   --shadow-raised: 0 8px 32px light-dark(rgb(22 27 38 / 0.14), rgb(0 0 0 / 0.5));
 
@@ -49,7 +49,7 @@ html[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --font-sans: var(--font-onest);
-  --font-serif: var(--font-literata);
+  --font-serif: var(--font-onest);
   --color-backdrop: var(--backdrop);
   --color-page: var(--page);
   --color-surface: var(--surface);
@@ -110,10 +110,11 @@ select {
 }
 
 /* Reading style can change independently of the interface language/palette. */
+html[data-font="sans"] body { font-family: system-ui, sans-serif; }
 html[data-font="sans"] :is(.font-serif, .support-intro h1, .support-card h2, .support-alternatives h2, .support-alternative strong) {
-  font-family: var(--font-onest), system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
 }
-html[data-font="serif"] body {
+html[data-font="serif"] :is(body, .font-serif) {
   font-family: var(--font-literata), Georgia, serif;
 }
 

@@ -114,15 +114,15 @@ export function SupportPageContent({ availability }: { availability: SupportAvai
 
   return (
     <div className="support-page content-gutter">
-      <section className="support-intro" aria-labelledby="support-heading">
-        <Link className="support-back focus-ring" href="/#analyzer"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</Link>
-        <div className="support-emblem" aria-hidden="true"><Heart size={22} fill="currentColor" /></div>
-        <h1 id="support-heading">{copy.title}</h1>
-        <p className="support-intro-copy">{copy.intro}</p>
-        <p className="support-voluntary">{copy.voluntary}</p>
-      </section>
-
+      <Link className="support-back focus-ring" href="/#analyzer"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</Link>
       <div className="support-methods">
+        <section className="support-intro" aria-labelledby="support-heading">
+          <div className="support-emblem" aria-hidden="true"><Heart size={26} fill="currentColor" /></div>
+          <h1 id="support-heading">{copy.title}</h1>
+          <p className="support-intro-copy">{copy.intro}</p>
+          <p className="support-voluntary">{copy.voluntary}</p>
+        </section>
+
         <section className="support-card support-stars" aria-labelledby="stars-heading" data-testid="support-stars" data-enabled={availability.starsEnabled}>
           <div className="support-card-heading">
             <span className="support-icon support-icon-star"><Star size={28} fill="currentColor" strokeWidth={1.5} aria-hidden="true" /></span>
@@ -173,27 +173,25 @@ export function SupportPageContent({ availability }: { availability: SupportAvai
           <p className="support-payment-note" id="support-invoice-note"><ShieldCheck size={17} aria-hidden="true" /><span>{copy.invoiceNotPaid}</span></p>
         </section>
 
-        <div className="support-sidebar">
-          <section className="support-card support-wallet" aria-labelledby="wallet-heading" data-testid="support-wallet">
-            <div className="support-card-heading"><span className="support-icon support-icon-wallet"><Wallet size={26} aria-hidden="true" /></span><div><h2 id="wallet-heading">{copy.walletTitle}</h2></div></div>
-            <p className="support-wallet-description">{copy.walletDescription}</p>
+        <section className="support-alternatives" aria-labelledby="other-support-heading">
+          <h2 id="other-support-heading">{copy.otherTitle}</h2>
+          <p className="support-other-intro">{copy.otherIntro}</p>
+          <div className="support-alternative-list">
+            <a className="support-alternative focus-ring" href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><span className="support-alternative-icon"><GitHubMark /></span><span><strong>{copy.githubTitle}</strong><span>{copy.githubDescription}</span></span><ArrowRight className="support-alternative-arrow" size={19} aria-hidden="true" /></a>
+            <button className="support-alternative focus-ring" type="button" onClick={shareProject}><span className="support-alternative-icon"><Share2 size={24} aria-hidden="true" /></span><span><strong>{copy.shareTitle}</strong><span>{copy.shareDescription}</span></span><ArrowRight className="support-alternative-arrow" size={19} aria-hidden="true" /></button>
+            <button className="support-alternative focus-ring" type="button" onClick={() => openFeedback()}><span className="support-alternative-icon"><MessageSquareText size={24} aria-hidden="true" /></span><span><strong>{copy.feedbackTitle}</strong><span>{copy.feedbackDescription}</span></span><ArrowRight className="support-alternative-arrow" size={19} aria-hidden="true" /></button>
+          </div>
+          <p className="support-share-status" role="status">{shareMessage}</p>
+        </section>
 
-            <div className="support-wallet-status"><LockKeyhole size={16} aria-hidden="true" />{copy.walletStatus}</div>
-            <p className="support-wallet-eligibility">{copy.walletEligibility}</p>
-            <p className="support-wallet-note">{copy.walletNote}</p>
-          </section>
+        <section className="support-card support-wallet" aria-labelledby="wallet-heading" data-testid="support-wallet">
+          <div className="support-card-heading"><span className="support-icon support-icon-wallet"><Wallet size={26} aria-hidden="true" /></span><div><h2 id="wallet-heading">{copy.walletTitle}</h2></div></div>
+          <p className="support-wallet-description">{copy.walletDescription}</p>
 
-          <section className="support-alternatives" aria-labelledby="other-support-heading">
-            <h2 id="other-support-heading">{copy.otherTitle}</h2>
-            <p className="support-other-intro">{copy.otherIntro}</p>
-            <div className="support-alternative-list">
-              <a className="support-alternative focus-ring" href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><span className="support-alternative-icon"><GitHubMark /></span><span><strong>{copy.githubTitle}</strong><span>{copy.githubDescription}</span></span><ArrowRight className="support-alternative-arrow" size={19} aria-hidden="true" /></a>
-              <button className="support-alternative focus-ring" type="button" onClick={shareProject}><span className="support-alternative-icon"><Share2 size={24} aria-hidden="true" /></span><span><strong>{copy.shareTitle}</strong><span>{copy.shareDescription}</span></span><ArrowRight className="support-alternative-arrow" size={19} aria-hidden="true" /></button>
-              <button className="support-alternative focus-ring" type="button" onClick={() => openFeedback()}><span className="support-alternative-icon"><MessageSquareText size={24} aria-hidden="true" /></span><span><strong>{copy.feedbackTitle}</strong><span>{copy.feedbackDescription}</span></span><ArrowRight className="support-alternative-arrow" size={19} aria-hidden="true" /></button>
-            </div>
-            <p className="support-share-status" role="status">{shareMessage}</p>
-          </section>
-        </div>
+          <div className="support-wallet-status"><LockKeyhole size={16} aria-hidden="true" />{copy.walletStatus}</div>
+          <p className="support-wallet-eligibility">{copy.walletEligibility}</p>
+          <p className="support-wallet-note">{copy.walletNote}</p>
+        </section>
       </div>
       <section className="support-trust" aria-labelledby="support-trust-heading"><ShieldCheck size={21} aria-hidden="true" /><div><h2 id="support-trust-heading">{copy.trustTitle}</h2><p>{copy.trust}</p>{availability.contactUrl ? <a className="focus-ring" href={availability.contactUrl} target="_blank" rel="noopener noreferrer">{copy.contact}<ExternalLink size={13} aria-hidden="true" /></a> : null}</div></section>
     </div>

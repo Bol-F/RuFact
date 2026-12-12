@@ -58,8 +58,8 @@ export function ModelEvaluationDetails() {
 
   return (
     <section className="pb-12 sm:pb-16" aria-labelledby="evaluation-details-title" data-testid="ru-evaluation-details">
-      <details className="group overflow-hidden rounded-xl border border-line bg-surface">
-        <summary className="focus-ring flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-8 [&::-webkit-details-marker]:hidden">
+      <details className="group overflow-hidden rounded-[20px] border border-line bg-surface shadow-[var(--shadow)]">
+        <summary className="focus-ring flex min-h-[72px] hover:bg-sunken cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-8 [&::-webkit-details-marker]:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-unverified-soft text-unverified"><GitCompareArrows size={20} aria-hidden="true" /></span>
             <div>

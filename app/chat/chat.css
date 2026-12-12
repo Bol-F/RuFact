@@ -3,19 +3,46 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  width: min(100% - 32px, 860px);
+  width: min(100% - 48px, 948px);
   margin-inline: auto;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
 .chat-toolbar {
-  padding-block: clamp(8px, 2dvh, 22px);
+  padding-block: clamp(10px, 3dvh, 30px);
 }
 
 .chat-intro h2 {
-  font-size: clamp(1.85rem, 4vw, 2.85rem);
+  font-size: clamp(1.625rem, 3.5vw, 2.375rem);
+  font-weight: 700;
   line-height: 1.18;
   letter-spacing: -0.045em;
+}
+
+.chat-emblem {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 0 0 7px var(--brand-soft), 0 10px 24px color-mix(in srgb, var(--brand) 20%, transparent);
+}
+
+.chat-prompts {
+  margin-top: clamp(24px, 4dvh, 40px);
+}
+
+.chat-prompt {
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+}
+
+.chat-prompt span {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: start;
 }
 
 .chat-workspace textarea {
@@ -26,13 +53,39 @@
   display: none;
 }
 
-@media (max-height: 740px) {
-  .chat-intro h2 {
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
-    margin-top: 10px;
+@media (max-width: 639px) {
+  .chat-workspace {
+    width: calc(100% - 24px);
   }
 
-  .chat-intro > div {
+  .chat-prompt {
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto;
+  }
+
+  .chat-prompt span {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .chat-toolbar {
+    padding-block: 12px;
+  }
+}
+
+@media (max-height: 800px), (max-width: 639px) {
+  .chat-intro h2 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin-top: 18px;
+  }
+
+  .chat-emblem {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .chat-prompts {
     margin-top: 16px;
   }
 
@@ -51,6 +104,8 @@
   }
 
   .chat-workspace .chat-followups,
+  .chat-toolbar p,
+  .chat-emblem,
   .chat-hints,
   .chat-caution {
     display: none;
@@ -62,6 +117,10 @@
 
   .chat-toolbar {
     padding-block: 2px;
+  }
+
+  .chat-composer {
+    padding: 6px;
   }
 
   .chat-composer > :has(textarea) {

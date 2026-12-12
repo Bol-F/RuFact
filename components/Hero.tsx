@@ -17,14 +17,17 @@ export function Hero() {
       data-region={{ uz: "uzbekistan", ru: "russia", en: "united-kingdom" }[locale]}
       aria-labelledby="hero-heading"
     >
-      <h1 id="hero-heading" className="hero-heading font-serif">
-        {start} <em className="hero-title-accent">{accent}</em>
-      </h1>
-      <p>{{
-        uz: "Yangilik, post yoki maqoladagi da’volarni tekshiring va natijani manbalar bilan solishtiring.",
-        en: "Check claims in a news story, post or article and compare the results with your sources.",
-        ru: "Проверьте утверждения из новости, поста или статьи и сравните результат с источниками.",
-      }[locale]}</p>
+      <div className="hero-content">
+        <h1 id="hero-heading" className="hero-heading">
+          {start} <span className="hero-title-accent">{accent}</span>
+        </h1>
+        <p>{{
+          uz: "Yangilik, maqola yoki ijtimoiy tarmoqdagi postni kiriting. RuFact undagi da’volarni tahlil qilishga yordam beradi.",
+          en: "Paste a news story, article or social post. RuFact helps you assess the claims it makes.",
+          ru: "Вставьте новость, статью или пост из соцсетей. RuFact поможет проверить утверждения из текста.",
+        }[locale]}</p>
+      </div>
+      <div className="review-illustration" aria-hidden="true" />
     </section>
   );
 }

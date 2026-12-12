@@ -1,6 +1,6 @@
 "use client";
 
-import { SearchCheck } from "lucide-react";
+import { ChartNoAxesColumn } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import type { AnalysisResponse } from "@/lib/api";
 import { resultStateCopy } from "@/lib/result-state-copy";
@@ -19,7 +19,7 @@ export { retryWaitSeconds, type AnalysisFailure } from "./result/SystemNotice";
 
 export type AnalysisStatus = "initial" | "loading" | "success" | "error";
 
-const RESULT_CARD_CLASS = "analysis-result min-w-0 rounded-[16px] border border-line bg-surface p-3.5 shadow-[var(--shadow)] sm:rounded-[20px] sm:p-5 sm:pb-6";
+const RESULT_CARD_CLASS = "analysis-result";
 
 interface AnalysisResultProps {
   result: AnalysisResponse | null;
@@ -86,14 +86,26 @@ export function AnalysisResult({
     else if (status === "initial") awaitingOutcome.current = false;
   }, [status]);
 
+  const heading = (
+    <h2 className="result-heading">
+      <ChartNoAxesColumn size={21} strokeWidth={2.4} aria-hidden="true" />
+      {copy.result.heading}
+    </h2>
+  );
+
   // A result is shown only after an explicit check or history restore, in every language.
   if (status === "initial" || (!result && status === "success")) {
     return (
       <article className="analysis-result result-empty">
-        <SearchCheck size={22} strokeWidth={1.6} aria-hidden="true" />
+        <header>{heading}</header>
         <div className="result-empty-body">
-          <h2>{copy.result.heading}</h2>
-          <p>{copy.emptyResult.description}</p>
+          <div className="report-illustration" aria-hidden="true" />
+          <h3>{{ uz: "Natija shu yerda ko‘rinadi", ru: "Здесь появится результат", en: "Your results will appear here" }[locale]}</h3>
+          <p>{{
+            uz: "Matn kiriting yoki fayl yuklang va «Matnni tekshirish» tugmasini bosing.",
+            ru: "Введите текст или загрузите файл и нажмите «Проверить текст».",
+            en: "Enter text or upload a file, then select “Check text”.",
+          }[locale]}</p>
         </div>
       </article>
     );
@@ -108,14 +120,7 @@ export function AnalysisResult({
   return (
     <article aria-busy={status === "loading"} className={RESULT_CARD_CLASS}>
       <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-        <div className="flex min-w-0 flex-1 basis-[12rem] items-center gap-2 sm:gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-soft text-brand sm:h-9 sm:w-9 sm:rounded-[11px]">
-            <SearchCheck size={18} strokeWidth={2} aria-hidden="true" />
-          </span>
-          <h2 className="min-w-0 break-words text-[0.875rem] font-semibold text-ink sm:text-[1rem]">
-            {copy.result.heading}
-          </h2>
-        </div>
+        {heading}
         {result && verdict && status === "success" ? (
           <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1">
             <span className="rounded-full bg-sunken px-2.5 py-0.5 text-[0.8125rem] font-semibold text-muted" data-verdict-basis-label>

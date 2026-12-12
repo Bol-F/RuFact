@@ -71,7 +71,7 @@ test("publishes an Android-installable web app manifest", async ({ page }, testI
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
   expect(manifestHref).toBeTruthy();
-  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute("content", "#fcf9f2");
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute("content", "#f7f8fd");
   await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute("content", "#121418");
 
   const manifestUrl = new URL(manifestHref!, page.url()).toString();
@@ -265,11 +265,10 @@ test("mobile layout, simplified menu and retained FAQ content", async ({ page },
   await page.getByRole("button", { name: "Открыть меню" }).click();
   await expect(mobileNavigation).toBeVisible();
   await expect(mobileNavigation.getByRole("link", { name: "Как это работает" })).toHaveCount(0);
-  await expect(mobileNavigation.getByRole("link", { name: "Вопросы и ответы" })).toHaveCount(0);
+  await expect(mobileNavigation.getByRole("link", { name: "Вопросы и ответы" })).toHaveAttribute("href", "/#questions");
   await mobileNavigation.getByRole("link", { name: "О модели" }).click();
   await expect(page).toHaveURL(/\/model$/u);
   await expect(mobileNavigation).toBeHidden();
-  // Removing the header shortcut must not remove the accessible FAQ section.
   await page.goto("/#questions");
   await expect(page).toHaveURL(/#questions$/u);
   await expect(page.getByRole("heading", { name: "Коротко о главном" })).toBeVisible();
