@@ -36,23 +36,23 @@ export function EnglishModelQuality() {
   const { locale } = useLanguage();
   const copy = translations[locale];
   return (
-    <section className="tool-gutter pb-7" aria-labelledby="english-quality-heading" data-testid="en-model-quality">
-      <article className="rounded-[22px] border border-line bg-surface p-5 sm:p-8">
+    <section id="english-quality" className="scroll-mt-8 border-t border-ink/65 py-10 sm:py-14" aria-labelledby="english-quality-heading" data-testid="en-model-quality">
+      <article className="max-w-5xl">
         <p className="break-all text-xs font-semibold text-muted">{quality.modelVersion}</p>
-        <h2 id="english-quality-heading" className="mt-2 font-serif text-2xl font-semibold text-ink">{copy.title}</h2>
+        <h2 id="english-quality-heading" className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl text-ink">{copy.title}</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">{quality.datasetName} · {count(quality.trainingSamples, locale)} {copy.trained} · {count(quality.testSamples, locale)} {copy.test}</p>
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="my-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {([['Accuracy', quality.metrics.accuracy], ['Macro F1', quality.metrics.macroF1],
             ['Precision · FAKE', quality.metrics.precisionFake], ['Recall · FAKE', quality.metrics.recallFake]] as const).map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-line bg-sunken p-3">
-              <dt className="text-xs text-muted">{label}</dt><dd className="mt-1 text-xl font-bold text-ink">{percent(value)}</dd>
+            <div key={label} className="min-w-0 border-t border-line pt-3">
+              <dt className="text-xs text-muted">{label}</dt><dd className="mt-1 font-serif text-3xl font-semibold tracking-tight text-brand tabular-nums">{percent(value)}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-4 text-xs leading-relaxed text-muted">{copy.interval}: {quality.accuracyInterval.map(percent).join('–')} · {copy.baseline}: {percent(quality.majorityAccuracy)}</p>
+        <p className="mt-4 text-sm leading-relaxed text-muted">{copy.interval}: {quality.accuracyInterval.map(percent).join('–')} · {copy.baseline}: {percent(quality.majorityAccuracy)}</p>
         <p className="mt-4 text-sm leading-relaxed text-muted" data-testid="en-evaluation-protocol">{copy.protocol}</p>
         <p className="mt-3 text-sm leading-relaxed text-muted">{copy.note}</p>
-        <p className="mt-4 rounded-xl border border-mixed/30 bg-mixed-soft p-3 text-xs leading-relaxed text-mixed">{copy.license} <a className="focus-ring underline" href="https://aclanthology.org/P17-2067/" target="_blank" rel="noopener noreferrer">LIAR · Wang (ACL 2017)</a></p>
+        <p className="mt-4 rounded-xl border border-mixed/30 bg-mixed-soft p-3 text-sm leading-relaxed text-mixed">{copy.license} <a className="focus-ring underline" href="https://aclanthology.org/P17-2067/" target="_blank" rel="noopener noreferrer">LIAR · Wang (ACL 2017)</a></p>
       </article>
     </section>
   );

@@ -15,14 +15,14 @@ export function Footer() {
 
   return (
     <footer className="site-footer content-gutter pb-3 pt-1 sm:pb-6 sm:pt-2">
-      <div className="flex flex-col gap-3 rounded-[14px] border border-line bg-surface px-4 py-4 text-ink sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:rounded-[18px] sm:px-7 sm:py-5">
+      <div className="flex flex-col gap-5 border-t border-line py-8 text-ink lg:flex-row lg:items-start lg:justify-between">
         <div>
           <Brand />
-          <p className="mt-2 text-[0.65625rem] leading-[1.5] text-muted">
+          <p className="mt-2 text-xs leading-[1.5] text-muted">
             {copy.footer.tagline}
           </p>
           {artwork ? (
-            <p className="regional-artwork-credit mt-2 max-w-[420px] text-[0.65625rem] leading-[1.5] text-muted">
+            <p className="regional-artwork-credit mt-2 max-w-[420px] text-xs leading-[1.5] text-muted">
               {artwork.credit}: <a className="focus-ring rounded underline underline-offset-2" href={artwork.source} target="_blank" rel="noopener noreferrer">{artwork.author}</a>
               {" · "}<a className="focus-ring rounded underline underline-offset-2" href={artwork.licenseUrl} target="_blank" rel="noopener noreferrer">{artwork.license}</a>
               <br />{artwork.adaptation}
@@ -30,7 +30,7 @@ export function Footer() {
           ) : null}
         </div>
         <nav aria-label={copy.footer.navigation}>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[0.65625rem] font-bold text-muted">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-muted">
             <li><Link className="focus-ring rounded hover:text-ink" href="/profile">{profileCopy[locale].nav}</Link></li>
             <li>
               <Link className="focus-ring rounded hover:text-ink" href="/#analyzer">

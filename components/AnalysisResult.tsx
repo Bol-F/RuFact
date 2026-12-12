@@ -89,14 +89,10 @@ export function AnalysisResult({
   // A result is shown only after an explicit check or history restore, in every language.
   if (status === "initial" || (!result && status === "success")) {
     return (
-      <article className={`${RESULT_CARD_CLASS} result-empty`}>
-        <header className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-soft text-brand sm:h-9 sm:w-9 sm:rounded-[11px]" aria-hidden="true"><SearchCheck size={18} strokeWidth={2} /></span>
-          <h2 className="min-w-0 break-words text-[0.875rem] font-semibold text-ink sm:text-[1rem]">{copy.result.heading}</h2>
-        </header>
+      <article className="analysis-result result-empty">
+        <SearchCheck size={22} strokeWidth={1.6} aria-hidden="true" />
         <div className="result-empty-body">
-          <span className="result-empty-icon" aria-hidden="true"><SearchCheck size={36} strokeWidth={1.6} /></span>
-          <h3 className="font-serif">{copy.analyzer.submit}</h3>
+          <h2>{copy.result.heading}</h2>
           <p>{copy.emptyResult.description}</p>
         </div>
       </article>

@@ -30,21 +30,19 @@ async function expectNoOverflow(page: Page) {
   )).toBe(true);
 }
 
-async function expectPanelLayout(page: Page, desktop: boolean) {
-  await expect.poll(() => page.evaluate(isDesktop => {
+async function expectPanelLayout(page: Page) {
+  await expect.poll(() => page.evaluate(() => {
     const input = document.querySelector(".text-analyzer")!.getBoundingClientRect();
     const result = document.querySelector(".analysis-result")!.getBoundingClientRect();
-    return isDesktop
-      ? Math.abs(input.top - result.top) <= 1
-      : result.top >= input.bottom - 1;
-  }, desktop)).toBe(true);
+    return result.top >= input.bottom - 1 && result.left >= input.left - 1 && result.right <= input.right + 1;
+  })).toBe(true);
 }
 
 async function sharedPresentation(page: Page) {
   const surfaces = {
     shell: { selector: ".paper-shell", properties: ["border-radius", "border-width", "border-style", "box-shadow", "margin-left", "margin-right"] },
     header: { selector: ".site-header", properties: ["padding-left", "padding-right"] },
-    card: { selector: ".text-analyzer", properties: ["border-radius", "border-width", "border-style", "box-shadow", "padding"] },
+    card: { selector: ".editor", properties: ["border-radius", "border-width", "border-style", "box-shadow", "padding"] },
     submit: { selector: ".analyzer-submit", properties: ["border-radius", "font-family", "font-size", "font-weight"] },
     title: { selector: "#hero-heading", properties: ["font-family", "font-size", "font-weight", "letter-spacing", "line-height", "text-align"] },
   };
@@ -77,7 +75,7 @@ test("language changes keep the shared layout without losing the analyzer draft"
     const englishColumns = await page.locator(".analyzer-grid").evaluate(element =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
-    expect(englishColumns).toBe(2);
+    expect(englishColumns).toBe(1);
   }
 
   await changeLanguage(page, "ru");
@@ -96,13 +94,13 @@ test("language changes keep the shared layout without losing the analyzer draft"
     const uzbekColumns = await page.locator(".analyzer-grid").evaluate(element =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
-    expect(uzbekColumns).toBe(2);
+    expect(uzbekColumns).toBe(1);
   }
   await page.screenshot({ path: join(tmpdir(), `rufact-theme-uz-${testInfo.project.name}.png`) });
   expect(errors).toEqual([]);
 });
 
-test("all languages share one geometry and typography", async ({ page }, testInfo) => {
+test("all languages share one geometry and typography", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -115,7 +113,7 @@ test("all languages share one geometry and typography", async ({ page }, testInf
     await changeLanguage(page, locale);
     await expect(page.locator(".site-hero")).toBeVisible();
     expect(await sharedPresentation(page), `${locale} uses shared Russian geometry and typography`).toEqual(russianPresentation);
-    await expectPanelLayout(page, testInfo.project.name.startsWith("desktop"));
+    await expectPanelLayout(page);
     await expectNoOverflow(page);
   }
   const frameworkPortal = page.locator("nextjs-portal");
@@ -128,8 +126,8 @@ test("all languages share one geometry and typography", async ({ page }, testInf
 
 // Light and dark values of the ink, brand and brand-ink tokens (app/globals.css).
 const THEME_COLORS = {
-  light: { ink: "rgb(22, 27, 38)", brand: "rgb(43, 58, 192)", brandInk: "rgb(255, 255, 255)" },
-  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(157, 168, 255)", brandInk: "rgb(17, 20, 51)" },
+  light: { ink: "rgb(36, 35, 31)", brand: "rgb(195, 66, 28)", brandInk: "rgb(255, 255, 255)" },
+  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(255, 151, 114)", brandInk: "rgb(39, 22, 15)" },
 } as const;
 
 async function toggleTheme(page: Page) {
@@ -278,7 +276,7 @@ test("language switches retain aligned in-flight and completed analyzer results"
     await page.goto("/");
     for (const locale of ["ru", "en", "uz"] as const) {
       await changeLanguage(page, locale);
-      await expectPanelLayout(page, desktop);
+      await expectPanelLayout(page);
     }
     const draft = "Toshkent — O‘zbekiston poytaxti.";
     const input = page.locator("#analysis-text");
@@ -292,7 +290,7 @@ test("language switches retain aligned in-flight and completed analyzer results"
         await changeLanguage(page, locale);
         await expect(input).toHaveValue(draft);
         await expect(page.locator(".analysis-result")).toHaveAttribute("aria-busy", "true");
-        await expectPanelLayout(page, desktop);
+        await expectPanelLayout(page);
       }
     } finally {
       release();
@@ -312,7 +310,7 @@ test("language switches retain aligned in-flight and completed analyzer results"
       await expect(result).not.toContainText("%");
       await expect(result.locator("[data-verdict-headline]")).toHaveCSS("color", NEUTRAL_HEADLINE_COLOR);
       await expect(page.locator(".analysis-result")).toHaveAttribute("aria-busy", "false");
-      await expectPanelLayout(page, desktop);
+      await expectPanelLayout(page);
       expect(await page.locator(".analysis-result").evaluate(element => {
         const style = getComputedStyle(element);
         return { radius: style.borderRadius, borderWidth: style.borderWidth, borderStyle: style.borderStyle, padding: style.padding };
@@ -344,12 +342,12 @@ test("enlarged text keeps narrow desktop verdicts and result headings readable",
         meters: element.querySelectorAll('[role="meter"]').length,
       };
     })).toEqual({ headingFits: true, headlineFits: true, meters: 0 });
-    await expectPanelLayout(page, true);
+    await expectPanelLayout(page);
     await expectNoOverflow(page);
   }
   // A fresh page has no verdict or confidence meter to measure.
   await expect(page.locator(".analysis-result.result-empty")).toBeVisible();
-  await expectPanelLayout(page, true);
+  await expectPanelLayout(page);
   await expectNoOverflow(page);
   await page.locator("#analysis-text").fill("Toshkent is the capital of Uzbekistan.");
   await page.locator(".analyzer-submit").click();
@@ -375,8 +373,6 @@ test("phones avoid downloading decorative regional artwork after language switch
     const region = locale === "uz" ? "uzbekistan" : "united-kingdom";
     await expect(page.locator(".regional-hero")).toHaveAttribute("data-region", region);
     await expect(artwork).toHaveAttribute("src", HERO_ARTWORK[locale].src);
-    await expect(page.locator(".regional-note-start")).toBeHidden();
-    await expect(page.locator(".regional-note-end")).toBeHidden();
     await expect.poll(() => artwork.evaluate(element => {
       const image = element as HTMLImageElement;
       return image.complete && image.naturalWidth > 0 && image.currentSrc.startsWith("data:image/gif");
@@ -386,7 +382,7 @@ test("phones avoid downloading decorative regional artwork after language switch
   }
 });
 
-test("regional photo collages and handwritten notes fit desktop layouts and larger text", async ({ page }, testInfo) => {
+test("regional guide illustrations fit desktop layouts and larger text", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "Desktop collage layout coverage");
   test.setTimeout(90_000);
   const errors: string[] = [];
@@ -398,16 +394,6 @@ test("regional photo collages and handwritten notes fit desktop layouts and larg
       failedArtworkResponses.push(`${response.status()} ${response.url()}`);
     }
   });
-  const notes = {
-    uz: {
-      start: ["Ko‘proq", "kontekst —", "kamroq", "manipulyatsiya"],
-      end: ["Faktlarni tekshiring.", "Tanqidiy fikrlang.", "Mas’uliyat bilan ulashing."],
-    },
-    en: {
-      start: ["More", "context —", "less", "manipulation"],
-      end: ["Check facts.", "Think critically.", "Share responsibly."],
-    },
-  };
 
   for (const width of [1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -433,35 +419,21 @@ test("regional photo collages and handwritten notes fit desktop layouts and larg
           loaded: (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0,
           fit: getComputedStyle(element).objectFit,
         }))).toEqual({ loaded: true, fit: "contain" });
-        await expect(artwork.locator(".regional-note-start")).toBeVisible();
-        await expect(artwork.locator(".regional-note-end")).toBeVisible();
-        await expect(artwork.locator(".regional-note-start span.block")).toHaveText(notes[locale].start);
-        await expect(artwork.locator(".regional-note-end span.block").filter({ hasText: /\S/ })).toHaveText(notes[locale].end);
-        for (const selector of [".site-hero", ".analyzer-grid"]) {
-          expect(await page.locator(selector).evaluate(element =>
-            getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
-          )).toBe(2);
-        }
         const geometry = await artwork.evaluate(element => {
           const bounds = element.getBoundingClientRect();
-          const start = element.querySelector(".regional-note-start")!.getBoundingClientRect();
-          const end = element.querySelector(".regional-note-end")!.getBoundingClientRect();
+          const guide = document.querySelector("#how-it-works")!.getBoundingClientRect();
+          const editor = document.querySelector(".editor")!.getBoundingClientRect();
           return {
-            notesWithinArtwork: [start, end].every(note =>
-              note.left >= bounds.left - 1 && note.top >= bounds.top - 1 &&
-              note.right <= bounds.right + 1 && note.bottom <= bounds.bottom + 1,
-            ),
-            notesOverlap: start.left < end.right && start.right > end.left && start.top < end.bottom && start.bottom > end.top,
+            withinGuide: bounds.left >= guide.left && bounds.right <= guide.right + 1,
+            belowEditor: bounds.top >= editor.bottom,
           };
         });
-        expect(geometry, `${locale}: ${width}px, ${size} text`).toEqual({
-          notesWithinArtwork: true, notesOverlap: false,
-        });
+        expect(geometry).toEqual({ withinGuide: true, belowEditor: true });
         const credit = page.locator(".regional-artwork-credit");
         await expect(credit.locator('a[href^="https://commons.wikimedia.org/wiki/File:"]')).toHaveCount(1);
         await expect(credit.locator('a[href^="https://creativecommons.org/"]')).toHaveCount(1);
         await expect(credit).toContainText(/AI/);
-        await expectPanelLayout(page, true);
+        await expectPanelLayout(page);
         await expectNoOverflow(page);
         await page.screenshot({ path: join(tmpdir(), `rufact-collage-${locale}-${width}-${size}.png`) });
       }

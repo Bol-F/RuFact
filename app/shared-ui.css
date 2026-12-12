@@ -1,9 +1,6 @@
 /* Shared component styles. Colours come only from the tokens in globals.css;
    nothing here depends on the interface language. */
 
-.hero-title-accent { color: var(--brand); }
-.hero-note-underline { background: var(--brand); }
-
 .language-switcher-wrap {
   position: relative;
   min-width: 0;
@@ -76,129 +73,30 @@
 .language-switcher-compact .language-menu { position: static; width: 100%; max-width: 100%; margin-top: 8px; box-shadow: none; }
 @keyframes language-menu-enter { from { opacity: 0; translate: 0 -3px; } to { opacity: 1; translate: 0 0; } }
 
-.header-chat {
-  --chat-accent: var(--brand);
-  --chat-border: var(--line);
-  display: inline-flex;
-  min-height: 46px;
-  min-width: 46px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 6px 13px 6px 7px;
-  border: 1px solid var(--chat-border);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 750;
-  line-height: 1.3;
-  white-space: nowrap;
-  transition: border-color 160ms, background-color 160ms;
+/* Navigation */
+.site-header { max-width: 1440px; padding-inline: clamp(16px, 5vw, 80px); }
+.site-header::after { content:""; position:absolute; inset:auto 50% 0; width:100vw; margin-left:-50vw; height:1px; background:var(--line); }
+.masthead { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:76px; }
+.brand { font-family:var(--font-literata), Georgia, serif; }
+.brand-name { font-size:1.65rem; font-weight:600; letter-spacing:-.06em; line-height:1; padding-bottom:.16em; }
+.site-header nav a, .header-chat { display:inline-flex; align-items:center; gap:8px; min-height:44px; min-width:44px; }
+.site-header nav a[aria-current], .header-chat:hover { color:var(--brand); }
+.site-header nav a[aria-current] { font-weight:650; }
+.header-chat--compact { justify-content:center; font-size:.875rem; font-weight:550; }
+.masthead :is([data-profile-trigger], [data-theme-toggle], .header-menu) { background:transparent; border:0; border-radius:50%; width:44px; height:44px; padding:0; justify-content:center; }
+.site-header [data-profile-trigger] { background:var(--ink); color:var(--page); }
+.masthead :is([data-theme-toggle], .header-menu):hover { background:var(--brand-soft); }
+.site-header [data-profile-trigger]:hover { background:var(--brand); color:var(--brand-ink); }
+.site-header .language-menu-trigger { background:transparent; border:0; font-weight:500; min-width:0; padding-inline:8px; }
+#mobile-navigation { animation: language-menu-enter 160ms ease-out; }
+#mobile-navigation a { width:100%; padding-inline:12px; }
+@media(max-width:639px){
+  .masthead { min-height:66px; gap:4px; }
+  .site-header { padding-inline:16px 8px; }
+  .brand-name { font-size:1.375rem; }
+  .header-chat--compact { margin-right:.4rem; }
 }
-.header-chat-mark {
-  position: relative;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--brand);
-  color: var(--brand-ink);
-}
-.header-chat-spark {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  display: grid;
-  width: 17px;
-  height: 17px;
-  place-items: center;
-  border: 2px solid var(--surface);
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--page);
-}
-.header-chat-arrow { flex-shrink: 0; opacity: 0.6; transition: transform 160ms, opacity 160ms; }
-.header-chat:hover,
-.header-chat[aria-current="page"] {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-}
-.header-chat:hover .header-chat-arrow { transform: translate(1px, -1px); opacity: 1; }
-.header-chat--compact { min-height: 44px; min-width: 44px; gap: 7px; padding: 5px 9px 5px 5px; border-radius: 13px; font-size: 0.75rem; }
-.header-chat--compact .header-chat-mark { width: 30px; height: 30px; border-radius: 9px; }
-.header-chat--compact .header-chat-arrow { display: none; }
-#mobile-navigation .header-chat { display: flex; width: 100%; justify-content: flex-start; }
-#mobile-navigation .header-chat-arrow { margin-left: auto; }
-@media (max-width: 379px) {
-  .header-chat--compact { padding: 6px; }
-  .header-chat--compact .header-chat-label { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .header-chat,
-  .header-chat-arrow { transition: none; }
-  .header-chat:hover .header-chat-arrow { transform: none; }
-}
-
-.site-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 0;
-  min-height: 360px;
-  padding-block: 4px 12px;
-}
-
-.hero-heading {
-  font-size: 3.1875rem;
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-  overflow-wrap: break-word;
-}
-
-.hero-artwork { position: relative; min-width: 0; height: 360px; }
-.hero-picture { position: absolute; inset: 0 -12px; display: block; }
-.hero-collage { object-fit: contain; object-position: right bottom; }
-.hero-artwork[data-region="russia"] .hero-picture { top: -64px; right: -40px; }
-/* Set in Onest now that the handwriting face is gone; Onest is wider, so the notes are smaller. */
-.hero-note { position: absolute; z-index: 1; font-size: 0.9375rem; font-weight: 500; line-height: 1.2; color: var(--muted); pointer-events: none; border-radius: 10px; background: light-dark(transparent, var(--page)); box-shadow: 0 0 0 6px light-dark(transparent, var(--page)); }
-.hero-note-start { left: 11%; top: 2%; max-width: 38%; transform: rotate(-6deg); }
-.hero-note-end { right: 3%; top: 5%; max-width: 45%; transform: rotate(-4deg); }
-
-.result-empty-body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 390px; margin-top: 16px; padding: 24px; border-radius: 14px; background: var(--sunken); text-align: center; }
-.result-empty-icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 18px; border-radius: 50%; background: var(--surface); color: var(--brand); }
-.result-empty-body h3 { font-size: 1.625rem; font-weight: 600; line-height: 1.2; }
-.result-empty-body p { max-width: 310px; margin-top: 12px; color: var(--muted); font-size: 0.875rem; line-height: 1.65; }
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  .site-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 12px 24px; }
-  .hero-heading { font-size: 3rem; line-height: 1.03; }
-  .hero-artwork { height: 290px; }
-  .hero-picture { inset: 0; }
-  .hero-artwork[data-region="russia"] .hero-picture { top: 0; right: 0; }
-}
-
-@media (max-width: 1023px) {
-  .hero-note { display: none; }
-}
-
-@media (max-width: 767px) {
-  .site-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 4px 12px; }
-  .hero-heading { font-size: 1.875rem; line-height: 1.01; }
-  .hero-artwork { display: none; }
-  .result-empty-body { min-height: 220px; padding: 20px; }
-  .result-empty-body h3 { font-size: 1.375rem; }
-  .result-empty-body p { font-size: 0.9375rem; }
-}
-
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .hero-heading { font-size: 2.625rem; line-height: 1.02; }
-  .hero-note { font-size: 0.875rem; }
-}
+@media(max-width:380px){ .header-chat--compact span { display:none; } }
 
 /* P2 result: claim marks in the checked text. Each state differs by line style
    as well as colour, so the marks survive colour blindness and forced colours. */

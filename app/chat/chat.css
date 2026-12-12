@@ -1,0 +1,70 @@
+.chat-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: min(100% - 32px, 860px);
+  margin-inline: auto;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.chat-toolbar {
+  padding-block: clamp(8px, 2dvh, 22px);
+}
+
+.chat-intro h2 {
+  font-size: clamp(1.85rem, 4vw, 2.85rem);
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+}
+
+.chat-workspace textarea {
+  max-height: min(128px, 24dvh);
+}
+
+.chat-caution-compact {
+  display: none;
+}
+
+@media (max-height: 740px) {
+  .chat-intro h2 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    margin-top: 10px;
+  }
+
+  .chat-intro > div {
+    margin-top: 16px;
+  }
+
+  .chat-prompt {
+    padding-block: 10px;
+  }
+}
+
+@media (max-height: 520px) {
+  .chat-workspace {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .chat-workspace textarea {
+    max-height: 18dvh;
+  }
+
+  .chat-workspace .chat-followups,
+  .chat-hints,
+  .chat-caution {
+    display: none;
+  }
+
+  .chat-caution-compact {
+    display: block;
+  }
+
+  .chat-toolbar {
+    padding-block: 2px;
+  }
+
+  .chat-composer > :has(textarea) {
+    padding: 6px 10px;
+  }
+}

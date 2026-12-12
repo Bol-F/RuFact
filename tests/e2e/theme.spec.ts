@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const STORAGE_KEY = "rufact.preferences.v1";
 // --backdrop and --page in each theme (app/globals.css).
-const BACKDROP = { light: "rgb(231, 233, 237)", dark: "rgb(12, 14, 17)" } as const;
-const PAGE = { light: "rgb(243, 244, 246)", dark: "rgb(18, 20, 24)" } as const;
+const BACKDROP = { light: "rgb(252, 249, 242)", dark: "rgb(12, 14, 17)" } as const;
+const PAGE = { light: "rgb(252, 249, 242)", dark: "rgb(18, 20, 24)" } as const;
 
 async function savePreferences(page: Page, preferences: Record<string, string>) {
   await page.addInitScript(([key, value]) => {
@@ -91,6 +91,9 @@ test("the header theme control is labelled, keyboard operable and fits narrow ph
     await row.focus();
     await page.keyboard.press("Enter");
     await expect(row).toHaveAccessibleName("Yorug‘ rejimni yoqish");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
   } else {
     const toggle = page.locator("header [data-theme-toggle]:visible");
     await expect(toggle).toHaveAccessibleName("Qorong‘i rejimni yoqish");

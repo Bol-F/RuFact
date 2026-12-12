@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { analysisFixture } from "./helpers/analysis";
 import { changeLanguage, chooseProfileOption, openProfile } from "./helpers/language";
 
-test("profile keeps controls off the home screen and saves independent appearance, language and topics", async ({ page }, testInfo) => {
+test("profile keeps advanced controls off the home screen and saves independent appearance, language and topics", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (["error", "warning"].includes(message.type())) errors.push(message.text()); });
@@ -12,9 +12,18 @@ test("profile keeps controls off the home screen and saves independent appearanc
   await page.goto("/");
   await expect(page).toHaveTitle(/RuFact/);
   await expect(page.locator("#hero-heading")).toBeVisible();
-  await expect(page.locator("header [data-language-trigger], .site-footer .text-size-control, #analysis-history-trigger")).toHaveCount(0);
+  await expect(page.locator(".site-footer .text-size-control, #analysis-history-trigger")).toHaveCount(0);
   const draft = "A draft stays while I adjust my profile.";
   await page.locator("#analysis-text").fill(draft);
+  const language = page.locator(".masthead [data-language-trigger]");
+  if (testInfo.project.name.startsWith("desktop")) {
+    await language.click();
+    await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
+    await expect(page.locator("#analysis-text")).toHaveValue(draft);
+  } else {
+    await expect(language).toBeHidden();
+  }
   const trigger = page.locator("[data-profile-trigger]:visible").first();
   const profile = await openProfile(page);
   await expect(page).toHaveURL(/\/$/);

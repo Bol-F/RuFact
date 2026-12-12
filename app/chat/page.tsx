@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Header } from "@/components/Header";
 import { AiChat } from "@/components/AiChat";
+import "./chat.css";
 
 export const metadata: Metadata = { title: "RuFact · AI chat", description: "Ask questions about news, claims and sources in Uzbek, Russian or English." };
 // Supporting Android browsers resize the layout when the software keyboard opens.

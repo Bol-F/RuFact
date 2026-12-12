@@ -1,12 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Menu, MessageCircle, Sparkles, UserRound, X } from "lucide-react";
+import { Menu, MessageSquareText, Sparkles, UserRound, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
@@ -37,17 +37,14 @@ function ChatNavigationLink({
   return (
     <Link
       href="/chat"
+      prefetch={false}
       aria-label={accessibleLabel}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={`header-chat focus-ring${compact ? " header-chat--compact" : ""}`}
     >
-      <span className="header-chat-mark" aria-hidden="true">
-        <MessageCircle size={18} strokeWidth={1.8} />
-        <span className="header-chat-spark"><Sparkles size={11} strokeWidth={2} /></span>
-      </span>
-      <span className="header-chat-label">{label}</span>
-      <ArrowUpRight className="header-chat-arrow" size={14} aria-hidden="true" />
+      <Sparkles size={17} aria-hidden="true" />
+      <span>{label}</span>
     </Link>
   );
 }
@@ -55,6 +52,21 @@ function ChatNavigationLink({
 export function Header() {
   const profileReady = useSyncExternalStore(subscribeHydration, clientReady, serverReady);
   const [isOpen, setIsOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    function closeOutside(event: PointerEvent | FocusEvent) {
+      if (event.target instanceof Element && !event.target.closest("#mobile-navigation, .header-menu")) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [isOpen]);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const { openFeedback } = useFeedback();
   const { copy, locale } = useLanguage();
@@ -82,12 +94,26 @@ export function Header() {
   ];
 
   return (
-    <header id="top" className="site-header content-gutter relative z-50">
-      <div className="flex min-h-[62px] items-center justify-between gap-4 sm:min-h-[88px] lg:min-h-[98px]">
+    <header
+      id="top"
+      className="site-header content-gutter relative z-50"
+      onKeyDown={event => {
+        if (isOpen && event.key === "Escape" && !event.defaultPrevented) {
+          setIsOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
+    >
+      <div className="masthead">
         <Brand />
 
         <nav aria-label={copy.navigation.main} className="hidden xl:block">
-          <ul className="flex items-center gap-4 text-[0.875rem] font-medium text-ink">
+          <ul className="flex items-center gap-8 text-[0.9375rem] font-medium text-ink">
+            <li>
+              <Link className="focus-ring rounded-md hover:text-brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
+                {{ uz: "Tekshirish", en: "Fact check", ru: "Проверка" }[locale]}
+              </Link>
+            </li>
             <li>
               <ChatNavigationLink
                 label={chatCopy[locale].nav}
@@ -110,21 +136,22 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-2 xl:flex">
-          <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"} aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
-            className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[13px] border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-sunken">
-            <UserRound size={17} aria-hidden="true" />{profileLabels[locale]}
+          <LanguageSwitcher />
+          <button type="button" aria-label={copy.navigation.feedback} title={copy.navigation.feedback}
+            onClick={() => openFeedback({ source: "header" })}
+            className="header-feedback focus-ring grid size-11 place-items-center rounded-full hover:bg-brand-soft">
+            <MessageSquareText size={18} aria-hidden="true" />
           </button>
           <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => openFeedback({ source: "header" })}
-            className="header-feedback focus-ring inline-flex min-h-11 items-center rounded-[13px] bg-brand px-6 text-[0.875rem] font-semibold text-brand-ink transition-colors hover:bg-brand/90"
-          >
-            {copy.navigation.feedback}
+          <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]}
+            title={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"}
+            aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
+            className="focus-ring inline-flex items-center transition-colors">
+            <UserRound size={19} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="ml-auto flex items-center gap-2 xl:hidden">
+        <div className="ml-auto flex items-center gap-1 xl:hidden">
           {pathname !== "/chat" ? (
             <ChatNavigationLink
               label={chatCopy[locale].nav}
@@ -139,6 +166,7 @@ export function Header() {
           </button>
           <button
             type="button"
+            ref={menuButton}
             className="header-menu focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface text-ink xl:hidden"
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
@@ -150,57 +178,54 @@ export function Header() {
         </div>
       </div>
 
-      <AnimatePresence>
-        {isOpen ? (
-          <motion.nav
-            id="mobile-navigation"
-            aria-label={copy.navigation.mobile}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="absolute left-[14px] right-[14px] top-full max-h-[75dvh] overflow-y-auto rounded-[14px] border border-line bg-surface p-2.5 text-ink shadow-[var(--shadow-raised)] xl:hidden"
-          >
-            <ul className="grid gap-1 text-[0.875rem] font-semibold">
-              <li>
-                <ChatNavigationLink
-                  label={chatCopy[locale].nav}
-                  accessibleLabel={chatCopy[locale].open}
-                  active={pathname === "/chat"}
+      {isOpen ? (
+        <nav
+          id="mobile-navigation"
+          aria-label={copy.navigation.mobile}
+          className="absolute left-[14px] right-[14px] top-full max-h-[75dvh] overflow-y-auto rounded-[14px] border border-line bg-surface p-2.5 text-ink shadow-[var(--shadow-raised)] xl:hidden"
+        >
+          <ul className="grid gap-1 text-[0.875rem] font-semibold">
+            <li>
+              <ChatNavigationLink
+                label={chatCopy[locale].nav}
+                accessibleLabel={chatCopy[locale].open}
+                active={pathname === "/chat"}
+                onClick={() => setIsOpen(false)}
+              />
+            </li>
+            {navigation.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
                   onClick={() => setIsOpen(false)}
-                />
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className="focus-ring block rounded-xl px-3 py-2.5 hover:bg-sunken"
+                >
+                  {item.label}
+                </Link>
               </li>
-              {navigation.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setIsOpen(false)}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    className="focus-ring block rounded-xl px-3 py-2.5 hover:bg-sunken"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <ThemeToggle variant="row" />
-              </li>
-            </ul>
-            <div className="mt-2 border-t border-line px-3 pt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsOpen(false);
-                  openFeedback({ source: "header" });
-                }}
-                className="focus-ring min-h-9 rounded-lg text-xs font-bold text-brand"
-              >
-                {copy.navigation.feedback}
-              </button>
-            </div>
-          </motion.nav>
-        ) : null}
-      </AnimatePresence>
+            ))}
+            <li>
+              <LanguageSwitcher compact />
+            </li>
+            <li>
+              <ThemeToggle variant="row" />
+            </li>
+          </ul>
+          <div className="mt-2 border-t border-line px-3 pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                openFeedback({ source: "header" });
+              }}
+              className="focus-ring min-h-9 rounded-lg text-xs font-bold text-brand"
+            >
+              {copy.navigation.feedback}
+            </button>
+          </div>
+        </nav>
+      ) : null}
       {isProfileOpen ? <ProfileDialog onClose={closeProfile} /> : null}
     </header>
   );

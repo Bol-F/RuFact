@@ -1,6 +1,5 @@
 "use client";
 
-import { MotionConfig } from "framer-motion";
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_PREFERENCES, LEGACY_TEXT_SIZE_KEY, PREFERENCES_STORAGE_KEY, THEME_COLORS, parsePreferences, serializePreferences, type Preferences } from "@/lib/preferences";
 
@@ -73,8 +72,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }, [commit]);
   const resetPreferences = useCallback(() => commit({ ...DEFAULT_PREFERENCES }), [commit]);
   const value = useMemo(() => ({ preferences, ready, persistent, setPreference, resetPreferences }), [preferences, ready, persistent, setPreference, resetPreferences]);
-  // Animations follow the person's "reduce motion" system setting.
-  return <PreferencesContext.Provider value={value}><MotionConfig reducedMotion="user">{children}</MotionConfig></PreferencesContext.Provider>;
+  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
 
 export function usePreferences() {

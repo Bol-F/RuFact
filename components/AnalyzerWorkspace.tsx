@@ -343,9 +343,9 @@ function AnalyzerWorkspaceSession({
       id="analyzer"
       aria-busy={isBusy}
       aria-label={copy.analyzer.region}
-      className="tool-gutter relative z-10 pb-4 pt-1 sm:pb-6 sm:pt-[11px]"
+      className="tool-gutter"
     >
-      <div className="analyzer-grid grid items-start gap-3 sm:gap-[18px] lg:grid-cols-[minmax(0,1.25fr)_minmax(390px,0.95fr)]">
+      <div className="analyzer-grid">
         <TextAnalyzer
           text={text}
           canClear={text.length > 0 || result !== null || status === "error"}

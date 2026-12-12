@@ -1,63 +1,30 @@
 "use client";
 
-import { REGIONAL_ARTWORK } from "@/lib/regional-artwork";
-
-import { MODEL_QUALITY } from "@/lib/model-quality";
 import { useLanguage } from "./LanguageProvider";
-import { HeroArtwork } from "./HeroArtwork";
+
+const headlines = {
+  uz: ["Matnni", "tekshiring"],
+  ru: ["Проверьте", "текст"],
+  en: ["Check the", "facts"],
+};
 
 export function Hero() {
-  const accuracy = MODEL_QUALITY.metrics.find((metric) => metric.key === "accuracy")?.value;
-  const { locale, copy } = useLanguage();
-
-  const artwork = locale === "ru" ? null : REGIONAL_ARTWORK[locale];
-  const region = locale === "ru" ? "russia" : locale === "uz" ? "uzbekistan" : "united-kingdom";
-
+  const { locale } = useLanguage();
+  const [start, accent] = headlines[locale];
   return (
     <section
-      id="how-it-works"
+      className={`site-hero hero-copy${locale !== "ru" ? " regional-hero" : ""}`}
+      data-region={{ uz: "uzbekistan", ru: "russia", en: "united-kingdom" }[locale]}
       aria-labelledby="hero-heading"
-      data-region={region}
-      className={`site-hero content-gutter${artwork ? " regional-hero" : ""}`}
     >
-      <div
-        className="hero-copy relative z-10 min-w-0"
-      >
-        <p
-          className="mb-1.5 text-[0.5625rem] font-bold uppercase tracking-[0.23em] text-muted sm:mb-2 sm:text-xs sm:tracking-[0.28em]"
-        >
-          {copy.hero.eyebrow}
-        </p>
-
-        <h1
-          id="hero-heading"
-          className="hero-heading font-serif font-semibold text-ink"
-        >
-          <span className="md:hidden">
-            {copy.hero.mobileTitleStart}
-            <br />
-            <span className="hero-title-accent">{copy.hero.mobileTitleAccent}</span>
-          </span>
-          <span className="hidden md:inline">
-            <span className="block">{copy.hero.desktopLine1}</span>
-            <span className="hero-title-accent block">{copy.hero.desktopLine2}</span>
-            <span className="hero-title-accent block">{copy.hero.desktopLine3}</span>
-          </span>
-        </h1>
-
-        <p
-          className="mt-2 max-w-[615px] text-[0.75rem] leading-[1.45] text-muted sm:mt-3 sm:text-[1rem] sm:leading-[1.52]"
-        >
-          <span className="md:hidden">
-            {copy.hero.mobileDescription}
-          </span>
-          <span className="hidden md:inline">
-            {copy.hero.desktopDescription}{locale === "ru" ? ` Русская ML-модель показала ${Math.round((accuracy ?? 0) * 100)}% accuracy на отдельной внешней выборке.` : ""}
-          </span>
-        </p>
-      </div>
-
-      <HeroArtwork locale={locale} noteLeft={copy.hero.noteLeft} noteRight={copy.hero.noteRight} />
+      <h1 id="hero-heading" className="hero-heading font-serif">
+        {start} <em className="hero-title-accent">{accent}</em>
+      </h1>
+      <p>{{
+        uz: "Yangilik, post yoki maqoladagi da’volarni tekshiring va natijani manbalar bilan solishtiring.",
+        en: "Check claims in a news story, post or article and compare the results with your sources.",
+        ru: "Проверьте утверждения из новости, поста или статьи и сравните результат с источниками.",
+      }[locale]}</p>
     </section>
   );
 }

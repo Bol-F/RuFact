@@ -57,8 +57,8 @@ export function ModelEvaluationDetails() {
   const totalFake = falseReal + trueFake;
 
   return (
-    <section className="tool-gutter pb-9" aria-labelledby="evaluation-details-title" data-testid="ru-evaluation-details">
-      <details className="group overflow-hidden rounded-[22px] border border-line bg-surface">
+    <section className="pb-12 sm:pb-16" aria-labelledby="evaluation-details-title" data-testid="ru-evaluation-details">
+      <details className="group overflow-hidden rounded-xl border border-line bg-surface">
         <summary className="focus-ring flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-8 [&::-webkit-details-marker]:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-unverified-soft text-unverified"><GitCompareArrows size={20} aria-hidden="true" /></span>
@@ -72,9 +72,9 @@ export function ModelEvaluationDetails() {
         <div className="grid border-t border-line lg:grid-cols-[0.9fr_1.1fr]">
           <div className="border-b border-line px-5 py-6 sm:px-8 lg:border-b-0 lg:border-r">
             <h3 className="text-sm font-extrabold text-ink">{copy.matrix}</h3>
-            <p className="mt-3 text-[0.75rem] leading-[1.65] text-muted">{copy.protocol}</p>
+            <p className="mt-3 text-sm leading-[1.65] text-muted">{copy.protocol}</p>
             <div className="mt-4 overflow-hidden rounded-[14px] border border-line bg-surface">
-              <table className="w-full border-collapse text-center text-[0.6875rem]">
+              <table className="w-full table-fixed border-collapse text-center text-xs">
                 <caption className="sr-only">{copy.caption}</caption>
                 <thead>
                   <tr className="text-muted">
@@ -97,7 +97,7 @@ export function ModelEvaluationDetails() {
                 </tbody>
               </table>
             </div>
-            <ul className="mt-3 grid gap-1 text-[0.6875rem] leading-[1.6] text-muted">
+            <ul className="mt-3 grid gap-1 text-xs leading-[1.6] text-muted">
               <li>{falseReal}/{totalFake} — {copy.missed}</li>
               <li>{falseFake}/{totalReal} — {copy.flagged}</li>
             </ul>
@@ -106,14 +106,14 @@ export function ModelEvaluationDetails() {
             <h3 className="flex items-center gap-2 text-sm font-extrabold text-mixed"><TriangleAlert size={18} className="shrink-0" aria-hidden="true" />{copy.limitationsTitle}</h3>
             <ul className="mt-3 grid gap-3">
               {copy.limitations.map(item => (
-                <li key={item} className="flex gap-2 text-[0.75rem] leading-[1.65] text-muted">
+                <li key={item} className="flex gap-2 text-sm leading-[1.65] text-muted">
                   <span className="mt-[0.5rem] h-1.5 w-1.5 shrink-0 rounded-full bg-mixed" aria-hidden="true" />{item}
                 </li>
               ))}
             </ul>
             <div className="mt-5 flex gap-3 rounded-xl border border-mixed/30 bg-mixed-soft p-4">
               <Database size={18} className="mt-0.5 shrink-0 text-mixed" aria-hidden="true" />
-              <p className="text-[0.75rem] leading-[1.65] text-mixed">{copy.rights} <a className="focus-ring rounded underline underline-offset-2" href="https://github.com/Anargul-Aimuratovna/news-veracity-corpus" target="_blank" rel="noopener noreferrer">{copy.source}</a></p>
+              <p className="text-sm leading-[1.65] text-mixed">{copy.rights} <a className="focus-ring rounded underline underline-offset-2" href="https://github.com/Anargul-Aimuratovna/news-veracity-corpus" target="_blank" rel="noopener noreferrer">{copy.source}</a></p>
             </div>
           </div>
         </div>

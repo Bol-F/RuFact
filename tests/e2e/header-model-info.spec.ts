@@ -186,11 +186,12 @@ test("chat call to action is keyboard accessible and has an active state", async
   const chat = page.locator('header nav a.header-chat[href="/chat"]');
   await page.locator("header .brand").focus();
   await page.keyboard.press("Tab");
+  await expect(page.locator('header nav a[href="/"]')).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(chat).toBeFocused();
   await expect(chat).toHaveCSS("outline-style", "solid");
-  // A solid 2px ring in the brand colour (8:1 against the page) replaced the old translucent 3px ring.
   await expect(chat).toHaveCSS("outline-width", "2px");
-  await expect(chat).toHaveCSS("outline-color", "rgb(43, 58, 192)");
+  await expect(chat).toHaveCSS("outline-color", "rgb(195, 66, 28)");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/chat$/u);
   await expect(chat).toHaveAttribute("aria-current", "page");

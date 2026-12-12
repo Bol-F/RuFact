@@ -1,12 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   FileText,
   LoaderCircle,
-  Upload,
-  Sparkles,
+  Paperclip,
+  ShieldCheck,
+  ChevronDown,
   Trash2,
 } from "lucide-react";
 import { DOCUMENT_ACCEPT } from "@/lib/document-upload";
@@ -47,43 +47,53 @@ export function TextAnalyzer({
   onSubmit,
 }: TextAnalyzerProps) {
   const isBusy = isLoading || isExtracting;
-  const { copy } = useLanguage();
+  const { locale, copy } = useLanguage();
+  const label = { uz: "Matn", ru: "Текст", en: "Text" }[locale];
 
   return (
-    <article
-      className="text-analyzer rounded-[16px] border border-line bg-surface p-3.5 shadow-[var(--shadow)] sm:rounded-[21px] sm:p-5"
-    >
-      <div className="analyzer-heading-row mb-2.5 flex items-center justify-between gap-3 sm:mb-3 sm:gap-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-brand-soft text-brand sm:h-9 sm:w-9 sm:rounded-[10px]">
-            <FileText size={17} strokeWidth={2} aria-hidden="true" />
-          </span>
-          <h2 className="text-[0.9375rem] leading-snug font-extrabold tracking-[-0.02em] text-ink sm:text-[1rem]">
-            {copy.analyzer.heading}
+    <article className="text-analyzer">
+      <div className="editor">
+        <div className="editor-tools">
+          <h2>
+            <label htmlFor="analysis-text">
+              <FileText size={18} aria-hidden="true" />
+              {label}
+            </label>
           </h2>
+          <label className="attach" title={copy.analyzer.fileTypes}>
+            {isExtracting ? (
+              <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
+            ) : (
+              <Paperclip size={16} aria-hidden="true" />
+            )}
+            {isExtracting ? copy.analyzer.uploading : copy.analyzer.upload}
+            <input
+              type="file"
+              aria-describedby="file-help"
+              accept={DOCUMENT_ACCEPT}
+              disabled={isBusy}
+              aria-label={copy.analyzer.uploadAria}
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) onDocumentSelect(file);
+                event.currentTarget.value = "";
+              }}
+            />
+          </label>
+          {!documentMessage && (
+            <span className="file-help" id="file-help">
+              {copy.analyzer.fileTypes}<br />{copy.analyzer.filePrivacy}
+            </span>
+          )}
+          <div className="editor-topic">
+            <TopicControl value={topic} onChange={onTopicChange} disabled={isBusy} />
+            <ChevronDown size={15} aria-hidden="true" />
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            onClick={onClear}
-            disabled={isBusy || !canClear}
-            aria-label={copy.analyzer.clearAria}
-            className="focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[0.75rem] font-medium text-muted transition-colors hover:bg-sunken hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
-            <span className="hidden sm:inline">{copy.analyzer.clear}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="mb-3"><TopicControl value={topic} onChange={onTopicChange} disabled={isBusy} /></div>
-
-      <div>
-        <label htmlFor="analysis-text" className="sr-only">
-          {copy.analyzer.inputLabel}
-        </label>
         <textarea
           id="analysis-text"
+          aria-label={copy.analyzer.inputLabel}
           value={text}
           maxLength={MAX_LENGTH}
           enterKeyHint="send"
@@ -98,64 +108,20 @@ export function TextAnalyzer({
             event.preventDefault();
             if (!isBusy && !event.repeat) onSubmit();
           }}
-          className={`focus-ring block min-h-[152px] w-full resize-none rounded-[12px] border bg-surface px-3 py-2.5 text-[0.78125rem] leading-[1.42] text-ink transition-colors placeholder:text-muted disabled:cursor-wait disabled:opacity-75 sm:min-h-[184px] sm:rounded-[14px] sm:px-4 sm:py-3 sm:text-[1rem] sm:leading-[1.48] ${
-            validationMessage
-              ? "border-contradicted"
-              : "border-field hover:border-muted"
-          }`}
+          className="focus-ring"
           placeholder={copy.analyzer.placeholder}
         />
-        <div className="mt-1 flex justify-end pr-1">
-          <span
-            id="text-counter"
-            className="text-[0.59375rem] font-medium tabular-nums text-muted sm:text-[0.6875rem]"
-          >
-            {text.length} / {MAX_LENGTH}
-          </span>
-        </div>
-      </div>
 
-      {validationMessage ? (
-        <p
-          id="text-validation"
-          aria-live="polite"
-          className="pt-2 text-[0.75rem] font-semibold text-contradicted"
-        >
-          {validationMessage}
-        </p>
-      ) : null}
-
-      <div className="mt-2.5 rounded-[11px] border border-dashed border-line bg-sunken px-2.5 py-2 sm:mt-3 sm:rounded-[12px] sm:px-3 sm:py-2.5">
-        <div className="grid grid-cols-[auto_1fr] items-center gap-2 sm:flex sm:flex-row sm:justify-between">
-          <label
-            className={`focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 focus-within:ring-offset-sunken inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[9px] border border-line bg-surface px-2.5 text-[0.65625rem] font-extrabold text-ink shadow-sm transition-colors hover:bg-brand-soft sm:min-h-10 sm:gap-2 sm:rounded-[10px] sm:px-3.5 sm:text-[0.75rem] ${
-              isBusy ? "cursor-wait opacity-60" : "cursor-pointer"
-            }`}
+        {validationMessage ? (
+          <p
+            id="text-validation"
+            aria-live="polite"
+            className="pt-2 text-[0.75rem] font-semibold text-contradicted"
           >
-            {isExtracting ? (
-              <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
-            ) : (
-              <Upload size={16} aria-hidden="true" />
-            )}
-            {isExtracting ? copy.analyzer.uploading : copy.analyzer.upload}
-            <input
-              type="file"
-              accept={DOCUMENT_ACCEPT}
-              disabled={isBusy}
-              aria-label={copy.analyzer.uploadAria}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                if (file) onDocumentSelect(file);
-                event.currentTarget.value = "";
-              }}
-            />
-          </label>
-          <p className="text-[0.53125rem] leading-[1.35] text-muted sm:text-right sm:text-[0.65625rem] sm:leading-[1.45]">
-            {copy.analyzer.fileTypes}
-            <br />{copy.analyzer.filePrivacy}
+            {validationMessage}
           </p>
-        </div>
+        ) : null}
+
         {documentMessage ? (
           <p
             role={documentMessage.kind === "error" ? "alert" : "status"}
@@ -168,51 +134,51 @@ export function TextAnalyzer({
             }`}
           >
             {documentMessage.text}
+            <span className="mt-1 block font-normal text-muted" id="file-help">
+              {copy.analyzer.fileTypes} · {copy.analyzer.filePrivacy}
+            </span>
           </p>
         ) : null}
-      </div>
-
-      <div className="mt-4 flex flex-col items-stretch gap-2 sm:mt-6 sm:flex-row sm:items-center sm:gap-7">
-        <motion.button
-          type="button"
-          whileHover={isBusy ? undefined : { y: -1 }}
-          whileTap={isBusy ? undefined : { scale: 0.99 }}
-          disabled={isBusy}
-          onClick={onSubmit}
-          aria-describedby="analyzer-source-notice"
-          className="analyzer-submit focus-ring group inline-flex min-h-12 flex-1 items-center justify-center gap-3 rounded-[12px] bg-brand px-5 text-[0.875rem] font-bold text-brand-ink shadow-[var(--shadow)] hover:bg-brand/90 disabled:cursor-wait disabled:opacity-85 sm:min-h-[58px] sm:max-w-[345px] sm:gap-4 sm:rounded-[14px] sm:px-7 sm:text-[1rem]"
-        >
-          {isLoading ? (
-            <>
-              <LoaderCircle className="animate-spin" size={20} aria-hidden="true" />
-              {copy.analyzer.submitting}
-            </>
-          ) : (
-            <>
-              <Sparkles size={20} aria-hidden="true" />
-              {copy.analyzer.submit}
-              <ArrowRight
-                size={20}
-                className="transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </>
-          )}
-        </motion.button>
-
-        <p id="text-helper" className="text-center text-[0.59375rem] leading-[1.35] text-muted sm:max-w-[230px] sm:text-left sm:text-[0.75rem] sm:leading-[1.45]">
-          {copy.analyzer.helper}
-          <span className="block mt-1">{copy.analyzer.helperDesktop}</span>
+        <div className="editor-bottom">
+          <span id="text-counter">{text.length} / {MAX_LENGTH}</span>
+          <button
+            type="button" onClick={onClear} disabled={isBusy || !canClear}
+            aria-label={copy.analyzer.clearAria} title={copy.analyzer.clear}
+            className="clear-text focus-ring"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            <span>{copy.analyzer.clear}</span>
+          </button>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={onSubmit}
+            aria-describedby="analyzer-source-notice"
+            className="analyzer-submit focus-ring"
+          >
+            {isLoading ? (
+              <><LoaderCircle className="animate-spin" size={19} aria-hidden="true" />{copy.analyzer.submitting}</>
+            ) : (
+              <>{copy.analyzer.submit}<ArrowRight size={19} aria-hidden="true" /></>
+            )}
+          </button>
+        </div>
+        <p id="text-helper" className="sr-only">
+          {copy.analyzer.helper} {copy.analyzer.helperDesktop}
         </p>
       </div>
-      <p id="analyzer-source-notice" data-testid="analyzer-source-notice" className="mt-3 text-[0.6875rem] leading-[1.45] text-muted sm:text-[0.75rem]">
-        {geminiConfigured ? (
-          <>
-            {copy.analyzer.sourcePrivacy} {copy.analyzer.privacyShort}{" "}
-            <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer" className="focus-ring rounded-sm font-semibold underline underline-offset-2">{copy.analyzer.terms}</a>
-          </>
-        ) : copy.analyzer.internetUnavailable}
-      </p>
+      <div className="source-note">
+        <ShieldCheck size={16} aria-hidden="true" />
+        <p id="analyzer-source-notice" data-testid="analyzer-source-notice">
+          {geminiConfigured ? (
+            <>
+              {copy.analyzer.sourcePrivacy} {copy.analyzer.privacyShort}{" "}
+              <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer"
+                className="focus-ring rounded-sm font-semibold underline underline-offset-2">{copy.analyzer.terms}</a>
+            </>
+          ) : copy.analyzer.internetUnavailable}
+        </p>
+      </div>
     </article>
   );
 }

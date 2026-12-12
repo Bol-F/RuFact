@@ -71,7 +71,7 @@ test("publishes an Android-installable web app manifest", async ({ page }, testI
 
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
   expect(manifestHref).toBeTruthy();
-  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute("content", "#f3f4f6");
+  await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute("content", "#fcf9f2");
   await expect(page.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute("content", "#121418");
 
   const manifestUrl = new URL(manifestHref!, page.url()).toString();
@@ -346,11 +346,11 @@ test("switches the full interface language and remembers the choice", async ({ p
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Matnni");
   await changeLanguage(page, "en");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Check a text");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Check the facts");
   await expect(page.getByLabel("Text to analyse")).toHaveValue("");
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Check a text");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Check the facts");
   const draft = "This user draft must stay when the design changes.";
   await page.getByLabel("Text to analyse").fill(draft);
 

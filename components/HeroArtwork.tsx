@@ -18,7 +18,7 @@ function serverSnapshot() { return false; }
 
 type LoadedArtwork = { image: HTMLImageElement; decoded: Promise<void> };
 
-export function HeroArtwork({ locale, noteLeft, noteRight }: { locale: AppLocale; noteLeft: string; noteRight: string }) {
+export function HeroArtwork({ locale }: { locale: AppLocale }) {
   const isDesktop = useSyncExternalStore(subscribeViewport, desktopSnapshot, serverSnapshot);
   // At most three public assets per mounted hero; never stores submitted user text.
   const decoded = useRef(new Map<AppLocale, LoadedArtwork>());
@@ -69,17 +69,6 @@ export function HeroArtwork({ locale, noteLeft, noteRight }: { locale: AppLocale
           loading="eager" fetchPriority="high" decoding="async" sizes={HERO_ARTWORK_SIZES}
           className={`hero-collage${isRegional ? " regional-collage" : ""}`} />
       </picture>
-      <div className={`hero-note hero-note-start font-hand${isRegional ? " regional-note regional-note-start" : ""}`} aria-hidden="true">
-        {noteLeft.split("\n").map(line => <span className="block" key={line}>{line}</span>)}
-        <svg width="68" height="32" viewBox="0 0 68 32" fill="none" className="ml-11 mt-0 rotate-[17deg]" aria-hidden="true">
-          <path d="M2 25C20 4 39 5 60 18" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          <path d="M53 11L61 18L51 19" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
-      <div className={`hero-note hero-note-end font-hand${isRegional ? " regional-note regional-note-end" : ""}`} aria-hidden="true">
-        {noteRight.split("\n").map(line => <span className="block" key={line}>{line}</span>)}
-        <span className="hero-note-underline mt-2 block h-px w-14 -rotate-6" />
-      </div>
       {status === "error" ? <button type="button" data-artwork-retry onClick={() => setAttempt(value => value + 1)}
         className="focus-ring absolute bottom-1 right-1 z-10 inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 text-xs font-semibold text-ink">
         <RefreshCw size={14} aria-hidden="true" />{retryLabels[locale]}

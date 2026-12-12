@@ -7,17 +7,17 @@
  */
 :root {
   color-scheme: light dark;
-  --backdrop: light-dark(#e7e9ed, #0c0e11);
-  --page: light-dark(#f3f4f6, #121418);
+  --backdrop: light-dark(#fcf9f2, #0c0e11);
+  --page: light-dark(#fcf9f2, #121418);
   --surface: light-dark(#ffffff, #1b1e24);
-  --sunken: light-dark(#f6f7f9, #16191e);
-  --ink: light-dark(#161b26, #e7e9ed);
-  --muted: light-dark(#545d6e, #a2aab8);
-  --line: light-dark(#d5d9e0, #2f343d);
+  --sunken: light-dark(#f7f5f0, #16191e);
+  --ink: light-dark(#24231f, #e7e9ed);
+  --muted: light-dark(#65625b, #a2aab8);
+  --line: light-dark(#dedbd3, #2f343d);
   --field: light-dark(#7b8494, #6f7889);
-  --brand: light-dark(#2b3ac0, #9da8ff);
-  --brand-ink: light-dark(#ffffff, #111433);
-  --brand-soft: light-dark(#ecedf9, #303447);
+  --brand: light-dark(#c3421c, #ff9772);
+  --brand-ink: light-dark(#ffffff, #27160f);
+  --brand-soft: light-dark(#fff0e7, #452c24);
   --supported: light-dark(#14593a, #6fd19f);
   --supported-soft: light-dark(#eaf0ed, #283b38);
   --contradicted: light-dark(#c42b1c, #ff7a6e);
@@ -153,17 +153,14 @@ a {
 .paper-shell {
   position: relative;
   isolation: isolate;
-  width: min(1384px, calc(100% - 40px));
-  min-height: calc(100vh - 50px);
-  margin: 20px auto;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 24px;
+  min-height: 100dvh;
   background: var(--page);
-  box-shadow: var(--shadow);
+  overflow: clip;
 }
 
 .content-gutter {
+  max-width: 1240px;
+  margin-inline: auto;
   width: 100%;
   padding-inline: clamp(24px, 2.75vw, 40px);
 }
@@ -171,7 +168,7 @@ a {
 .paper-shell.chat-shell {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 40px);
+  height: 100dvh;
   min-height: 360px;
 }
 
@@ -179,15 +176,7 @@ a {
   flex-shrink: 0;
 }
 
-.tool-gutter {
-  width: 100%;
-  padding-left: clamp(18px, 1.65vw, 24px);
-  padding-right: clamp(18px, 2.05vw, 30px);
-}
-
-.font-hand {
-  font-family: var(--font-onest), system-ui, sans-serif;
-}
+button:enabled, select:enabled { cursor: pointer; }
 
 .focus-ring:focus-visible {
   outline: 2px solid var(--focus);
@@ -209,13 +198,6 @@ a {
   :is([class~="text-[0.75rem]"], [class~="text-[0.78125rem]"]) {
     font-size: 0.9375rem;
     line-height: 1.55;
-  }
-
-  #analysis-text {
-    min-width: 0;
-    min-height: 13rem;
-    font-size: 1rem;
-    line-height: 1.6;
   }
 
   button,
@@ -259,18 +241,12 @@ a {
     overflow-wrap: anywhere;
   }
 
-  .paper-shell {
-    width: calc(100% - 8px);
-    margin: 4px auto;
-    border-radius: 15px;
-  }
-
   .content-gutter {
     padding-inline: 14px;
   }
 
   .paper-shell.chat-shell {
-    height: calc(100dvh - 8px);
+    height: 100dvh;
     min-height: 360px;
   }
 
@@ -282,23 +258,6 @@ a {
     font-size: 0.6875rem;
   }
 
-  .tool-gutter {
-    padding-inline: 12px;
-  }
-}
-
-@media (max-width: 380px) {
-  .analyzer-heading-row {
-    flex-wrap: wrap;
-  }
-
-  .analyzer-heading-row > :first-child {
-    flex-basis: 100%;
-  }
-
-  .analyzer-heading-row > :last-child {
-    margin-left: auto;
-  }
 }
 
 @media (max-height: 520px) {

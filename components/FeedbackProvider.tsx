@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ClipboardCopy, ExternalLink, MessageSquareText, X } from "lucide-react";
+import { Check, ClipboardCopy, ExternalLink, X } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -96,6 +96,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   );
   const contextValue = useMemo(() => ({ openFeedback }), [openFeedback]);
   const isReady = message.trim().length >= MIN_MESSAGE_LENGTH;
+  const minimumHint = {
+    uz: `Kamida ${MIN_MESSAGE_LENGTH} ta belgi`,
+    ru: `Минимум ${MIN_MESSAGE_LENGTH} символов`,
+    en: `At least ${MIN_MESSAGE_LENGTH} characters`,
+  }[locale];
 
   async function handleCopy() {
     const copied = await copyText(
@@ -124,40 +129,38 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         onPointerDown={(event) => {
           if (event.target === event.currentTarget) closeFeedback();
         }}
-        className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 text-ink open:flex backdrop:backdrop-blur-[2px]"
+        className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-3 text-ink open:flex backdrop:backdrop-blur-sm"
       >
-        <section className="w-full max-w-[560px] rounded-[22px] border border-line bg-surface p-5 shadow-[var(--shadow-raised)] sm:p-7">
-          <header className="flex items-start justify-between gap-4">
-            <div className="flex min-w-0 gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand">
-                <MessageSquareText size={20} strokeWidth={1.9} aria-hidden="true" />
-              </span>
-              <div>
-                <h2 id="feedback-title" className="font-serif text-[1.5625rem] font-semibold tracking-[-0.03em] text-ink">
-                  {labels.messageHeading}
-                </h2>
-                <p id="feedback-description" className="mt-1 text-[0.6875rem] leading-[1.5] text-muted">
-                  {labels.description}
-                </p>
-              </div>
+        <section className="max-h-full w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-surface shadow-[var(--shadow-raised)]">
+          <header className="flex items-start justify-between gap-3 border-b border-line bg-page p-5 sm:p-7">
+            <div className="min-w-0">
+              <h2 id="feedback-title" className="font-serif text-2xl leading-tight tracking-tight text-ink sm:text-3xl">
+                {labels.messageHeading}
+              </h2>
+              <p id="feedback-description" className="mt-3 text-sm leading-relaxed text-muted">
+                {labels.description}
+              </p>
             </div>
             <button
               type="button"
               onClick={closeFeedback}
-              className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-sunken"
+              className="focus-ring grid size-11 shrink-0 place-items-center rounded-full border border-line text-ink hover:bg-surface"
               aria-label={labels.close}
             >
               <X size={18} aria-hidden="true" />
             </button>
           </header>
 
-          <div className="mt-5 grid gap-4">
-            <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-ink">
+          <div className="grid gap-5 p-5 sm:p-7">
+            <label className="grid gap-2 text-sm font-semibold text-ink">
               {labels.topic}
               <select
                 value={category}
-                onChange={(event) => setCategory(event.target.value as keyof typeof labels.categories)}
-                className="focus-ring min-h-11 rounded-xl border border-field bg-surface px-3 text-[0.8125rem] font-medium text-ink"
+                onChange={(event) => {
+                  setCategory(event.target.value as keyof typeof labels.categories);
+                  setCopySucceeded(false);
+                }}
+                className="focus-ring min-h-12 w-full min-w-0 rounded-xl border border-field bg-surface px-3 text-base font-normal text-ink"
               >
                 {Object.entries(labels.categories).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
@@ -166,33 +169,36 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </label>
 
             {summary ? (
-              <div className="rounded-xl bg-sunken px-3 py-2.5 text-[0.8125rem] leading-snug text-ink" data-feedback-context>
+              <div className="border-l-2 border-brand bg-brand-soft px-4 py-3 text-sm leading-snug text-ink" data-feedback-context>
                 <p className="font-semibold text-muted">{checkResultCopy[locale].feedbackContext}</p>
                 <p className="mt-0.5 [overflow-wrap:anywhere]">{summary}</p>
               </div>
             ) : null}
 
-            <label className="grid gap-1.5 text-[0.6875rem] font-extrabold text-ink">
-              {labels.message}
+            <div className="grid gap-2">
+              <label htmlFor="feedback-message" className="text-sm font-semibold text-ink">{labels.message}</label>
               <textarea
+                id="feedback-message"
+                aria-describedby="feedback-count"
                 ref={messageRef}
                 value={message}
                 maxLength={MAX_MESSAGE_LENGTH}
-                rows={6}
+                rows={5}
                 onChange={(event) => {
                   setMessage(event.target.value);
                   setCopySucceeded(false);
                 }}
                 placeholder={labels.placeholder}
-                className="focus-ring resize-none rounded-xl border border-field bg-surface px-3 py-3 text-[0.8125rem] leading-[1.55] text-ink"
+                className="focus-ring min-h-24 w-full resize-y rounded-xl border border-field bg-surface p-3 text-base leading-relaxed text-ink"
               />
-              <span className="text-right text-[0.59375rem] font-medium tabular-nums text-muted">
-                {message.length} / {MAX_MESSAGE_LENGTH}
-              </span>
-            </label>
+              <p id="feedback-count" className="flex justify-between gap-2 text-xs text-muted">
+                <span>{minimumHint}</span>
+                <span className="tabular-nums">{message.length} / {MAX_MESSAGE_LENGTH}</span>
+              </p>
+            </div>
           </div>
 
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 px-5 sm:flex-row sm:px-7">
             <a
               href={issueUrl}
               target="_blank"
@@ -201,7 +207,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               onClick={(event) => {
                 if (!isReady) event.preventDefault();
               }}
-              className={`focus-ring inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[0.75rem] font-extrabold ${
+              className={`focus-ring inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold ${
                 isReady
                   ? "bg-brand text-brand-ink hover:bg-brand/90"
                   : "cursor-not-allowed bg-sunken text-muted"
@@ -214,14 +220,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={handleCopy}
               disabled={!isReady}
-              className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[0.6875rem] font-extrabold text-ink enabled:hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-45"
+              className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink enabled:hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-45"
             >
               {copySucceeded ? <Check size={15} aria-hidden="true" /> : <ClipboardCopy size={15} aria-hidden="true" />}
               {copySucceeded ? labels.copied : labels.copy}
             </button>
           </div>
 
-          <p className="mt-3 text-[0.59375rem] leading-[1.5] text-muted" role="status">
+          <p className="mt-3 px-5 pb-5 text-xs leading-relaxed text-muted sm:px-7 sm:pb-7" role="status">
             {copySucceeded
               ? labels.copiedStatus
               : labels.publicStatus}
