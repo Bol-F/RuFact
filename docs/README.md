@@ -10,6 +10,8 @@
   изображений, кэширование публичных ресурсов и ограничения размеров потоков.
 - [`CLAIM_ANALYSIS_CONTRACT.md`](CLAIM_ANALYSIS_CONTRACT.md) — строгий контракт
   проверки источников через Tavily + Gemini.
+- [`BACKEND_AND_ML.md`](BACKEND_AND_ML.md) — руководство для агентов: серверные
+  маршруты, маршрутизация по языку, Tavily и Gemini, ML-сервис, контракты и инварианты.
 - [`ROADMAP_10_DAYS.md`](ROADMAP_10_DAYS.md) — выполненный десятидневный MVP-план.
 - [`../ml/MODEL_CARD.md`](../ml/MODEL_CARD.md) — назначение, качество и ограничения
   русской ML-модели.

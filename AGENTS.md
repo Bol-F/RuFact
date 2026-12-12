@@ -7,3 +7,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Backend and ML guide
+
+Before you change the server routes (`app/api/*`), `lib/server/*`, the language routing
+(`lib/text-language*.ts`) or the Python ML service in `ml/`, read
+[`docs/BACKEND_AND_ML.md`](docs/BACKEND_AND_ML.md). It covers the request flow, the routing
+rules (Uzbek goes only through Tavily and Gemini with no ML, Russian and English go to the ML
+classifier, `unknown` gets no ML), the contracts, the invariants you must not break, and how
+to run, test and retrain.
