@@ -18,6 +18,7 @@
 
 import { segmentText } from "../segment.ts";
 import { ENTITY_FORMS } from "../entities-forms.ts";
+import { officialMentions } from "../people.ts";
 import { resolveMentions } from "../entities.ts";
 import type { AliasMatch, AliasTier, EntityCandidate, EntityOptions } from "../entities";
 import {
@@ -267,6 +268,7 @@ export function createAliasMatcher(entries: readonly RegistryEntry[]): AliasMatc
   const indexes = buildIndexes(entries);
   const registry = new Map(entries.map((entry) => [entry.id, entry]));
 
+
   return (text: string, options = {}) => {
     const words = keyedWords(text, "uz");
     const sentences = segmentText(text).coarse;
@@ -371,6 +373,12 @@ export function createAliasMatcher(entries: readonly RegistryEntry[]): AliasMatc
       matches.push({ first: i, last, tier, candidates, former: found.forms.some((form) => form.former) });
       i = last + 1;
     }
-    return resolveMentions(text, words, sentences, registry, matches, options);
+    const resolved = resolveMentions(text, words, sentences, registry, matches, options);
+    for (const {start, end, official} of officialMentions(text, words, registry, options ?? {})) {
+      resolved.push({start, end, text:text.slice(start,end), tier:"loose", candidates:[official.position.body],
+        registryId:null, jurisdiction:official.jurisdiction, relation:official.relation, ambiguous:false,
+        resolvesAttribution:false, personId:official.personId});
+    }
+    return resolved.sort((a,b)=>a.start-b.start);
   };
 }

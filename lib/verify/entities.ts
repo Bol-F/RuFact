@@ -6,13 +6,14 @@ import { ENTITY_FORMS } from "./entities-forms.ts";
 import { isRegistryDate, isReviewCurrent, validOn } from "./registry/types.ts";
 import type { SentenceSpan } from "./segment";
 import type { RegistryEntry } from "./registry/types";
+import type { OfficialContext } from "./people";
 import type { KeyedWord } from "./uz-script";
 
 export type AliasTier = "loose" | "keyboard";
 export type EntityRelation =
   | "organization" | "foreign" | "ambiguous" | "person" | "spokespersonOf" | "subBodyOf" | "former";
 
-export interface EntityOptions {
+export interface EntityOptions extends OfficialContext {
   /** Trusted document context, never the display language or a model-suggested country. */
   readonly jurisdiction?: string;
   /** Date of the claim (YYYY-MM-DD), if known. */
@@ -22,6 +23,7 @@ export interface EntityOptions {
 }
 
 export interface AliasMatch {
+  readonly personId?: string;
   /** UTF-16 offsets in the input text. */
   readonly start: number;
   readonly end: number;
@@ -167,7 +169,8 @@ export function resolveMentions(
       result.push({ ...span, candidates: [], registryId: null, jurisdiction: qualifier, relation: "foreign", ambiguous: false, resolvesAttribution: false });
       continue;
     }
-    const role = roleFor(head, before, after);
+    const opensQuote = /^\s*[:—-]?\s*[«“"]/u.test(text.slice(end, end + 8));
+    const role = roleFor(head, before, opensQuote ? "" : after);
     const mayInfer = !foreignSentences.has(sentenceOf[first]) && !uncertainModifier(words, left, right, hints);
     const distinctive = entry.kind === "hokimiyat" || entry.jurisdiction.startsWith("UZ-") ||
       LOCAL_ACRONYM.test(words[first].loose) || /^(?:stat uz|toshkent metro|oliy majlis )/u.test(head);

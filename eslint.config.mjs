@@ -7,6 +7,7 @@ const eslintConfig = [
   {
     ignores: [
       ".next/**",
+      ".claude/worktrees/**",
       "node_modules/**",
       "out/**",
       "build/**",
