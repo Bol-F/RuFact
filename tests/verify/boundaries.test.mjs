@@ -1,6 +1,7 @@
 import { networkGuardInstalled, takeNetworkAttempts } from "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import dgram from "node:dgram";
 import dns from "node:dns";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import net from "node:net";
@@ -176,9 +177,66 @@ test("no-network: fetch, TCP connects and DNS lookups are blocked and recorded w
     { kind: "fetch", target: "https://generativelanguage.googleapis.com/v1beta/models/x:generateContent" },
     { kind: "connect", target: "cbu.uz:443" },
     { kind: "dns.lookup", target: "api.telegram.org" },
-    { kind: "dns.lookup", target: "example.com" },
+    { kind: "dns.promises.lookup", target: "example.com" },
   ]);
   assert.ok(!JSON.stringify(attempts).includes("key"));
+});
+
+test("no-network: every resolve*, reverse and lookupService, both Resolver classes, named imports and UDP are blocked", async () => {
+  takeNetworkAttempts();
+  const blockedCode = { code: "ERR_NETWORK_BLOCKED_IN_TESTS" };
+  for (const name of Object.keys(dns).filter((key) => /^(?:resolve|lookup|reverse$)/u.test(key) && typeof dns[key] === "function")) {
+    assert.throws(() => dns[name]("cbu.uz", () => {}), blockedCode, `dns.${name}`);
+    await assert.rejects(dns.promises[name]("cbu.uz"), blockedCode, `dns.promises.${name}`);
+  }
+  for (const name of ["resolve", "resolve4", "resolve6", "resolveAny", "resolveTxt", "resolveSrv", "reverse"]) {
+    assert.throws(() => new dns.Resolver()[name]("cbu.uz", () => {}), blockedCode, `dns.Resolver.${name}`);
+    await assert.rejects(new dns.promises.Resolver()[name]("cbu.uz"), blockedCode, `dns.promises.Resolver.${name}`);
+  }
+  // Named imports are bindings of their own; the guard syncs them with the patched module.
+  const { resolveTxt, reverse } = await import("node:dns");
+  const dnsPromises = await import("node:dns/promises");
+  assert.throws(() => resolveTxt("cbu.uz", () => {}), blockedCode);
+  assert.throws(() => reverse("8.8.8.8", () => {}), blockedCode);
+  await assert.rejects(dnsPromises.resolveCname("cbu.uz"), blockedCode);
+  await assert.rejects(dnsPromises.default.resolveMx("cbu.uz"), blockedCode);
+  // UDP: no payload is recorded.
+  const socket = dgram.createSocket("udp4");
+  try {
+    assert.throws(() => socket.send(Buffer.from("secret-payload"), 53, "8.8.8.8"), blockedCode);
+    assert.throws(() => socket.send(Buffer.from("secret-payload"), 0, 6, 853, "8.8.4.4"), blockedCode);
+    assert.throws(() => socket.sendto(Buffer.from("secret-payload"), 0, 6, 5353, "224.0.0.251"), blockedCode);
+    assert.throws(() => socket.connect(53, "1.1.1.1"), blockedCode);
+  } finally {
+    socket.close();
+  }
+  const attempts = takeNetworkAttempts();
+  const kinds = new Set(attempts.map((attempt) => attempt.kind));
+  for (const kind of [
+    "dns.resolve4",
+    "dns.resolveTxt",
+    "dns.resolveAny",
+    "dns.reverse",
+    "dns.lookupService",
+    "dns.promises.resolveSoa",
+    "dns.promises.reverse",
+    "dns.Resolver.resolve6",
+    "dns.Resolver.reverse",
+    "dns.promises.Resolver.resolveSrv",
+  ]) {
+    assert.ok(kinds.has(kind), kind);
+  }
+  assert.deepEqual(attempts.slice(-8), [
+    { kind: "dns.resolveTxt", target: "cbu.uz" },
+    { kind: "dns.reverse", target: "8.8.8.8" },
+    { kind: "dns.promises.resolveCname", target: "cbu.uz" },
+    { kind: "dns.promises.resolveMx", target: "cbu.uz" },
+    { kind: "dgram.send", target: "8.8.8.8:53" },
+    { kind: "dgram.send", target: "8.8.4.4:853" },
+    { kind: "dgram.sendto", target: "224.0.0.251:5353" },
+    { kind: "dgram.connect", target: "1.1.1.1:53" },
+  ]);
+  assert.ok(!JSON.stringify(attempts).includes("secret"));
 });
 
 test("no-network: a test that swallows the blocked fetch still fails its file under the runner", () => {

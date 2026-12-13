@@ -3,7 +3,7 @@
 // fails when this file is stale. All entries are unreviewed drafts until decision D5.
 import type { RegistryEntry } from "./types";
 
-export const REGISTRY_VERSION = "5499648b6587c2049c11c5b96cebe58b3756ce7a5ea3e3b591d16064e137b380";
+export const REGISTRY_VERSION = "6233ca9c8150419829da233ddaa401bed4dc7d07b59aa41aedbf0b08abb72af5";
 
 export const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
@@ -2491,7 +2491,8 @@ export const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
       "bareNameMatching": true,
       "caseSensitiveAliases": [
         "ЦБ",
-        "CBU"
+        "CBU",
+        "ЦБ РУз"
       ]
     },
     "jurisdiction": "UZ",

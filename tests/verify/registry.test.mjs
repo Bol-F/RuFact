@@ -66,6 +66,9 @@ test("alias keys: 650 names and aliases, 445 loose and 441 keyboard keys, no col
   assert.equal(stats.keyboardKeys, 441);
   assert.deepEqual(stats.droppedKeyboardKeys, []);
   assert.deepEqual(warnings, []);
+  // Acronym forms (surfaceKey of the upper-case words) are unique too; intl.un lists UN, which is no name.
+  assert.equal(stats.acronymForms, 25);
+  assert.deepEqual(stats.inertCaseSensitiveAliases, ["intl.un: UN"]);
   const looseOwners = new Map();
   const keyboardOwners = new Map();
   for (const entry of REGISTRY_ENTRIES) {
@@ -142,6 +145,41 @@ test("a keyboard key shared by two entries is dropped from both; the build does 
   assert.deepEqual(beta.keyboardAliasKeys, ["beta org"]);
   assert.deepEqual(result.stats.droppedKeyboardKeys, ["kul"]);
   assert.match(result.warnings.join("\n"), /keyboard alias key "kul" is shared by media\.test\.alpha, media\.test\.beta/u);
+});
+
+test("acronyms are compared letter by letter: ЦБ and Latin TSB collide, ЦБ and Latin SB do not", () => {
+  assert.throws(
+    () => buildRegistry([syntheticEntry("media.test.alpha", ["ЦБ", "Alpha Org"]), syntheticEntry("media.test.beta", ["TSB", "Beta Org"])]),
+    (error) => error instanceof RegistryBuildError && /acronym alias "TSB" is shared by media\.test\.alpha, media\.test\.beta/u.test(error.message),
+  );
+  const { entries } = buildRegistry([syntheticEntry("media.test.alpha", ["ЦБ", "Alpha Org"]), syntheticEntry("media.test.beta", ["SB", "Beta Org"])]);
+  const match = createAliasMatcher(entries);
+  const summary = (text) => match(text).map((m) => [m.text, m.registryId]);
+  assert.deepEqual(summary("ЦБ va SB"), [["ЦБ", "media.test.alpha"], ["SB", "media.test.beta"]]);
+  assert.deepEqual(summary("СБ"), [["СБ", "media.test.beta"]]); // Cyrillic СБ = Latin SB, never ЦБ
+  // Letter by letter Ц is ts, so Latin TSB spells ЦБ (and collides with it in the build, above).
+  assert.deepEqual(summary("TSB"), [["TSB", "media.test.alpha"]]);
+});
+
+test("a case-sensitive alias needs an acronym word and its own loose key", () => {
+  const withPolicy = (source, policy) => ({ ...source, raw: { ...source.raw, match_policy: policy } });
+  assert.throws(
+    () => buildRegistry([withPolicy(syntheticEntry("media.test.alpha", ["Alpha Org"], ["Alpha"]), { case_sensitive_aliases: ["Alpha"] })]),
+    (error) => error instanceof RegistryBuildError && /case-sensitive alias "Alpha" has no upper-case acronym word/u.test(error.message),
+  );
+  assert.throws(
+    () => buildRegistry([syntheticEntry("media.test.alpha", ["Alpha Org"], ["СБ", "Сб"])]),
+    (error) => error instanceof RegistryBuildError && /"СБ" shares its loose key with a name that is not case-sensitive/u.test(error.message),
+  );
+  // A multi-word name whose acronym the strict key transliterates by context (ЦБ -> sb) becomes case-sensitive.
+  const { entries, stats } = buildRegistry([syntheticEntry("media.test.alpha", ["Alpha Org"], ["ЦБ РУз", "МВД Узбекистана"])]);
+  assert.deepEqual(entries[0].matchPolicy.caseSensitiveAliases, ["ЦБ РУз"]);
+  assert.equal(stats.acronymForms, 1);
+  const match = createAliasMatcher(entries);
+  assert.deepEqual(match("ЦБ РУз сообщил").map((m) => m.text), ["ЦБ РУз"]);
+  assert.deepEqual(match("СБ РУз сообщил"), []);
+  assert.deepEqual(match("цб руз"), []);
+  assert.deepEqual(match("мвд узбекистана").map((m) => m.text), ["мвд узбекистана"]); // no context letter: loose key
 });
 
 test("a loose key shared by two entries fails the build", () => {
@@ -297,6 +335,32 @@ test("case-sensitive acronyms match only in upper case", () => {
   assert.deepEqual(aliasSummary("ВОЗ сообщила"), [["ВОЗ", "loose", "intl.who", true]]);
   assert.deepEqual(aliasSummary("воз и ныне там"), []);
   assert.deepEqual(aliasSummary("ЦБ повысил ставку"), [["ЦБ", "loose", "uz.cbu", true]]);
+  assert.deepEqual(aliasSummary("ЦИК провела заседание"), [["ЦИК", "loose", "uz.saylov", true]]);
+  assert.deepEqual(aliasSummary("ЦБ РУз сообщил"), [["ЦБ РУз", "loose", "uz.cbu", true]]);
+});
+
+test("acronyms match letter by letter: СБ, SB and СИК are not ЦБ and ЦИК (review round 1)", () => {
+  // The loose key turns a word-initial Ц into s, so ЦБ, СБ and SB all used to be "sb", ЦИК and СИК "sik".
+  for (const text of ["СБ Узбекистана", "Совет безопасности (СБ) при Президенте", "SB xabar berdi", "СИК провела заседание", "СБ РУз сообщил"]) {
+    assert.deepEqual(aliasSummary(text), [], text);
+  }
+  // Same letters in another script are the same acronym.
+  assert.deepEqual(aliasSummary("IIV xabar berdi"), [["IIV", "loose", "uz.iiv", true]]);
+  assert.deepEqual(aliasSummary("BMT va ООН"), [["BMT", "loose", "intl.un", true], ["ООН", "loose", "intl.un", true]]);
+  // Known limitation for decision D5: bare «ЦБ» also names the Bank of Russia.
+  assert.deepEqual(aliasSummary("ЦБ РФ повысил ключевую ставку"), [["ЦБ", "loose", "uz.cbu", true]]);
+});
+
+test("an upper-case acronym may carry an Uzbek suffix in lower case", () => {
+  assert.deepEqual(aliasSummary("BMTning hisobotida"), [["BMTning", "loose", "intl.un", true]]);
+  assert.deepEqual(aliasSummary("IIVga murojaat qilindi"), [["IIVga", "loose", "uz.iiv", true]]);
+  assert.deepEqual(aliasSummary("IIVning xabariga koʻra"), [["IIVning", "loose", "uz.iiv", true]]);
+  assert.deepEqual(aliasSummary("БМТнинг ҳисоботи"), [["БМТнинг", "loose", "intl.un", true]]);
+  assert.deepEqual(aliasSummary("CBUning qarori"), [["CBUning", "loose", "uz.cbu", true]]);
+  // The acronym part must be upper case and the rest a suffix stemCandidates knows.
+  for (const text of ["Bmtning hisobotida", "bmtning hisobotida", "BMTxyz hisobotida", "IIVlik", "ВОЗа"]) {
+    assert.deepEqual(aliasSummary(text), [], text);
+  }
 });
 
 test("several entries on the same words are ambiguous, never a guess", () => {

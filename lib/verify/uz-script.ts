@@ -273,6 +273,38 @@ export function keyboardKey(strict: string): string {
     .replace(/ʼ/gu, "");
 }
 
+// Acronyms are letter sequences, not words: each letter is transliterated on its own, to Latin 1995 letters.
+const SURFACE_LETTERS: Readonly<Record<string, string>> = {
+  ...CYR_LAT,
+  ц: "ts",
+  е: "e",
+  ъ: "",
+  ь: "",
+  ş: "sh",
+  ç: "ch",
+  ö: `o${TURNED_COMMA}`,
+  ğ: `g${TURNED_COMMA}`,
+};
+
+function surfaceToken(token: string): string {
+  let out = "";
+  for (const c of normalizeApostrophes(foldConfusables(foldMixedScript(token)))) {
+    const lower = c.toLowerCase();
+    out += SURFACE_LETTERS[lower] ?? lower;
+  }
+  return out;
+}
+
+/**
+ * Surface key, for acronyms (ALGORITHM.md §16.4): every letter transliterated on its own, with no context rules,
+ * lower-cased. ИИВ = IIV and ЎРҚ = OʻRQ = ÖRQ, while СБ (sb) ≠ ЦБ (tsb) and СИК ≠ ЦИК: the strict key merges
+ * those pairs because a word-initial Ц becomes s.
+ */
+export function surfaceKey(text: string): string {
+  const t = text.replace(/´/gu, "'").normalize("NFKC");
+  return t.replace(TOKEN_RE, memoized(surfaceToken)).normalize("NFC");
+}
+
 // ------------------------------------------------------------------ key texts with span maps
 
 /** One word of the input, with its keys on every tier. */
@@ -392,20 +424,35 @@ export type TierContext =
 
 /** A pattern written once in strict (Latin 2026, lower-case) form, with derived loose and keyboard forms. */
 export interface TierPattern {
+  /** The only context the pattern may be matched in. */
+  readonly role: TierContext;
   readonly strict: string;
   readonly loose: string;
   readonly keyboard: string;
-  /** Checked against the original matched text on the keyboard tier (short markers: й[уў][кқ] for йўқ). */
-  readonly keyboardGuard: RegExp | null;
+  /**
+   * Marker patterns: checked against the original text of every keyboard-tier hit (й[уў][кқ] for йўқ, §6.1:
+   * short forms of at most SHORT_KEYBOARD_FORM letters need one); false when no keyboard hit can be that short,
+   * which the constructor proves from the keyboard form. Alias patterns: always false.
+   */
+  readonly keyboardGuard: RegExp | false;
 }
 
 export interface TierPatternOptions {
+  /** "marker" by default in tierPattern, "alias" by default in literalPattern. */
+  readonly role?: TierContext;
+  /**
+   * Required for marker patterns, so that a forgotten guard fails when the module loads instead of silently
+   * dropping short keyboard markers at run time: a RegExp (tested on the original text of every keyboard hit),
+   * or false when the keyboard form can never be SHORT_KEYBOARD_FORM letters or shorter (checked). Alias
+   * patterns take none.
+   */
+  readonly keyboardGuard?: RegExp | false;
   /** Explicit loose-tier synonyms, e.g. { hafta: ["xafta"] }; the only hand-written variants allowed. */
   readonly looseSynonyms?: Readonly<Record<string, readonly string[]>>;
-  readonly keyboardGuard?: RegExp;
 }
 
-const UZBEK_LETTER_IN_CLASS = /\[[^\]]*[öğşçʼÖĞŞÇ][^\]]*\]/u;
+/** Keyboard-tier forms of at most this many letters must pass the original-token guard (markers). */
+export const SHORT_KEYBOARD_FORM = 4;
 
 // Only syntax characters: identity escapes of anything else (\-) are errors with the u flag.
 function escapeRegExp(text: string) {
@@ -427,19 +474,304 @@ function compileCheck(source: string) {
   return source;
 }
 
+// ---- regular-expression sources: tokens, derived forms, shortest match
+
+type RegexToken =
+  | { readonly kind: "char" | "escape" | "class" | "close" | "alt" | "assertion" | "dot"; readonly text: string }
+  | { readonly kind: "open"; readonly text: string; readonly zeroWidth: boolean }
+  | { readonly kind: "quantifier"; readonly text: string; readonly min: number };
+
+/** End of the escape at `at`: \p{…}, \u{…}, \uXXXX, \xHH, \k<…>, \cX, \1, or a backslash and one character. */
+function escapeEnd(source: string, at: number): number {
+  const next = source[at + 1];
+  if (next === undefined) return source.length;
+  const through = (closer: string) => {
+    const close = source.indexOf(closer, at + 2);
+    return close < 0 ? source.length : close + 1;
+  };
+  if ((next === "p" || next === "P" || next === "u") && source[at + 2] === "{") return through("}");
+  if (next === "k" && source[at + 2] === "<") return through(">");
+  if (next === "u") return Math.min(source.length, at + 6);
+  if (next === "x") return Math.min(source.length, at + 4);
+  if (next === "c") return Math.min(source.length, at + 3);
+  if (/\d/u.test(next)) {
+    let end = at + 2;
+    while (end < source.length && /\d/u.test(source[end])) end += 1;
+    return end;
+  }
+  return at + 1 + String.fromCodePoint(source.codePointAt(at + 1) ?? 0).length;
+}
+
+/** End of the character class at `at` (a ] right after [ or [^ closes it, as in JavaScript). */
+function classEnd(source: string, at: number): number {
+  let i = at + 1;
+  if (source[i] === "^") i += 1;
+  while (i < source.length) {
+    if (source[i] === "\\") i = escapeEnd(source, i);
+    else if (source[i] === "]") return i + 1;
+    else i += 1;
+  }
+  return source.length;
+}
+
+const QUANTIFIER = /(?:[?*+]|\{(\d+)(?:,\d*)?\})\??/uy;
+// (?: and the modifier groups of ES2025, (?i:…) and (?-i:…): groups that consume text.
+const PLAIN_GROUP = /\(\?[a-z]*(?:-[a-z]+)?:/uy;
+
+/** Tokens of a regular-expression source for the u flag (the source has already compiled). */
+function tokenizeRegExp(source: string): RegexToken[] {
+  const tokens: RegexToken[] = [];
+  let i = 0;
+  while (i < source.length) {
+    const c = source[i];
+    let end = i + 1;
+    let token: RegexToken;
+    QUANTIFIER.lastIndex = i;
+    const quantifier = "?*+{".includes(c) ? QUANTIFIER.exec(source) : null;
+    if (c === "\\") {
+      end = escapeEnd(source, i);
+      token = { kind: "escape", text: source.slice(i, end) };
+    } else if (c === "[") {
+      end = classEnd(source, i);
+      token = { kind: "class", text: source.slice(i, end) };
+    } else if (c === "(") {
+      const lookaround = ["(?=", "(?!", "(?<=", "(?<!"].find((opener) => source.startsWith(opener, i));
+      PLAIN_GROUP.lastIndex = i;
+      const plain = PLAIN_GROUP.exec(source);
+      if (lookaround) end = i + lookaround.length;
+      else if (plain) end = i + plain[0].length;
+      else if (source.startsWith("(?<", i)) end = source.indexOf(">", i) + 1 || source.length; // the name stays as written
+      token = { kind: "open", text: source.slice(i, end), zeroWidth: lookaround !== undefined };
+    } else if (c === ")" || c === "|" || c === "^" || c === "$" || c === ".") {
+      token = { kind: c === ")" ? "close" : c === "|" ? "alt" : c === "." ? "dot" : "assertion", text: c };
+    } else if (quantifier) {
+      end = i + quantifier[0].length;
+      token = { kind: "quantifier", text: quantifier[0], min: c === "+" ? 1 : c === "{" ? Number(quantifier[1]) : 0 };
+    } else {
+      const char = String.fromCodePoint(source.codePointAt(i) ?? 0);
+      end = i + char.length;
+      token = { kind: "char", text: char };
+    }
+    tokens.push(token);
+    i = end;
+  }
+  return tokens;
+}
+
+/** The atoms of a class token: single characters and escapes, without the brackets and a leading ^. */
+function classAtoms(classText: string): string[] {
+  const atoms: string[] = [];
+  const end = classText.endsWith("]") ? classText.length - 1 : classText.length;
+  let i = classText.startsWith("[^") ? 2 : 1;
+  while (i < end) {
+    const next = classText[i] === "\\" ? escapeEnd(classText, i) : i + String.fromCodePoint(classText.codePointAt(i) ?? 0).length;
+    atoms.push(classText.slice(i, Math.min(next, end)));
+    i = next;
+  }
+  return atoms;
+}
+
+function escapedCodePoint(escape: string): number | null {
+  const hex = /^\\(?:u\{([\dA-Fa-f]+)\}|u([\dA-Fa-f]{4})|x([\dA-Fa-f]{2}))$/u.exec(escape);
+  return hex ? parseInt(hex[1] ?? hex[2] ?? hex[3], 16) : null;
+}
+
+const CONTROL_ESCAPES: Readonly<Record<string, number>> = { t: 9, n: 10, v: 11, f: 12, r: 13, b: 8, "0": 0 };
+
+/** The one code point a class atom stands for, or null (\d, \p{…}: a set, not a code point). */
+function atomCodePoint(atom: string): number | null {
+  if (!atom.startsWith("\\")) return atom.codePointAt(0) ?? null;
+  const hex = escapedCodePoint(atom);
+  if (hex !== null) return hex;
+  if (atom.length !== 2) return /^\\c[A-Za-z]$/u.test(atom) ? (atom.charCodeAt(2) % 32) : null;
+  if (atom[1] in CONTROL_ESCAPES) return CONTROL_ESCAPES[atom[1]];
+  return /[\^$\\.*+?()[\]{}|/-]/u.test(atom[1]) ? atom.charCodeAt(1) : null;
+}
+
+type ClassMember =
+  | { readonly kind: "atom"; readonly atom: string }
+  | { readonly kind: "range"; readonly from: number | null; readonly to: number | null };
+
+/** The members of a class token: atoms and ranges (a-z). */
+function classMembers(classText: string): ClassMember[] {
+  const atoms = classAtoms(classText);
+  const members: ClassMember[] = [];
+  for (let k = 0; k < atoms.length; k += 1) {
+    if (atoms[k + 1] === "-" && k + 2 < atoms.length) {
+      members.push({ kind: "range", from: atomCodePoint(atoms[k]), to: atomCodePoint(atoms[k + 2]) });
+      k += 2;
+    } else {
+      members.push({ kind: "atom", atom: atoms[k] });
+    }
+  }
+  return members;
+}
+
+// Letters that looseKey or keyboardKey rewrite. A class is copied as written, so on the loose and keyboard tiers
+// it would look for a letter those texts no longer contain ([şs], [^h]); written as an escape (\u015F) the
+// letter would slip past the rewrite of literal letters.
+const REWRITTEN_LETTER = /[öğşçʼqhÖĞŞÇ]/u;
+const SPELLED_OUT = [..."öğşçʼÖĞŞÇ"].map((letter) => letter.codePointAt(0) ?? 0);
+const KEYBOARD_REPLACEMENT: readonly (readonly [number, number])[] = [
+  [0x68, 0x78], // h -> x
+  [0x71, 0x6b], // q -> k
+];
+
+function isRewrittenLetter(atom: string) {
+  const codePoint = atomCodePoint(atom);
+  return codePoint !== null && REWRITTEN_LETTER.test(String.fromCodePoint(codePoint));
+}
+
+/** A range that holds a rewritten letter: ö ğ ş ç ʼ at all, h without x or q without k ([a-z] is fine). */
+function rangeHoldsRewrittenLetter(from: number | null, to: number | null) {
+  if (from === null || to === null) return true; // cannot be checked: refused
+  const holds = (codePoint: number) => from <= codePoint && codePoint <= to;
+  return SPELLED_OUT.some(holds) || KEYBOARD_REPLACEMENT.some(([letter, replacement]) => holds(letter) && !holds(replacement));
+}
+
+function checkRewrittenLetters(tokens: readonly RegexToken[]) {
+  for (const token of tokens) {
+    if (token.kind === "class") {
+      const bad = classMembers(token.text).some((member) =>
+        member.kind === "atom" ? isRewrittenLetter(member.atom) : rangeHoldsRewrittenLetter(member.from, member.to),
+      );
+      if (bad) throw new Error("Tier patterns must not put ö ğ ş ç ʼ q h inside a character class.");
+    }
+    if (token.kind === "escape" && isRewrittenLetter(token.text)) {
+      throw new Error("Tier patterns must write ö ğ ş ç ʼ q h as letters, not as escapes.");
+    }
+  }
+}
+
 /**
- * A tier pattern from a regular-expression source in strict form. The loose and keyboard forms are derived
- * with looseKey and keyboardKey, so Uzbek letters must not stand inside character classes ([şs] would become
- * [shs]); the constructor rejects that.
+ * Rewrites the literal letters of a strict source with a key function (looseKey, keyboardKey). Escapes, classes,
+ * group names and quantifiers are copied as written; a letter that becomes several letters or none (ş -> sh,
+ * ʼ -> nothing) is wrapped in a non-capturing group when a quantifier follows, so the quantifier keeps its operand.
+ */
+function deriveSource(tokens: readonly RegexToken[], fold: (text: string) => string): string {
+  let out = "";
+  tokens.forEach((token, at) => {
+    if (token.kind !== "char") {
+      out += token.text;
+      return;
+    }
+    const folded = fold(token.text);
+    const quantified = tokens[at + 1]?.kind === "quantifier";
+    out += folded !== token.text && quantified && [...folded].length !== 1 ? `(?:${folded})` : folded;
+  });
+  return out;
+}
+
+const LETTER_PROPERTY_ESCAPE =
+  /^\\p\{(?:L|Letter|LC|Cased_Letter|Lu|Uppercase_Letter|Ll|Lowercase_Letter|Lt|Titlecase_Letter|Lm|Modifier_Letter|Lo|Other_Letter)\}$/u;
+
+function escapeIsLetter(escape: string) {
+  if (LETTER_PROPERTY_ESCAPE.test(escape)) return true;
+  const codePoint = escapedCodePoint(escape);
+  return codePoint !== null && LETTER.test(String.fromCodePoint(codePoint));
+}
+
+/** True when a class only ever matches letters: not negated, every member a letter, ranges letter-only. */
+function classIsLetters(classText: string) {
+  if (classText.startsWith("[^")) return false;
+  const members = classMembers(classText);
+  if (!members.length) return false;
+  return members.every((member) => {
+    if (member.kind === "atom") return member.atom.startsWith("\\") ? escapeIsLetter(member.atom) : LETTER.test(member.atom);
+    const { from, to } = member;
+    if (from === null || to === null || to < from || to - from > 0x3000) return false;
+    for (let codePoint = from; codePoint <= to; codePoint += 1) {
+      if (!LETTER.test(String.fromCodePoint(codePoint))) return false;
+    }
+    return true;
+  });
+}
+
+/** A lower bound on the letters in any match of `source` (0 where unsure, the safe side for the guard rule). */
+function minLetters(source: string): number {
+  const tokens = tokenizeRegExp(source);
+  let at = 0;
+  const alternation = (): number => {
+    let best = sequence();
+    while (tokens[at]?.kind === "alt") {
+      at += 1;
+      best = Math.min(best, sequence());
+    }
+    return best;
+  };
+  const sequence = (): number => {
+    let total = 0;
+    while (at < tokens.length && tokens[at].kind !== "alt" && tokens[at].kind !== "close") {
+      let letters = atom();
+      for (let next = tokens[at]; next?.kind === "quantifier"; next = tokens[at]) {
+        letters *= next.min;
+        at += 1;
+      }
+      total += letters;
+    }
+    return total;
+  };
+  const atom = (): number => {
+    const token = tokens[at];
+    at += 1;
+    switch (token.kind) {
+      case "char":
+        return LETTER.test(token.text) ? 1 : 0;
+      case "escape":
+        return escapeIsLetter(token.text) ? 1 : 0;
+      case "class":
+        return classIsLetters(token.text) ? 1 : 0;
+      case "open": {
+        const inner = alternation();
+        if (tokens[at]?.kind === "close") at += 1;
+        return token.zeroWidth ? 0 : inner;
+      }
+      default:
+        return 0; // ., ^, $, a back-reference: possibly no letter
+    }
+  };
+  return alternation();
+}
+
+function resolveGuard(role: TierContext, guard: RegExp | false | undefined, keyboard: string): RegExp | false {
+  if (role !== "marker" && role !== "alias") throw new TypeError(`Unknown tier pattern role: ${String(role)}.`);
+  if (guard !== undefined && guard !== false && !(guard instanceof RegExp)) {
+    throw new TypeError("keyboardGuard must be a RegExp or false.");
+  }
+  if (role === "alias") {
+    if (guard) throw new Error("Alias tier patterns take no keyboardGuard: their keyboard tier depends on the sentence (§6.1).");
+    return false;
+  }
+  if (guard === undefined) {
+    throw new Error(
+      `Marker tier pattern /${keyboard}/: state keyboardGuard, a RegExp for short keyboard forms or false when there are none (§6.1).`,
+    );
+  }
+  if (guard === false) {
+    const shortest = minLetters(keyboard);
+    if (shortest <= SHORT_KEYBOARD_FORM) {
+      throw new Error(
+        `Marker tier pattern /${keyboard}/ can match ${shortest} letters on the keyboard tier; short forms need a keyboardGuard (§6.1).`,
+      );
+    }
+  }
+  return guard;
+}
+
+/**
+ * A tier pattern from a regular-expression source in strict form (lower-case Latin 2026). The loose and keyboard
+ * forms are derived with looseKey and keyboardKey, letter by letter, outside escapes and classes; Uzbek letters,
+ * q and h inside a character class are rejected (their rewrite would change the class). Marker patterns (the
+ * default role) must state keyboardGuard.
  */
 export function tierPattern(strictSource: string, options: TierPatternOptions = {}): TierPattern {
-  if (UZBEK_LETTER_IN_CLASS.test(strictSource)) {
-    throw new Error("Tier patterns must not put ö ğ ş ç ʼ inside a character class.");
-  }
+  const role = options.role ?? "marker";
   const strict = compileCheck(strictSource);
-  const loose = compileCheck(applySynonyms(looseKey(strictSource), options.looseSynonyms));
-  const keyboard = compileCheck(keyboardKey(strictSource));
-  return Object.freeze({ strict, loose, keyboard, keyboardGuard: options.keyboardGuard ?? null });
+  const tokens = tokenizeRegExp(strict);
+  checkRewrittenLetters(tokens);
+  const loose = compileCheck(applySynonyms(deriveSource(tokens, looseKey), options.looseSynonyms));
+  const keyboard = compileCheck(deriveSource(tokens, keyboardKey));
+  return Object.freeze({ role, strict, loose, keyboard, keyboardGuard: resolveGuard(role, options.keyboardGuard, keyboard) });
 }
 
 function literalSource(key: string) {
@@ -450,14 +782,24 @@ function literalSource(key: string) {
     .join(String.raw`\s+`);
 }
 
-/** A tier pattern for a literal phrase (an alias, a hook, a quote): every form comes from the key functions. */
-export function literalPattern(phrase: string, lang: Lang = "uz", options: { keyboardGuard?: RegExp } = {}): TierPattern {
+/**
+ * A tier pattern for a literal phrase (an alias, a hook, a quote; role "alias" by default): every form comes
+ * from the key functions. A literal marker (role "marker") must state keyboardGuard like tierPattern.
+ */
+export function literalPattern(
+  phrase: string,
+  lang: Lang = "uz",
+  options: Pick<TierPatternOptions, "role" | "keyboardGuard"> = {},
+): TierPattern {
+  const role = options.role ?? "alias";
   const strict = strictKey(phrase, lang);
+  const keyboard = literalSource(keyboardKey(strict));
   return Object.freeze({
+    role,
     strict: literalSource(strict),
     loose: literalSource(looseKey(strict)),
-    keyboard: literalSource(keyboardKey(strict)),
-    keyboardGuard: options.keyboardGuard ?? null,
+    keyboard,
+    keyboardGuard: resolveGuard(role, options.keyboardGuard, keyboard),
   });
 }
 
@@ -473,6 +815,7 @@ export interface TierHit {
 }
 
 export interface TierMatchOptions {
+  /** Must equal the pattern's role. */
   readonly context: TierContext;
 }
 
@@ -480,9 +823,6 @@ export interface TierMatchOptions {
 export function baseTiers(context: TierContext): readonly KeyTier[] {
   return context === "marker" ? ["strict"] : ["strict", "loose"];
 }
-
-/** Keyboard-tier forms of at most this many letters must pass the original-token guard (markers). */
-export const SHORT_KEYBOARD_FORM = 4;
 
 const L = String.raw`(?<!\p{L})`;
 const R = String.raw`(?!\p{L})`;
@@ -511,11 +851,42 @@ function keyboardWordsOnly(sources: readonly UnitSource[], from: number, to: num
   return cyrillic;
 }
 
-function sentenceHasUzbekLetters(original: string, start: number, end: number) {
-  for (const sentence of segmentSentences(original)) {
-    if (sentence.end <= start || sentence.start >= end) continue;
-    if (hasUzbekCyrillicLetters(original.slice(sentence.start, sentence.end))) return true;
+interface SentenceIndex {
+  readonly starts: readonly number[];
+  readonly ends: readonly number[];
+  /** Per sentence: does it contain ў қ ғ ҳ? */
+  readonly uzbek: readonly boolean[];
+}
+
+// The input is segmented once per TierTexts, not once per hit: a 60 000-character page can hold thousands of
+// alias hits (ALGORITHM.md §9.3, §10.2), and the matcher runs synchronously next to the deadline timers (§20.5).
+const SENTENCE_INDEXES = new WeakMap<TierTexts, SentenceIndex>();
+
+function sentenceIndex(texts: TierTexts): SentenceIndex {
+  let index = SENTENCE_INDEXES.get(texts);
+  if (!index) {
+    const spans = segmentSentences(texts.original);
+    index = {
+      starts: spans.map((span) => span.start),
+      ends: spans.map((span) => span.end),
+      uzbek: spans.map((span) => hasUzbekCyrillicLetters(texts.original.slice(span.start, span.end))),
+    };
+    SENTENCE_INDEXES.set(texts, index);
   }
+  return index;
+}
+
+/** Does a sentence that overlaps [start, end) contain ў қ ғ ҳ? Binary search on the sorted, disjoint sentences. */
+function sentenceHasUzbekLetters(texts: TierTexts, start: number, end: number) {
+  const { starts, ends, uzbek } = sentenceIndex(texts);
+  let low = 0;
+  let high = ends.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (ends[middle] <= start) low = middle + 1;
+    else high = middle;
+  }
+  for (let i = low; i < starts.length && starts[i] < end; i += 1) if (uzbek[i]) return true;
   return false;
 }
 
@@ -531,13 +902,46 @@ function keyboardAllowed(
 ) {
   if (texts.lang !== "uz") return false;
   if (!keyboardWordsOnly(texts.keyboard.sources, index, index + matched.length)) return false;
-  if (context === "alias") return !sentenceHasUzbekLetters(texts.original, start, end);
-  const original = texts.original.slice(start, end);
-  if (pattern.keyboardGuard) {
-    pattern.keyboardGuard.lastIndex = 0;
-    return pattern.keyboardGuard.test(original);
+  if (context === "alias") return !sentenceHasUzbekLetters(texts, start, end);
+  // Markers: any Cyrillic word. A pattern with a guard checks every keyboard hit against the original text;
+  // keyboardGuard false is only accepted when the constructor proved that no hit is short.
+  if (pattern.keyboardGuard === false) return letterCount(matched) > SHORT_KEYBOARD_FORM;
+  pattern.keyboardGuard.lastIndex = 0;
+  return pattern.keyboardGuard.test(texts.original.slice(start, end));
+}
+
+function checkContext(pattern: TierPattern, context: TierContext) {
+  if (pattern.role !== context) {
+    throw new TypeError(`A ${String(pattern.role)} tier pattern cannot be matched in the ${context} context.`);
   }
-  return letterCount(matched) > SHORT_KEYBOARD_FORM;
+}
+
+/**
+ * Hits on one tier. With `taken` (matchTiered) a span that overlaps an accepted span of an earlier tier, or an
+ * earlier hit of this tier, is skipped before any tier rule runs.
+ */
+function scanTier(
+  texts: TierTexts,
+  pattern: TierPattern,
+  tier: KeyTier,
+  context: TierContext,
+  taken?: (start: number, end: number) => boolean,
+): TierHit[] {
+  const keyText = texts[tier];
+  const hits: TierHit[] = [];
+  const aboveBase = !baseTiers(context).includes(tier);
+  let lastEnd = -1;
+  for (const m of keyText.text.matchAll(bounded(pattern[tier]))) {
+    const index = m.index ?? 0;
+    if (!m[0].length) continue;
+    const start = keyText.starts[index];
+    const end = keyText.ends[index + m[0].length - 1];
+    if (taken && (start < lastEnd || taken(start, end))) continue;
+    if (tier === "keyboard" && !keyboardAllowed(texts, pattern, context, m[0], index, start, end)) continue;
+    hits.push({ tier, start, end, text: texts.original.slice(start, end), aboveBase });
+    lastEnd = end;
+  }
+  return hits;
 }
 
 /** All matches of `pattern` on exactly one tier, with the tier rules applied (no cross-tier merging). */
@@ -547,35 +951,47 @@ export function findAtTier(
   tier: KeyTier,
   options: TierMatchOptions,
 ): TierHit[] {
-  const texts = typeof input === "string" ? tierTexts(input) : input;
-  const keyText = texts[tier];
-  const hits: TierHit[] = [];
-  const base = baseTiers(options.context);
-  for (const m of keyText.text.matchAll(bounded(pattern[tier]))) {
-    const index = m.index ?? 0;
-    if (!m[0].length) continue;
-    const start = keyText.starts[index];
-    const end = keyText.ends[index + m[0].length - 1];
-    if (tier === "keyboard" && !keyboardAllowed(texts, pattern, options.context, m[0], index, start, end)) continue;
-    hits.push({ tier, start, end, text: texts.original.slice(start, end), aboveBase: !base.includes(tier) });
+  checkContext(pattern, options.context);
+  return scanTier(typeof input === "string" ? tierTexts(input) : input, pattern, tier, options.context);
+}
+
+/** Does [start, end) overlap a hit of `sorted` (sorted by start and pairwise disjoint, so sorted by end too)? */
+function overlapsAccepted(sorted: readonly TierHit[], start: number, end: number) {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (sorted[middle].end <= start) low = middle + 1;
+    else high = middle;
   }
-  return hits;
+  return low < sorted.length && sorted[low].start < end;
+}
+
+function mergeByStart(a: readonly TierHit[], b: readonly TierHit[]): TierHit[] {
+  const out: TierHit[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (j >= b.length || (i < a.length && (a[i].start - b[j].start || a[i].end - b[j].end) <= 0)) out.push(a[i++]);
+    else out.push(b[j++]);
+  }
+  return out;
 }
 
 /**
  * strict -> loose -> keyboard: every occurrence keeps the first tier it matched on. Keyboard hits need
  * Cyrillic words only; for aliases also a sentence without ў қ ғ ҳ; short marker forms also the guard.
+ * A span already taken on an earlier tier is skipped before the keyboard rules run.
  */
 export function matchTiered(input: string | TierTexts, pattern: TierPattern, options: TierMatchOptions): TierHit[] {
+  checkContext(pattern, options.context);
   const texts = typeof input === "string" ? tierTexts(input) : input;
-  const accepted: TierHit[] = [];
+  let accepted: TierHit[] = [];
   for (const tier of KEY_TIERS) {
-    for (const hit of findAtTier(texts, pattern, tier, options)) {
-      if (accepted.some((other) => hit.start < other.end && other.start < hit.end)) continue;
-      accepted.push(hit);
-    }
+    const taken = (start: number, end: number) => overlapsAccepted(accepted, start, end);
+    accepted = mergeByStart(accepted, scanTier(texts, pattern, tier, options.context, taken));
   }
-  return accepted.sort((x, y) => x.start - y.start || x.end - y.end);
+  return accepted;
 }
 
 // ------------------------------------------------------------------ suffix-aware alias stems

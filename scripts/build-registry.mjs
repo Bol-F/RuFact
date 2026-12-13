@@ -11,6 +11,7 @@ import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
+import { acronymFormKey, isAcronymWord } from "../lib/verify/registry/aliases.ts";
 import { createResolver, pathHasPrefix } from "../lib/verify/registry/resolve.ts";
 import {
   CHANNEL_METHODS,
@@ -24,7 +25,7 @@ import {
   STATE_BODY_KINDS,
   STATE_GROUP,
 } from "../lib/verify/registry/types.ts";
-import { keyboardKey, looseKey, strictKey } from "../lib/verify/uz-script.ts";
+import { keyboardKey, keyedWords, looseKey, strictKey, surfaceKey } from "../lib/verify/uz-script.ts";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const REGISTRY_DIR = path.join(ROOT, "data", "registry");
@@ -356,6 +357,12 @@ function publisherKeyOf(publisher) {
   return looseKey(strictKey(cleaned));
 }
 
+/** A name of several words with an acronym the strict key transliterates by context (ЦБ in «ЦБ РУз»). */
+function hasContextAcronym(name) {
+  const words = keyedWords(name);
+  return words.length > 1 && words.some((word) => ACRONYM.test(word.text) && surfaceKey(word.text) !== looseKey(strictKey(word.text)));
+}
+
 function sortedUnique(values) {
   return [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
@@ -439,9 +446,14 @@ function normalizeEntry(problems, source) {
     problems.push(`${where}: match_policy.case_sensitive_aliases must be a list of strings`);
   }
   const allNames = [...nameValues, ...aliasList];
-  // Acronyms (2–5 upper-case letters) match only in upper case: CBU, ЦБ, WHO, ВОЗ.
+  // Acronyms (2–5 upper-case letters) match only in upper case and letter by letter (surfaceKey): CBU, ЦБ, WHO,
+  // ВОЗ. So does a longer name with an acronym that the strict key transliterates by context: ЦБ in «ЦБ РУз»,
+  // whose loose key "sb ruz" would also take «СБ РУз».
   const acronyms = allNames.filter((name) => ACRONYM.test(name));
-  const caseSensitiveAliases = [...new Set([...(Array.isArray(explicitCaseSensitive) ? explicitCaseSensitive : []), ...acronyms])];
+  const acronymPhrases = allNames.filter((name) => !ACRONYM.test(name) && hasContextAcronym(name));
+  const caseSensitiveAliases = [
+    ...new Set([...(Array.isArray(explicitCaseSensitive) ? explicitCaseSensitive : []), ...acronyms, ...acronymPhrases]),
+  ];
 
   return {
     entry: {
@@ -506,26 +518,35 @@ export function buildRegistry(sources) {
     if (slugs.has(section)) problems.push(`gov.uz root section /${section} is also a registered sub-site slug`);
   }
 
-  // Alias keys: loose collisions between entries fail the build; keyboard collisions drop the key.
+  // Alias keys: loose collisions between entries fail the build; keyboard collisions drop the key. A loose key
+  // claimed only by case-sensitive aliases (ЦБ and SB are both "sb") is no collision: those are matched on
+  // acronymFormKey, and checked on that key below.
   const looseOwners = new Map();
+  const plainLooseOwners = new Map();
   const keyboardOwners = new Map();
   let namesAndAliases = 0;
   const keysById = new Map();
   for (const { entry, allNames } of normalized) {
+    const caseSensitive = new Set(entry.matchPolicy.caseSensitiveAliases);
     const loose = new Set();
+    const plainLoose = new Set();
     const keyboard = new Set();
     for (const name of allNames) {
       namesAndAliases += 1;
       const strict = strictKey(name);
       loose.add(looseKey(strict));
+      if (!caseSensitive.has(name)) plainLoose.add(looseKey(strict));
       keyboard.add(keyboardKey(strict));
     }
     keysById.set(entry.id, { loose, keyboard });
     for (const key of loose) (looseOwners.get(key) ?? looseOwners.set(key, new Set()).get(key)).add(entry.id);
+    for (const key of plainLoose) (plainLooseOwners.get(key) ?? plainLooseOwners.set(key, new Set()).get(key)).add(entry.id);
     for (const key of keyboard) (keyboardOwners.get(key) ?? keyboardOwners.set(key, new Set()).get(key)).add(entry.id);
   }
   for (const [key, owners] of looseOwners) {
-    if (owners.size > 1) problems.push(`loose alias key ${JSON.stringify(key)} is shared by ${[...owners].sort().join(", ")}`);
+    if (owners.size > 1 && plainLooseOwners.has(key)) {
+      problems.push(`loose alias key ${JSON.stringify(key)} is shared by ${[...owners].sort().join(", ")}`);
+    }
   }
   const droppedKeyboardKeys = [];
   for (const [key, owners] of keyboardOwners) {
@@ -540,6 +561,36 @@ export function buildRegistry(sources) {
     entry.keyboardAliasKeys = sortedUnique([...keys.keyboard].filter((key) => keyboardOwners.get(key).size === 1));
     if (!entry.aliasKeys.length) problems.push(`${entry.id}: no alias keys`);
     if (!entry.keyboardAliasKeys.length) warnings.push(`${entry.id}: every keyboard alias key was dropped`);
+  }
+
+  // Case-sensitive aliases are matched on acronymFormKey (surface keys of their acronym words), never on their
+  // loose key, which merges ЦБ with СБ and SB (registry/aliases.ts). Collisions are checked on that key. Their
+  // loose keys leave the plain index, so no plain name of the same entry may share one.
+  const acronymOwners = new Map();
+  const inertCaseSensitiveAliases = [];
+  for (const { entry, allNames } of normalized) {
+    const looseKeys = keysById.get(entry.id).loose;
+    const caseSensitive = new Set(entry.matchPolicy.caseSensitiveAliases);
+    const plainLoose = new Set(allNames.filter((name) => !caseSensitive.has(name)).map((name) => looseKey(strictKey(name))));
+    for (const alias of caseSensitive) {
+      if (!keyedWords(alias).some((word) => isAcronymWord(word.text))) {
+        problems.push(`${entry.id}: case-sensitive alias ${JSON.stringify(alias)} has no upper-case acronym word`);
+        continue;
+      }
+      const key = looseKey(strictKey(alias));
+      if (!looseKeys.has(key)) {
+        inertCaseSensitiveAliases.push(`${entry.id}: ${alias}`); // not a name or alias: it never matches
+        continue;
+      }
+      if (plainLoose.has(key)) {
+        problems.push(`${entry.id}: case-sensitive alias ${JSON.stringify(alias)} shares its loose key with a name that is not case-sensitive`);
+      }
+      const formKey = acronymFormKey(alias);
+      (acronymOwners.get(formKey) ?? acronymOwners.set(formKey, new Set()).get(formKey)).add(entry.id);
+    }
+  }
+  for (const [key, owners] of acronymOwners) {
+    if (owners.size > 1) problems.push(`acronym alias ${JSON.stringify(key)} is shared by ${[...owners].sort().join(", ")}`);
   }
 
   if (problems.length) throw new RegistryBuildError(problems);
@@ -567,6 +618,8 @@ export function buildRegistry(sources) {
     looseKeys: looseOwners.size,
     keyboardKeys: keyboardOwners.size,
     droppedKeyboardKeys: droppedKeyboardKeys.sort(),
+    acronymForms: acronymOwners.size,
+    inertCaseSensitiveAliases: inertCaseSensitiveAliases.sort(),
   };
   return { entries, version, warnings, stats };
 }
@@ -618,6 +671,9 @@ function main() {
     throw error;
   }
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);
+  for (const alias of result.stats.inertCaseSensitiveAliases) {
+    console.log(`note: case-sensitive alias that is not a name or alias, never matched: ${alias}`);
+  }
   const output = renderRegistryModule(result);
   const { stats } = result;
   const summary =

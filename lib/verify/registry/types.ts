@@ -156,13 +156,20 @@ export interface RegistryEntry {
     readonly ru: string | null;
     readonly en: string | null;
   };
-  /** looseKey(strictKey(x)) of every name and alias (base tier). */
+  /**
+   * looseKey(strictKey(x)) of every name and alias (base tier). The keys of caseSensitiveAliases are here for the
+   * build's collision check only: match names through registry/aliases.ts, which never matches an acronym on its
+   * loose key (ЦБ and СБ share "sb").
+   */
   readonly aliasKeys: readonly string[];
   /** keyboardKey(strictKey(x)) of every name and alias, minus keys shared with another entry. */
   readonly keyboardAliasKeys: readonly string[];
   readonly matchPolicy: {
     readonly bareNameMatching: boolean;
-    /** Matched only when written in upper case (acronyms such as WHO, ВОЗ, CBU). */
+    /**
+     * Names whose acronym words (WHO, ВОЗ, CBU, ЦБ, and ЦБ in «ЦБ РУз») match only when written in upper case,
+     * letter by letter (surfaceKey), with no keyboard tier. Their other words match on the loose key.
+     */
     readonly caseSensitiveAliases: readonly string[];
   };
   /** "UZ", "UZ-xx", "INT" or another ISO 3166-1 alpha-2 code. */

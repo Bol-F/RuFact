@@ -1,9 +1,12 @@
 // Step 1 of the v5 pipeline (ALGORITHM.md §6.1 item 1): remove invisible characters, normalise to NFC,
 // collapse whitespace inside lines, and keep a UTF-16 map from the prepared text back to the original.
 //
-// - Removed and counted in hiddenChars: U+200B, U+200C, U+200D (ZWJ survives only between emoji),
-//   U+2060, U+FEFF, U+00AD, bidi controls U+202A–U+202E, U+2066–U+2069, U+200E, U+200F, and every
-//   C0/C1 control character except \n and \t.
+// - Removed and counted in hiddenChars: every Default_Ignorable_Code_Point except U+200D and U+FE0F, and
+//   every C0/C1 control character except \n and \t. That covers U+200B, U+200C, U+2060, U+FEFF, U+00AD, the
+//   bidi controls U+202A–U+202E, U+2066–U+2069, U+200E, U+200F and U+061C, the invisible operators
+//   U+2061–U+2064, U+180E, the tag characters U+E0000–U+E007F (they spell hidden ASCII, "ASCII smuggling";
+//   a subdivision flag loses its tags and shows as a plain black flag), the variation selectors other than
+//   U+FE0F and the Hangul fillers. U+200D (ZWJ) survives only between emoji; U+FE0F stays (emoji style).
 // - Line breaks are kept: \r\n, a lone \r, U+2028 and U+2029 become \n (they are line ends, not hidden).
 // - Runs of horizontal whitespace become one U+0020; whitespace at the start and end of a line is dropped.
 // - starts[i] and ends[i] give the original UTF-16 range of prepared unit i, so every quote shown to the
@@ -20,10 +23,9 @@ export interface PreparedText {
 }
 
 const ZWJ = 0x200d;
-const HIDDEN_CODE_POINTS = new Set([
-  0x200b, 0x200c, 0x2060, 0xfeff, 0x00ad, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068,
-  0x2069, 0x200e, 0x200f,
-]);
+const VS16 = 0xfe0f;
+// The Unicode property of characters with no visible rendering of their own (ECMAScript binary property).
+const DEFAULT_IGNORABLE = new RegExp(String.raw`\p{Default_Ignorable_Code_Point}`, "u");
 const CONTROL = /\p{Cc}/u;
 const MARK = /\p{M}/u;
 const EXTENDED_PICTOGRAPHIC = new RegExp(String.raw`\p{Extended_Pictographic}`, "u");
@@ -34,7 +36,9 @@ const HORIZONTAL_SPACE = /[^\S\n]/u;
 /** True for a code point that step 1 removes and counts (ZWJ handled separately: it depends on neighbours). */
 export function isHiddenCodePoint(codePoint: number): boolean {
   if (codePoint === 0x0a || codePoint === 0x09 || codePoint === 0x0d) return false;
-  return HIDDEN_CODE_POINTS.has(codePoint) || CONTROL.test(String.fromCodePoint(codePoint));
+  if (codePoint === ZWJ || codePoint === VS16) return false;
+  const char = String.fromCodePoint(codePoint);
+  return DEFAULT_IGNORABLE.test(char) || CONTROL.test(char);
 }
 
 function isEmojiTail(char: string | undefined) {
@@ -76,6 +80,11 @@ function normalizeClusters(chars: readonly string[], starts: readonly number[], 
     const normalized = cluster.normalize("NFC");
     if (normalized === cluster) {
       for (let k = i; k < j; k += 1) pushUnits(out, chars[k], starts[k], ends[k]);
+    } else if (j - i > 1 && normalized.startsWith(chars[i])) {
+      // The base stayed as it was and only its marks were reordered: the base keeps its own range (a space
+      // before reordered marks must stay a separate unit for the whitespace collapse).
+      pushUnits(out, chars[i], starts[i], ends[i]);
+      pushUnits(out, normalized.slice(chars[i].length), starts[i + 1], ends[j - 1]);
     } else {
       pushUnits(out, normalized, starts[i], ends[j - 1]);
     }
@@ -168,7 +177,11 @@ export function prepareText(original: string): PreparedText {
       continue;
     }
     if (pendingStart >= 0 && out.text.length > 0 && !out.text.endsWith("\n")) {
-      pushUnits(out, " ", pendingStart, pendingEnd);
+      // Never into the next unit's range: a space that NFC merged with following marks (U+2000 + U+0301)
+      // shares that range, and then the space joins that unit's atom instead of overlapping it.
+      const end = Math.min(pendingEnd, nfc.starts[k]);
+      if (end > pendingStart) pushUnits(out, " ", pendingStart, end);
+      else pushUnits(out, " ", nfc.starts[k], nfc.ends[k]);
     }
     pendingStart = -1;
     pushUnits(out, unit, nfc.starts[k], nfc.ends[k]);

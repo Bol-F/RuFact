@@ -18,6 +18,7 @@ import {
   normalizeApostrophes,
   stemCandidates,
   strictKey,
+  surfaceKey,
   tierPattern,
   tierTexts,
 } from "../../lib/verify/uz-script.ts";
@@ -170,9 +171,9 @@ test("«Узбекистон», «Ўзбекистон» and «Oʻzbekiston» sh
 // ------------------------------------------------------------------ tiered matching (§6.1 item 2)
 
 const NEGATION_YOQ = tierPattern("yöq", { keyboardGuard: /^й[уў][кқ]/iu });
-const DENIAL_YOLGON = tierPattern("yolğon");
-const DENIAL_NOTOGRI = tierPattern("notöğri");
-const LAST_WEEK = tierPattern(String.raw`ötgan\s+hafta`, { looseSynonyms: { hafta: ["xafta"] } });
+const DENIAL_YOLGON = tierPattern("yolğon", { keyboardGuard: false });
+const DENIAL_NOTOGRI = tierPattern("notöğri", { keyboardGuard: false });
+const LAST_WEEK = tierPattern(String.raw`ötgan\s+hafta`, { keyboardGuard: false, looseSynonyms: { hafta: ["xafta"] } });
 const ALIAS_UZBEKISTAN = literalPattern("Ўзбекистон");
 
 function hits(input, pattern, context) {
@@ -188,6 +189,108 @@ test("tier patterns derive loose and keyboard forms from the strict source", () 
   assert.throws(() => tierPattern("yöq", { looseSynonyms: { hafta: ["xafta"] } }), /does not occur/);
 });
 
+test("derivation rewrites letters only: quantifiers keep their operand, escapes and classes stay as written", () => {
+  const derived = (source) => {
+    const pattern = tierPattern(source, { keyboardGuard: false });
+    return [pattern.loose, pattern.keyboard];
+  };
+  const whole = (source) => new RegExp(`^(?:${source})$`, "u");
+  // ʼ disappears on both tiers: «sanʼ?atkor» must not become «san?atkor» (which would make n optional).
+  assert.deepEqual(derived("sanʼ?atkor"), ["san(?:)?atkor", "san(?:)?atkor"]);
+  assert.ok(whole(derived("sanʼ?atkor")[0]).test("sanatkor"));
+  assert.ok(!whole(derived("sanʼ?atkor")[0]).test("saatkor"));
+  // ş becomes two letters: «ş?» stays optional as a whole, not «sh?».
+  assert.deepEqual(derived("ş?aharlik"), ["(?:sh)?aharlik", "(?:sh)?axarlik"]);
+  assert.ok(whole(derived("ş?aharlik")[0]).test("aharlik"));
+  assert.ok(!whole(derived("ş?aharlik")[0]).test("saharlik"));
+  assert.deepEqual(derived("öç{2}akka"), ["o(?:ch){2}akka", "u(?:ch){2}akka"]);
+  // A letter that stays one letter needs no group.
+  assert.deepEqual(derived("qö?rqitiş"), ["qo?rqitish", "ku?rkitish"]);
+  // \p{…}, \u{…}, \k<…> and group names are copied, never rewritten (no q or h inside them changes).
+  assert.deepEqual(derived(String.raw`\p{Alphabetic}+\s+yöqligi`), [
+    String.raw`\p{Alphabetic}+\s+yoqligi`,
+    String.raw`\p{Alphabetic}+\s+yukligi`,
+  ]);
+  assert.deepEqual(derived(String.raw`(?<hafta>hafta)\s\k<hafta>`), [
+    String.raw`(?<hafta>hafta)\s\k<hafta>`,
+    String.raw`(?<hafta>xafta)\s\k<hafta>`,
+  ]);
+  assert.deepEqual(derived(String.raw`\u{61}sharhlar`), [String.raw`\u{61}sharhlar`, String.raw`\u{61}sxarxlar`]);
+  // q and h inside a class would change the class ([^h] -> [^x]), like ö ğ ş ç ʼ; escaped forms are refused too.
+  assert.throws(() => tierPattern("[^h]ozirgi", { keyboardGuard: false }), /character class/);
+  assert.throws(() => tierPattern("[qk]ishloqda", { keyboardGuard: false }), /character class/);
+  assert.throws(() => tierPattern("[ʼ']?sanʼatkor", { keyboardGuard: false }), /character class/);
+  assert.throws(() => tierPattern(String.raw`[\u0068]ozirgi`, { keyboardGuard: false }), /character class/);
+  assert.throws(() => tierPattern(String.raw`\u015Fahar`, { keyboardGuard: false }), /as letters, not as escapes/);
+  assert.throws(() => tierPattern(String.raw`\x68ozirgi`, { keyboardGuard: false }), /as letters, not as escapes/);
+  // A range counts too: [g-i] holds h but not x, [p-r] holds q but not k, [à-ž] holds ö ç ğ ş; [a-z] holds both pairs.
+  assert.throws(() => tierPattern("[g-i]ozirgi", { keyboardGuard: false }), /character class/);
+  assert.throws(() => tierPattern("[p-r]oziq", { keyboardGuard: false }), /character class/);
+  assert.throws(() => tierPattern("[à-ž]ahar", { keyboardGuard: false }), /character class/);
+  assert.equal(tierPattern("[a-z]ozirgi", { keyboardGuard: false }).keyboard, "[a-z]ozirgi");
+  // Classes without those letters stay as written.
+  assert.deepEqual(derived(String.raw`[a-g]ozirgi\d{2}`), [String.raw`[a-g]ozirgi\d{2}`, String.raw`[a-g]ozirgi\d{2}`]);
+});
+
+test("marker patterns state their keyboard guard; false is proved against the keyboard form", () => {
+  assert.throws(() => tierPattern("yöq"), /state keyboardGuard/);
+  assert.throws(() => tierPattern("yöq", { keyboardGuard: false }), /can match 3 letters/);
+  assert.throws(() => tierPattern("yöq(?:ligi)?", { keyboardGuard: false }), /can match 3 letters/);
+  assert.throws(() => tierPattern("ş?ahar", { keyboardGuard: false }), /can match 4 letters/);
+  assert.throws(() => tierPattern("[a-z]{4}", { keyboardGuard: false }), /can match 4 letters/);
+  assert.throws(() => tierPattern(String.raw`yöqligi|\d+`, { keyboardGuard: false }), /can match 0 letters/);
+  assert.throws(() => tierPattern("yöq", { keyboardGuard: "й[уў]" }), TypeError);
+  assert.throws(() => tierPattern("yöqligi", { role: "markers", keyboardGuard: false }), TypeError);
+  // The flag letter of a modifier group, (?i:…), is no letter of the match (where the runtime has modifiers).
+  let modifiers = true;
+  try {
+    new RegExp("(?i:a)", "u");
+  } catch {
+    modifiers = false;
+  }
+  if (modifiers) {
+    assert.throws(() => tierPattern("(?i:yöqi)", { keyboardGuard: false }), /can match 4 letters/);
+    assert.equal(tierPattern("(?i:yöqli)", { keyboardGuard: false }).keyboard, "(?i:yukli)");
+  }
+  assert.equal(tierPattern("yöqligi", { keyboardGuard: false }).keyboardGuard, false);
+  assert.equal(tierPattern("[a-z]{5}", { keyboardGuard: false }).keyboardGuard, false);
+  assert.equal(tierPattern("(?:yöq){2}", { keyboardGuard: false }).keyboardGuard, false);
+  assert.equal(DENIAL_YOLGON.role, "marker");
+  // Literal patterns are aliases by default; a literal marker follows the same rule as tierPattern.
+  assert.equal(ALIAS_UZBEKISTAN.role, "alias");
+  assert.equal(ALIAS_UZBEKISTAN.keyboardGuard, false);
+  assert.throws(() => literalPattern("йўқ", "uz", { role: "marker" }), /state keyboardGuard/);
+  assert.throws(() => literalPattern("Ўзбекистон", "uz", { keyboardGuard: /^Ў/u }), /take no keyboardGuard/);
+  assert.throws(() => tierPattern("özbekiston", { role: "alias", keyboardGuard: /^Ў/u }), /take no keyboardGuard/);
+  const literalNegation = literalPattern("йўқ", "uz", { role: "marker", keyboardGuard: /^й[уў][кқ]/iu });
+  assert.deepEqual(hits("Бензин йук", literalNegation, "marker"), [["keyboard", "йук", 7, 10, true]]);
+  assert.deepEqual(hits("Бензин юк", literalNegation, "marker"), []);
+  // A guard is tested on every keyboard hit of its pattern, long ones included.
+  const negationLong = tierPattern("yöq(?:ligi)?", { keyboardGuard: /^й[уў][кқ]/iu });
+  assert.deepEqual(hits("йуклиги аниқ", negationLong, "marker"), [["keyboard", "йуклиги", 0, 7, true]]);
+  assert.deepEqual(hits("юклиги аниқ", negationLong, "marker"), []);
+});
+
+test("a pattern is matched only in the context of its role", () => {
+  assert.throws(() => matchTiered("Бензин йўқ", NEGATION_YOQ, { context: "alias" }), TypeError);
+  assert.throws(() => findAtTier("Ўзбекистон", ALIAS_UZBEKISTAN, "keyboard", { context: "marker" }), TypeError);
+  const aliasYoq = tierPattern("yöq", { role: "alias" });
+  assert.deepEqual(hits("Бензин йук", aliasYoq, "alias"), [["keyboard", "йук", 7, 10, true]]);
+  assert.deepEqual(hits("Бензин йук, қани", aliasYoq, "alias"), []);
+});
+
+test("surfaceKey transliterates acronyms letter by letter", () => {
+  assert.deepEqual(["ЦБ", "СБ", "SB", "ЦИК", "СИК"].map((word) => surfaceKey(word)), ["tsb", "sb", "sb", "tsik", "sik"]);
+  assert.deepEqual(
+    ["ИИВ", "IIV", "ЎРҚ", "OʻRQ", "O'RQ", "ÖRQ"].map((word) => surfaceKey(word)),
+    ["iiv", "iiv", "oʻrq", "oʻrq", "oʻrq", "oʻrq"],
+  );
+  // Mixed-script words are folded first (Latin B + Cyrillic ОЗ reads as ВОЗ).
+  assert.deepEqual(["ЕПИГУ", "BОЗ", "ЦБ РУз", "ВОЗ"].map((word) => surfaceKey(word)), ["epigu", "voz", "tsb ruz", "voz"]);
+  // The strict key merges the pairs that surfaceKey keeps apart (a word-initial Ц becomes s).
+  assert.equal(looseKey(strictKey("ЦБ")), looseKey(strictKey("СБ")));
+});
+
 test("negation markers: strict, loose and keyboard tiers with the original-token guard", () => {
   assert.deepEqual(hits("Бензин йўқ", NEGATION_YOQ, "marker"), [["strict", "йўқ", 7, 10, false]]);
   assert.deepEqual(hits("Benzin yoʻq", NEGATION_YOQ, "marker"), [["strict", "yoʻq", 7, 11, false]]);
@@ -199,12 +302,6 @@ test("negation markers: strict, loose and keyboard tiers with the original-token
   for (const negative of ["Bu menga yoqadi", "yoqimli", "yoqilgʻi narxi", "Ёкилги нархи", "Damas", "Юк машиналари", "Бензин бор"]) {
     assert.deepEqual(hits(negative, NEGATION_YOQ, "marker"), [], negative);
   }
-});
-
-test("a short keyboard marker without a guard is rejected", () => {
-  const unguarded = tierPattern("yöq");
-  assert.deepEqual(hits("Бензин йук", unguarded, "marker"), []);
-  assert.deepEqual(hits("Benzin yoq", unguarded, "marker"), [["loose", "yoq", 7, 10, true]]);
 });
 
 test("denial markers on the loose tier", () => {
@@ -281,6 +378,9 @@ test("hostile input stays fast (ReDoS bound from §6.1: 5 000 characters within 
     "Oʻzbekiston".repeat(454),
     "Тoшкент Toшkent ".repeat(312),
     seededWords(20261213, 5_000),
+    // Review round 1: many alias hits (each keyboard hit used to segment the whole input again).
+    "Ўзбекистон. ".repeat(416),
+    "Узбекистон. ".repeat(416),
   ];
   const operations = [
     ["strictKey", (input) => strictKey(input)],
@@ -304,4 +404,34 @@ test("hostile input stays fast (ReDoS bound from §6.1: 5 000 characters within 
       assert.ok(best < 50, `${name} on ${JSON.stringify(input.slice(0, 12))}…: ${best.toFixed(1)} ms`);
     }
   }
+});
+
+test("a 60 000-character page stays proportionate (12 × the 5 000-character bound per operation)", () => {
+  const article = ("Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(3) + "Узбекистон катта. ").repeat(300);
+  const inputs = [
+    "Узбекистон ".repeat(5_454),
+    "Узбекистон. ".repeat(5_000),
+    "Ўзбекистон. ".repeat(5_000),
+    article.slice(0, 60_000),
+    "Бензин йук. ".repeat(5_000),
+  ];
+  const operations = [
+    ["tierTexts", (input) => tierTexts(input)],
+    ["marker", (input, texts) => matchTiered(texts, NEGATION_YOQ, { context: "marker" })],
+    ["alias", (input, texts) => matchTiered(texts, ALIAS_UZBEKISTAN, { context: "alias" })],
+  ];
+  for (const input of inputs) {
+    assert.ok(input.length <= 60_000 && input.length > 56_000);
+    const texts = tierTexts(input);
+    for (const [name, operation] of operations) {
+      let best = Infinity;
+      for (let run = 0; run < 3; run += 1) {
+        const started = performance.now();
+        operation(input, texts);
+        best = Math.min(best, performance.now() - started);
+      }
+      assert.ok(best < 600, `${name} on ${JSON.stringify(input.slice(0, 12))}…: ${best.toFixed(1)} ms`);
+    }
+  }
+  assert.equal(matchTiered("Узбекистон. ".repeat(5_000), ALIAS_UZBEKISTAN, { context: "alias" }).length, 5_000);
 });
