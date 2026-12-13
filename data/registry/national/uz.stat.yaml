@@ -1,0 +1,75 @@
+# R4a registry draft - uz.stat. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.stat"
+kind: "committee"
+names:
+  uz-latn: "O‘zbekiston Respublikasi Milliy statistika qo‘mitasi"
+  uz-cyrl: "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+  ru: "Национальный комитет Республики Узбекистан по статистике"
+  en: "National Committee of the Republic of Uzbekistan on Statistics"
+aliases:
+  - "Milliy statistika qo‘mitasi"
+  - "Миллий статистика қўмитаси"
+  - "Национальный комитет по статистике"
+  - "Uzstat"
+  - "Statistika qoʻmitasi"
+jurisdiction: "UZ"
+authority:
+  - topic: "statistics"
+    claim_types: ["official_statistic"]
+  - topic: "prices_inflation"
+    claim_types: ["official_statistic"]
+channels:
+  - type: "domain"
+    value: "stat.uz"
+    include_subdomains: true
+    verification: "linked-from-official"
+    evidence_url: "https://lex.uz/docs/-7409802"
+    checked_at: 2026-12-13
+    note: "Resolution PQ-75 of 24.02.2025 on lex.uz cites https://lib.stat.uz (a subdomain mention, not a link to the apex). Corroboration: the stat.uz TLS certificate is Extended Validation with O='OZBEKISTON RES. PREZIDENTI HUZURIDAGI STATISTIKA AGENTLIGI', serialNumber 200523356, businessCategory 'Government Entity' (still the predecessor's name)."
+  - type: "api"
+    value: "https://api.stat.uz/api/v1.0/data/{code}?lang=uz|ru|en"
+    verification: "unverified"
+    evidence_url: null
+    checked_at: 2026-12-13
+    note: "Keyless JSON seen in earlier research notes; no link to api.stat.uz found in the saved stat.uz pages on 2026-12-13. Confirm a linking page before use."
+  - type: "telegram"
+    value: "@uzstataxborot"
+    verification: "linked-from-official"
+    evidence_url: "https://stat.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains: []
+languages: ["uz-cyrl", "ru", "en"]
+valid_from: 2025-02-24
+valid_to: null
+predecessor:
+  - name: "Oʻzbekiston Respublikasi Prezidenti huzuridagi Statistika agentligi (Statistics Agency under the President)"
+    valid_from: 2023-01-01
+    valid_to: 2025-02-24
+    source: "https://lex.uz/docs/-6324756"
+    note: "Created from the State Committee on Statistics by PF-269 (Annex 2); reorganised into the National Statistics Committee per PQ-75."
+  - name: "Oʻzbekiston Respublikasi Davlat statistika qoʻmitasi (State Committee on Statistics)"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+identifiers:
+  tls_ev_serial_number: "200523356"
+notes:
+  - "Titles read 2026-12-13: oz locale (Cyrillic on stat.uz) 'Ўзбекистон Республикаси Миллий статистика қўмитаси'; ru and en as in names. The Latin form appears in the stat.uz page keywords."
+  - "PQ-75 of 24.02.2025 'Milliy statistika qo‘mitasi faoliyatini tashkil etish chora-tadbirlari to‘g‘risida' (https://lex.uz/docs/-7409802). The reorganising act may be a separate document of the same period [unverified]; valid_from uses the PQ-75 date."
+  - "stat.uz links a CC BY-SA 4.0 licence (homepage) and subdomains siat.stat.uz, nsdg.stat.uz, lib.stat.uz, gender.stat.uz, aholi.stat.uz, narx.stat.uz, registr.stat.uz (en page)."
+sources:
+  - url: "https://lex.uz/docs/-7409802"
+    used_for: "current status, lib.stat.uz mention"
+  - url: "https://stat.uz/"
+    used_for: "Telegram link, licence link"
+  - url: "https://stat.uz/oz/"
+    used_for: "uz-cyrl title"
+  - url: "https://stat.uz/ru/"
+    used_for: "ru title"
+  - url: "https://stat.uz/en/"
+    used_for: "en title, subdomains"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessor"

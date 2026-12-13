@@ -1,0 +1,65 @@
+# R4a registry draft - uz.adliya. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.adliya"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Adliya vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Адлия вазирлиги"
+  ru: "Министерство юстиции Республики Узбекистан"
+  en: "Ministry of Justice of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Adliya vazirligi"
+  - "Adliya vazirligi"
+  - "Адлия вазирлиги"
+  - "Минюст"
+  - "Министерство юстиции"
+jurisdiction: "UZ"
+authority:
+  - topic: "justice_courts"
+    claim_types: ["official_decision", "official_statement"]
+  - topic: "legislation"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/adliya"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?adliya(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@adliyangiliklari"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/adliya"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "minjust.uz"
+    observed: "redirects to https://gov.uz/oz/adliya"
+    checked_at: 2026-12-13
+  - value: "adliya.uz"
+    observed: "redirects to https://gov.uz/oz/adliya"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "201122775"
+  gov_uz_authority_id: 18
+  gov_uz_site_id: 16
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Adliya vazirligi)."
+  - "Operates lex.uz through the 'Adolat' National Legal Information Center (see uz.lex)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/adliya"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

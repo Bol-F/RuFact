@@ -1,0 +1,67 @@
+# R4a registry draft - uz.mfa. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.mfa"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Tashqi ishlar vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Ташқи ишлар вазирлиги"
+  ru: "Министерство иностранных дел Республики Узбекистан"
+  en: "Ministry of Foreign Affairs of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Taşqi işlar vazirligi"
+  - "Tashqi ishlar vazirligi"
+  - "Ташқи ишлар вазирлиги"
+  - "МИД"
+  - "МИД Узбекистана"
+jurisdiction: "UZ"
+authority:
+  - topic: "foreign_affairs"
+    claim_types: ["official_decision", "official_statement", "event"]
+  - topic: "international"
+    claim_types: ["official_statement", "event"]
+channels:
+  - type: "domain"
+    value: "gov.uz/mfa"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?mfa(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@uzbekmfa"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/mfa"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+  - type: "domain"
+    value: "2014-2024.mfa.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/mfa"
+    checked_at: 2026-12-13
+    note: "Archive of the former mfa.uz site (2014-2024), linked from the ministry sub-site; use for claims dated up to 2024."
+legacy_domains:
+  - value: "mfa.uz"
+    observed: "redirects to https://gov.uz/oz/mfa"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "200981397"
+  gov_uz_authority_id: 15
+  gov_uz_site_id: 13
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Taşqi işlar vazirligi)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/mfa"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

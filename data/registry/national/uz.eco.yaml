@@ -1,0 +1,78 @@
+# R4a registry draft - uz.eco. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.eco"
+kind: "committee"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Ekologiya va iqlim oʻzgarishi milliy qoʻmitasi"
+  uz-cyrl: "Ўзбекистон Республикаси Экология ва иқлим ўзгариши миллий қўмитаси"
+  ru: "Национальный комитет по экологии и изменению климата Республики Узбекистан"
+  en: "National Committee on Ecology and Climate Change of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Ekologiya va iqlim özgarişi milliy qömitasi"
+  - "Ekologiya qoʻmitasi"
+  - "Экология қўмитаси"
+  - "Комитет по экологии"
+jurisdiction: "UZ"
+authority:
+  - topic: "ecology"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/eco"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?eco(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/5"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 5 (Committees). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@ecogovuz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/eco"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "eco.gov.uz"
+    observed: "TLS handshake failed"
+    checked_at: 2026-12-13
+  - value: "uznature.uz"
+    observed: "TLS handshake failed"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: 2025-11-18
+valid_to: null
+predecessor:
+  - name: "Ministry of Ecology, Environmental Protection and Climate Change"
+    valid_from: 2023-01-01
+    valid_to: 2025-11-18
+    source: "https://president.uz/oz/lists/view/8689"
+    note: "Taken out of the Cabinet system; the committee was set up on its base."
+  - name: "State Committee for Ecology and Environmental Protection"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+identifiers:
+  tin: "200936593"
+  gov_uz_authority_id: 33
+  gov_uz_site_id: 22
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Ekologiya va iqlim özgarişi milliy qömitasi)."
+  - "Created by the presidential decree 'Ekologiya va turizm sohalarida aholi talablariga tezkor javob bera oladigan boshqaruv tizimini yaratish chora-tadbirlari to‘g‘risida' (https://president.uz/oz/lists/view/8689, page date 19.11.2025, number not shown; 'PF-217' comes from a search summary [unverified]) and Resolution PQ-343 of 18.11.2025 (https://lex.uz/docs/-7847341). valid_from uses 18.11.2025; the day is uncertain (18 or 19)."
+  - "The sub-site also links a bot (ECOanticor_bot), not recorded."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/5"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/5"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/5"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/5"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/eco"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
+  - url: "https://president.uz/oz/lists/view/8689"
+    used_for: "reorganisation"
+  - url: "https://lex.uz/docs/-7847341"
+    used_for: "PQ-343 title and date"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "earlier predecessor"

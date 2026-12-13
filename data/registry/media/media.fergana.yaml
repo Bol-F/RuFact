@@ -1,0 +1,65 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.fergana
+kind: media
+names:
+  uz-latn: null
+  uz-cyrl: «Фергана» халқаро ахборот агентлиги
+  ru: Информационное агентство «Фергана»
+  en: Fergana News Agency
+aliases:
+- ИА «Фергана»
+- Фергана - международное агентство новостей
+- fergana.media
+- Fergana News
+match_policy:
+  bare_name_matching: false
+  reason: '''Fergana / Фергана'' is also a region, a city and a valley.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: not stated (the editor-in-chief is named on the about page)
+  role: unknown
+  type: unknown [unverified]
+  country: unknown [unverified]
+  evidence_url: https://fergana.media/about/
+independence_group: grp.fergana
+channels:
+- type: domain
+  value: fergana.media
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://fergana.media/about/
+  checked_at: 2026-12-13
+  note: Language editions at en.fergana.media and uz.fergana.media (linked from the home page).
+- type: telegram
+  value: '@fergananews'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://fergana.media/
+  checked_at: 2026-12-13
+languages: [ru, en, uz-cyrl]
+language_paths:
+  ru: https://fergana.media/
+  en: https://en.fergana.media/
+  uz-cyrl: https://uz.fergana.media/
+methodology:
+  editorial_contacts_url: https://fergana.media/about/
+  corrections_policy_url: null
+  corrections_note: No corrections policy found (2026-12-13). Site content is published under CC BY 4.0 (about page).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Created in autumn 1998; correspondents in Uzbekistan, Kyrgyzstan, Tajikistan, Turkmenistan and Kazakhstan. Covers
+  Central Asia; jurisdiction UZ marks the main coverage area, not an authority.

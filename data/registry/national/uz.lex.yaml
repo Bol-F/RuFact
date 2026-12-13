@@ -1,0 +1,64 @@
+# R4a registry draft - uz.lex. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.lex"
+kind: "portal"
+names:
+  uz-latn: "O‘zbekiston Respublikasi Qonunchilik ma’lumotlari milliy bazasi"
+  uz-cyrl: "Ўзбекистон Республикаси Қонунчилик маълумотлари миллий базаси"
+  ru: "Национальная база данных законодательства Республики Узбекистан"
+  en: "National database of legislation of the Republic of Uzbekistan"
+aliases:
+  - "LEX.UZ"
+  - "lex.uz"
+  - "Qonunchilik ma’lumotlari milliy bazasi"
+  - "Национальная база данных законодательства"
+jurisdiction: "UZ"
+authority:
+  - topic: "legislation"
+    claim_types: ["official_decision"]
+  - topic: "presidential_acts"
+    claim_types: ["official_decision"]
+  - topic: "government_decisions"
+    claim_types: ["official_decision"]
+channels:
+  - type: "domain"
+    value: "lex.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz"
+    checked_at: 2026-12-13
+    note: "The gov.uz homepage links https://lex.uz/uz/search/nat?body_id=819; gov.uz pages also cite lex.uz documents. Trust anchor."
+  - type: "telegram"
+    value: "@lexuzofficial"
+    verification: "linked-from-official"
+    evidence_url: "https://lex.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+  - type: "telegram"
+    value: "@huquqiyaxborot"
+    verification: "linked-from-official"
+    evidence_url: "https://lex.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+    note: "Linked from lex.uz; the channel owner (lex.uz or the Ministry of Justice legal-information service) was not confirmed [unverified]."
+legacy_domains: []
+languages: ["uz-latn", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "uz-latn, ru and en names are the header text of lex.uz (uz, ru, en pages); uz-cyrl is a transliteration. Site titles: 'LEX.UZ - O‘zbekiston qonunchiligi', 'LEX.UZ - Законодательство Узбекистана', 'LEX.UZ – Legislation of Uzbekistan'."
+  - "Operator (lex.uz footer): 'O‘zbekiston Respublikasi Adliya vazirligi qoshidagi “Adolat” milliy huquqiy axborot markazi davlat muassasasi' / State institution 'National center of legal information Adolat' under the Ministry of Justice."
+  - "Document URLs: https://lex.uz/docs/-<id> (also /uz/docs/, /ru/docs/), passport at https://lex.uz/doc-passport/-<id>. Use the act's number, date and in-force date from here."
+  - "Whether the database is the legal official-publication source was not checked in this session [unverified]."
+  - "Uzbek Cyrillic locale not checked."
+sources:
+  - url: "https://gov.uz/oz"
+    used_for: "link to lex.uz"
+  - url: "https://lex.uz/"
+    used_for: "uz name, operator, Telegram links"
+  - url: "https://lex.uz/ru/"
+    used_for: "ru name"
+  - url: "https://lex.uz/en/"
+    used_for: "en name"

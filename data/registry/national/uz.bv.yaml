@@ -1,0 +1,71 @@
+# R4a registry draft - uz.bv. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.bv"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Kambagʻallikni qisqartirish va bandlik vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Камбағалликни қисқартириш ва бандлик вазирлиги"
+  ru: "Министерство занятости и сокращения бедности Республики Узбекистан"
+  en: "Ministry of Employment and Poverty Reduction of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Kambağallikni qisqartiriş va bandlik vazirligi"
+  - "Bandlik vazirligi"
+  - "Kambagʻallikni qisqartirish va bandlik vazirligi"
+  - "Министерство занятости и сокращения бедности"
+  - "Минзанятости"
+jurisdiction: "UZ"
+authority:
+  - topic: "labor_employment"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/bv"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?bv(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@mehnatvazirligi"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/bv"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "mehnat.uz"
+    observed: "redirects to ecosys.mehnat.uz, titled 'Bandlik vazirligi — bandlik va mehnat xizmatlari | Raqamli ekotizim' (self-described digital ecosystem of the ministry; no official link checked)"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: 2023-01-01
+valid_to: null
+predecessor:
+  - name: "Ministry of Employment and Labour Relations (Bandlik va mehnat munosabatlari vazirligi)"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+  - name: "Ministry of Economic Development and Poverty Reduction (poverty-reduction part)"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+identifiers:
+  tin: "201190645"
+  gov_uz_authority_id: 6
+  gov_uz_site_id: 5
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Kambağallikni qisqartiriş va bandlik vazirligi)."
+  - "The Telegram username still carries the old 'mehnat' (labour) name."
+  - "gov.uz/mj (state target fund for poverty reduction, directory category 12) is a separate body."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/bv"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessors"

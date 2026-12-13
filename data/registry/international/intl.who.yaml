@@ -1,0 +1,71 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: intl.who
+kind: international
+names:
+  uz-latn: Jahon sogʻliqni saqlash tashkiloti
+  uz-cyrl: null
+  ru: Всемирная организация здравоохранения
+  en: World Health Organization
+aliases:
+- WHO
+- ВОЗ
+- WHO/Europe
+- Jahon sog'liqni saqlash tashkiloti
+match_policy:
+  bare_name_matching: true
+  case_sensitive_aliases: [WHO, ВОЗ]
+  note: '''who'' is an English word and ''воз'' a Russian one: match these only in upper case.'
+jurisdiction: INT
+authority:
+- topic: health
+  claim_types: [official_statement, official_statistic]
+- topic: international
+  claim_types: [official_decision, official_statement]
+independence_group: grp.who
+secondary_topics:
+- topic: health
+  claim_types: [scientific]
+- topic: health
+  claim_types: [official_statistic]
+channels:
+- type: domain
+  value: who.int
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.who.int/countries/uzb
+  checked_at: 2026-12-13
+  note: Country page https://www.who.int/countries/uzb; country office https://www.who.int/uzbekistan/; data https://data.who.int/countries/860
+    (read with WebFetch).
+- type: api
+  value: https://ghoapi.azureedge.net/api/
+  auth: none
+  format: json
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.who.int/data/gho/info/gho-odata-api
+  checked_at: 2026-12-13
+  note: GHO OData API. The host is NOT under who.int; it is documented on the WHO page given as evidence. One keyless
+    GET on 2026-12-13 (WHOSIS_000001, SpatialDim UZB) returned OData JSON with ParentLocationCode EUR.
+languages: [en]
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'jurisdiction INT is its own scope, NOT a superset of UZ: authority applies to global or attributed claims about
+  this organisation''s own acts (''the IMF forecasts...'', ''WHO recommends...''). For facts about Uzbekistan the
+  organisation is at most secondary (secondary_topics) and never outranks the national primary source.'
+- 'secondary_topics is fail-safe and informational: a loader that ignores it loses ranking hints but can never grant
+  primary status by mistake (unlike a ''level'' flag inside authority).'
+- 'Uzbekistan is in the WHO European Region: the country office page sits under /europe/ navigation and the GHO
+  API returns ParentLocation ''Europe'' for UZB.'
+- health/official_statement at INT means 'WHO recommends / WHO states'. For scientific health claims WHO guidance
+  is strong secondary evidence (secondary_topics), not an automatic verdict; the proposal does not yet define aggregation
+  for claim_type scientific.
+- The Uzbek and Russian names are standard translations, not read on a WHO page [unverified].

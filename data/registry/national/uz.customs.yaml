@@ -1,0 +1,53 @@
+# R4a registry draft - uz.customs. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.customs"
+kind: "committee"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Iqtisodiyot va moliya vazirligi huzuridagi Bojxona qoʻmitasi"
+  uz-cyrl: "Ўзбекистон Республикаси Иқтисодиёт ва молия вазирлиги ҳузуридаги Божхона қўмитаси"
+  ru: "Таможенный комитет при Министерстве экономики и финансов Республики Узбекистан"
+  en: "Customs Committee under the Ministry of Economy and Finance of the Republic of Uzbekistan"
+aliases: ["Bojxona qoʻmitasi", "Божхона қўмитаси", "Таможенный комитет"]
+jurisdiction: "UZ"
+authority:
+  - topic: "customs"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "customs.uz"
+    verification: "self-only"
+    evidence_url: "https://customs.uz/"
+    checked_at: 2026-12-13
+    note: "Self-claim only: page title 'Bojxona qo'mitasi rasmiy veb sayti'. No official page linking it was found."
+  - type: "domain"
+    value: "bojxona.uz"
+    verification: "self-only"
+    evidence_url: "https://bojxona.uz/"
+    checked_at: 2026-12-13
+    note: "Same single-page app and title as customs.uz."
+legacy_domains: []
+languages: ["uz-latn", "ru"]
+valid_from: null
+valid_to: null
+predecessor:
+  - name: "Oʻzbekiston Respublikasi Davlat bojxona qoʻmitasi (State Customs Committee)"
+    valid_from: null
+    valid_to: null
+    source: null
+    note: "Earlier name in common use; reorganisation date not checked [unverified]."
+identifiers: {}
+notes:
+  - "Official names from Resolution PQ-122 of 25.03.2025 (https://lex.uz/docs/-7452043): uz 'Oʻzbekiston Respublikasi Iqtisodiyot va moliya vazirligi huzuridagi Bojxona qoʻmitasi' (short 'Bojxona qoʻmitasi'); en as printed 'Customs Committee of under the Ministry ...' (sic, normalised here); ru given in the act in transliteration ('Tamojenniy komitet pri Ministerstve ekonomiki i finansov Respubliki Uzbekistan'), Cyrillic spelling reconstructed. The act names no website."
+  - "Not counted as evidence: https://gov.uz/oz/imv/departments/subordinate lists 'Bojxona qömitasi' among subordinate bodies but the server HTML carries no URL; the bojxona.uz link in the uzairways.com footer sits inside an HTML comment (not a live link)."
+  - "Telegram: none recorded (the website itself is not verified)."
+  - "TLS certificate of customs.uz is domain-validated only."
+sources:
+  - url: "https://lex.uz/docs/-7452043"
+    used_for: "official names"
+  - url: "https://customs.uz/"
+    used_for: "self-claim title"
+  - url: "https://bojxona.uz/"
+    used_for: "self-claim title"
+  - url: "https://gov.uz/oz/imv/departments/subordinate"
+    used_for: "body listed by name only"

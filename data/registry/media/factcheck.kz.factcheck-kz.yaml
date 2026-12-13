@@ -1,0 +1,66 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: factcheck.kz.factcheck-kz
+kind: fact_checker
+names:
+  uz-latn: null
+  uz-cyrl: null
+  ru: Factcheck.kz
+  en: Factcheck.kz
+aliases:
+- Фактчек.кз
+- FACTCHECK.KZ
+jurisdiction: KZ
+authority: []
+publisher:
+  name: ОФ «Международный центр журналистики MediaNet»
+  role: operator
+  type: nonprofit
+  country: KZ
+  evidence_url: https://factcheck.kz/about
+independence_group: grp.medianet
+channels:
+- type: domain
+  value: factcheck.kz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://factcheck.kz/about
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@factcheckkz'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://factcheck.kz/
+  checked_at: 2026-12-13
+languages: [ru, kk]
+language_paths:
+  ru: /
+  kk: /kz
+methodology:
+  editorial_contacts_url: https://factcheck.kz/about
+  corrections_policy_url: https://factcheck.kz/about
+  corrections_note: The about page commits to the IFCN Code of Principles (which includes an open corrections policy);
+    a separate corrections page was not found.
+  methodology_url: https://factcheck.kz/formats/methodology
+  ifcn_status: verified_signatory
+  ifcn_profile_url: https://ifcncodeofprinciples.poynter.org/profile/factcheck.kz
+  ifcn_note: 'Profile: country Kazakhstan, language Russian, badge issued 12 Nov 2024.'
+  claimreview_markup: not_found_in_server_html
+  claimreview_note: No ClaimReview or JSON-LD in the server HTML of one fact-check article (https://factcheck.kz/articles/feyk-video-obnaruzheniya-nefti-v-mangistau,
+    2026-12-13); client-side injection was not checked [unverified].
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Fact-checkers are never primary (authority: []). Their published checks can be shown as related prior checks
+  with a link; RuFact must not copy another organisation''s verdict as its own.'
+- Describes itself as the first fact-checking project in Kazakhstan and Central Asia (launched 2017). Partner of
+  factchecknet.uz; occasional Uzbekistan-related checks.
+- Separate independence group from factchecknet.uz (partner, not owner).

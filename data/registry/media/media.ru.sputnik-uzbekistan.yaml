@@ -1,0 +1,73 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.ru.sputnik-uzbekistan
+kind: state_media
+names:
+  uz-latn: Sputnik Oʻzbekiston
+  uz-cyrl: null
+  ru: Sputnik Узбекистан
+  en: null
+aliases:
+- Sputnik O‘zbekiston
+- Sputnik O'zbekiston
+- Спутник Узбекистан
+match_policy:
+  bare_name_matching: true
+  note: 'Do not alias bare ''Sputnik'': it also names other editions and the satellite.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: MIA «Rossiya Segodnya»
+  role: publisher
+  type: foreign_state
+  country: RU
+  evidence_url: https://uz.sputniknews.ru/docs/contact.html
+independence_group: grp.ru-state
+channels:
+- type: domain
+  value: uz.sputniknews.ru
+  include_subdomains: false
+  verification: self-only
+  method: self-published
+  evidence_url: https://uz.sputniknews.ru/docs/contact.html
+  checked_at: 2026-12-13
+- type: domain
+  value: sputniknews.uz
+  include_subdomains: true
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://uz.sputniknews.ru/
+  checked_at: 2026-12-13
+  note: hreflang uz-Cyrl -> https://sputniknews.uz/ and uz-Latn -> https://oz.sputniknews.uz/ on uz.sputniknews.ru.
+- type: telegram
+  value: '@sputnikuzbekistan'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://uz.sputniknews.ru/
+  checked_at: 2026-12-13
+languages: [ru, uz-cyrl, uz-latn]
+language_paths:
+  ru: https://uz.sputniknews.ru/
+  uz-cyrl: https://sputniknews.uz/
+  uz-latn: https://oz.sputniknews.uz/
+methodology:
+  editorial_contacts_url: https://uz.sputniknews.ru/docs/contact.html
+  corrections_policy_url: null
+  corrections_note: No corrections policy found (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- 'Foreign (Russian) state media covering Uzbekistan: its own independence group, not independent of Russian official
+  sources.'
+- 'Only uz.sputniknews.ru is matched without subdomains: other *.sputniknews.ru editions are different outlets of
+  the same publisher.'

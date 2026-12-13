@@ -1,0 +1,67 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.qalampir
+kind: media
+names:
+  uz-latn: Qalampir.uz
+  uz-cyrl: Qalampir.uz
+  ru: null
+  en: Qalampir.uz
+aliases:
+- QALAMPIR.UZ
+- Қалампир.уз
+match_policy:
+  bare_name_matching: false
+  reason: '''qalampir'' means ''pepper'' in Uzbek.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: «QALAMPIR Tahririyat» MChJ
+  role: founder (muassis)
+  type: private
+  country: UZ
+  evidence_url: https://qalampir.uz/uz/about
+registration:
+  number: '1089'
+  date: 2018-10-26
+  evidence_url: https://qalampir.uz/uz/about
+independence_group: grp.qalampir
+channels:
+- type: domain
+  value: qalampir.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://qalampir.uz/uz/about
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@qalampir'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://qalampir.uz/
+  checked_at: 2026-12-13
+languages: [uz-cyrl, uz-latn, en]
+language_paths:
+  uz-cyrl: /
+  uz-latn: /uz
+  en: /en
+methodology:
+  editorial_contacts_url: https://qalampir.uz/uz/contact
+  corrections_policy_url: null
+  corrections_note: No corrections policy found on the about or contact pages (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Active since January 2015 (about page). The site root is Uzbek CYRILLIC (hreflang uz-Cyrl); '/uz' is Latin. No
+  Russian version seen.
+- General news.

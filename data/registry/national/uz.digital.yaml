@@ -1,0 +1,70 @@
+# R4a registry draft - uz.digital. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.digital"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Raqamli texnologiyalar vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Рақамли технологиялар вазирлиги"
+  ru: "Министерство цифровых технологий Республики Узбекистан"
+  en: "Ministry of Digital Technologies of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Raqamli texnologiyalar vazirligi"
+  - "Raqamli texnologiyalar vazirligi"
+  - "Рақамли технологиялар вазирлиги"
+  - "Министерство цифровых технологий"
+jurisdiction: "UZ"
+authority:
+  - topic: "telecom_internet"
+    claim_types: ["official_decision", "official_statement"]
+  - topic: "digital_gov_services"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/digital"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?digital(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@mitcuz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/digital"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+  - type: "domain"
+    value: "digital.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/digital"
+    checked_at: 2026-12-13
+    note: "The sub-site menu links https://digital.uz/sections/accordance_budget/view/17177/; digital.uz serves its own site (TLS domain-validated only)."
+legacy_domains: []
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: 2023-01-01
+valid_to: null
+predecessor:
+  - name: "Ministry for the Development of Information Technologies and Communications"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+identifiers:
+  tin: "201221770"
+  gov_uz_authority_id: 17
+  gov_uz_site_id: 15
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Raqamli texnologiyalar vazirligi)."
+  - "The Telegram username keeps the predecessor's abbreviation (MITC)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/digital"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessor"

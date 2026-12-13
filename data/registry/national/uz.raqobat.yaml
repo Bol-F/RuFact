@@ -1,0 +1,48 @@
+# R4a registry draft - uz.raqobat. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.raqobat"
+kind: "committee"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Raqobatni rivojlantirish va isteʼmolchilar huquqlarini himoya qilish qoʻmitasi"
+  uz-cyrl: "Ўзбекистон Республикаси Рақобатни ривожлантириш ва истеъмолчилар ҳуқуқларини ҳимоя қилиш қўмитаси"
+  ru: "Комитет по развитию конкуренции и защите прав потребителей Республики Узбекистан"
+  en: "Committee for the Development of Competition and Protection of Consumer Rights of the Republic of Uzbekistan"
+aliases: ["Raqobat qoʻmitasi", "Рақобат қўмитаси", "Комитет по конкуренции"]
+jurisdiction: "UZ"
+authority:
+  - topic: "competition_consumer"
+    claim_types: ["official_decision", "official_statement"]
+channels:
+  - type: "domain"
+    value: "raqobat.gov.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/advice/74/document/2150"
+    checked_at: 2026-12-13
+    note: "Linked as https://raqobat.gov.uz/uzb/. Exact host only (not covered by uz.gov)."
+  - type: "telegram"
+    value: "@RaqobatGovUz"
+    verification: "linked-from-official"
+    evidence_url: "https://raqobat.gov.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains: []
+languages: ["uz-latn", "ru", "en"]
+valid_from: 2023-01-01
+valid_to: null
+predecessor:
+  - name: "Antimonopoly Committee of the Republic of Uzbekistan"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+identifiers: {}
+notes:
+  - "uz-latn is the raqobat.gov.uz title (all locales show the Uzbek title); uz-cyrl is a transliteration; ru and en names were not read on a page [unverified]."
+  - "Hazard: competition.uz is an unrelated gymnastics site ('Happy Caravan', 'World Cup'); never map it to this body."
+sources:
+  - url: "https://gov.uz/oz/advice/74/document/2150"
+    used_for: "link"
+  - url: "https://raqobat.gov.uz/"
+    used_for: "title, Telegram link"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessor"

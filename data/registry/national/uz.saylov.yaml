@@ -1,0 +1,49 @@
+# R4a registry draft - uz.saylov. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.saylov"
+kind: "committee"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Markaziy saylov komissiyasi"
+  uz-cyrl: "Ўзбекистон Республикаси Марказий сайлов комиссияси"
+  ru: "Центральная избирательная комиссия Республики Узбекистан"
+  en: "Central Election Commission of the Republic of Uzbekistan"
+aliases:
+  - "Markaziy saylov komissiyasi"
+  - "Марказий сайлов комиссияси"
+  - "Центральная избирательная комиссия"
+  - "ЦИК"
+  - "MSK"
+  - "CEC"
+jurisdiction: "UZ"
+authority:
+  - topic: "elections"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "saylov.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pages/state_authority"
+    checked_at: 2026-12-13
+    note: "Linked as https://www.saylov.uz/oz ('Markaziy saylov komissiyasi')."
+  - type: "telegram"
+    value: "@electionsuz"
+    verification: "linked-from-official"
+    evidence_url: "https://saylov.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains: []
+languages: ["uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Kind 'committee' stands for a constitutional commission (no closer kind in the enum)."
+  - "Verified page titles are short: uz 'МАРКАЗИЙ САЙЛОВ КОМИССИЯСИ', ru 'ЦЕНТРАЛЬНАЯ ИЗБИРАТЕЛЬНАЯ КОМИССИЯ', en 'CENTRAL ELECTION COMMISSION'; the full forms with the country name are standard but were not read on a page [unverified]."
+  - "saylov.uz links gov.uz, president.uz, lex.uz, parliament.gov.uz, senat.uz and my.gov.uz."
+sources:
+  - url: "https://gov.uz/oz/pages/state_authority"
+    used_for: "link to saylov.uz"
+  - url: "https://saylov.uz/"
+    used_for: "titles, Telegram link"

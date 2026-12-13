@@ -1,0 +1,65 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.uzdaily
+kind: media
+names:
+  uz-latn: UzDaily.uz
+  uz-cyrl: UzDaily.uz
+  ru: UzDaily.uz
+  en: UzDaily.uz
+aliases:
+- UzDaily
+- УзДейли
+jurisdiction: UZ
+authority: []
+publisher:
+  name: ЧП «Daily Media»
+  role: publisher
+  type: private
+  country: UZ
+  evidence_url: https://www.uzdaily.uz/ru/footer/o-nas/
+registration:
+  number: '248510'
+  date: 2024-04-01
+  evidence_url: https://www.uzdaily.uz/ru/footer/o-nas/
+  note: Published since 2009.
+independence_group: grp.daily-media
+channels:
+- type: domain
+  value: uzdaily.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.uzdaily.uz/ru/footer/o-nas/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@UZDAILY'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.uzdaily.uz/
+  checked_at: 2026-12-13
+languages: [ru, en, uz-latn, uz-cyrl]
+language_paths:
+  ru: /ru/
+  en: /en/
+  uz-latn: /uz/
+  uz-cyrl: /uzc/
+coverage: economy, finance and business (site title)
+methodology:
+  editorial_contacts_url: https://www.uzdaily.uz/ru/footer/o-nas/
+  corrections_policy_url: https://www.uzdaily.uz/ru/footer/redaktsionnye-standarty/
+  corrections_note: 'Published policy: significant corrections get a dated note at the top of the article; published
+    material is not deleted or rewritten without disclosure; readers write to the editorial e-mail.'
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'

@@ -1,0 +1,66 @@
+# R4a registry draft - uz.sport. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.sport"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Sport vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Спорт вазирлиги"
+  ru: "Министерство спорта Республики Узбекистан"
+  en: "Ministry of Sports of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Sport vazirligi"
+  - "Sport vazirligi"
+  - "Спорт вазирлиги"
+  - "Минспорт"
+  - "Министерство спорта"
+jurisdiction: "UZ"
+authority:
+  - topic: "culture_sport"
+    claim_types: ["official_decision", "official_statement", "event"]
+channels:
+  - type: "domain"
+    value: "gov.uz/sport"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?sport(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@Minsportuz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/sport"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "minsport.uz"
+    observed: "connection timed out; lapse hazard"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor:
+  - name: "Ministry of Youth Policy and Sports"
+    valid_from: 2023-01-01
+    valid_to: null
+    source: "https://lex.uz/docs/-6324756"
+    note: "End date not checked [unverified]."
+identifiers:
+  tin: "309319117"
+  gov_uz_authority_id: 21
+  gov_uz_site_id: 18
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Sport vazirligi)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/sport"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessor"

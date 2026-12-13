@@ -1,0 +1,56 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.intl.reuters
+kind: media
+names:
+  uz-latn: Reuters
+  uz-cyrl: null
+  ru: Reuters
+  en: Reuters
+aliases:
+- Рейтер
+- Рейтерс
+- Thomson Reuters
+jurisdiction: INT
+authority: []
+publisher:
+  name: Reuters (Thomson Reuters)
+  role: publisher
+  type: private
+  country: unknown [unverified]
+  evidence_url: https://reutersagency.com/about/standards-values/
+  note: The standards page says the Thomson Reuters Trust Principles and the Founders Share Company Board of Trustees
+    ensure Reuters' independence.
+independence_group: grp.reuters
+channels:
+- type: domain
+  value: reuters.com
+  include_subdomains: true
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://reutersagency.com/about/standards-values/
+  checked_at: 2026-12-13
+  note: reuters.com is linked from the Reuters standards page; curl gets HTTP 401 from reuters.com itself.
+languages: [en]
+methodology:
+  editorial_contacts_url: null
+  corrections_policy_url: https://reutersagency.com/about/standards-values/
+  corrections_note: 'Section ''Corrections'': Reuters is transparent about errors and rectifies them promptly, clearly
+    and comprehensively, in a story, caption, graphic or script.'
+  editorial_standards_url: https://www.thomsonreuters.com/en/about-us/trust-principles
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'DEVIATION from the brief: stored under international/ as asked, but kind is media, not international, because
+  a news agency must never get official_* authority. It is secondary for international events and quotes, like any
+  outlet.'
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Other language services were not checked [unverified].

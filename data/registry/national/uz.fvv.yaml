@@ -1,0 +1,61 @@
+# R4a registry draft - uz.fvv. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.fvv"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Favqulodda vaziyatlar vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Фавқулодда вазиятлар вазирлиги"
+  ru: "Министерство по чрезвычайным ситуациям Республики Узбекистан"
+  en: "Ministry of Emergency Situations of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Favqulodda vaziyatlar vazirligi"
+  - "Favqulodda vaziyatlar vazirligi"
+  - "Фавқулодда вазиятлар вазирлиги"
+  - "МЧС"
+  - "МЧС Узбекистана"
+  - "FVV"
+jurisdiction: "UZ"
+authority:
+  - topic: "emergencies_weather"
+    claim_types: ["official_statement", "event", "official_statistic"]
+channels:
+  - type: "domain"
+    value: "gov.uz/fvv"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?fvv(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@MCHSUzbek"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/fvv"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "fvv.uz"
+    observed: "connection timed out; lapse hazard"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "201862006"
+  gov_uz_authority_id: 13
+  gov_uz_site_id: 11
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Favqulodda vaziyatlar vazirligi)."
+  - "The gov.uz oz-locale name contains Cyrillic homoglyphs (а/е/о) inside Latin words; stored here with Latin letters. Alias normalisation must fold confusables."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/fvv"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

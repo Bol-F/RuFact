@@ -1,0 +1,66 @@
+# R4a registry draft - uz.mintrans. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.mintrans"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Transport vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Транспорт вазирлиги"
+  ru: "Министерство транспорта Республики Узбекистан"
+  en: "Ministry of Transport of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Transport vazirligi"
+  - "Transport vazirligi"
+  - "Транспорт вазирлиги"
+  - "Минтранс"
+  - "Министерство транспорта"
+jurisdiction: "UZ"
+authority:
+  - topic: "transport"
+    claim_types: ["official_decision", "official_statement"]
+  - topic: "aviation"
+    claim_types: ["official_statement"]
+  - topic: "railways"
+    claim_types: ["official_statement"]
+  - topic: "metro_public_transport"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/mintrans"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?mintrans(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@Mintrans_uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/mintrans"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "mintrans.uz"
+    observed: "redirects to https://gov.uz/oz/mintrans"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "306142966"
+  gov_uz_authority_id: 5
+  gov_uz_site_id: 4
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Transport vazirligi)."
+  - "Subordinate bodies named on https://gov.uz/oz/mintrans/departments/subordinate include the Road Committee, the Civil Aviation Agency and the Transport Inspection (names only). The Civil Aviation Agency has its own sub-site gov.uz/uzcaa (directory category 4) - candidate entry for aviation."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/mintrans"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

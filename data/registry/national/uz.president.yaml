@@ -1,0 +1,55 @@
+# R4a registry draft - uz.president. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.president"
+kind: "president"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Prezidenti"
+  uz-cyrl: "Ўзбекистон Республикаси Президенти"
+  ru: "Президент Республики Узбекистан"
+  en: "President of the Republic of Uzbekistan"
+aliases: ["Prezident", "Президент", "Президент Узбекистана", "Shavkat Mirziyoyev", "Шавкат Мирзиёев"]
+jurisdiction: "UZ"
+authority:
+  - topic: "presidential_acts"
+    claim_types: ["official_decision", "official_statement", "quote", "event"]
+  - topic: "international"
+    claim_types: ["official_statement", "quote", "event"]
+channels:
+  - type: "domain"
+    value: "president.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pages/state_authority"
+    checked_at: 2026-12-13
+    note: "gov.uz 'state authority' page links https://president.uz/oz. Trust anchor (see index)."
+  - type: "telegram"
+    value: "@shmirziyoyev"
+    verification: "linked-from-official"
+    evidence_url: "https://president.uz/uz"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+    note: "Linked from president.uz pages (uz, ru, en)."
+legacy_domains:
+  - value: "prezident.uz"
+    observed: "linked from the lex.uz homepage; current redirect behaviour not checked [unverified]"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Names: uz-cyrl, ru and en are the president.uz page titles (uz, ru, en locales); uz-latn is a transliteration of the uz-cyrl title."
+  - "The person aliases are valid only for the incumbent; claims of type quote attributed to the President are in scope regardless of topic, because the allowed topic list has no catch-all value."
+  - "president.uz publishes decree texts without numbers on some pages (e.g. https://president.uz/oz/lists/view/9683); the number and the authoritative text come from lex.uz (route uz.president + uz.lex)."
+  - "president.uz also links x.com/president_uz (not a supported channel type) and pm.gov.uz (purpose not checked)."
+  - "TLS certificate is domain-validated only (no organisation in the certificate)."
+sources:
+  - url: "https://gov.uz/oz/pages/state_authority"
+    used_for: "link to president.uz"
+  - url: "https://president.uz/uz"
+    used_for: "uz-cyrl title, Telegram link"
+  - url: "https://president.uz/ru"
+    used_for: "ru title"
+  - url: "https://president.uz/en"
+    used_for: "en title"

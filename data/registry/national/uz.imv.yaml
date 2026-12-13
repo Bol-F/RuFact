@@ -1,0 +1,72 @@
+# R4a registry draft - uz.imv. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.imv"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Iqtisodiyot va moliya vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Иқтисодиёт ва молия вазирлиги"
+  ru: "Министерство экономики и финансов Республики Узбекистан"
+  en: "Ministry of Economy and Finance of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi"
+  - "Iqtisodiyot va moliya vazirligi"
+  - "Иқтисодиёт ва молия вазирлиги"
+  - "Министерство экономики и финансов"
+jurisdiction: "UZ"
+authority:
+  - topic: "budget_finance"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/imv"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?imv(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@minecofinuz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/imv"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "imv.uz"
+    observed: "redirects to https://gov.uz/oz/imv"
+    checked_at: 2026-12-13
+  - value: "mf.uz"
+    observed: "DNS resolution failed (former Ministry of Finance domain); lapse hazard"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: 2023-01-01
+valid_to: null
+predecessor:
+  - name: "Ministry of Finance of the Republic of Uzbekistan"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+  - name: "Ministry of Economic Development and Poverty Reduction (economic part)"
+    valid_from: null
+    valid_to: 2022-12-31
+    source: "https://lex.uz/docs/-6324756"
+identifiers:
+  tin: "201122919"
+  gov_uz_authority_id: 3
+  gov_uz_site_id: 3
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi)."
+  - "Subordinate bodies listed on https://gov.uz/oz/imv/departments/subordinate include the Customs Committee and the off-budget Pension Fund (names only)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/imv"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessors (Annex 2)"

@@ -1,0 +1,78 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.podrobno
+kind: media
+names:
+  uz-latn: null
+  uz-cyrl: Batafsil.uz
+  ru: Агентство новостей «Podrobno.uz»
+  en: Podrobno.uz
+aliases:
+- Podrobno.uz
+- АН «Podrobno.uz»
+- Подробно.уз
+- Batafsil.uz
+match_policy:
+  bare_name_matching: false
+  reason: '''подробно'' and ''batafsil'' both mean ''in detail''.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: Агентство новостей «Podrobno.uz» (owner not stated)
+  role: licence holder
+  type: unknown [unverified]
+  country: UZ
+  evidence_url: https://podrobno.uz/pravo/
+registration:
+  number: '0615'
+  date: 2010-03-04
+  evidence_url: https://podrobno.uz/pravo/
+  note: UzAPI licence in the footer; agency created in 2009 (about page).
+independence_group: grp.podrobno
+channels:
+- type: domain
+  value: podrobno.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://podrobno.uz/about/
+  checked_at: 2026-12-13
+- type: domain
+  value: batafsil.uz
+  include_subdomains: true
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://podrobno.uz/about/
+  checked_at: 2026-12-13
+  note: Linked from podrobno.uz as 'На узбекском'. Uzbek Cyrillic edition; its html lang attribute says 'oz'.
+- type: telegram_invite
+  value: https://t.me/+Qkjx4-91qEMb7qzS
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://podrobno.uz/about/
+  checked_at: 2026-12-13
+  note: The site links an invite link, not a username. Invite links can be revoked or rotated; usable for forward_origin
+    only after a reviewer records telegram_peer_id.
+languages: [ru, uz-cyrl]
+language_paths:
+  ru: https://podrobno.uz/
+  uz-cyrl: https://batafsil.uz/
+methodology:
+  editorial_contacts_url: https://podrobno.uz/contacts/
+  corrections_policy_url: null
+  corrections_note: The legal page (edition of 15.09.2011) says materials are checked for authenticity but has no
+    corrections policy; Ctrl+Enter typo widget only.
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Russian-language news agency. General news.

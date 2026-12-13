@@ -1,0 +1,86 @@
+# R4a registry draft - uz.edu. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.edu"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Taʼlim va ilm-fan vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Таълим ва илм-фан вазирлиги"
+  ru: "Министерство образования и науки Республики Узбекистан"
+  en: "Ministry of Education and Science of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Ta’lim va ilm-fan vazirligi"
+  - "Taʼlim va ilm-fan vazirligi"
+  - "Министерство образования и науки"
+jurisdiction: "UZ"
+authority:
+  - topic: "education_school"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+  - topic: "higher_education"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/edu"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?edu(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@eduuz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/edu"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+  - type: "domain"
+    value: "stat.edu.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/edu"
+    checked_at: 2026-12-13
+    note: "Linked from the ministry sub-site menu; content not reviewed (education statistics portal by name)."
+legacy_domains:
+  - value: "edu.uz"
+    observed: "redirects to https://gov.uz/oz/edu"
+    checked_at: 2026-12-13
+  - value: "uzedu.uz"
+    observed: "redirects to https://gov.uz/oz/edu"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: 2026-10-03
+valid_to: null
+predecessor:
+  - name: "Oʻzbekiston Respublikasi Maktabgacha va maktab taʼlimi vazirligi (Ministry of Preschool and School Education)"
+    valid_from: 2023-01-01
+    valid_to: 2026-10-03
+    source: "https://president.uz/oz/lists/view/9683"
+    note: "Legacy domain uzedu.uz now redirects to gov.uz/oz/edu."
+  - name: "Oʻzbekiston Respublikasi Oliy taʼlim, fan va innovatsiyalar vazirligi (Ministry of Higher Education, Science and Innovation)"
+    valid_from: 2023-01-01
+    valid_to: 2026-10-03
+    source: "https://president.uz/oz/lists/view/9683"
+    note: "Legacy domain edu.uz now redirects to gov.uz/oz/edu."
+identifiers:
+  tin: "201122744"
+  gov_uz_authority_id: 7
+  gov_uz_site_id: 6
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Ta’lim va ilm-fan vazirligi)."
+  - "Created by the presidential decree of 03.10.2026 'O‘zbekiston Respublikasi Ta’lim va ilm-fan vazirligini tashkil etish to‘g‘risida' (https://president.uz/oz/lists/view/9683) from the two predecessor ministries; art. 2(b) makes it their legal successor. The number PF-213 comes only from secondary sources [unverified]."
+  - "Stale label: on 2026-12-13 the gov.uz uz (Cyrillic) locale still names this sub-site 'Ўзбекистон Республикаси Олий таълим, фан ва инновациялар вазирлиги' (the predecessor). uz-cyrl here is transliterated from the current Latin name."
+  - "The TIN shown on the sub-site may be the predecessor's [unverified]."
+  - "help.edu.uz is also linked (help desk, not a publication channel)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/edu"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
+  - url: "https://president.uz/oz/lists/view/9683"
+    used_for: "creation, succession"
+  - url: "https://lex.uz/docs/-6324756"
+    used_for: "predecessors created 2023-01-01"

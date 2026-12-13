@@ -1,0 +1,62 @@
+# R4a registry draft - uz.gov. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.gov"
+kind: "government"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Vazirlar Mahkamasi"
+  uz-cyrl: "Ўзбекистон Республикаси Вазирлар Маҳкамаси"
+  ru: "Кабинет Министров Республики Узбекистан"
+  en: "Cabinet of Ministers of the Republic of Uzbekistan"
+aliases:
+  - "Vazirlar Mahkamasi"
+  - "Hukumat"
+  - "Oʻzbekiston Respublikasi Hukumat portali"
+  - "Ўзбекистон Республикаси Ҳукумат портали"
+  - "Правительственный портал Республики Узбекистан"
+  - "The Government portal of the Republic of Uzbekistan"
+  - "Кабинет Министров"
+  - "Правительство Узбекистана"
+jurisdiction: "UZ"
+authority:
+  - topic: "government_decisions"
+    claim_types: ["official_decision", "official_statement", "event"]
+channels:
+  - type: "domain"
+    value: "gov.uz"
+    path_scope: "Root sections only (/{locale}/news, /{locale}/pages, /{locale}/advice, /{locale}/all_ministry ...). Exclude every path whose first segment after the optional locale is a registered sub-site slug (gov.uz/<slug>), and never match other *.gov.uz hosts."
+    verification: "linked-from-official"
+    evidence_url: "https://lex.uz/"
+    checked_at: 2026-12-13
+    note: "Linked from lex.uz (www.gov.uz/ru/), saylov.uz and sud.uz. Circular with president.uz and lex.uz: pin as a trust anchor (two reviewers)."
+  - type: "telegram"
+    value: "@portal_gov_uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains: []
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Portal titles read 2026-12-13: uz 'Ўзбекистон Республикаси Ҳукумат портали', ru 'Правительственный портал Республики Узбекистан', en 'The Government portal of the Republic of Uzbekistan'."
+  - "Body names: 'Vazirlar Mahkamasi' appears in the decree text at https://president.uz/oz/lists/view/8689; the ru and en names of the Cabinet were not read on a page in this session [unverified]."
+  - "Cabinet Resolution No. 54 of 31.01.2025 (https://lex.uz/docs/-7354510): from 2025-03-01 state bodies' official websites run only on the Government Portal unified platform; old domains must redirect or stop. gov.uz is therefore a shared host for dozens of bodies."
+  - "Texts of Cabinet resolutions: use lex.uz for the number, date and text; gov.uz news is the announcement."
+  - "gov.uz also hosts a page on countering disinformation (https://gov.uz/oz/pages/countering_disinformation) that cites the Mass Media Law, Criminal Code art. 139 and 244-x and Administrative Liability Code art. 202-2 on lex.uz (read 2026-12-13)."
+sources:
+  - url: "https://lex.uz/"
+    used_for: "link to www.gov.uz/ru/"
+  - url: "https://gov.uz/oz"
+    used_for: "Telegram link, links to lex.uz, my.gov.uz, id.egov.uz, cbu.uz widget"
+  - url: "https://gov.uz/ru"
+    used_for: "ru portal title"
+  - url: "https://gov.uz/en"
+    used_for: "en portal title"
+  - url: "https://gov.uz/uz"
+    used_for: "uz-cyrl portal title"
+  - url: "https://lex.uz/docs/-7354510"
+    used_for: "unified platform rule"

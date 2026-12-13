@@ -1,0 +1,52 @@
+# R4a registry draft - uz.airways. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.airways"
+kind: "soe"
+names:
+  uz-latn: "«Uzbekistan airways» AJ"
+  uz-cyrl: "«Uzbekistan Airways» АЖ"
+  ru: "АО «Uzbekistan Airways»"
+  en: "Uzbekistan Airways JSC"
+aliases: ["Uzbekistan Airways", "Узбекистон хаво йуллари", "HY"]
+jurisdiction: "UZ"
+authority:
+  - topic: "aviation"
+    claim_types: ["official_statement", "event"]
+channels:
+  - type: "domain"
+    value: "corp.uzairways.com"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/miit/pages/transport"
+    checked_at: 2026-12-13
+    note: "The MIIT page lists 'Uzbekiston Airways AJ' with 'Veb-sayt: https://corp.uzairways.com/'."
+  - type: "domain"
+    value: "www.uzairways.com"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/miit/pages/transport"
+    checked_at: 2026-12-13
+    note: "Same registrable domain as the linked corp.uzairways.com; TLS certificate is Organisation-Validated with O='UZBEKISTAN AIRWAYS AJ'."
+  - type: "telegram"
+    value: "@uzbekistanairways"
+    verification: "linked-from-official"
+    evidence_url: "https://www.uzairways.com/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains: []
+languages: ["uz-latn", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Titles read 2026-12-13: uz '\"Uzbekistan airways\" AJ - Rasmiy sayti', ru 'Официальный сайт АО \"Uzbekistan Airways\"', en 'Official site of Uzbekistan Airways JSC'. uz-cyrl is a transliteration."
+  - "Aliases 'Узбекистон хаво йуллари' and the IATA code 'HY' are not from the site [unverified]."
+sources:
+  - url: "https://gov.uz/oz/miit/pages/transport"
+    used_for: "link to corp.uzairways.com"
+  - url: "https://www.uzairways.com/"
+    used_for: "uz title, Telegram link, OV certificate"
+  - url: "https://www.uzairways.com/ru"
+    used_for: "ru title"
+  - url: "https://www.uzairways.com/en"
+    used_for: "en title"

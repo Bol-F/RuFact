@@ -1,0 +1,44 @@
+# R4a registry draft - uz.legislative_chamber. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.legislative_chamber"
+kind: "parliament"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Oliy Majlisi Qonunchilik palatasi"
+  uz-cyrl: "Ўзбекистон Республикаси Олий Мажлиси Қонунчилик палатаси"
+  ru: "Законодательная палата Олий Мажлиса Республики Узбекистан"
+  en: "Legislative Chamber of the Oliy Majlis of the Republic of Uzbekistan"
+aliases:
+  - "Qonunchilik palatasi"
+  - "Қонунчилик палатаси"
+  - "Законодательная палата"
+  - "Олий Мажлис Конунчилик палатаси"
+jurisdiction: "UZ"
+authority:
+  - topic: "parliament"
+    claim_types: ["official_decision", "official_statement", "event"]
+  - topic: "legislation"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "parliament.gov.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pages/state_authority"
+    checked_at: 2026-12-13
+    note: "Linked as 'Qonunchilik palatasi'. Exact host only (not covered by uz.gov)."
+legacy_domains: []
+languages: ["uz-cyrl"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Page title 'Олий Мажлис Конунчилик палатаси', description 'ЎЗБЕКИСТОН РЕСПУБЛИКАСИ ОЛИЙ МАЖЛИСИ ҚОНУНЧИЛИК ПАЛАТАСИ' (2026-12-13). uz-latn is a transliteration; ru and en names were not read on a page [unverified]."
+  - "'Oliy Majlis' alone means both chambers; do not map it to this entry."
+  - "No Telegram link in the server-rendered HTML (single-page app); other locales not determined."
+  - "Adopted laws become authoritative only when published (lex.uz); use legislation/official_statement for bill stages."
+sources:
+  - url: "https://gov.uz/oz/pages/state_authority"
+    used_for: "link"
+  - url: "https://parliament.gov.uz/"
+    used_for: "title"

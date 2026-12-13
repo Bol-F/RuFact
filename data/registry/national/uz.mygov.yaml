@@ -1,0 +1,48 @@
+# R4a registry draft - uz.mygov. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.mygov"
+kind: "portal"
+names:
+  uz-latn: "O‘zbekiston Respublikasi Yagona interaktiv davlat xizmatlari portali"
+  uz-cyrl: "Ўзбекистон Республикаси Ягона интерактив давлат хизматлари портали"
+  ru: "Единый портал интерактивных государственных услуг Республики Узбекистан"
+  en: "Unified Interactive Government Services Portal of the Republic of Uzbekistan"
+aliases: ["my.gov.uz", "Yagona portal", "Единый портал госуслуг", "ЕПИГУ"]
+jurisdiction: "UZ"
+authority:
+  - topic: "digital_gov_services"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "my.gov.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz"
+    checked_at: 2026-12-13
+    note: "Linked from the gov.uz homepage (also from saylov.uz and sud.uz). Exact host only: my.gov.uz is not covered by the uz.gov channel."
+  - type: "telegram"
+    value: "@MyGovUz"
+    verification: "linked-from-official"
+    evidence_url: "https://my.gov.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+    note: "Linked as telegram.me/MyGovUz."
+legacy_domains: []
+languages: ["uz-latn", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Titles read 2026-12-13 (oz, ru, en). uz-cyrl is a transliteration. Operator not checked [unverified]."
+  - "Authority is limited to statements about the portal's own services (availability, procedure). Service pages: https://my.gov.uz/{locale}/service/<id> (service 130 returned HTTP 500 on 2026-12-13)."
+  - "Links egov.uz and eanticor.uz (not assessed). Aliases 'ЕПИГУ' and 'Единый портал госуслуг' are common usage [unverified]."
+sources:
+  - url: "https://gov.uz/oz"
+    used_for: "link to my.gov.uz"
+  - url: "https://my.gov.uz/oz"
+    used_for: "uz-latn title"
+  - url: "https://my.gov.uz/ru"
+    used_for: "ru title"
+  - url: "https://my.gov.uz/en"
+    used_for: "en title"

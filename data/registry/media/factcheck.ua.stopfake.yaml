@@ -1,0 +1,58 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: factcheck.ua.stopfake
+kind: fact_checker
+names:
+  uz-latn: null
+  uz-cyrl: null
+  ru: StopFake
+  en: StopFake.org
+aliases:
+- StopFake
+- СтопФейк
+jurisdiction: UA
+authority: []
+publisher:
+  name: NGO Media Reforms Centre (founded by the Mohyla School of Journalism)
+  role: operator
+  type: nonprofit
+  country: UA
+  evidence_url: https://www.stopfake.org/en/about-us/
+independence_group: grp.stopfake
+channels:
+- type: domain
+  value: stopfake.org
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.stopfake.org/en/about-us/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@StopFake'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.stopfake.org/en/about-us/
+  checked_at: 2026-12-13
+languages: [uk, ru, en]
+methodology:
+  editorial_contacts_url: null
+  corrections_policy_url: https://www.stopfake.org/en/about-us/corrections-policy/
+  ifcn_status: verified_signatory
+  ifcn_profile_url: https://ifcncodeofprinciples.poynter.org/profile/stopfakeorg
+  ifcn_note: 'Profile: country Ukraine, language Russian, badge issued 11 Jul 2025.'
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Fact-checkers are never primary (authority: []). Their published checks can be shown as related prior checks
+  with a link; RuFact must not copy another organisation''s verdict as its own.'
+- 'Launched 02.03.2014; publishes in 14 languages including Russian (about page). On 2026-12-13 https://www.stopfake.org/ru/glavnaya/
+  redirected to the Ukrainian home page although hreflang still lists ru-RU: check the Russian section before relying
+  on it [unverified].'
+- Focus is Russian disinformation about Ukraine and the EU; Uzbekistan coverage was not assessed.

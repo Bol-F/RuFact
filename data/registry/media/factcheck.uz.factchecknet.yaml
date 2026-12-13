@@ -1,0 +1,72 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: factcheck.uz.factchecknet
+kind: fact_checker
+names:
+  uz-latn: Factchecknet.uz
+  uz-cyrl: null
+  ru: Factchecknet.uz
+  en: Factchecknet.uz
+aliases:
+- factchecknet.uz
+- Factcheck | Haqiqat huquqi
+jurisdiction: UZ
+authority: []
+publisher:
+  name: Oʻzbekiston Respublikasi Zamonaviy jurnalistikani rivojlantirish markazi (Center for the Development of
+    Modern Journalism)
+  role: initiator
+  type: unknown [unverified]
+  country: UZ
+  evidence_url: https://factchecknet.uz/biz-haqimizda/
+  note: Funded by ERIM (an international NGO) with EU support; partners MediaNet Kazakhstan and factcheck.kz (about
+    page).
+independence_group: grp.factchecknet
+channels:
+- type: domain
+  value: factchecknet.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://factchecknet.uz/biz-haqimizda/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@factchecknetuz'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://factchecknet.uz/
+  checked_at: 2026-12-13
+languages: [uz-latn, ru]
+language_paths:
+  uz-latn: /
+  ru: /ru/
+methodology:
+  editorial_contacts_url: https://factchecknet.uz/biz-nimani-va-qanday-tekshiramiz/
+  corrections_policy_url: https://factchecknet.uz/biz-nimani-va-qanday-tekshiramiz/
+  corrections_note: 'Policy: any error is corrected as soon as it is reported; stories are updated when new information
+    appears; readers are told what changed, why and when.'
+  methodology_url: https://factchecknet.uz/biz-nimani-va-qanday-tekshiramiz/
+  verdict_scale_url: https://factchecknet.uz/bizning-hukmlar/
+  request_check_url: https://factchecknet.uz/request-factcheck
+  ifcn_status: not_listed
+  ifcn_note: Not among the 140 verified or 46 expired IFCN signatories on 2026-12-13.
+  claimreview_markup: not_found
+  claimreview_note: No schema.org ClaimReview and no JSON-LD at all in one fact-check article checked on 2026-12-13
+    (https://factchecknet.uz/2026/09/24/o-zbekistonda-ishchilar-endi-ish-kuni-tugashi-bilanoq-maosh-oladimi/); /feed/
+    returns the HTML home page. Google Fact Check Tools is therefore unlikely to surface its checks [inferred].
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Fact-checkers are never primary (authority: []). Their published checks can be shown as related prior checks
+  with a link; RuFact must not copy another organisation''s verdict as its own.'
+- The only Uzbek-language fact-checker confirmed in this research. Sections include 'faktchek', 'tahlil', 'surishtiruv',
+  'vadametr' and 'mish-mish'.
+- A link to the EU-funded 'Digital Detectives' project was seen only in EEAS search snippets [unverified]. © 2023
+  on the site.

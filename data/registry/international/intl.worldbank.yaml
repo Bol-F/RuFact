@@ -1,0 +1,86 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: intl.worldbank
+kind: international
+names:
+  uz-latn: Jahon banki
+  uz-cyrl: null
+  ru: Всемирный банк
+  en: World Bank Group
+aliases:
+- World Bank
+- Jahon banki guruhi
+- IBRD
+match_policy:
+  bare_name_matching: true
+  case_sensitive_aliases: [IBRD]
+jurisdiction: INT
+authority:
+- topic: international
+  claim_types: [official_decision, official_statement, official_statistic]
+independence_group: grp.worldbank
+secondary_topics:
+- topic: statistics
+  claim_types: [official_statistic]
+- topic: budget_finance
+  claim_types: [official_statistic]
+- topic: prices_inflation
+  claim_types: [official_statistic]
+- topic: labor_employment
+  claim_types: [official_statistic]
+- topic: energy_fuel
+  claim_types: [official_statistic]
+- topic: water
+  claim_types: [official_statistic]
+- topic: agriculture
+  claim_types: [official_statistic]
+- topic: education_school
+  claim_types: [official_statistic]
+channels:
+- type: domain
+  value: worldbank.org
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.worldbank.org/ext/en/country/uzbekistan
+  checked_at: 2026-12-13
+  note: Canonical country page https://www.worldbank.org/ext/en/country/uzbekistan; it links openknowledge.worldbank.org.
+    documents1. and thedocs.worldbank.org were seen in search results.
+- type: telegram
+  value: '@wbuzbekistan'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.worldbank.org/ext/en/country/uzbekistan
+  checked_at: 2026-12-13
+  note: Linked from the official country page as the web preview t.me/s/wbuzbekistan.
+- type: api
+  value: https://api.worldbank.org/v2/
+  auth: none
+  format: json
+  verification: self-only
+  method: self-published
+  evidence_url: https://api.worldbank.org/v2/country/UZB/indicator/FP.CPI.TOTL.ZG?format=json&per_page=3&date=2022:2025
+  checked_at: 2026-12-13
+  note: 'Indicators API on a subdomain of the verified worldbank.org domain. One keyless GET on 2026-12-13 returned
+    JSON (HTTP 200; header lastupdated 2026-11-11; fields indicator, country, countryiso3code, date, value). Use:
+    check claims attributed to the World Bank against the published series and its date.'
+languages: [en]
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'jurisdiction INT is its own scope, NOT a superset of UZ: authority applies to global or attributed claims about
+  this organisation''s own acts (''the IMF forecasts...'', ''WHO recommends...''). For facts about Uzbekistan the
+  organisation is at most secondary (secondary_topics) and never outranks the national primary source.'
+- 'secondary_topics is fail-safe and informational: a loader that ignores it loses ranking hints but can never grant
+  primary status by mistake (unlike a ''level'' flag inside authority).'
+- Uzbek name 'Jahon banki' seen in Uzbek-language results on gov.uz, uzdaily.uz and a World Bank PDF title; the
+  Russian name is the standard translation and was not read on a World Bank page [unverified].
+- 'official_decision: e.g. Board approval of a loan or programme. official_statistic: World Bank estimates and forecasts
+  (attributed).'

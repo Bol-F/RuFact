@@ -1,0 +1,41 @@
+# R4a registry draft - uz.senate. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.senate"
+kind: "parliament"
+names:
+  uz-latn: "Oʼzbekiston Respublikasi Oliy Majlisi Senati"
+  uz-cyrl: "Ўзбекистон Республикаси Олий Мажлиси Сенати"
+  ru: "Сенат Олий Мажлиса Республики Узбекистан"
+  en: "Senate of the Oliy Majlis of the Republic of Uzbekistan"
+aliases: ["Senat", "Сенат", "Oliy Majlis Senati"]
+jurisdiction: "UZ"
+authority:
+  - topic: "parliament"
+    claim_types: ["official_decision", "official_statement", "event"]
+  - topic: "legislation"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "senat.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pages/state_authority"
+    checked_at: 2026-12-13
+    note: "Linked as http://senat.uz/ ('Senat')."
+legacy_domains:
+  - value: "senat.gov.uz"
+    observed: "linked from the lex.uz homepage; current behaviour not checked [unverified]"
+    checked_at: 2026-12-13
+languages: ["uz-latn"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "uz-latn is the senat.uz page title (same title on the /uz, /ru and /en paths, 2026-12-13); uz-cyrl is a transliteration; ru and en names were not read on a page [unverified]."
+  - "No Telegram link in the server-rendered HTML."
+sources:
+  - url: "https://gov.uz/oz/pages/state_authority"
+    used_for: "link"
+  - url: "https://senat.uz/ru"
+    used_for: "title"

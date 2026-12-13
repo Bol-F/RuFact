@@ -1,0 +1,82 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: uz.tk.hokimiyat
+kind: hokimiyat
+names:
+  uz-latn: Toshkent shahar hokimligi
+  uz-cyrl: Тошкент шаҳар ҳокимлиги
+  ru: Хокимият города Ташкента
+  en: Tashkent city administration
+aliases:
+- Toşkent şahar hokimligi
+- Toshkent shahar hokimiyati
+- Тошкент шаҳар ҳокимияти
+- хокимият города Ташкента
+- Ташкентский городской хокимият
+- хокимият Ташкента
+- Tashkent City Administration
+- Tashkent city khokimiyat
+jurisdiction: UZ-TK
+authority:
+- topic: regional_government
+  claim_types: [official_decision, official_statement]
+proposed_authority:
+- topic: construction_housing
+  claim_types: [official_decision]
+independence_group: grp.uz-state
+channels:
+- type: domain
+  value: tashkent.uz
+  include_subdomains: false
+  verification: linked-from-official
+  method: official-directory
+  evidence_url: https://gov.uz/oz/all_ministry/14
+  checked_at: 2026-12-13
+  note: 'The directory links to https://tashkent.uz/uz. District khokimiyats use <district>.tashkent.uz (bektemir,
+    mirobod, mirzoulugbek, olmazor, sergeli, uchtepa, yakkasaroy, yangihayot seen on the home page). They are separate
+    bodies, hence include_subdomains: false.'
+- type: domain
+  value: opendata.tashkent.uz
+  include_subdomains: false
+  verification: linked-from-official
+  method: link-from-official-site
+  evidence_url: https://tashkent.uz/uz
+  checked_at: 2026-12-13
+  note: Linked from the city website as "Ochiq ma'lumotlar «Open data Tashkent»". Datasets there are the khokimiyat's
+    own publications (official_statement level); no statistics authority is granted.
+- type: telegram
+  value: '@poytaxt_uz'
+  telegram_peer_id: null
+  verification: linked-from-official
+  method: link-from-official-site
+  evidence_url: https://tashkent.uz/uz
+  checked_at: 2026-12-13
+  note: Linked as 'Telegram' in the social links of the city website.
+languages: [uz-latn, uz-cyrl, ru, en]
+language_paths:
+  uz-latn: /uz
+  uz-cyrl: /oz
+  ru: /ru
+  en: /en
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- authority covers decisions of the Tashkent city hokim and of the city council of people's deputies (section 'Xalq
+  deputatlari Kengashi', https://tashkent.uz/uz/about/deputies) and the khokimiyat's own statements (press service
+  https://tashkent.uz/uz/about/press).
+- official_statement proves only that the body said something, not that it is true (proposal 4.2).
+- proposed_authority is NOT active (construction_housing; see the regional notes). A reviewer must confirm it.
+- 'Locale codes are inverted compared with gov.uz: on tashkent.uz ''/uz'' is Latin and ''/oz'' is Cyrillic (page
+  titles read 2026-12-13). Infer the script from the text, never from the path code.'
+- 'metro_public_transport is NOT granted: the Tashkent metro was moved into the Ministry of Transport system by
+  presidential resolution PQ-5260 of 16.10.2021, according to a kun.uz report of 2021-10-18 seen as a search snippet;
+  the lex.uz text was not read [unverified]. Fares and metro operations belong to the national registry.'
+- The site has 'Statistik ma'lumotlar' (https://tashkent.uz/uz/information/statistics) and 'Onlayn xizmatlar statistikasi'
+  sections; they were not assessed and give no statistics authority.
+- 'Telegram: forward_origin matching stays off until a reviewer resolves telegram_peer_id with the Bot API getChat.'

@@ -1,0 +1,55 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: intl.un
+kind: international
+names:
+  uz-latn: Birlashgan Millatlar Tashkiloti
+  uz-cyrl: null
+  ru: Организация Объединенных Наций
+  en: United Nations
+aliases:
+- BMT
+- ООН
+- UN News
+- Новости ООН
+- UN General Assembly
+- Генеральная Ассамблея ООН
+match_policy:
+  bare_name_matching: true
+  case_sensitive_aliases: [UN, BMT, ООН]
+jurisdiction: INT
+authority:
+- topic: international
+  claim_types: [official_decision, official_statement]
+independence_group: grp.un
+secondary_topics: []
+channels:
+- type: domain
+  value: un.org
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.un.org/en/
+  checked_at: 2026-12-13
+  note: Includes news.un.org (UN News; Russian at https://news.un.org/ru/). uzbekistan.un.org belongs to intl.un.uzbekistan
+    (more specific).
+languages: [en, ru]
+language_paths:
+  en: https://www.un.org/en/
+  ru: https://www.un.org/ru/
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'jurisdiction INT is its own scope, NOT a superset of UZ: authority applies to global or attributed claims about
+  this organisation''s own acts (''the IMF forecasts...'', ''WHO recommends...''). For facts about Uzbekistan the
+  organisation is at most secondary (secondary_topics) and never outranks the national primary source.'
+- official_decision covers resolutions of UN organs as published by the UN; articles on news.un.org are UN statements,
+  not decisions.
+- Only English and Russian were checked; other UN official languages were not [unverified].
+- Added beyond the brief because un.org is already a preferred domain for politics in lib/server/search-topic-policy.ts.
