@@ -25,6 +25,8 @@ export interface TimingTimeouts {
 export interface TimingProfile {
   readonly name: TimingProfileName;
   readonly maxDurationSeconds: 60 | 120;
+  /** Browser network timeout. A dropped stream may still be recovered through the result endpoint. */
+  readonly clientAbortMs: number;
   /** t0 + softDeadlineMs: no provider call may run past it. */
   readonly softDeadlineMs: number;
   /** No new provider call starts when less than this remains before the soft deadline. */
@@ -57,6 +59,7 @@ export const PLATFORM_MARGIN_MS = 9_000;
 const SHORT: TimingProfile = Object.freeze({
   name: "short",
   maxDurationSeconds: 60,
+  clientAbortMs: 65_000,
   softDeadlineMs: 45_000,
   minStartMs: 8_000,
   allowedProfiles: Object.freeze(["lite"] as const),
@@ -74,6 +77,7 @@ const SHORT: TimingProfile = Object.freeze({
 const STANDARD: TimingProfile = Object.freeze({
   name: "standard",
   maxDurationSeconds: 120,
+  clientAbortMs: 125_000,
   softDeadlineMs: 100_000,
   minStartMs: 20_000,
   allowedProfiles: Object.freeze(["lite", "full"] as const),

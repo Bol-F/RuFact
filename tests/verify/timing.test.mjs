@@ -53,6 +53,8 @@ test("invariant: soft deadline + 2.5 + 2.5 + 0.5 s <= maxDuration - 9 s", () => 
     assert.equal(profile.hardBoundaryMs, profile.softDeadlineMs + write + refund + cpu);
     assert.ok(profile.hardBoundaryMs <= maxDuration * 1_000 - PLATFORM_MARGIN_MS, `${maxDuration}: ${profile.hardBoundaryMs}`);
     assert.equal(PLATFORM_MARGIN_MS, 9_000);
+    assert.ok(profile.clientAbortMs > maxDuration * 1_000);
+    assert.equal(profile.clientAbortMs, maxDuration * 1_000 + 5000);
     // Every single provider timeout fits in the soft deadline.
     for (const value of Object.values(profile.timeoutsMs)) if (value !== null) assert.ok(value < profile.softDeadlineMs);
   }

@@ -86,6 +86,8 @@ export const UNVERIFIED_REASONS = [
   "precision-too-coarse",
   "unit-ambiguous",
   "quote-not-found",
+  "insufficient-coverage",
+  "snapshot-mismatch",
   "model-unverified",
 ] as const;
 
@@ -97,6 +99,7 @@ export const HEADLINE_REASONS = [
   "some-checks-unavailable",
   "budget",
   "deadline",
+  "cancelled",
   "amendments-not-checked",
   "contains-opinions",
   "uncovered-text",
@@ -116,10 +119,11 @@ export const UNAVAILABLE_REASONS = [
   "assess-blocked",
   "rates-unavailable",
   "rates-invalid-response",
+  "cancelled",
   "deadline",
 ] as const;
 
-export const NOT_CHECKED_REASONS = ["budget", "not-checkable"] as const;
+export const NOT_CHECKED_REASONS = ["budget", "not-checkable", "deadline", "cancelled"] as const;
 
 export type UnverifiedReason = (typeof UNVERIFIED_REASONS)[number];
 export type ClaimNoteReason = (typeof CLAIM_NOTE_REASONS)[number];
@@ -186,6 +190,8 @@ export interface VerificationResultV5 {
     claimsChecked: number;
     claimsNotChecked: number;
     claimsUnavailable: number;
+    /** Candidate spans omitted because the output cap was reached. Never counted as checked. */
+    claimsOmitted: number;
     quotesRejected: number;
   };
   /** At most MAX_CLAIMS. */
@@ -247,12 +253,14 @@ export interface ClaimResultV5 {
   /** Registry id of the organisation the claim is attributed to, resolved on the base key tier only. */
   attributedTo: string | null;
   retyped: boolean;
-  route: "search" | "cbu" | "decree" | "none";
+  route: "search" | "cbu" | "decree" | "facts" | "none";
   status: ClaimStatus;
   /** Not null exactly when status is "CHECKED". */
   verdict: ClaimVerdict | null;
   basis: "evidence" | "judgment" | "deterministic" | null;
   scope: "claim" | "statement-made";
+  /** Independent of the factual verdict. Absence of a quotation never means it was fabricated. */
+  authenticity?: "primary" | "secondary-only" | "not-found" | "denied";
   /** Comparison date for an undated claim (CBU route). */
   asOf: string | null;
   reasons: ReasonCode[];
@@ -272,7 +280,7 @@ export interface SourceV5 {
   standing: Standing;
   publishedDate: string | null;
   dateOrigin: "text" | "provider" | "url" | "unknown";
-  origin: "tavily" | "cbu" | "telegram-forward";
+  origin: "tavily" | "cbu" | "telegram-forward" | "reviewed-snapshot";
 }
 
 export interface StatisticalAssessmentV5 {
