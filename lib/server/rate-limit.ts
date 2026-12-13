@@ -16,7 +16,7 @@ const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
 const RATE_LIMIT_TIMEOUT_MS = 3_000;
 
-type RateLimitScope = "analyze" | "extract" | "internet" | "internet-global" | "telegram" | "support" | "support-global";
+type RateLimitScope = "analyze" | "extract" | "internet" | "internet-global" | "telegram" | "support" | "support-global" | "verify-result";
 
 interface MemoryWindow {
   count: number;
@@ -40,6 +40,12 @@ function positiveInteger(value: string | undefined, fallback: number) {
 }
 
 function rateLimitSettings(scope: RateLimitScope) {
+  if (scope === "verify-result") {
+    return {
+      limit: Math.min(600, positiveInteger(process.env.VERIFY_RESULT_RATE_LIMIT_MAX, 30)),
+      windowSeconds: Math.max(10, Math.min(3600, positiveInteger(process.env.VERIFY_RESULT_RATE_LIMIT_WINDOW, 60))),
+    };
+  }
   if (scope === "support") {
     return {
       limit: positiveInteger(process.env.SUPPORT_RATE_LIMIT_MAX, DEFAULT_SUPPORT_LIMIT),
@@ -239,6 +245,13 @@ async function rateLimitRequest(
 export function rateLimitAnalysisRequest(request: Request) {
   return rateLimitRequest(request, "analyze");
 }
+
+// V5 checks reserve each provider credit separately. Share the global ceiling with v4 and Telegram.
+export const verificationClient = identifierFor;
+export const rateLimitVerificationResult = (request: Request) => rateLimitRequest(request, "verify-result");
+export const rateLimitVerificationSearch = (request: Request) => rateLimitRequest(request, "internet");
+export const reserveVerificationCredit = (request: Request) =>
+  rateLimitRequest(request, "internet-global", "daily-provider-budget");
 
 export function rateLimitExtractRequest(request: Request) {
   return rateLimitRequest(request, "extract");

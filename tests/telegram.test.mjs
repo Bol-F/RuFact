@@ -409,7 +409,7 @@ test("fresh source checks batch bounded state/cache I/O instead of repeated Redi
   ]);
   const cacheWrite = operations.find(item => item.method === "setMany");
   assert.equal(cacheWrite.entries.length, 3);
-  assert.ok(cacheWrite.entries.every(entry => entry.ttl === 2 * 86_400));
+  assert.ok(cacheWrite.entries.every(entry => entry.ttl === 86_400));
   assert.equal(ttls.get("update:1:done"), 2 * 86_400);
   assert.equal(limits.length, 2); // Same general + per-user/global source budget wrapper.
   assert.equal(sent[0].chatMode, false);
@@ -469,7 +469,7 @@ test("cleanup failure after durable completion is still deduplicated", async () 
   deps.store.removeMany = async () => { throw new Error("Cleanup unavailable"); };
   await assert.rejects(handleTelegramMessage(message, deps), /Cleanup unavailable/);
   assert.equal(values.get("update:1:done"), "1");
-  assert.ok(values.has("update:1:reply")); // It still has its bounded 48-hour TTL.
+  assert.ok(values.has("update:1:reply")); // It still has its bounded 24-hour TTL.
   assert.equal(await handleTelegramMessage(message, deps), "duplicate");
   assert.equal(assessed.length, 1);
   assert.equal(sent.length, 1);
