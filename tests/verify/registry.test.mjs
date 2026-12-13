@@ -59,16 +59,16 @@ test("81 entries: 40 national, 14 regional, 19 media, 8 international; 169 uniqu
   assert.equal(new Set(keys).size, 169);
 });
 
-test("alias keys: 650 names and aliases, 445 loose and 441 keyboard keys, no collision between entries", () => {
+test("alias keys: 651 names and aliases, 446 loose and 442 keyboard keys, no collision between entries", () => {
   const { stats, warnings } = buildRegistryFromDisk();
-  assert.equal(stats.namesAndAliases, 650);
-  assert.equal(stats.looseKeys, 445);
-  assert.equal(stats.keyboardKeys, 441);
+  assert.equal(stats.namesAndAliases, 651);
+  assert.equal(stats.looseKeys, 446);
+  assert.equal(stats.keyboardKeys, 442);
   assert.deepEqual(stats.droppedKeyboardKeys, []);
   assert.deepEqual(warnings, []);
-  // Acronym forms (surfaceKey of the upper-case words) are unique too; intl.un lists UN, which is no name.
-  assert.equal(stats.acronymForms, 25);
-  assert.deepEqual(stats.inertCaseSensitiveAliases, ["intl.un: UN"]);
+  assert.equal(stats.acronymForms, 26);
+  assert.equal(findRegistryAliases("UN")[0]?.registryId, "intl.un");
+  assert.deepEqual(findRegistryAliases("un"), []);
   const looseOwners = new Map();
   const keyboardOwners = new Map();
   for (const entry of REGISTRY_ENTRIES) {
@@ -83,14 +83,17 @@ test("alias keys: 650 names and aliases, 445 loose and 441 keyboard keys, no col
       keyboardOwners.set(key, entry.id);
     }
   }
-  assert.equal(looseOwners.size, 445);
-  assert.equal(keyboardOwners.size, 441);
+  assert.equal(looseOwners.size, 446);
+  assert.equal(keyboardOwners.size, 442);
 });
 
-test("every entry is an unreviewed draft; media, state media and fact-checkers carry no authority", () => {
+test("registry approval is explicit; media, state media and fact-checkers carry no authority", () => {
   for (const entry of REGISTRY_ENTRIES) {
-    assert.equal(entry.review.status, "unreviewed", entry.id);
-    assert.deepEqual(entry.review.reviewers, [], entry.id);
+    assert.ok(["unreviewed", "rejected", "reviewed"].includes(entry.review.status), entry.id);
+    if (entry.review.status === "reviewed") {
+      assert.ok(entry.review.reviewers.length >= 2 && entry.review.evidence.length > 0, entry.id);
+      assert.ok(entry.review.expiresAt > entry.review.reviewedAt, entry.id);
+    }
     if (NO_AUTHORITY_KINDS.includes(entry.kind)) {
       assert.deepEqual(entry.authority, [], entry.id);
       assert.deepEqual(entry.secondaryTopics, [], entry.id);
@@ -198,6 +201,7 @@ test("schema violations fail the build", () => {
     ["verification", (raw) => ({ ...raw, channels: [{ ...raw.channels[0], verification: "trusted" }] }), /unknown verification/u],
     ["method mismatch", (raw) => ({ ...raw, channels: [{ ...raw.channels[0], method: "official-directory" }] }), /does not support/u],
     ["one reviewer", (raw) => ({ ...raw, review: { status: "reviewed", reviewers: ["A"] } }), /two reviewers/u],
+    ["missing acronym", (raw) => ({ ...raw, match_policy: { case_sensitive_aliases: ["UN"] } }), /must also be a name or alias/u],
     ["file name", (raw) => ({ ...raw, id: "media.test.other" }), /does not match the file name/u],
     ["checked_at", (raw) => ({ ...raw, channels: [{ ...raw.channels[0], checked_at: "13.12.2026" }] }), /checked_at/u],
     ["unknown path scope", (raw) => ({ ...raw, channels: [{ ...raw.channels[0], path_scope: "anything goes" }] }), /path_scope/u],
@@ -212,11 +216,11 @@ test("schema violations fail the build", () => {
   }
 });
 
-test("drafts are parsed with the default safe schema: dates arrive as Date and are normalised", () => {
+test("draft dates retain their source spelling until strict calendar validation", () => {
   const sources = readRegistrySources();
   assert.equal(sources.length, 81);
   const stat = sources.find((source) => source.raw.id === "uz.stat");
-  assert.ok(stat.raw.valid_from instanceof Date);
+  assert.equal(stat.raw.valid_from, "2025-02-24");
   assert.equal(getRegistryEntry("uz.stat").validFrom, "2025-02-24");
   assert.equal(getRegistryEntry("does.not.exist"), null);
 });
@@ -303,10 +307,10 @@ function aliasSummary(text) {
   return findRegistryAliases(text).map((match) => [match.text, match.tier, match.registryId, match.resolvesAttribution]);
 }
 
-test("aliases on the base tier resolve attribution, with Uzbek suffixes", () => {
-  assert.deepEqual(aliasSummary("Markaziy bankning qarori"), [["Markaziy bankning", "loose", "uz.cbu", true]]);
-  assert.deepEqual(aliasSummary("Soliq qoʻmitasi xabar berdi"), [["Soliq qoʻmitasi", "loose", "uz.soliq", true]]);
-  assert.deepEqual(aliasSummary("Soliq qomitasi xabar berdi"), [["Soliq qomitasi", "loose", "uz.soliq", true]]);
+test("Uzbek suffixes preserve base-tier candidates but bare institutions require jurisdiction", () => {
+  assert.deepEqual(aliasSummary("Markaziy bankning qarori"), [["Markaziy bankning", "loose", "uz.cbu", false]]);
+  assert.deepEqual(aliasSummary("Soliq qoʻmitasi xabar berdi"), [["Soliq qoʻmitasi", "loose", "uz.soliq", false]]);
+  assert.deepEqual(aliasSummary("Soliq qomitasi xabar berdi"), [["Soliq qomitasi", "loose", "uz.soliq", false]]);
   assert.deepEqual(aliasSummary("Oʻzbekiston Respublikasi Markaziy banki maʼlum qildi"), [
     ["Oʻzbekiston Respublikasi Markaziy banki", "loose", "uz.cbu", true],
   ]);
@@ -314,7 +318,7 @@ test("aliases on the base tier resolve attribution, with Uzbek suffixes", () => 
 
 test("keyboard-tier aliases are candidates only, and never in a sentence with ў қ ғ ҳ", () => {
   assert.deepEqual(aliasSummary("Солик кумитаси маълумот берди"), [["Солик кумитаси", "keyboard", "uz.soliq", false]]);
-  assert.deepEqual(aliasSummary("Солиқ қўмитаси ва Солик кумитаси"), [["Солиқ қўмитаси", "loose", "uz.soliq", true]]);
+  assert.deepEqual(aliasSummary("Солиқ қўмитаси ва Солик кумитаси"), [["Солиқ қўмитаси", "loose", "uz.soliq", false]]);
   assert.deepEqual(aliasSummary("Soliq komitasi"), []); // Latin never uses the keyboard tier
 });
 
@@ -334,8 +338,8 @@ test("case-sensitive acronyms match only in upper case", () => {
   assert.deepEqual(aliasSummary("who said that"), []);
   assert.deepEqual(aliasSummary("ВОЗ сообщила"), [["ВОЗ", "loose", "intl.who", true]]);
   assert.deepEqual(aliasSummary("воз и ныне там"), []);
-  assert.deepEqual(aliasSummary("ЦБ повысил ставку"), [["ЦБ", "loose", "uz.cbu", true]]);
-  assert.deepEqual(aliasSummary("ЦИК провела заседание"), [["ЦИК", "loose", "uz.saylov", true]]);
+  assert.deepEqual(aliasSummary("ЦБ повысил ставку"), [["ЦБ", "loose", "uz.cbu", false]]);
+  assert.deepEqual(aliasSummary("ЦИК провела заседание"), [["ЦИК", "loose", "uz.saylov", false]]);
   assert.deepEqual(aliasSummary("ЦБ РУз сообщил"), [["ЦБ РУз", "loose", "uz.cbu", true]]);
 });
 
@@ -347,8 +351,7 @@ test("acronyms match letter by letter: СБ, SB and СИК are not ЦБ and ЦИ
   // Same letters in another script are the same acronym.
   assert.deepEqual(aliasSummary("IIV xabar berdi"), [["IIV", "loose", "uz.iiv", true]]);
   assert.deepEqual(aliasSummary("BMT va ООН"), [["BMT", "loose", "intl.un", true], ["ООН", "loose", "intl.un", true]]);
-  // Known limitation for decision D5: bare «ЦБ» also names the Bank of Russia.
-  assert.deepEqual(aliasSummary("ЦБ РФ повысил ключевую ставку"), [["ЦБ", "loose", "uz.cbu", true]]);
+  assert.deepEqual(aliasSummary("ЦБ РФ повысил ключевую ставку"), [["ЦБ", "loose", null, false]]);
 });
 
 test("an upper-case acronym may carry an Uzbek suffix in lower case", () => {

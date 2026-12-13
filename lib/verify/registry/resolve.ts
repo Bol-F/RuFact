@@ -39,6 +39,10 @@ export interface ResolveOptions {
 
 /** Host and path of a source URL, or null when the URL can never match a registry channel. */
 export function parseSourceUrl(url: string, options: ResolveOptions = {}): ParsedSourceUrl | null {
+  // URL() normalizes an explicit default port, backslashes, and empty credentials away.
+  // Treat those as invalid before comparing the host with a reviewed authority.
+  if (typeof url !== "string" || !/^https?:\/\/[^@:/?#\\\s]+(?:[/?#]|$)/iu.test(url) ||
+      /[\\\p{Cc}]/u.test(url)) return null;
   let parsed: URL;
   try {
     parsed = new URL(url);

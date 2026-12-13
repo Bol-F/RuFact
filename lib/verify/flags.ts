@@ -122,12 +122,11 @@ export function limiterDailyRequests(env: VerifyEnv): number {
 }
 
 /**
- * INTERNET_DAILY_MAX_CREDITS: an explicit value in 1–1000, else the limiter's daily request ceiling. The
- * derived default is deliberately not clamped: with equal ceilings the credit counter can never refuse a
- * request that the internet-global limiter lets through (§20.4).
+ * The daily request ceiling supplies the default, but cannot override the credit cap's range.
  */
 export function dailyMaxCredits(env: VerifyEnv): number {
-  return readIntegerFlag(env.INTERNET_DAILY_MAX_CREDITS, FLAG_RANGES.INTERNET_DAILY_MAX_CREDITS, limiterDailyRequests(env));
+  const range = FLAG_RANGES.INTERNET_DAILY_MAX_CREDITS;
+  return readIntegerFlag(env.INTERNET_DAILY_MAX_CREDITS, range, Math.min(range.max, limiterDailyRequests(env)));
 }
 
 export function readVerifyFlags(env: VerifyEnv): VerifyFlags {

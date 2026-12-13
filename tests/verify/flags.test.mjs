@@ -101,10 +101,10 @@ test("INTERNET_DAILY_MAX_CREDITS defaults to the limiter's INTERNET_DAILY_MAX_RE
   assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "50" })), 50);
   assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "abc" })), 30);
   assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "0" })), 30);
-  // Same reading as lib/server/rate-limit.ts (Number.parseInt), and not clamped: equal ceilings never refuse
-  // a request the internet-global limiter lets through.
+  // Parse requests like the existing limiter, then clamp the separate credit budget.
   assert.equal(limiterDailyRequests(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "25 per day" })), 25);
-  assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "1500" })), 1_500);
+  assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "1500" })), 1_000);
+  assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_REQUESTS: "5000", INTERNET_DAILY_MAX_CREDITS: "5000" })), 1_000);
   assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_CREDITS: "31", INTERNET_DAILY_MAX_REQUESTS: "50" })), 31);
   assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_CREDITS: "0", INTERNET_DAILY_MAX_REQUESTS: "50" })), 50);
   assert.equal(dailyMaxCredits(fakeEnv({ INTERNET_DAILY_MAX_CREDITS: "1001" })), 30);

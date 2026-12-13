@@ -5,18 +5,21 @@
 //
 // The YAML drafts are copied as they are; this script owns the normalisation of the two dialects (R4a:
 // national, R4b: regional, media, international), the build checks, and the alias keys. YAML is parsed with
-// js-yaml's default safe schema (no custom types); nothing reads YAML at runtime.
+// js-yaml's JSON schema so dates remain raw strings until validated (no calendar rollover).
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { load } from "js-yaml";
+import { JSON_SCHEMA, load } from "js-yaml";
 import { acronymFormKey, isAcronymWord } from "../lib/verify/registry/aliases.ts";
 import { createResolver, pathHasPrefix } from "../lib/verify/registry/resolve.ts";
 import {
   CHANNEL_METHODS,
   CHANNEL_VERIFICATIONS,
   GOV_UZ_LOCALES,
+  isRegistryDate,
+  isTelegramChannelId,
+  MIN_REVIEWERS,
   NO_AUTHORITY_KINDS,
   REGISTRY_CLAIM_TYPES,
   REGISTRY_KINDS,
@@ -86,7 +89,6 @@ const NAME_KEYS = ["uz-latn", "uz-cyrl", "ru", "en"];
 const EXTRA_NAME_KEYS = ["kaa"];
 const R4A_SCOPE_REGEX = /^\^https\?:\/\/\(www\\\.\)\?gov\\\.uz\/\(\(oz\|uz\|ru\|en\)\/\)\?([a-z0-9_-]+)\(\/\|\\\?\|#\|\$\)$/u;
 const GOV_UZ_ROOT_PROSE = "Root sections only (";
-const MAX_PEER_ID = 2 ** 52;
 const ACRONYM = /^\p{Lu}{2,5}$/u;
 
 export class RegistryBuildError extends Error {
@@ -106,17 +108,14 @@ function isoDate(value) {
     if (value.getUTCHours() || value.getUTCMinutes() || value.getUTCSeconds() || value.getUTCMilliseconds()) return null;
     return value.toISOString().slice(0, 10);
   }
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value)) {
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
-  }
-  return null;
+  return isRegistryDate(value) ? value : null;
 }
 
 function isHttpsUrl(value) {
   if (typeof value !== "string") return false;
   try {
-    return new URL(value).protocol === "https:";
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.port && validHost(url.hostname);
   } catch {
     return false;
   }
@@ -293,6 +292,12 @@ function readChannel(problems, where, channel, dialect) {
   if (!CHANNEL_VERIFICATIONS.includes(channel.verification)) {
     problems.push(`${where}: unknown verification ${JSON.stringify(channel.verification)}`);
   }
+  if (channel.official !== undefined && typeof channel.official !== "boolean") {
+    problems.push(`${where}: official must be a boolean`);
+  }
+  if (channel.official === true && channel.verification !== "linked-from-official") {
+    problems.push(`${where}: official channels require linked-from-official verification`);
+  }
   let method = null;
   if (channel.method !== undefined) {
     if (!(channel.method in CHANNEL_METHODS)) problems.push(`${where}: unknown method ${JSON.stringify(channel.method)}`);
@@ -308,20 +313,24 @@ function readChannel(problems, where, channel, dialect) {
   }
   const checkedAt = isoDate(channel.checked_at);
   if (!checkedAt) problems.push(`${where}: checked_at must be a date (YYYY-MM-DD)`);
-  const telegram = rawType === "telegram" || rawType === "telegram_invite";
   const peer = channel.telegram_peer_id ?? null;
+  const verifiedAt = isoDate(channel.peer_id_verified_at);
   if (peer !== null) {
-    if (!telegram) problems.push(`${where}: telegram_peer_id on a ${rawType} channel`);
-    else if (!Number.isSafeInteger(peer) || Math.abs(peer) >= MAX_PEER_ID) {
-      problems.push(`${where}: telegram_peer_id must be an integer of at most 52 significant bits`);
+    if (rawType !== "telegram" || channel.verification !== "linked-from-official") {
+      problems.push(`${where}: a Telegram pin requires a linked-from-official public handle`);
     }
+    if (!isTelegramChannelId(peer)) problems.push(`${where}: telegram_peer_id must be a negative integer of at most 52 bits`);
+    if (!verifiedAt) problems.push(`${where}: a Telegram pin requires peer_id_verified_at`);
+  } else if (channel.peer_id_verified_at != null) {
+    problems.push(`${where}: peer_id_verified_at requires telegram_peer_id`);
   }
   const common = {
     verification: channel.verification,
     method,
     evidenceUrl,
     checkedAt: checkedAt ?? "",
-    telegramPeerId: telegram && Number.isSafeInteger(peer) ? peer : null,
+    telegramPeerId: isTelegramChannelId(peer) ? peer : null,
+    peerIdVerifiedAt: verifiedAt,
   };
   if (rawType === "domain") {
     const scope = readDomainScope(problems, where, channel, dialect);
@@ -339,7 +348,7 @@ function readChannel(problems, where, channel, dialect) {
   if (rawType === "telegram" || rawType === "telegram_invite") {
     const valid = rawType === "telegram" ? TELEGRAM_USERNAME.test(value) : TELEGRAM_INVITE.test(value);
     if (!valid) problems.push(`${where}: invalid ${rawType} value ${JSON.stringify(value)}`);
-    // Invite links are kept as telegram channels: they never match by value, only by a reviewed peer id.
+    // Invite links are retained as metadata, never eligible for a verified public-channel pin.
     return { type: "telegram", value, host: null, pathPrefixes: [], includeSubdomains: false, ...common };
   }
   problems.push(`${where}: unknown channel type ${JSON.stringify(rawType)}`);
@@ -365,6 +374,90 @@ function hasContextAcronym(name) {
 
 function sortedUnique(values) {
   return [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function readReview(problems, where, raw, channels) {
+  const review = raw === undefined ? { status: "unreviewed" } : raw;
+  const status = review?.status;
+  if (!isPlainObject(review) || !REVIEW_STATUSES.includes(status)) {
+    problems.push(`${where}: unknown review status ${JSON.stringify(status)}`);
+  }
+  const names = review?.reviewers ?? [];
+  const reviewers = [];
+  if (!Array.isArray(names) || names.some((name) => typeof name !== "string" || !name.trim())) {
+    problems.push(`${where}: review.reviewers must be a list of nonempty reviewer names`);
+  } else {
+    for (const name of names) reviewers.push(name.normalize("NFKC").trim().replace(/\s+/gu, " "));
+  }
+  const distinct = new Set(reviewers.map((name) => name.toLowerCase())).size;
+  if (distinct !== reviewers.length) problems.push(`${where}: review.reviewers must be distinct`);
+  if (status === "reviewed" && distinct < MIN_REVIEWERS) {
+    problems.push(`${where}: a reviewed entry needs two reviewers (decision D5)`);
+  }
+  const reviewedAt = isoDate(review?.reviewed_at);
+  const expiresAt = isoDate(review?.expires_at);
+  if (!reviewedAt && (status === "reviewed" || review?.reviewed_at != null)) {
+    problems.push(`${where}: invalid or missing review.reviewed_at`);
+  }
+  if (!expiresAt && (status === "reviewed" || review?.expires_at != null)) {
+    problems.push(`${where}: invalid or missing review.expires_at`);
+  }
+  if (expiresAt && (!reviewedAt || reviewedAt >= expiresAt)) {
+    problems.push(`${where}: review.expires_at must be after review.reviewed_at`);
+  }
+  if (status === "reviewed" && reviewedAt && channels.some((channel) =>
+    channel.checkedAt > reviewedAt || (channel.peerIdVerifiedAt && channel.peerIdVerifiedAt > reviewedAt)
+  )) {
+    problems.push(`${where}: channel checks and Telegram pins require a subsequent review`);
+  }
+  const evidence = [];
+  const items = review?.evidence ?? [];
+  if (!Array.isArray(items) || (status === "reviewed" && !items.length)) {
+    problems.push(`${where}: a reviewed entry requires a nonempty review.evidence list`);
+  } else {
+    for (const item of items) {
+      const retrievedAt = isoDate(item?.retrieved_at);
+      if (!isPlainObject(item) || !isHttpsUrl(item.url) || !retrievedAt ||
+          (reviewedAt && retrievedAt > reviewedAt) || typeof item.note !== "string" || !item.note.trim()) {
+        problems.push(`${where}: review.evidence needs https url, retrieved_at on or before review, and note`);
+      } else {
+        evidence.push({ url: item.url, retrievedAt, note: item.note.trim() });
+      }
+    }
+  }
+  return { status, reviewers, reviewedAt, expiresAt, evidence };
+}
+
+function readRelations(problems, where, values = []) {
+  if (!Array.isArray(values) || values.some((id) => typeof id !== "string" || !ID_PATTERN.test(id))) {
+    problems.push(`${where} must be a list of registry ids`);
+    return [];
+  }
+  return sortedUnique(values);
+}
+
+// A single declaration in either direction is enough. Strict date order also rules out cycles.
+function linkLineage(problems, ids) {
+  const connect = (from, to) => {
+    const previous = ids.get(from);
+    const next = ids.get(to);
+    if (!previous || !next || from === to) {
+      problems.push(`invalid predecessor/successor pair ${from} -> ${to}`);
+    } else if (!previous.validTo || !next.validFrom || previous.validTo >= next.validFrom) {
+      problems.push(`${from} -> ${to}: overlapping or incomplete successor validity`);
+    } else {
+      if (!previous.successors.includes(to)) previous.successors.push(to);
+      if (!next.predecessors.includes(from)) next.predecessors.push(from);
+    }
+  };
+  for (const entry of ids.values()) {
+    for (const id of entry.predecessors) connect(id, entry.id);
+    for (const id of entry.successors) connect(entry.id, id);
+  }
+  for (const entry of ids.values()) {
+    entry.predecessors.sort();
+    entry.successors.sort();
+  }
 }
 
 function normalizeEntry(problems, source) {
@@ -415,19 +508,12 @@ function normalizeEntry(problems, source) {
   if (raw.valid_from != null && !validFrom) problems.push(`${where}: valid_from must be a date`);
   if (raw.valid_to != null && !validTo) problems.push(`${where}: valid_to must be a date`);
 
-  let review = { status: "unreviewed", reviewers: [] };
-  if (raw.review !== undefined) {
-    const status = raw.review?.status;
-    const reviewers = raw.review?.reviewers ?? [];
-    if (!REVIEW_STATUSES.includes(status)) problems.push(`${where}: unknown review status ${JSON.stringify(status)}`);
-    if (!Array.isArray(reviewers) || reviewers.some((reviewer) => typeof reviewer !== "string")) {
-      problems.push(`${where}: review.reviewers must be a list of names`);
-    } else if (status === "reviewed" && reviewers.length < 2) {
-      problems.push(`${where}: a reviewed entry needs two reviewers (decision D5)`);
-    } else if (REVIEW_STATUSES.includes(status)) {
-      review = { status, reviewers: [...reviewers] };
-    }
-  }
+  if (validFrom && validTo && validTo < validFrom) problems.push(`${where}: valid_to precedes valid_from`);
+  const review = readReview(problems, where, raw.review, channels);
+  // R4a's singular "predecessor" contains free-form research notes about former names.
+  // Only explicit registry ids in the plural fields can establish a verified lineage.
+  const predecessors = readRelations(problems, `${where} predecessors`, raw.predecessors);
+  const successors = readRelations(problems, `${where} successors`, raw.successors);
 
   let independenceGroup = null;
   if (raw.independence_group !== undefined && raw.independence_group !== null) {
@@ -472,6 +558,8 @@ function normalizeEntry(problems, source) {
       publisherKey: publisherKeyOf(raw.publisher),
       validFrom,
       validTo,
+      predecessors,
+      successors,
       review,
     },
     rawChannels: Array.isArray(raw.channels) ? raw.channels : [],
@@ -490,10 +578,18 @@ export function buildRegistry(sources) {
     if (ids.has(entry.id)) problems.push(`duplicate id ${entry.id}`);
     ids.set(entry.id, entry);
   }
+  linkLineage(problems, ids);
 
   // UNIQUE(channel type, value) as in R4b check_registry.py: 169 keys over the 81 drafts.
   const channelOwners = new Map();
+  const peerOwners = new Map();
   for (const { entry, rawChannels } of normalized) {
+    for (const { telegramPeerId } of entry.channels) {
+      if (telegramPeerId === null) continue;
+      const previous = peerOwners.get(telegramPeerId);
+      if (previous) problems.push(`duplicate Telegram peer id on ${previous} and ${entry.id}`);
+      peerOwners.set(telegramPeerId, entry.id);
+    }
     for (const channel of rawChannels) {
       if (!isPlainObject(channel) || typeof channel.value !== "string") continue;
       const key = `${channel.type} ${channel.value.toLowerCase().replace(/^@/u, "")}`;
@@ -567,7 +663,6 @@ export function buildRegistry(sources) {
   // loose key, which merges ЦБ with СБ and SB (registry/aliases.ts). Collisions are checked on that key. Their
   // loose keys leave the plain index, so no plain name of the same entry may share one.
   const acronymOwners = new Map();
-  const inertCaseSensitiveAliases = [];
   for (const { entry, allNames } of normalized) {
     const looseKeys = keysById.get(entry.id).loose;
     const caseSensitive = new Set(entry.matchPolicy.caseSensitiveAliases);
@@ -579,7 +674,7 @@ export function buildRegistry(sources) {
       }
       const key = looseKey(strictKey(alias));
       if (!looseKeys.has(key)) {
-        inertCaseSensitiveAliases.push(`${entry.id}: ${alias}`); // not a name or alias: it never matches
+        problems.push(`${entry.id}: case-sensitive alias ${JSON.stringify(alias)} must also be a name or alias`);
         continue;
       }
       if (plainLoose.has(key)) {
@@ -619,12 +714,11 @@ export function buildRegistry(sources) {
     keyboardKeys: keyboardOwners.size,
     droppedKeyboardKeys: droppedKeyboardKeys.sort(),
     acronymForms: acronymOwners.size,
-    inertCaseSensitiveAliases: inertCaseSensitiveAliases.sort(),
   };
   return { entries, version, warnings, stats };
 }
 
-/** Reads every data/registry/<folder>/*.yaml with js-yaml's default (safe) schema. */
+/** Keep unquoted ISO dates as strings. YAML timestamps would silently normalize a date such as 2026-02-30. */
 export function readRegistrySources(directory = REGISTRY_DIR) {
   const sources = [];
   for (const folder of Object.keys(REGISTRY_FOLDERS)) {
@@ -632,7 +726,7 @@ export function readRegistrySources(directory = REGISTRY_DIR) {
       .filter((file) => file.endsWith(".yaml"))
       .sort();
     for (const file of files) {
-      const raw = load(readFileSync(path.join(directory, folder, file), "utf8"));
+      const raw = load(readFileSync(path.join(directory, folder, file), "utf8"), { schema: JSON_SCHEMA });
       sources.push({ raw, folder, file });
     }
   }
@@ -647,7 +741,7 @@ export function renderRegistryModule(result) {
   return [
     "// Generated by scripts/build-registry.mjs from data/registry/**/*.yaml. Do not edit by hand.",
     "// Rebuild with `npm run build:registry`; `node --experimental-strip-types scripts/build-registry.mjs --check`",
-    "// fails when this file is stale. All entries are unreviewed drafts until decision D5.",
+    "// fails when this file is stale. Evaluate review status and expiry at the point of use.",
     'import type { RegistryEntry } from "./types";',
     "",
     `export const REGISTRY_VERSION = "${result.version}";`,
@@ -671,9 +765,6 @@ function main() {
     throw error;
   }
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);
-  for (const alias of result.stats.inertCaseSensitiveAliases) {
-    console.log(`note: case-sensitive alias that is not a name or alias, never matched: ${alias}`);
-  }
   const output = renderRegistryModule(result);
   const { stats } = result;
   const summary =

@@ -13,9 +13,13 @@
 //   keyboard tier.
 // - bare_name_matching: false: only names with a domain or a qualifier (Daryo.uz, «Xabar» gazetasi, Ozodlik
 //   radiosi), never the bare word (daryo = river, kun = day).
-// - Several entries on the same words: `ambiguous`, never a guess.
+// - A single lexical match is still a candidate. The per-mention resolver checks
+//   jurisdiction, speakers, sub-bodies and historical names before attribution.
 
-import { segmentSentences } from "../segment.ts";
+import { segmentText } from "../segment.ts";
+import { ENTITY_FORMS } from "../entities-forms.ts";
+import { resolveMentions } from "../entities.ts";
+import type { AliasMatch, AliasTier, EntityCandidate, EntityOptions } from "../entities";
 import {
   hasUzbekCyrillicLetters,
   keyboardKey,
@@ -28,21 +32,7 @@ import {
 import type { KeyedWord } from "../uz-script";
 import type { RegistryEntry } from "./types";
 
-export type AliasTier = "loose" | "keyboard";
-
-export interface AliasMatch {
-  /** UTF-16 offsets in the input text. */
-  readonly start: number;
-  readonly end: number;
-  readonly text: string;
-  readonly tier: AliasTier;
-  /** null when several entries match the same words. */
-  readonly registryId: string | null;
-  readonly candidates: readonly string[];
-  readonly ambiguous: boolean;
-  /** attributedTo may resolve only on the base tier and only when the match is unambiguous. */
-  readonly resolvesAttribution: boolean;
-}
+export type { AliasMatch, AliasTier, EntityOptions, EntityRelation } from "../entities";
 
 interface FormWord {
   /** Loose or keyboard key; surfaceKey for an acronym word. */
@@ -53,6 +43,7 @@ interface FormWord {
 
 interface AliasForm {
   readonly registryId: string;
+  readonly former?: boolean;
   readonly words: readonly FormWord[];
   /** Punctuation required between consecutive words ("" for plain spaces, "." in Kun.uz). */
   readonly separators: readonly string[];
@@ -173,7 +164,7 @@ function buildIndexes(entries: readonly RegistryEntry[]): Indexes {
   for (const entry of entries) {
     const allowed = (key: string) => entry.matchPolicy.bareNameMatching || isQualifiedAliasKey(key);
     const looseKeys = new Set(entry.aliasKeys);
-    // A case-sensitive alias that is not among the names and aliases has no key and never matches (intl.un: UN).
+    // Registry aliases must have a corresponding collision-checked key.
     const caseSensitive = entry.matchPolicy.caseSensitiveAliases.filter((alias) => looseKeys.has(looseKey(strictKey(alias))));
     // Their loose and keyboard keys leave the plain indexes (acronyms have no keyboard tier). The build guarantees
     // that no plain name of the same entry has the same loose key; one with the same keyboard key would lose its
@@ -190,9 +181,16 @@ function buildIndexes(entries: readonly RegistryEntry[]): Indexes {
       const form = plainForm(entry.id, key);
       if (form) addForm(indexes.keyboard, form);
     }
-    for (const alias of caseSensitive) {
+    const extra = ENTITY_FORMS.get(entry.id);
+    for (const source of [extra, extra?.former]) {
+      for (const name of source?.names ?? []) {
+        const form = plainForm(entry.id, looseKey(strictKey(name)));
+        if (form) addForm(indexes.loose, { ...form, former: source === extra?.former });
+      }
+    }
+    for (const alias of [...caseSensitive, ...(extra?.acronyms ?? []), ...(extra?.former?.acronyms ?? [])]) {
       if (!allowed(looseKey(strictKey(alias)))) continue;
-      const form = acronymAliasForm(entry.id, alias);
+      const form = { ...acronymAliasForm(entry.id, alias), former: extra?.former?.acronyms?.includes(alias) };
       if (!form.words.length) continue;
       for (const word of form.words) {
         if (!word.acronym) continue;
@@ -234,6 +232,8 @@ function surfaceWeight(char: string) {
   return LETTER.test(char) && !SILENT_LETTER.test(char) ? 1 : 0;
 }
 
+const CASE_SUFFIX = /^(?:ning|ni|ga|da|dan|dagi)$/u;
+
 function wordSurface(word: KeyedWord, indexes: Indexes): WordSurface {
   if (!UPPER_START.test(word.text)) return NO_SURFACE;
   const longest = indexes.longestAcronym;
@@ -252,19 +252,24 @@ function wordSurface(word: KeyedWord, indexes: Indexes): WordSurface {
     const key = surfaceKey(head);
     if (!indexes.acronymWords.has(key)) continue;
     stems ??= new Set(stemCandidates(word.strict));
-    if (stems.has(strictKey(head))) heads.add(key);
+    const suffix = strictKey(chars.slice(j + 1).join("")).replace(/^ʼ/u, "");
+    // The general stemmer excludes two-letter stems. Only allow short suffixes
+    // on known, upper-case forms, without stripping Russian endings globally.
+    if (stems.has(strictKey(head)) || CASE_SUFFIX.test(suffix) ||
+        (head === "МИД" && /^(?:а|у|ом|е)$/u.test(chars.slice(j + 1).join("")))) heads.add(key);
   }
   return { whole, heads };
 }
 
-export type AliasMatcher = (text: string) => AliasMatch[];
+export type AliasMatcher = (text: string, options?: EntityOptions) => AliasMatch[];
 
 export function createAliasMatcher(entries: readonly RegistryEntry[]): AliasMatcher {
   const indexes = buildIndexes(entries);
+  const registry = new Map(entries.map((entry) => [entry.id, entry]));
 
-  return (text: string) => {
+  return (text: string, options = {}) => {
     const words = keyedWords(text, "uz");
-    const sentences = segmentSentences(text);
+    const sentences = segmentText(text).coarse;
     let uzbekSentences: boolean[] | undefined;
     // Does a sentence overlapping [start, end) contain ў қ ғ ҳ? Flags once per call, then a binary search on the
     // sorted, disjoint sentences (one scan per keyboard candidate would be quadratic on long pages).
@@ -348,7 +353,7 @@ export function createAliasMatcher(entries: readonly RegistryEntry[]): AliasMatc
       return best.length ? { forms: best, length } : null;
     };
 
-    const matches: AliasMatch[] = [];
+    const matches: EntityCandidate[] = [];
     let i = 0;
     while (i < words.length) {
       const loose = bestAt("loose", i);
@@ -358,22 +363,14 @@ export function createAliasMatcher(entries: readonly RegistryEntry[]): AliasMatc
         continue;
       }
       const tier: AliasTier = loose ? "loose" : "keyboard";
-      const start = words[i].start;
-      const end = words[i + found.length - 1].end;
+      let last = i + found.length - 1;
+      const following = words[last + 1];
+      if (following && found.forms.some((form) => form.words[found.length - 1].acronym) &&
+          text.slice(words[last].end, following.start) === "-" && CASE_SUFFIX.test(following.strict)) last += 1;
       const candidates = [...new Set(found.forms.map((form) => form.registryId))].sort();
-      const ambiguous = candidates.length > 1;
-      matches.push({
-        start,
-        end,
-        text: text.slice(start, end),
-        tier,
-        registryId: ambiguous ? null : candidates[0],
-        candidates,
-        ambiguous,
-        resolvesAttribution: tier === "loose" && !ambiguous,
-      });
-      i += found.length;
+      matches.push({ first: i, last, tier, candidates, former: found.forms.some((form) => form.former) });
+      i = last + 1;
     }
-    return matches;
+    return resolveMentions(text, words, sentences, registry, matches, options);
   };
 }

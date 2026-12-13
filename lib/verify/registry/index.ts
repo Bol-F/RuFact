@@ -1,7 +1,7 @@
 // Registry entry point: the generated entries and the resolvers bound to them.
 
 import { createAliasMatcher } from "./aliases.ts";
-import type { AliasMatch, AliasMatcher } from "./aliases";
+import type { AliasMatch, AliasMatcher, EntityOptions } from "./aliases";
 import { REGISTRY_ENTRIES, REGISTRY_VERSION } from "./registry.generated.ts";
 import { createResolver } from "./resolve.ts";
 import type { LegacyDomainMatch, RegistryResolver, ResolvedSource, ResolveOptions } from "./resolve";
@@ -11,7 +11,7 @@ export { REGISTRY_ENTRIES, REGISTRY_VERSION };
 export { REGISTRY_ANCHORS, anchorForHost } from "./anchors.ts";
 export type { RegistryAnchor } from "./anchors";
 export { createAliasMatcher, isQualifiedAliasKey } from "./aliases.ts";
-export type { AliasMatch, AliasMatcher, AliasTier } from "./aliases";
+export type { AliasMatch, AliasMatcher, AliasTier, EntityOptions, EntityRelation } from "./aliases";
 export { createResolver, parseSourceUrl, pathHasPrefix } from "./resolve.ts";
 export type { LegacyDomainMatch, ParsedSourceUrl, RegistryResolver, ResolvedSource, ResolveMatch, ResolveOptions } from "./resolve";
 export * from "./types.ts";
@@ -34,7 +34,7 @@ export function resolveLegacyDomain(url: string, options?: ResolveOptions): Lega
   return resolver.resolveLegacyDomain(url, options);
 }
 
-export function findRegistryAliases(text: string): AliasMatch[] {
+export function findRegistryAliases(text: string, options?: EntityOptions): AliasMatch[] {
   aliasMatcher ??= createAliasMatcher(REGISTRY_ENTRIES);
-  return aliasMatcher(text);
+  return aliasMatcher(text, options);
 }

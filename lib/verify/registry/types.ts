@@ -2,6 +2,9 @@
 // validates the YAML drafts against these lists and emits registry.generated.ts; nothing reads YAML at
 // runtime.
 
+import { calendarDate as isRegistryDate } from "../temporal.ts";
+export { isRegistryDate };
+
 export const REGISTRY_KINDS = [
   "president",
   "government",
@@ -115,8 +118,28 @@ export type ChannelMethod = keyof typeof CHANNEL_METHODS;
 /** Locales of the gov.uz platform: every scoped gov.uz site exists under each of them and without one. */
 export const GOV_UZ_LOCALES = ["oz", "uz", "ru", "en", "qr"] as const;
 
-export const REVIEW_STATUSES = ["unreviewed", "reviewed"] as const;
+export const REVIEW_STATUSES = ["unreviewed", "reviewed", "rejected"] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+export const MIN_REVIEWERS = 2;
+
+export interface ReviewEvidence {
+  readonly url: string;
+  readonly retrievedAt: string;
+  readonly note: string;
+}
+
+/** Review validity is [reviewedAt, expiresAt). Check it when evidence is used, even after a successful build. */
+export interface RegistryReview {
+  readonly status: ReviewStatus;
+  readonly reviewers: readonly string[];
+  readonly reviewedAt: string | null;
+  readonly expiresAt: string | null;
+  readonly evidence: readonly ReviewEvidence[];
+}
+
+export function isTelegramChannelId(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value < 0 && value > -(2 ** 52);
+}
 
 /** Independence group of state bodies and state media (it only merges groups, §10.4). */
 export const STATE_GROUP = "grp.uz-state";
@@ -144,6 +167,7 @@ export interface RegistryChannel {
   readonly checkedAt: string;
   /** Telegram channel id (at most 52 significant bits) once a reviewer records it; never matched by username. */
   readonly telegramPeerId: number | null;
+  readonly peerIdVerifiedAt: string | null;
 }
 
 export interface RegistryEntry {
@@ -185,6 +209,23 @@ export interface RegistryEntry {
   readonly independenceGroup: string | null;
   readonly publisherKey: string | null;
   readonly validFrom: string | null;
+  /** Last day the body existed (inclusive). */
   readonly validTo: string | null;
-  readonly review: { readonly status: ReviewStatus; readonly reviewers: readonly string[] };
+  readonly predecessors: readonly string[];
+  readonly successors: readonly string[];
+  readonly review: RegistryReview;
+}
+
+/** The compiler checks evidence URLs and review dates. Expiry is checked again on every use. */
+export function isReviewCurrent(entry: Pick<RegistryEntry, "review">, today: string): boolean {
+  const review = entry.review;
+  return isRegistryDate(today) && review.status === "reviewed" &&
+    isRegistryDate(review.reviewedAt) && isRegistryDate(review.expiresAt) &&
+    review.reviewedAt <= today && today < review.expiresAt &&
+    new Set(review.reviewers.map((name) => name.trim().toLowerCase()).filter(Boolean)).size >= MIN_REVIEWERS &&
+    review.evidence.length > 0;
+}
+
+export function validOn(entry: Pick<RegistryEntry, "validFrom" | "validTo">, day: string): boolean {
+  return isRegistryDate(day) && (!entry.validFrom || entry.validFrom <= day) && (!entry.validTo || day <= entry.validTo);
 }

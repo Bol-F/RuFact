@@ -1,12 +1,27 @@
 // Step 1 of the v5 pipeline (ALGORITHM.md §6.1 item 1): remove invisible characters, normalise to NFC,
 // collapse whitespace inside lines, and keep a UTF-16 map from the prepared text back to the original.
 //
-// - Removed and counted in hiddenChars: every Default_Ignorable_Code_Point except U+200D and U+FE0F, and
-//   every C0/C1 control character except \n and \t. That covers U+200B, U+200C, U+2060, U+FEFF, U+00AD, the
-//   bidi controls U+202A–U+202E, U+2066–U+2069, U+200E, U+200F and U+061C, the invisible operators
-//   U+2061–U+2064, U+180E, the tag characters U+E0000–U+E007F (they spell hidden ASCII, "ASCII smuggling";
-//   a subdivision flag loses its tags and shows as a plain black flag), the variation selectors other than
-//   U+FE0F and the Hangul fillers. U+200D (ZWJ) survives only between emoji; U+FE0F stays (emoji style).
+// - Removed and counted in hiddenChars:
+//   - every Default_Ignorable_Code_Point except U+200D and U+FE0F (their rules follow). That covers U+200B,
+//     U+200C, U+2060, U+FEFF, U+00AD, the bidi controls U+202A–U+202E, U+2066–U+2069, U+200E, U+200F and
+//     U+061C, the invisible operators U+2061–U+2064, U+180E, the tag characters U+E0000–U+E007F (they spell
+//     hidden ASCII, "ASCII smuggling"; a subdivision flag loses its tags and shows as a plain black flag), the
+//     variation selectors other than U+FE0F and the Hangul fillers;
+//   - every other format character (General_Category Cf) except the prepended concatenation marks (U+0600–U+0605,
+//     U+06DD, U+070F, U+0890, U+0891, U+08E2, U+110BD, U+110CD), which are visible. Unicode leaves the
+//     interlinear annotation controls U+FFF9–U+FFFB and the Egyptian hieroglyph format controls U+13430–U+1343F
+//     out of Default_Ignorable, yet renderers that do not support them show nothing;
+//   - every C0/C1 control character except \n and \t;
+//   - every unpaired surrogate (malformed UTF-16, which JSON.parse keeps from \u escapes). Kept, a lone high and a
+//     lone low surrogate on both sides of a removed character would fuse into a new code point that was never
+//     checked: U+DB40 U+200B U+DC49 would become the tag character U+E0049;
+//   - U+FE0F (VS16) unless the character kept before it is Extended_Pictographic (❤️, 👍️), or a keycap base
+//     0–9, # or * with U+20E3 right after the VS16 (1️⃣). Anywhere else it is invisible and would split a word
+//     or a number for the key tiers and the extractors ("yol" VS16 "gʻon", "12" VS16 "000");
+//   - U+200D (ZWJ) unless the character kept before it is an emoji (pictographic, an emoji modifier or a kept
+//     VS16) and the next character is pictographic.
+//   So prepared.text is well-formed UTF-16, and no Default_Ignorable code point survives other than those ZWJ
+//   and VS16.
 // - Line breaks are kept: \r\n, a lone \r, U+2028 and U+2029 become \n (they are line ends, not hidden).
 // - Runs of horizontal whitespace become one U+0020; whitespace at the start and end of a line is dropped.
 // - starts[i] and ends[i] give the original UTF-16 range of prepared unit i, so every quote shown to the
@@ -24,23 +39,52 @@ export interface PreparedText {
 
 const ZWJ = 0x200d;
 const VS16 = 0xfe0f;
-// The Unicode property of characters with no visible rendering of their own (ECMAScript binary property).
-const DEFAULT_IGNORABLE = new RegExp(String.raw`\p{Default_Ignorable_Code_Point}`, "u");
-const CONTROL = /\p{Cc}/u;
+const COMBINING_ENCLOSING_KEYCAP = 0x20e3;
+// Default_Ignorable_Code_Point (no visible rendering of its own), controls (Cc) and format characters (Cf), as
+// ECMAScript properties. Of the format characters only the prepended concatenation marks below are drawn.
+const HIDDEN_PROPERTY = new RegExp(String.raw`[\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}]`, "u");
+// Prepended_Concatenation_Mark (not an ECMAScript property): format characters that are drawn, as signs spanning
+// the digits after them.
+const PREPENDED_CONCATENATION_MARKS: readonly (readonly [number, number])[] = [
+  [0x0600, 0x0605],
+  [0x06dd, 0x06dd],
+  [0x070f, 0x070f],
+  [0x0890, 0x0891],
+  [0x08e2, 0x08e2],
+  [0x110bd, 0x110bd],
+  [0x110cd, 0x110cd],
+];
 const MARK = /\p{M}/u;
 const EXTENDED_PICTOGRAPHIC = new RegExp(String.raw`\p{Extended_Pictographic}`, "u");
 const EMOJI_MODIFIER = new RegExp(String.raw`\p{Emoji_Modifier}`, "u");
+const KEYCAP_BASE = /^[0-9#*]$/u;
 const VARIATION_SELECTOR_16 = "\u{FE0F}";
 const HORIZONTAL_SPACE = /[^\S\n]/u;
 
-/** True for a code point that step 1 removes and counts (ZWJ handled separately: it depends on neighbours). */
+function isPrependedConcatenationMark(codePoint: number) {
+  return PREPENDED_CONCATENATION_MARKS.some(([from, to]) => from <= codePoint && codePoint <= to);
+}
+
+/**
+ * True for a code point that step 1 removes and counts wherever it stands. ZWJ and VS16 have rules that depend on
+ * their neighbours (prepareText). A surrogate reaches this function only unpaired: prepareText reads a valid pair
+ * as one code point.
+ */
 export function isHiddenCodePoint(codePoint: number): boolean {
   if (codePoint === 0x0a || codePoint === 0x09 || codePoint === 0x0d) return false;
   if (codePoint === ZWJ || codePoint === VS16) return false;
-  const char = String.fromCodePoint(codePoint);
-  return DEFAULT_IGNORABLE.test(char) || CONTROL.test(char);
+  if (codePoint >= 0xd800 && codePoint <= 0xdfff) return true;
+  return HIDDEN_PROPERTY.test(String.fromCodePoint(codePoint)) && !isPrependedConcatenationMark(codePoint);
 }
 
+/** VS16 selects the emoji style of a pictographic character or of a keycap (1 VS16 U+20E3); elsewhere it hides. */
+function keepsVariationSelector16(previous: string | undefined, nextCodePoint: number | undefined) {
+  if (previous === undefined) return false;
+  if (EXTENDED_PICTOGRAPHIC.test(previous)) return true;
+  return KEYCAP_BASE.test(previous) && nextCodePoint === COMBINING_ENCLOSING_KEYCAP;
+}
+
+// A kept VS16 always follows a pictographic character here: a keycap VS16 is followed by U+20E3, never by a ZWJ.
 function isEmojiTail(char: string | undefined) {
   return (
     char !== undefined &&
@@ -140,11 +184,19 @@ export function prepareText(original: string): PreparedText {
       i += 1;
       continue;
     }
+    // ZWJ and VS16 look at the character kept before them, so a VS16 dropped after a letter also drops the ZWJ
+    // after it (a + VS16 + ZWJ + 👍 gives a👍).
     if (codePoint === ZWJ) {
       const nextCodePoint = original.codePointAt(i + 1);
       const next = nextCodePoint === undefined ? undefined : String.fromCodePoint(nextCodePoint);
       const keep = isEmojiTail(chars[chars.length - 1]) && next !== undefined && EXTENDED_PICTOGRAPHIC.test(next);
       if (!keep) {
+        hiddenChars += 1;
+        i += width;
+        continue;
+      }
+    } else if (codePoint === VS16) {
+      if (!keepsVariationSelector16(chars[chars.length - 1], original.codePointAt(i + 1))) {
         hiddenChars += 1;
         i += width;
         continue;
