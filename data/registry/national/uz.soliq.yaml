@@ -1,0 +1,60 @@
+# R4a registry draft - uz.soliq. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.soliq"
+kind: "committee"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Soliq qoʻmitasi"
+  uz-cyrl: "Ўзбекистон Республикаси Солиқ қўмитаси"
+  ru: "Налоговый комитет Республики Узбекистан"
+  en: "Tax Committee of the Republic of Uzbekistan"
+aliases: ["Özbekiston Respublikasi Soliq qömitasi", "Soliq qoʻmitasi", "Солиқ қўмитаси", "Налоговый комитет"]
+jurisdiction: "UZ"
+authority:
+  - topic: "taxes"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/soliq"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?soliq(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/5"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 5 (Committees). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@soliqnews"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/soliq"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "soliq.uz"
+    observed: "redirects to https://gov.uz/oz/soliq"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor:
+  - name: "Oʻzbekiston Respublikasi Davlat soliq qoʻmitasi (State Tax Committee)"
+    valid_from: null
+    valid_to: null
+    source: null
+    note: "Earlier name in common use (ГНК); date of the change not checked [unverified]."
+identifiers:
+  tin: "202883501"
+  gov_uz_authority_id: 29
+  gov_uz_site_id: 24
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Soliq qömitasi)."
+  - "gov.uz/soliq links service portals my.soliq.uz, my3.soliq.uz and appeal-bot.soliq.uz (taxpayer services, not publication channels)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/5"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/5"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/5"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/5"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/soliq"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

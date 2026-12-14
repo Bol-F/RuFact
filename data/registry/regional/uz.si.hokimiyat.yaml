@@ -1,0 +1,78 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: uz.si.hokimiyat
+kind: hokimiyat
+names:
+  uz-latn: Sirdaryo viloyati hokimligi
+  uz-cyrl: Сирдарё вилояти ҳокимлиги
+  ru: Хокимият Сырдарьинской области
+  en: Syrdarya regional administration
+aliases:
+- Sirdaryo viloyat hokimligi
+- Сирдарё вилоят ҳокимлиги
+- хокимият Сырдарьинской области
+- Сырдарьинский областной хокимият
+- Syrdarya regional khokimiyat
+jurisdiction: UZ-SI
+authority:
+- topic: regional_government
+  claim_types: [official_decision, official_statement]
+proposed_authority:
+- topic: construction_housing
+  claim_types: [official_decision]
+independence_group: grp.uz-state
+channels:
+- type: domain
+  value: gov.uz/sirdaryo
+  path_scope: ^https?://(www\.)?gov\.uz/((oz|uz|ru|en|qr)/)?sirdaryo(/|\?|#|$)
+  match:
+    host: gov.uz
+    path_prefixes: [/sirdaryo, /oz/sirdaryo, /uz/sirdaryo, /ru/sirdaryo, /en/sirdaryo, /qr/sirdaryo]
+    segment_boundary: true
+  include_subdomains: false
+  verification: linked-from-official
+  method: official-directory
+  evidence_url: https://gov.uz/oz/all_ministry/14
+  checked_at: 2026-12-13
+  note: The directory links to https://gov.uz/sirdaryo.
+- type: telegram
+  value: '@SirdaryoUz'
+  telegram_peer_id: null
+  verification: linked-from-official
+  method: link-from-official-site
+  evidence_url: https://gov.uz/oz/sirdaryo/contacts
+  checked_at: 2026-12-13
+languages: [uz-latn, uz-cyrl, ru, en, kaa]
+language_paths:
+  uz-latn: /oz/sirdaryo
+  uz-cyrl: /uz/sirdaryo
+  ru: /ru/sirdaryo
+  en: /en/sirdaryo
+  kaa: /qr/sirdaryo
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'authority covers only what this body itself decides or announces for its own territory: decisions (qarorlar)
+  of the hokim and of the regional council of people''s deputies, and the body''s own statements. It is not primary
+  for incidents, statistics (regional departments of the national statistics agency) or claims about its own performance.'
+- official_statement proves only that the body said something, not that it is true (proposal 4.2).
+- 'proposed_authority is NOT active: construction_housing (hokim decisions on land allocation, demolition and construction
+  in the territory) is a plausible scope that a reviewer must confirm against the law on local state authority before
+  it moves into authority [unverified].'
+- 'The site lives on the shared gov.uz platform: never match on the host gov.uz alone. Match host + path prefix
+  on a segment boundary, so /oz/samarqand does not match another slug that merely starts with the same letters.
+  District and city khokimiyats have their own gov.uz slugs and are separate bodies.'
+- 'Telegram: forward_origin matching stays off until a reviewer resolves telegram_peer_id with the Bot API getChat
+  and records it. A username alone proves nothing: usernames can be changed and re-registered.'
+- The gov.uz directory writes names with Cyrillic look-alike letters inside Latin words (U+041E О, U+0410 А, U+0415
+  Е, U+0425 Х) and already uses the 2026 Latin orthography (Ş, Ç, Ğ, Ö) next to the 1995 one. Normalise both before
+  alias matching. Names below use clean Latin letters and the 1995 orthography; 2026 forms are aliases.
+- 'Languages: the gov.uz platform serves oz (Uzbek Latin), uz (Uzbek Cyrillic), ru, en and qr (Karakalpak) paths
+  for every site; how much content each site actually translates was not checked [unverified].'
+- A host sirdaryo.gov.uz appeared in search results. It is not linked from the directory and is not recorded [unverified].

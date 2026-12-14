@@ -1,0 +1,40 @@
+# R4a registry draft - uz.prokuratura. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.prokuratura"
+kind: "agency"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Bosh prokuraturasi"
+  uz-cyrl: "Ўзбекистон Республикаси Бош прокуратураси"
+  ru: "Генеральная прокуратура Республики Узбекистан"
+  en: "Prosecutor General's Office of the Republic of Uzbekistan"
+aliases: ["Bosh prokuratura", "Бош прокуратура", "Генпрокуратура", "Prokuratura"]
+jurisdiction: "UZ"
+authority:
+  - topic: "justice_courts"
+    claim_types: ["official_statement", "event"]
+  - topic: "anticorruption"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "prokuratura.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pages/state_authority"
+    checked_at: 2026-12-13
+    note: "Linked as https://www.prokuratura.uz/ ('Prokuratura')."
+legacy_domains: []
+languages: ["uz-cyrl"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Kind 'agency' stands for a law-enforcement body (no closer kind in the enum)."
+  - "Page title 'Бош прокуратура' (single-page app). Full names: uz-latn transliterated; ru and en not read on a page [unverified]."
+  - "No Telegram link in the server-rendered HTML."
+  - "Statements about criminal cases are official_statement (the office says), never proof of guilt; court decisions belong to the courts."
+sources:
+  - url: "https://gov.uz/oz/pages/state_authority"
+    used_for: "link"
+  - url: "https://prokuratura.uz/"
+    used_for: "title"

@@ -1,0 +1,71 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.yangi-ozbekiston
+kind: state_media
+names:
+  uz-latn: Yangi Oʻzbekiston
+  uz-cyrl: Янги Ўзбекистон
+  ru: null
+  en: null
+aliases:
+- «Yangi Oʻzbekiston» gazetasi
+- «Yangi O'zbekiston» gazetasi
+- «Янги Ўзбекистон» газетаси
+- YuzNews
+- yuz.uz
+match_policy:
+  bare_name_matching: false
+  reason: '''Yangi Oʻzbekiston'' (New Uzbekistan) is also a common political phrase.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: «Yangi Oʻzbekiston» va «Pravda Vostoka» gazetalari tahririyati DM (state enterprise)
+  role: publisher (site footer)
+  type: state
+  country: UZ
+  evidence_url: https://yuz.uz/uz
+  note: 'Founder: the Cabinet of Ministers; first issue 25.01.2020 (kun.uz and UzA reports seen as search snippets;
+    not confirmed on lex.uz) [unverified].'
+independence_group: grp.uz-state
+channels:
+- type: domain
+  value: yuz.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://yuz.uz/uz
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@yuz_official'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://yuz.uz/uz
+  checked_at: 2026-12-13
+languages: [uz-latn, uz-cyrl, ru, en]
+language_paths:
+  uz-latn: /uz
+  uz-cyrl: /oz
+  ru: /ru
+  en: /en
+methodology:
+  editorial_contacts_url: null
+  corrections_policy_url: null
+  corrections_note: No contacts or corrections page found in the home page links (2026-12-13) [unverified].
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- 'State media share the independence group grp.uz-state with the government bodies whose statements they carry:
+  a state outlet repeating an official statement is not independent corroboration of it.'
+- 'Locale codes are inverted compared with gov.uz: ''/uz'' is Latin, ''/oz'' is Cyrillic. Paths /kk, /kz and /tj
+  also exist; their languages were not checked [unverified].'
+- The same editorial office publishes the Russian-language 'Pravda Vostoka' (not covered here).

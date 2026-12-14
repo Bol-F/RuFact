@@ -1,0 +1,58 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.rferl.ozodlik
+kind: media
+names:
+  uz-latn: Ozodlik radiosi
+  uz-cyrl: Озодлик радиоси
+  ru: Радио Озодлик
+  en: RFE/RL's Uzbek Service (Radio Ozodlik)
+aliases:
+- Radio Ozodlik
+- Ozodlik.org
+- RFE/RL Uzbek Service
+match_policy:
+  bare_name_matching: false
+  reason: '''ozodlik'' means ''freedom'' in Uzbek.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: Radio Free Europe/Radio Liberty (RFE/RL)
+  role: publisher
+  type: unknown [unverified]
+  country: unknown [unverified]
+  evidence_url: https://about.rferl.org/service/uzbek-service
+  note: 'SEARCH SNIPPET ONLY: service since 1953, working from Prague after its Tashkent bureau closed in 2005.'
+independence_group: grp.rferl
+channels:
+- type: domain
+  value: ozodlik.org
+  include_subdomains: true
+  verification: unverified
+  method: search-snippet-unverified
+  evidence_url: https://about.rferl.org/service/uzbek-service
+  checked_at: 2026-12-13
+  note: Seen only in search results. rferl.org and ozodlik.org did not resolve from the research network on 2026-12-13.
+    Re-check before use.
+languages: [uz]
+methodology:
+  editorial_contacts_url: null
+  corrections_policy_url: null
+  corrections_note: 'Not checked: the site was unreachable. RFE/RL''s Code of Professional Journalism (https://docs.rferl.org/en-US/professional_code.pdf)
+    was seen in search results only and not read [unverified].'
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Scripts used (Latin or Cyrillic) and the Telegram handle could not be checked [unverified]; no Telegram channel
+  is recorded. The Uzbek and Russian names are matching forms from search results [unverified].
+- A search snippet from about.rferl.org says the service's websites are blocked inside Uzbekistan, so a citation
+  to ozodlik.org may not open for users there. An unreachable link is never evidence either way.

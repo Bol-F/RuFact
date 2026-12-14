@@ -1,0 +1,36 @@
+# R4a registry draft - uz.uza. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.uza"
+kind: "state_media"
+names:
+  uz-latn: "Oʻzbekiston Milliy axborot agentligi"
+  uz-cyrl: "Ўзбекистон Миллий ахборот агентлиги"
+  ru: "Национальное информационное агентство Узбекистана"
+  en: "Uzbekistan National News Agency"
+aliases: ["UzA", "OʻzA", "ЎзА", "УзА", "National News Agency of Uzbekistan"]
+jurisdiction: "UZ"
+authority: []
+channels:
+  - type: "domain"
+    value: "uza.uz"
+    verification: "self-only"
+    evidence_url: "https://uza.uz/"
+    checked_at: 2026-12-13
+    note: "Self-claim only. Official pages mention uza.uz only as a news-source credit (gov.uz news) or in a staff list; no page identifies it as the agency's site."
+legacy_domains: []
+languages: ["uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "State news agency: primary for no topic. Treat as secondary/context; any official decision it reports must be confirmed at lex.uz or the issuing body."
+  - "Names from Cabinet Resolution No. 1 of 03.01.2020 (https://lex.uz/docs/-4674036): 'Oʻzbekiston Milliy axborot agentligi (OʻzA)', 'Национальное информационное агентство Узбекистана (UzA)', 'Uzbekistan National News Agency (UzA)'; related PQ-4541 of 02.12.2019 (https://lex.uz/docs/-4623768). Site titles: 'ЎзА — Ўзбекистон Миллий ахборот агентлиги', 'UzA — Национальное информационное агентство Узбекистана', 'UzA — National News Agency of Uzbekistan'."
+  - "uza.uz links the Telegram username uza_uz; not recorded because the website itself is not verified."
+  - "TLS certificate is domain-validated only."
+sources:
+  - url: "https://lex.uz/docs/-4674036"
+    used_for: "official names"
+  - url: "https://uza.uz/"
+    used_for: "self-claim titles"

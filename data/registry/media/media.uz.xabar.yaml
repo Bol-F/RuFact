@@ -1,0 +1,73 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.xabar
+kind: media
+names:
+  uz-latn: Xabar.uz
+  uz-cyrl: Xabar.uz
+  ru: Xabar.uz
+  en: null
+aliases:
+- XABAR.UZ
+- Хабар.уз
+- «Xabar» gazetasi
+- «Xabar» газетаси
+match_policy:
+  bare_name_matching: false
+  reason: '''xabar'' means ''news'' in Uzbek.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: «Xabar» gazetasi tahririyati (editorial office of the 'Xabar' newspaper)
+  role: founder (muassis)
+  type: unknown [unverified]
+  country: UZ
+  evidence_url: https://xabar.uz/page/sayt-haqida
+  note: The newspaper was created by order No. 172 of 25.12.1991 of the Ministry of Communications. Whether it is
+    state-owned today was not established [unverified].
+registration:
+  number: '156697'
+  date: 2017-12-27
+  evidence_url: https://xabar.uz/page/sayt-haqida
+independence_group: grp.xabar
+channels:
+- type: domain
+  value: xabar.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://xabar.uz/page/sayt-haqida
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@xabaruzofficial'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://xabar.uz/aloqa
+  checked_at: 2026-12-13
+  note: The only handle linked. The about page says Xabar.uz has Telegram channels in Uzbek Cyrillic, Uzbek Latin
+    and Russian; the other two were not identified.
+languages: [uz-cyrl, uz-latn, ru]
+language_paths:
+  uz-cyrl: /
+  uz-latn: /uz/
+  ru: /ru/
+methodology:
+  editorial_contacts_url: https://xabar.uz/aloqa
+  corrections_policy_url: null
+  corrections_note: Only a CTRL+ENTER widget for spelling and style errors; no corrections policy found (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- 'kind media is provisional: if a reviewer establishes state ownership, change kind to state_media and independence_group
+  to grp.uz-state.'
+- The site root is Uzbek CYRILLIC; '/uz/' is Latin.

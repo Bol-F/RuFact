@@ -2,12 +2,25 @@ import "server-only";
 
 import { createHmac, createHash, randomUUID } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { withinCreditBudget } from "./verify/budget";
+import { verificationRuntime } from "./verify";
+import { verify } from "./verify/pipeline";
+import { projectVerification } from "../verify/project";
+import { rateLimitTelegramSearch, reserveVerificationCredit } from "./rate-limit";
 import { getGeminiAssessment } from "./gemini-review";
 import { redisCredentials, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
 import { telegramButtonCommand, telegramKeyboard } from "./telegram-ui";
 import { getAiChatReply } from "./ai-chat";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "./support";
+import { readBooleanFlag } from "../verify/flags";
+import { tashkentDate } from "../verify/temporal";
+
+/** Called only after the webhook authenticates the event and handles payment updates. */
+export function telegramForwardPolicy() {
+  return readBooleanFlag(process.env.TELEGRAM_FORWARD_ORIGIN_ENABLED)
+    ? { referenceDate: tashkentDate(Date.now()) } : undefined;
+}
 
 const localStore = new Map<string, { value: string; expiry: number }>();
 let redisClient: Redis | undefined;
@@ -79,12 +92,24 @@ function createStore(botToken: string): TelegramStore {
 export async function processTelegramMessage(message: TelegramMessage, botToken: string) {
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Telegram protection is not configured");
+  const runtime = readBooleanFlag(process.env.TELEGRAM_VERIFY_V5) && verificationRuntime(60);
   return handleTelegramMessage(message, {
     store: createStore(botToken),
     userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
     lockToken: randomUUID,
     limit: (identifier, internet) => internet ? rateLimitTelegramInternet(identifier) : rateLimitTelegramRequest(identifier),
     assess: (text, locale) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000)),
+    verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
+      const { flags, store, namespace } = runtime;
+      const spend = async () => {
+        if (!await withinCreditBudget(store, flags, namespace, Date.now())) return false;
+        const quota = await reserveVerificationCredit(new Request("https://telegram.invalid"));
+        return quota.allowed && quota.configured;
+      };
+      const checked = await verify({ ...runtime, text, forwardOrigin, id: randomUUID(), startedAt: Date.now(),
+        authorizeInternet: () => rateLimitTelegramSearch(identifier), signal: AbortSignal.timeout(25_000), spend });
+      return projectVerification(checked, text, locale);
+    },
     chat: (messages, locale) => getAiChatReply(messages, locale),
     support: {
       ...getSupportAvailability(),

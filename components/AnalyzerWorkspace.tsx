@@ -237,7 +237,11 @@ function AnalyzerWorkspaceSession({
         if (useGemini !== null) setSourcesRequested(useGemini);
       }
       // analyzeText sends nothing when the check was cancelled or the page left meanwhile.
-      const nextResult = await analyzeText(normalizedText, {
+      const verified = process.env.NEXT_PUBLIC_VERIFY_V5_ENABLED === "true" && useGemini &&
+        !getCalculationAnalysis(normalizedText, locale)
+        ? await (await import("@/lib/verify/client")).checkV5(normalizedText, locale, controller.signal)
+        : null;
+      const nextResult = verified ?? await analyzeText(normalizedText, {
         useGemini: useGemini === true,
         locale,
         signal: controller.signal,

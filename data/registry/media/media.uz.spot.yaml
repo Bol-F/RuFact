@@ -1,0 +1,66 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.spot
+kind: media
+names:
+  uz-latn: Spot
+  uz-cyrl: null
+  ru: Spot
+  en: Spot
+aliases:
+- Spot.uz
+- SPOT.UZ
+match_policy:
+  bare_name_matching: false
+  reason: '''spot'' is a common English word.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: ООО «Afisha Media»
+  role: founder and publisher
+  type: private
+  country: UZ
+  evidence_url: https://www.spot.uz/ru/about/
+registration:
+  number: '1207'
+  date: 2019-08-13
+  evidence_url: https://www.spot.uz/ru/about/
+  note: Founded 2017.
+independence_group: grp.gazeta-afisha
+channels:
+- type: domain
+  value: spot.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.spot.uz/ru/about/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@spotuz'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.spot.uz/
+  checked_at: 2026-12-13
+languages: [ru, uz-latn]
+language_paths:
+  ru: /ru/
+  uz-latn: /oz/
+coverage: business and technology (site title)
+methodology:
+  editorial_contacts_url: https://www.spot.uz/ru/contact/
+  corrections_policy_url: null
+  corrections_note: Only a Ctrl+Enter typo-report widget; no published corrections policy found (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Grouped conservatively with gazeta.uz (see media.uz.gazeta); reviewer decision needed.

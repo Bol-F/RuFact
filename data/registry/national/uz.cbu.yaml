@@ -1,0 +1,67 @@
+# R4a registry draft - uz.cbu. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.cbu"
+kind: "regulator"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Markaziy banki"
+  uz-cyrl: "Ўзбекистон Республикаси Марказий банки"
+  ru: "Центральный банк Республики Узбекистан"
+  en: "Central Bank of the Republic of Uzbekistan"
+aliases:
+  - "Markaziy bank"
+  - "Марказий банк"
+  - "ЦБ"
+  - "ЦБ РУз"
+  - "Центробанк"
+  - "CBU"
+  - "The Central Bank of the Republic of Uzbekistan"
+jurisdiction: "UZ"
+authority:
+  - topic: "exchange_rates"
+    claim_types: ["official_decision", "official_statistic"]
+  - topic: "monetary_policy"
+    claim_types: ["official_decision", "official_statement"]
+  - topic: "banking"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+  - topic: "prices_inflation"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "cbu.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz"
+    checked_at: 2026-12-13
+    note: "The gov.uz homepage currency widget links https://cbu.uz/oz/arkhiv-kursov-valyut with the label 'www.cbu.uz' (link is in the JS chunk /_next/static/chunks/5552-f5d5ae1e0bd4ca8b.js loaded by that page)."
+  - type: "api"
+    value: "https://cbu.uz/uz/arkhiv-kursov-valyut/json/"
+    verification: "linked-from-official"
+    evidence_url: "https://cbu.uz/en/arkhiv-kursov-valyut/veb-masteram/"
+    checked_at: 2026-12-13
+    note: "Documented on cbu.uz itself (verified domain). Variants: /json/all/YYYY-MM-DD/, /json/{CCY}/YYYY-MM-DD/, same under /xml/, CSV at /en/services/open_data/rates/csv/. No terms of use or rate limits stated on the page."
+  - type: "telegram"
+    value: "@centralbankuzbekistan"
+    verification: "linked-from-official"
+    evidence_url: "https://cbu.uz/oz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains: []
+languages: ["uz-cyrl", "uz-latn", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Titles read 2026-12-13: oz locale 'Ўзбекистон Республикаси Марказий банки' (Cyrillic: on cbu.uz the 'oz' locale is Cyrillic, the reverse of gov.uz), ru 'Центральный банк Республики Узбекистан', en 'The Central Bank of the Republic of Uzbekistan'. uz-latn is a transliteration (same as the proposal example)."
+  - "API check (one keyless GET, 2026-12-13): https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/2026-12-01/ returned HTTP 200 application/json with fields id, Code, Ccy, CcyNm_RU, CcyNm_UZ, CcyNm_UZC, CcyNm_EN, Nominal, Rate, Diff, Date; Rate and Nominal are strings, Date is DD.MM.YYYY (USD 01.12.2026: Rate 12029.22)."
+  - "prices_inflation is limited to the bank's own statements (targets, forecasts); the official CPI belongs to uz.stat."
+  - "TLS certificate is domain-validated only."
+sources:
+  - url: "https://gov.uz/oz"
+    used_for: "link to cbu.uz (rates widget)"
+  - url: "https://cbu.uz/en/arkhiv-kursov-valyut/veb-masteram/"
+    used_for: "API documentation"
+  - url: "https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/2026-12-01/"
+    used_for: "API format check"
+  - url: "https://cbu.uz/oz/"
+    used_for: "uz-cyrl title, Telegram link"

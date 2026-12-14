@@ -1,0 +1,81 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.gazeta
+kind: media
+names:
+  uz-latn: Gazeta.uz
+  uz-cyrl: Газета.uz
+  ru: Газета.uz
+  en: Gazeta.uz
+aliases:
+- Газета.уз
+- GAZETA.UZ
+match_policy:
+  bare_name_matching: false
+  reason: '''gazeta'' means ''newspaper'' in Uzbek and Russian.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: ООО «Gazeta News»
+  role: founder and publisher
+  type: private
+  country: UZ
+  evidence_url: https://www.gazeta.uz/ru/about/
+registration:
+  number: '209073'
+  date: 2024-01-19
+  evidence_url: https://www.gazeta.uz/ru/about/
+  note: Internet-media certificate. Online since 11.08.2008; the logo and name are a trademark (certificate MGU
+    18444 of 27.08.2008).
+independence_group: grp.gazeta-afisha
+channels:
+- type: domain
+  value: gazeta.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.gazeta.uz/ru/about/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@gazetauz'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.gazeta.uz/ru/about/
+  checked_at: 2026-12-13
+  note: Linked on the Russian pages.
+- type: telegram
+  value: '@gazetauz_ozb'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.gazeta.uz/oz/about/
+  checked_at: 2026-12-13
+  note: Linked on the Uzbek Latin pages.
+languages: [ru, uz-latn, uz-cyrl, en]
+language_paths:
+  ru: /ru/
+  uz-latn: /oz/
+  uz-cyrl: /uz/
+  en: /en/
+methodology:
+  editorial_contacts_url: https://www.gazeta.uz/ru/contact/
+  corrections_policy_url: null
+  corrections_note: Only a Ctrl+Enter typo-report widget; no published corrections policy found on the about, terms
+    or contact pages (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- 'independence_group is CONSERVATIVE and needs a reviewer decision: the legal founders differ (Gazeta News LLC
+  here, Afisha Media LLC for spot.uz), but the contact page gives an advertising e-mail on the afishamedia.uz domain
+  and the about page lists Afisha.uz, Spot.uz, Zira.uz and Pogoda.uz as partners.'
+- General news, mainly Russian, with Uzbek and English versions.

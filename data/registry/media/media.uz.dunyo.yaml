@@ -1,0 +1,63 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.dunyo
+kind: state_media
+names:
+  uz-latn: «Dunyo» axborot agentligi
+  uz-cyrl: null
+  ru: null
+  en: Dunyo news agency
+aliases:
+- Dunyo axborot agentligi
+- dunyo.info
+match_policy:
+  bare_name_matching: false
+  reason: '''dunyo'' means ''world'' in Uzbek.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: not stated
+  role: unknown
+  type: state [inferred, unverified]
+  country: UZ
+  evidence_url: https://dunyo.info/about
+  note: Inferred from the contact e-mail on the mfa.uz domain and the sections for Foreign Ministry news; the founder
+    is not stated on the about page.
+independence_group: grp.uz-state
+channels:
+- type: domain
+  value: dunyo.info
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://dunyo.info/about
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@iadunyo_uz'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://dunyo.info/
+  checked_at: 2026-12-13
+languages: [uz-latn]
+coverage: foreign policy of Uzbekistan (self-description)
+methodology:
+  editorial_contacts_url: https://dunyo.info/contacts
+  corrections_policy_url: null
+  corrections_note: No corrections policy found (2026-12-13). The contacts page is linked from the site but was
+    not opened.
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- 'State media share the independence group grp.uz-state with the government bodies whose statements they carry:
+  a state outlet repeating an official statement is not independent corroboration of it.'
+- Only Uzbek Latin was observed; other language versions were not checked [unverified].

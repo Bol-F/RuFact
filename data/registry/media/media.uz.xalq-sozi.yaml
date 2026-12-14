@@ -1,0 +1,76 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.xalq-sozi
+kind: state_media
+names:
+  uz-latn: Xalq soʻzi
+  uz-cyrl: Халқ сўзи
+  ru: Народное слово
+  en: null
+aliases:
+- Xalq sözi
+- Xalq so'zi
+- «Xalq soʻzi» gazetasi
+- Халқ сўзи газетаси
+- «Народное слово»
+- xs.uz
+match_policy:
+  bare_name_matching: false
+  reason: '''xalq soʻzi'' / ''народное слово'' also mean ''the people''s word''.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: 'Founders: councils of the Legislative Chamber and the Senate of the Oliy Majlis [unverified]'
+  role: founder
+  type: state
+  country: UZ
+  evidence_url: https://statemediamonitor.com/2026/09/government-press-3/
+  note: SEARCH SNIPPET ONLY from a secondary monitor. The site title says 'Rasmiy naşri' (official edition). Confirm
+    on lex.uz.
+registration:
+  number: '1191'
+  date: 2017-09-22
+  evidence_url: https://xs.uz/uz/about
+  note: Online edition registered as electronic mass media; the page calls the number a licence.
+independence_group: grp.uz-state
+channels:
+- type: domain
+  value: xs.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://xs.uz/uz/about
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@xs_uz'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://xs.uz/
+  checked_at: 2026-12-13
+languages: [uz-latn, ru, en]
+language_paths:
+  uz-latn: /uz
+  ru: /ru
+  en: /en
+methodology:
+  editorial_contacts_url: https://xs.uz/uz/contact
+  corrections_policy_url: null
+  corrections_note: No corrections policy found (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- 'State media share the independence group grp.uz-state with the government bodies whose statements they carry:
+  a state outlet repeating an official statement is not independent corroboration of it.'
+- The Russian edition on the same domain is titled 'Народное слово' (https://xs.uz/ru). No Uzbek Cyrillic version
+  seen. The Latin site already uses the 2026 orthography ('Xalq sözi').
+- For republished official texts the primary source remains the issuing body or lex.uz.

@@ -1,0 +1,87 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.bbc.uzbek
+kind: media
+names:
+  uz-latn: BBC News Oʻzbek
+  uz-cyrl: null
+  ru: null
+  en: BBC News Uzbek
+aliases:
+- BBC News Özbek
+- BBC News O'zbek
+- BBC Uzbek
+- Би-би-си Ўзбек
+match_policy:
+  bare_name_matching: true
+  note: 'Do not alias bare ''BBC'' or ''Би-би-си'' to this entry: they also mean other BBC services.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: British Broadcasting Corporation (BBC World Service language service)
+  role: publisher
+  type: public_service
+  country: GB
+  evidence_url: https://www.bbc.com/uzbek/institutional-50220995
+independence_group: grp.bbc
+channels:
+- type: domain
+  value: bbc.com/uzbek
+  path_scope: ^https?://(www\.)?bbc\.com/uzbek(/|\?|#|$)
+  match:
+    host: bbc.com
+    path_prefixes: [/uzbek]
+    segment_boundary: true
+  include_subdomains: false
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.bbc.com/uzbek
+  checked_at: 2026-12-13
+  note: bbc.com/uzbek redirects to /uzbek/cyr. Other bbc.com paths are other BBC services, hence a path scope and
+    not the domain.
+- type: domain
+  value: bbc.co.uk/uzbek
+  path_scope: ^https?://(www\.)?bbc\.co\.uk/uzbek(/|\?|#|$)
+  match:
+    host: bbc.co.uk
+    path_prefixes: [/uzbek]
+    segment_boundary: true
+  include_subdomains: false
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.bbc.com/uzbek
+  checked_at: 2026-12-13
+  note: The bbc.com/uzbek pages link www.bbc.co.uk/uzbek (home, contact form, Uzbekistan section).
+- type: telegram
+  value: '@bbcuzbek'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://www.bbc.com/uzbek
+  checked_at: 2026-12-13
+  note: Linked as telegram.me/bbcuzbek.
+languages: [uz-cyrl, uz-latn]
+language_paths:
+  uz-cyrl: /uzbek/cyr
+  uz-latn: /uzbek/lat
+methodology:
+  editorial_contacts_url: https://www.bbc.com/uzbek/send/u50853929
+  corrections_policy_url: https://www.bbc.com/uzbek/institutional-50220995
+  corrections_note: 'Uzbek-language ''why you can trust the BBC'' page (datePublished 2020-01-07) describes the
+    corrections practice: a dated note at the end of a corrected story; minor errors fixed without a note. The BBC-wide
+    page https://www.bbc.co.uk/helpandfeedback/corrections_clarifications answered HTTP 200 (content not read).'
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Default script is CYRILLIC. The page title already uses the 2026 Latin spelling 'BBC News Özbek', also on the
+  Cyrillic pages; the Cyrillic body text writes the brand as 'Би-би-си'. 'Би-би-си Ўзбек' is a matching form, not
+  a title seen on the site.

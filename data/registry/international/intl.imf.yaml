@@ -1,0 +1,63 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: intl.imf
+kind: international
+names:
+  uz-latn: Xalqaro valyuta jamgʻarmasi
+  uz-cyrl: null
+  ru: Международный валютный фонд
+  en: International Monetary Fund
+aliases:
+- IMF
+- XVJ
+- МВФ
+- Xalqaro valyuta jamg'armasi
+match_policy:
+  bare_name_matching: true
+  case_sensitive_aliases: [IMF, XVJ, МВФ]
+jurisdiction: INT
+authority:
+- topic: international
+  claim_types: [official_decision, official_statement, official_statistic]
+independence_group: grp.imf
+secondary_topics:
+- topic: monetary_policy
+  claim_types: [official_statement]
+- topic: prices_inflation
+  claim_types: [official_statistic]
+- topic: budget_finance
+  claim_types: [official_statistic]
+- topic: banking
+  claim_types: [official_statement]
+- topic: statistics
+  claim_types: [official_statistic]
+channels:
+- type: domain
+  value: imf.org
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.imf.org/en/countries/uzb
+  checked_at: 2026-12-13
+  note: Country page 'Republic of Uzbekistan and the IMF' (read with WebFetch; curl gets HTTP 403).
+languages: [en]
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'jurisdiction INT is its own scope, NOT a superset of UZ: authority applies to global or attributed claims about
+  this organisation''s own acts (''the IMF forecasts...'', ''WHO recommends...''). For facts about Uzbekistan the
+  organisation is at most secondary (secondary_topics) and never outranks the national primary source.'
+- 'secondary_topics is fail-safe and informational: a loader that ignores it loses ranking hints but can never grant
+  primary status by mistake (unlike a ''level'' flag inside authority).'
+- The IMF has a Resident Representative Office in Uzbekistan (vacancy notice on the country page).
+- 'Never primary for Uzbekistan''s monetary policy decisions: those belong to the Central Bank (national registry).'
+- The DataMapper API (https://www.imf.org/external/datamapper/api/v1/...) answered HTTP 403 'Access Denied' to one
+  scripted GET on 2026-12-13, so no api channel is recorded [unverified].
+- Uzbek name 'Xalqaro valyuta jamgʻarmasi (XVJ)' seen in Uzbek-language news (uzdaily.uz search result); the Russian
+  name is the standard translation [unverified].

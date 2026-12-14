@@ -1,0 +1,37 @@
+# R4a registry draft - uz.tashmetro. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.tashmetro"
+kind: "soe"
+names:
+  uz-latn: "Toshkent metropoliteni"
+  uz-cyrl: "Тошкент метрополитени"
+  ru: "Ташкентский метрополитен"
+  en: "Tashkent Metro"
+aliases: ["Toshkent metrosi", "Ташкентское метро", "Tashkent metro"]
+jurisdiction: "UZ"
+authority:
+  - topic: "metro_public_transport"
+    claim_types: ["official_statement", "event"]
+channels:
+  - type: "domain"
+    value: "uzmetro.uz"
+    verification: "self-only"
+    evidence_url: "https://uzmetro.uz/"
+    checked_at: 2026-12-13
+    note: "Self-claim only: titles 'Toshkent metropoliteni — rasmiy veb-sayt', 'Ташкентский метрополитен — официальный сайт', 'Tashkent Metro — official website'. Not linked from the Tashkent city hokimiyat site (tashkent.uz) or from the Ministry of Transport pages in server HTML."
+legacy_domains: []
+languages: ["uz-latn", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Hazard: tashmetro.uz returned an 'Index of /' directory listing with wp-content on 2026-12-13 (abandoned site). Never treat it as official."
+  - "uzmetro.uz links the Telegram username Toshkent_metropoliteni_rasmiy; not recorded as a channel because the website itself is not verified."
+  - "uz-cyrl is a transliteration; legal form and parent body not checked [unverified]."
+sources:
+  - url: "https://uzmetro.uz/"
+    used_for: "self-claim titles"
+  - url: "https://tashkent.uz/uz"
+    used_for: "checked: no link to uzmetro.uz"

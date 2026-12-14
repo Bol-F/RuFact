@@ -1,0 +1,61 @@
+# R4a registry draft - uz.minenergy. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.minenergy"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Energetika vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Энергетика вазирлиги"
+  ru: "Министерство энергетики Республики Узбекистан"
+  en: "Ministry of Energy of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Energetika vazirligi"
+  - "Energetika vazirligi"
+  - "Энергетика вазирлиги"
+  - "Министерство энергетики"
+  - "Минэнерго"
+jurisdiction: "UZ"
+authority:
+  - topic: "energy_fuel"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+  - topic: "utilities"
+    claim_types: ["official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/minenergy"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?minenergy(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@minenergy_uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/minenergy"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "minenergy.uz"
+    observed: "redirects via www.minenergy.uz to https://gov.uz/uz/minenergy"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "306135831"
+  gov_uz_authority_id: 26
+  gov_uz_site_id: 21
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Energetika vazirligi)."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/minenergy"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

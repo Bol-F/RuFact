@@ -1,0 +1,81 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.kun
+kind: media
+names:
+  uz-latn: Kun.uz
+  uz-cyrl: Kun.uz
+  ru: Kun.uz
+  en: Kun.uz
+aliases:
+- KUN.UZ
+- Кун.уз
+- Kun uz
+match_policy:
+  bare_name_matching: false
+  reason: '''kun'' means ''day'' in Uzbek.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: «WEB EXPERT» MChJ
+  role: founder (muassis)
+  type: private
+  country: UZ
+  evidence_url: https://kun.uz/page/about
+  note: The Russian about page names the founder ЧП «WEB EXPERT» (private enterprise); the Uzbek page says MChJ
+    (LLC).
+registration:
+  number: 0987
+  date: 2015-06-22
+  evidence_url: https://kun.uz/page/about
+independence_group: grp.web-expert
+channels:
+- type: domain
+  value: kun.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://kun.uz/page/about
+  checked_at: 2026-12-13
+  note: m.kun.uz is the mobile version named on the about page.
+- type: telegram
+  value: '@kunuzofficial'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://kun.uz/page/about
+  checked_at: 2026-12-13
+  note: Linked as telegram.me/kunuzofficial on the about pages.
+- type: telegram
+  value: '@kunuzru'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://kun.uz/ru/page/about
+  checked_at: 2026-12-13
+  note: Linked on the Russian version.
+languages: [uz-latn, uz-cyrl, ru, en]
+language_paths:
+  uz-latn: /
+  uz-cyrl: /kr/
+  ru: /ru/
+  en: /en/
+methodology:
+  editorial_contacts_url: https://kun.uz/contact
+  corrections_policy_url: null
+  corrections_note: No corrections policy found on the about or contact pages (2026-12-13). The about page says
+    an author's view and the editorial view may differ.
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Project since January 2012 (about page). The Latin pages already use the 2026 orthography (e.g. 'köçiriş', 'boşqa').
+- General news.

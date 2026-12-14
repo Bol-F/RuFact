@@ -1,0 +1,66 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: intl.adb
+kind: international
+names:
+  uz-latn: Osiyo taraqqiyot banki
+  uz-cyrl: null
+  ru: Азиатский банк развития
+  en: Asian Development Bank
+aliases:
+- ADB
+- OTB
+- АБР
+match_policy:
+  bare_name_matching: true
+  case_sensitive_aliases: [ADB, OTB, АБР]
+jurisdiction: INT
+authority:
+- topic: international
+  claim_types: [official_decision, official_statement, official_statistic]
+independence_group: grp.adb
+secondary_topics:
+- topic: budget_finance
+  claim_types: [official_statistic]
+- topic: energy_fuel
+  claim_types: [official_statistic]
+- topic: transport
+  claim_types: [official_statistic]
+- topic: water
+  claim_types: [official_statistic]
+- topic: agriculture
+  claim_types: [official_statistic]
+- topic: statistics
+  claim_types: [official_statistic]
+channels:
+- type: domain
+  value: adb.org
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://www.adb.org/where-we-work/uzbekistan
+  checked_at: 2026-12-13
+  note: Country page 'Uzbekistan and ADB' (read with WebFetch; curl gets a bot challenge). Uzbekistan Resident Mission
+    (URM) in Tashkent.
+languages: [en, uz-latn]
+language_paths:
+  en: /where-we-work/uzbekistan
+  uz-latn: /uz/where-we-work/uzbekistan
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'jurisdiction INT is its own scope, NOT a superset of UZ: authority applies to global or attributed claims about
+  this organisation''s own acts (''the IMF forecasts...'', ''WHO recommends...''). For facts about Uzbekistan the
+  organisation is at most secondary (secondary_topics) and never outranks the national primary source.'
+- 'secondary_topics is fail-safe and informational: a loader that ignores it loses ranking hints but can never grant
+  primary status by mistake (unlike a ''level'' flag inside authority).'
+- 'The Uzbek names come from adb.org page titles seen in search results (''Oʻzbekiston va OTB'', ''Osiyo taraqqiyot
+  banki va Oʻzbekiston: maʼlumotlar varaqasi''); the Uzbek page itself was not opened [unverified]. Useful for Uzbek-language
+  retrieval if confirmed.'
+- Country forecasts come from the Asian Development Outlook (the country page links /countries/uzbekistan/economy).

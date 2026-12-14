@@ -1,0 +1,80 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: media.uz.daryo
+kind: media
+names:
+  uz-latn: Daryo
+  uz-cyrl: null
+  ru: Daryo
+  en: Daryo
+aliases:
+- Daryo.uz
+- DARYO.UZ
+- Дарё.уз
+match_policy:
+  bare_name_matching: false
+  reason: '''daryo'' means ''river'' in Uzbek.'
+jurisdiction: UZ
+authority: []
+publisher:
+  name: «Simple Networking Solutions» MChJ
+  role: copyright holder (founder not stated)
+  type: private
+  country: UZ
+  evidence_url: https://daryo.uz/contact/
+registration:
+  number: 0944
+  date: 2015-03-13
+  evidence_url: https://daryo.uz/page/internet-nashr/
+independence_group: grp.simple-networking-solutions
+channels:
+- type: domain
+  value: daryo.uz
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://daryo.uz/page/internet-nashr/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@Daryo'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://daryo.uz/contact/
+  checked_at: 2026-12-13
+  note: Linked on the Uzbek pages.
+- type: telegram
+  value: '@daryo_central_asia'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://daryo.uz/ru/
+  checked_at: 2026-12-13
+  note: Linked on the Russian version.
+languages: [uz-latn, uz-cyrl, ru, en]
+language_paths:
+  uz-latn: /
+  uz-cyrl: /uz/
+  ru: /ru/
+  en: /en/
+methodology:
+  editorial_contacts_url: https://daryo.uz/contact/
+  corrections_policy_url: null
+  corrections_note: The contact page invites reports of errors and objections and there is a Ctrl+Enter widget,
+    but no published corrections policy was found (2026-12-13).
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Media are never primary (authority: []). They can be secondary evidence and count towards the ''two independent
+  sources'' rule only across different independence_group values. The UI never labels an outlet reliable or unreliable
+  (proposal 4.5).'
+- Operating since January 2013. 'Дарё.уз' is a transliterated matching form, not a name seen on the site.
+- The editorial address (Navoiy 30, Tashkent) is shared with xabar.uz and podrobno.uz; a shared building is not
+  evidence of common ownership.
+- General news.

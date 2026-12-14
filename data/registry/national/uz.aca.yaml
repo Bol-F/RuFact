@@ -1,0 +1,51 @@
+# R4a registry draft - uz.aca. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.aca"
+kind: "agency"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Korrupsiyaga qarshi kurashish agentligi"
+  uz-cyrl: "Ўзбекистон Республикаси Коррупцияга қарши курашиш агентлиги"
+  ru: "Агентство по противодействию коррупции Республики Узбекистан"
+  en: "Anti-Corruption Agency of the Republic of Uzbekistan"
+aliases:
+  - "Korrupsiyaga qarshi kurashish agentligi"
+  - "Özbekiston Respublikasi Korrupsiyaga qarşi kuraşiş agentligi"
+  - "Антикоррупционное агентство"
+  - "Antikor"
+jurisdiction: "UZ"
+authority:
+  - topic: "anticorruption"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "aca.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/advice/671/document/2842"
+    checked_at: 2026-12-13
+    note: "The gov.uz page links https://anticorruption.uz/uz, which answered 301 to https://aca.uz/oz on 2026-12-13; verification therefore rests on the redirect."
+  - type: "telegram"
+    value: "@antikor_uzb"
+    verification: "linked-from-official"
+    evidence_url: "https://aca.uz/oz"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+    note: "Also linked directly from https://gov.uz/oz/advice/671/document/2842."
+legacy_domains:
+  - value: "anticorruption.uz"
+    observed: "301 redirect to https://aca.uz/oz (the linked address on gov.uz)"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "ru", "en"]
+valid_from: 2020-06-29
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Titles read 2026-12-13: uz (new alphabet) 'Korrupsiyaga qarşi kuraşiş agentligi Özbekiston Respublikasi', ru and en as in names. uz-latn converted to the classic alphabet; uz-cyrl is a transliteration."
+  - "Created by Resolution PQ-4761 of 29.06.2020 (https://lex.uz/docs/-4875782) according to search-result titles; the act text was not opened [unverified]."
+  - "TLS certificate is domain-validated only."
+sources:
+  - url: "https://gov.uz/oz/advice/671/document/2842"
+    used_for: "link to anticorruption.uz and Telegram"
+  - url: "https://aca.uz/oz"
+    used_for: "titles, Telegram link"

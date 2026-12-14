@@ -1,0 +1,50 @@
+# R4a registry draft - uz.supreme_court. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.supreme_court"
+kind: "court"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Oliy sudi"
+  uz-cyrl: "Ўзбекистон Республикаси Олий суди"
+  ru: "Верховный суд Республики Узбекистан"
+  en: "Supreme Court of the Republic of Uzbekistan"
+aliases: ["Oliy sud", "Олий суд", "Верховный суд"]
+jurisdiction: "UZ"
+authority:
+  - topic: "justice_courts"
+    claim_types: ["official_decision", "official_statement", "official_statistic"]
+channels:
+  - type: "domain"
+    value: "sud.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pages/state_authority"
+    checked_at: 2026-12-13
+    note: "Linked as https://sud.uz/ ('Oliy sud')."
+  - type: "telegram"
+    value: "@oliysuduz"
+    verification: "linked-from-official"
+    evidence_url: "https://sud.uz/"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+    note: "sud.uz also links a bot (suduzbot), not recorded."
+legacy_domains:
+  - value: "oliysud.uz"
+    observed: "TLS certificate for a different name; do not use"
+    checked_at: 2026-12-13
+  - value: "supcourt.uz"
+    observed: "TLS chain to an untrusted root; do not use"
+    checked_at: 2026-12-13
+languages: []
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers: {}
+notes:
+  - "Site title is just 'SUD.UZ'; names follow the gov.uz link label 'Oliy sud' and standard forms; ru and en names not read on a page [unverified]. sud.uz shows the Supreme Court structure (Plenum, Presidium). Locales not determined."
+  - "sud.uz links gov.uz, president.uz, senat.uz, parliament.gov.uz and my.gov.uz."
+  - "Candidate sibling entry: Constitutional Court, konstsud.uz (linked from the same gov.uz page; title 'Ўзбекистон Республикаси Конституциявий суди'; Telegram 'Konstsud' linked from konstsud.uz)."
+sources:
+  - url: "https://gov.uz/oz/pages/state_authority"
+    used_for: "link"
+  - url: "https://sud.uz/"
+    used_for: "content, Telegram link"

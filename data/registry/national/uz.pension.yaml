@@ -1,0 +1,62 @@
+# R4a registry draft - uz.pension. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.pension"
+kind: "agency"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Iqtisodiyot va moliya vazirligi huzuridagi budjetdan tashqari Pensiya jamgʻarmasi"
+  uz-cyrl: "Ўзбекистон Республикаси Иқтисодиёт ва молия вазирлиги ҳузуридаги бюджетдан ташқари Пенсия жамғармаси"
+  ru: "Внебюджетный Пенсионный фонд при Министерстве экономики и финансов"
+  en: "Off-budgetary Pension Fund under the Ministry of economy and finance"
+aliases:
+  - "Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi huzuridagi budjetdan taşqari Pensiya jamğarmasi"
+  - "Pensiya jamgʻarmasi"
+  - "Пенсия жамғармаси"
+  - "Пенсионный фонд"
+  - "Pension Fund"
+jurisdiction: "UZ"
+authority:
+  - topic: "pensions_social"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/pj"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?pj(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/12"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 12 (Funds (Jamgʻarmalar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@PensionFundRUz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/pj"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "pfru.uz"
+    observed: "redirects to https://gov.uz/uz/pj"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "205403264"
+  gov_uz_authority_id: 123
+  gov_uz_site_id: 35
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi huzuridagi budjetdan taşqari Pensiya jamğarmasi)."
+  - "Kind 'agency' stands for an off-budget fund (no 'fund' kind in the enum)."
+  - "Names: oz from https://gov.uz/oz/all_ministry/12; uz-cyrl from the title of the redirected pfru.uz page; ru and en from the ru/en directory pages."
+  - "Scope is pensions only. The National Agency for Social Protection (created 2023-06-01 per a president.uz search snippet [unverified]) handles social protection; its website was not found - unresolved."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/12"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/12"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/12"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/12"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/pj"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

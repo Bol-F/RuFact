@@ -1,0 +1,64 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: factcheck.ee.provereno
+kind: fact_checker
+names:
+  uz-latn: null
+  uz-cyrl: null
+  ru: Проверено.Медиа
+  en: Provereno.Media
+aliases:
+- Provereno.Media
+- provereno.media
+match_policy:
+  bare_name_matching: false
+  reason: '''проверено'' means ''checked / verified'' in Russian.'
+jurisdiction: INT
+authority: []
+publisher:
+  name: Faktikontrollilabor Provereno MTÜ (registry code 80623778)
+  role: owner
+  type: nonprofit
+  country: EE
+  evidence_url: https://provereno.media/about/
+independence_group: grp.provereno
+channels:
+- type: domain
+  value: provereno.media
+  include_subdomains: true
+  verification: self-only
+  method: self-published
+  evidence_url: https://provereno.media/about/
+  checked_at: 2026-12-13
+- type: telegram
+  value: '@provereno_media'
+  telegram_peer_id: null
+  verification: self-only
+  method: link-from-own-site
+  evidence_url: https://provereno.media/
+  checked_at: 2026-12-13
+  note: Linked as the web preview t.me/s/provereno_media.
+languages: [ru]
+methodology:
+  editorial_contacts_url: https://provereno.media/about/
+  corrections_policy_url: https://provereno.media/rules-for-making-corrections-and-additions/
+  ifcn_status: verified_signatory
+  ifcn_profile_url: https://ifcncodeofprinciples.poynter.org/profile/provereno.media
+  ifcn_note: 'Profile: country Estonia, language Russian, badge issued 12 Aug 2026. Also an EFCSN member (about
+    page).'
+  claimreview_markup: present
+  claimreview_note: schema.org ClaimReview JSON-LD found in one article checked on 2026-12-13; RSS feed https://provereno.media/feed/
+    is advertised on the home page.
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'Fact-checkers are never primary (authority: []). Their published checks can be shown as related prior checks
+  with a link; RuFact must not copy another organisation''s verdict as its own.'
+- Russian-language fact-checking, relevant to Russian-language claims that circulate in Uzbekistan. Uzbekistan-specific
+  coverage was not assessed. Legal seat Estonia; coverage not country-specific (jurisdiction INT).

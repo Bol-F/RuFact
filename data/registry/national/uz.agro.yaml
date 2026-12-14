@@ -1,0 +1,66 @@
+# R4a registry draft - uz.agro. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.agro"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Qishloq xoʻjaligi vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Қишлоқ хўжалиги вазирлиги"
+  ru: "Министерство сельского хозяйства Республики Узбекистан"
+  en: "Ministry of Agriculture of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Qişloq xöjaligi vazirligi"
+  - "Qishloq xoʻjaligi vazirligi"
+  - "Қишлоқ хўжалиги вазирлиги"
+  - "Минсельхоз"
+  - "Министерство сельского хозяйства"
+jurisdiction: "UZ"
+authority:
+  - topic: "agriculture"
+    claim_types: ["official_decision", "official_statistic", "official_statement"]
+channels:
+  - type: "domain"
+    value: "gov.uz/agro"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?agro(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@uzagroministry"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/agro"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+  - type: "domain"
+    value: "agro.gov.uz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/agro"
+    checked_at: 2026-12-13
+    note: "Linked from the sub-site (monitoring); page title 'Agroportal'. Exact host only."
+legacy_domains:
+  - value: "agro.uz"
+    observed: "connection timed out; lapse hazard"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "305636074"
+  gov_uz_authority_id: 24
+  gov_uz_site_id: 19
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Qişloq xöjaligi vazirligi)."
+  - "The gov.uz en directory name reads 'Ministry of Agriculture Resources' (sic); en normalised here."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/agro"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"

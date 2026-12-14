@@ -1,0 +1,52 @@
+# DRAFT registry entry (R4b: regional, media, international), researched 2026-12-13.
+# NOT REVIEWED. Needs the two-reviewer check (one Uzbek speaker) before use; who reviews is open decision D5.
+# Every evidence_url was read on 2026-12-13 unless a note says 'search snippet'. '[unverified]' marks facts
+# not confirmed on a primary page. Media carry no authority and are never shown as reliable or unreliable.
+id: intl.un.uzbekistan
+kind: international
+names:
+  uz-latn: Oʻzbekistonda Birlashgan Millatlar Tashkiloti jamoasi
+  uz-cyrl: null
+  ru: Организация Объединенных Наций в Узбекистане
+  en: United Nations in Uzbekistan
+aliases:
+- UN in Uzbekistan
+- O'zbekistonda Birlashgan Millatlar Tashkiloti jamoasi
+- BMT Oʻzbekistondagi vakolatxonasi
+- ООН в Узбекистане
+- UN Country Team in Uzbekistan
+jurisdiction: UZ
+authority:
+- topic: international
+  claim_types: [official_statement]
+independence_group: grp.un
+secondary_topics: []
+channels:
+- type: domain
+  value: uzbekistan.un.org
+  include_subdomains: false
+  verification: self-only
+  method: self-published
+  evidence_url: https://uzbekistan.un.org/en
+  checked_at: 2026-12-13
+  note: Subdomain of un.org. Match this entry before intl.un (most specific channel wins).
+languages: [en, ru, uz-latn]
+language_paths:
+  en: /en
+  ru: /ru
+  uz-latn: /uz
+valid_from: null
+valid_to: null
+review:
+  status: unreviewed
+  reviewers: []
+  note: Needs two reviewers, one an Uzbek speaker (proposal 4.4). Who reviews is open decision D5.
+notes:
+- 'jurisdiction INT is its own scope, NOT a superset of UZ: authority applies to global or attributed claims about
+  this organisation''s own acts (''the IMF forecasts...'', ''WHO recommends...''). For facts about Uzbekistan the
+  organisation is at most secondary (secondary_topics) and never outranks the national primary source.'
+- Covers statements of the UN Country Team and the Resident Coordinator Office. Statements of individual UN agencies
+  (UNICEF, UNDP, WHO...) should be attributed to that agency.
+- The Cooperation Framework (UNSDCF) 2026–2030 was signed by the Government and the UN in October 2025 (home page).
+- No Telegram channel is linked from the site; X, Facebook, Instagram and YouTube are (not recorded).
+- '''BMT Oʻzbekistondagi vakolatxonasi'' is a matching form, not seen on the site; the uz-cyrl name was not observed.'

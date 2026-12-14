@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseTelegramPaymentUpdate, parseTelegramUpdate, verifyTelegramSecret } from "@/lib/server/telegram-core";
-import { processTelegramMessage, processTelegramPayment } from "@/lib/server/telegram";
+import { processTelegramMessage, processTelegramPayment, telegramForwardPolicy } from "@/lib/server/telegram";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       await processTelegramPayment(payment);
       return NextResponse.json({ ok: true }, { headers });
     }
-    const message = parseTelegramUpdate(update);
+    const message = parseTelegramUpdate(update, telegramForwardPolicy());
     if (!message) return NextResponse.json({ ok: true }, { headers });
     const status = await processTelegramMessage(message, botToken);
     // Retry active deliveries instead of acknowledging work that has not finished.

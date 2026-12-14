@@ -1,0 +1,62 @@
+# R4a registry draft - uz.iiv. Not reviewed (needs two reviewers, decision D5).
+# All facts read on 2026-12-13 from the URLs in channels[].evidence_url, sources[] and notes.
+# [unverified] marks anything not confirmed on a page.
+id: "uz.iiv"
+kind: "ministry"
+names:
+  uz-latn: "Oʻzbekiston Respublikasi Ichki ishlar vazirligi"
+  uz-cyrl: "Ўзбекистон Республикаси Ички ишлар вазирлиги"
+  ru: "Министерство внутренних дел Республики Узбекистан"
+  en: "Ministry of Internal Affairs of the Republic of Uzbekistan"
+aliases:
+  - "Özbekiston Respublikasi Içki işlar vazirligi"
+  - "Ichki ishlar vazirligi"
+  - "Ички ишлар вазирлиги"
+  - "МВД"
+  - "МВД Узбекистана"
+  - "IIV"
+jurisdiction: "UZ"
+authority:
+  - topic: "internal_affairs_police"
+    claim_types: ["official_statement", "event", "official_statistic"]
+channels:
+  - type: "domain"
+    value: "gov.uz/iiv"
+    path_scope: "^https?://(www\\.)?gov\\.uz/((oz|uz|ru|en)/)?iiv(/|\\?|#|$)"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/all_ministry/1"
+    checked_at: 2026-12-13
+    note: "Listed in the gov.uz directory, category 1 (Ministries (Vazirliklar)). Shared host: match host plus this path prefix only."
+  - type: "telegram"
+    value: "@iivuz"
+    verification: "linked-from-official"
+    evidence_url: "https://gov.uz/oz/iiv"
+    checked_at: 2026-12-13
+    telegram_peer_id: null
+legacy_domains:
+  - value: "iiv.uz"
+    observed: "DNS resolution failed; lapse hazard"
+    checked_at: 2026-12-13
+languages: ["uz-latn", "uz-cyrl", "ru", "en"]
+valid_from: null
+valid_to: null
+predecessor: []
+identifiers:
+  tin: "200637696"
+  gov_uz_authority_id: 11
+  gov_uz_site_id: 9
+notes:
+  - "uz-latn is given in the classic Latin alphabet, transliterated from the gov.uz oz-locale name, which gov.uz shows in the new alphabet (alias: Özbekiston Respublikasi Içki işlar vazirligi)."
+  - "The gov.uz oz-locale name contains Cyrillic homoglyphs (а/е/о) inside Latin words; stored here with Latin letters. Alias normalisation must fold confusables."
+  - "Migration and citizenship functions not checked [unverified]; topic migration not assigned."
+sources:
+  - url: "https://gov.uz/oz/all_ministry/1"
+    used_for: "name (oz locale)"
+  - url: "https://gov.uz/uz/all_ministry/1"
+    used_for: "name (uz locale)"
+  - url: "https://gov.uz/ru/all_ministry/1"
+    used_for: "name (ru locale)"
+  - url: "https://gov.uz/en/all_ministry/1"
+    used_for: "name (en locale)"
+  - url: "https://gov.uz/oz/iiv"
+    used_for: "TIN, linked Telegram, siteId (server-rendered page payload)"
