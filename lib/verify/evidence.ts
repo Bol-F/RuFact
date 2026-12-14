@@ -1,22 +1,27 @@
 import { assessSource, type AuthorityClaim } from "./authority.ts";
+import { claimDay } from "./claim-day.ts";
 import {
   MAX_EVIDENCE_PER_CLAIM, type ClaimEvidenceV5, type ClaimResultV5, type ClaimVerdict,
   type SourceV5, type UnverifiedReason,
 } from "./contract.ts";
-import { extractNumbers, extractUzDates, negationFlags, polarity } from "./extractors.ts";
+import { citationContext, conflictCheck, denial, mismatch, sentenceKey, supportFailure } from "./evidence-text.ts";
+import { extractNumbers, extractUzDates } from "./extractors.ts";
 import { conflictingFact, type FactHistory } from "./facts.ts";
-import { isFiller } from "./fillers.ts";
 import { originGroups } from "./independence.ts";
 import { findRegistryAliases, getRegistryEntry } from "./registry/index.ts";
+import { STATE_BODY_KINDS, STATE_GROUP, type RegistryKind } from "./registry/types.ts";
 import { segmentText } from "./segment.ts";
 import { timeGate, type Timeline } from "./temporal.ts";
 import { prepareText } from "./text-prep.ts";
-import { analysisText, type Lang } from "./uz-script.ts";
+import { strictKey } from "./uz-script.ts";
+export { mergedPolarity, supportFailure } from "./evidence-text.ts";
 
 export interface Page {
   url: string;
   title: string;
   text: string;
+  /** Exact contiguous portions shown to the assessor, when shorter than the page. */
+  passages?: readonly string[];
   provenance: "page" | "snippet";
   published?: string;
   // Trusted metadata only, never supplied by the model.
@@ -29,77 +34,20 @@ export interface Assessment {
   citations: { index: number; quote: string; stance: "supports" | "refutes" | "context" }[];
 }
 
-const CURRENT = /(?:^|[^\p{L}])(?:bugun|ertaga|hozir|kecha|joriy|shu oydan|бугун|эртага|ҳозир|кеча|сегодня|завтра|сейчас|today|tomorrow|currently|now)(?!\p{L})/iu;
-const REPORT = /ko[ʻʼ'‘’]ra|xabariga|ma[ʻʼ'‘’]lumotiga|кўра|по данным|сообщает|according to|reported by/iu;
+const CURRENT = /(?<!\p{L})(?:bugun|ertaga|hozir|kecha|joriy|shu oydan|бугун|эртага|ҳозир|кеча|сегодня|завтра|сейчас|вчера|today|tomorrow|yesterday|currently|now)(?!\p{L})/iu;
+const FUTURE = /(?<!\p{L})(?:ertaga|эртага|завтра|tomorrow)(?!\p{L})/iu;
+const REPORT = /ko[ʻʼ'‘’]ra|xabariga|ma[ʻʼ'‘’]lumotiga|кўра|хабарига|маълумотига|по данным|сообщает|со ссылкой|according to|reported by|citing/iu;
+const state = new Set<RegistryKind>([...STATE_BODY_KINDS, "state_media"]);
 
-function comparable(text: string, lang: Lang) {
-  return analysisText(text, lang).text.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-
-function numbersIn(text: string, lang: Lang) {
-  return extractNumbers(text, lang).map(hit => hit.values.length === 1
-    ? String(hit.values[0]) + ":" + (hit.unit ?? "") + ":" + (hit.relation ?? "") : null);
-}
-
-function factualParts(text: string) {
-  return segmentText(text).segments.map(s => text.slice(s.start, s.end))
-    .filter(part => /[\p{L}\p{N}]/u.test(part) && !isFiller(part));
-}
-
-export function mergedPolarity(text: string, lang: Lang) {
-  const values = new Set(factualParts(text).map(part => polarity(part, lang)));
-  return values.size === 1 ? [...values][0] : "unclear";
-}
-
-// Verify the whole claim, even when a model attaches both sentences to the same citation.
-export function supportFailure(text: string, quote: string, lang: Lang): UnverifiedReason | null {
-  const expected = factualParts(text);
-  if (!expected.length) return "insufficient-coverage";
-  const actual = factualParts(quote);
-  const signs = (s: string) => s.match(/(?:^|\s)[+−-]\s*\d+/gu)?.map(x => x.trim()).join("|") ?? "";
-  if (signs(text) !== signs(quote)) return "number-not-in-evidence";
-  const numbers = numbersIn(quote, lang);
-  if (numbersIn(text, lang).some(n => n === null || !numbers.includes(n))) return "number-not-in-evidence";
-  if (lang === "uz") {
-    const dates = extractUzDates(quote);
-    if (extractUzDates(text).some(d => !dates.some(x => d.value === x.value && d.relation === x.relation))) {
-      return "date-not-in-evidence";
-    }
-  }
-  if (negationFlags(quote, lang).some(n => n.kind === "denial")) return "denial-veto";
-  const used = new Set<number>();
-  for (const part of expected) {
-    const key = comparable(part, lang);
-    const index = actual.findIndex((sentence, i) => !used.has(i) &&
-      (" " + comparable(sentence, lang) + " ").includes(" " + key + " "));
-    if (index === -1) return "insufficient-coverage";
-    used.add(index);
-    const a = polarity(part, lang), b = polarity(actual[index], lang);
-    if (a === "unclear" || b === "unclear" || a !== b) return "polarity-veto";
-  }
-  return null;
-}
-
-function mismatch(text: string, quote: string, lang: Lang): ClaimEvidenceV5["mismatch"] {
-  if (factualParts(text).length !== 1 || factualParts(quote).length !== 1) return null;
-  const a = mergedPolarity(text, lang), b = mergedPolarity(quote, lang);
-  if (a === "unclear" || b === "unclear") return null;
-  const left = extractNumbers(text, lang), right = extractNumbers(quote, lang);
-  if (left.length === 1 && right.length === 1 && !left[0].relation && !right[0].relation &&
-      left[0].unit && left[0].unit === right[0].unit && left[0].values.length === 1 &&
-      right[0].values.length === 1 && left[0].values[0] !== right[0].values[0]) {
-    const withoutNumber = (s: string, [start, end]: readonly [number, number]) =>
-      comparable(s.slice(0, start) + " " + s.slice(end), lang);
-    const subject = withoutNumber(text, left[0].span);
-    if (subject.length >= 5 && subject === withoutNumber(quote, right[0].span)) return "number";
-  }
-  if (a === b) return null;
-  const affirmative = comparable(a === "affirmative" ? text : quote, lang);
-  const negative = a === "negated" ? text : quote;
-  const markers = negationFlags(negative, lang).filter(n => n.kind === "particle");
-  if (markers.length !== 1 || affirmative.length < 5) return null;
-  const [start, end] = markers[0].span;
-  return affirmative === comparable(negative.slice(0, start) + " " + negative.slice(end), lang) ? "polarity" : null;
+// Include the publishing organisation as well as every identifiable upstream
+// group. A source reference only merges groups and can never confer authority.
+function reportedGroups(sentence: string, date: string, today: string) {
+  if (!REPORT.test(sentence)) return [];
+  return findRegistryAliases(sentence, { asOf: date, reviewDate: today }).flatMap(m => {
+    const entry = m.registryId && getRegistryEntry(m.registryId);
+    if (!entry || !m.resolvesAttribution) return [];
+    return [state.has(entry.kind) ? STATE_GROUP : entry.independenceGroup ?? "grp." + entry.id];
+  });
 }
 
 export function authorityClaim(c: ClaimResultV5, today: string, claimDate: string): AuthorityClaim {
@@ -109,6 +57,31 @@ export function authorityClaim(c: ClaimResultV5, today: string, claimDate: strin
 
 function quotedWords(text: string) {
   return /[«“"]([^»”"\n]{3,})[»”"]/u.exec(text)?.[1];
+}
+
+// An organisation mentioned in a report is not necessarily the speaker. Accept
+// direct frames only. Titles in quotation marks alone never establish speech.
+function attachedSpeaker(sentence: string, claim: ClaimResultV5, date: string, today: string) {
+  const [speaker, other] = findRegistryAliases(sentence, { asOf: date, reviewDate: today });
+  if (!claim.attributedTo || !speaker?.resolvesAttribution || other || speaker.registryId !== claim.attributedTo) return false;
+  const tail = sentence.slice(speaker.end).trim().replace(/^of Uzbekistan\s+/iu, "")
+    .replace(/[«“"][^»”"\n]{3,}[»”"]/u, "#").replace(/[\s,:.!\-—]+/gu, " ").trim();
+  const verb = /^(?:dedi|aytdi|xabar berdi|ma[ʼʻ‘’']lum qildi|ta[ʼʻ‘’']kidladi|деди|айтди|хабар берди|маълум қилди|таъкидлади|сказал[аи]?|заявил[аи]?|сообщил[аи]?|объявил[аи]?|said|announced|stated|reported)(?!\p{L})/iu;
+  if (claim.claimType === "quote") {
+    const words = quotedWords(claim.displayQuote);
+    if (!words || quotedWords(sentence) !== words) return false;
+    return (tail.startsWith("# ") || tail.endsWith(" #")) && tail.replace(/^# | #$/u, "").replace(verb, "") === "";
+  }
+  return verb.test(tail);
+}
+
+// Only a denial of the speech act itself counts. Replacing a negation inside
+// the quotation would change the exact words, which are checked separately.
+function affirmativeFrame(sentence: string) {
+  return sentence.replace(/(?<!\p{L})demadi(?!\p{L})/iu, "dedi")
+    .replace(/(?<!\p{L})демади(?!\p{L})/iu, "деди")
+    .replace(/(?<!\p{L})не (сказал[аи]?|заявил[аи]?)(?!\p{L})/iu, "$1")
+    .replace(/\bdid not say\b/iu, "said");
 }
 
 export function validateAssessment(
@@ -122,66 +95,74 @@ export function validateAssessment(
   let failure: UnverifiedReason = pages.length ? "model-unverified" : "no-sources";
   const lang = claim.language === "unknown" ? "uz" : claim.language;
   const text = claim.displayQuote;
-  const current = CURRENT.test(text);
+  const day = claimDay(text);
+  const current = CURRENT.test(text) || extractUzDates(text).some(d => d.kind === "relative");
   const speaker = claim.claimType === "official_statement" || claim.claimType === "quote";
-  const date = claim.asOf ?? referenceDate;
+  const date = claim.asOf ?? day.asOf ?? referenceDate;
   const context = authorityClaim(claim, today, date);
   const origins = [];
   const seen = new Set<number>();
-  if (speaker) result.authenticity = "not-found";
+  if (speaker) {
+    result.scope = "statement-made";
+    result.authenticity = "not-found";
+  }
+  if (day.ambiguous || day.asOf && day.asOf !== date || current && date !== referenceDate ||
+      date > today || !speaker && FUTURE.test(text)) {
+    result.reasons.push("date-ambiguous");
+    return { result, sources, rejected };
+  }
+  const assessed = pages.map(page => {
+    const authority = assessSource(page.url, context, { provenance: page.provenance });
+    const reason = page.published && page.published > today ? "date-mismatch" :
+      day.asOf && page.published && page.published < day.asOf && !page.timeline ? "evidence-older-than-claim" :
+      timeGate(assessment.verdict, date, { ...page.timeline, published: page.published }, current).reason;
+    const eligible = ["primary", "official", "secondary"].includes(authority.standing) && page.provenance === "page";
+    return { authority, reason, segments: eligible && !reason ? segmentText(page.text) : null };
+  });
   for (const citation of assessment.citations.slice(0, MAX_EVIDENCE_PER_CLAIM)) {
     const page = pages[citation.index];
     if (!page || seen.has(citation.index) || !citation.quote.trim() || citation.quote.length > 800 ||
-        !page.text.includes(citation.quote)) {
+        !page.text.includes(citation.quote) || (page.passages &&
+          !page.passages.some(p => p.includes(citation.quote) && page.text.includes(p)))) {
       rejected++;
       failure = "quote-not-found";
       continue;
     }
     seen.add(citation.index);
     if (page.provenance !== "page") { failure = "page-not-read"; continue; }
-    const authority = assessSource(page.url, context, { provenance: "page" });
-    if (!["primary", "official", "secondary"].includes(authority.standing)) {
-      failure = "no-primary-source";
-      continue;
-    }
+    const { authority, reason, segments } = assessed[citation.index];
+    if (!segments) { failure = reason ?? "no-primary-source"; continue; }
     const prepared = prepareText(citation.quote);
     const quote = prepared.text;
-    const offset = page.text.indexOf(citation.quote);
-    const surrounding = segmentText(page.text).coarse.filter(s => s.start < offset + citation.quote.length && s.end > offset)
-      .map(s => page.text.slice(s.start,s.end)).join(" ");
-    if (negationFlags(surrounding, lang).some(n => n.kind === "denial") ||
-        mergedPolarity(surrounding, lang) !== mergedPolarity(quote, lang)) {
-      failure = "denial-veto";
+    const located = citationContext(page.text, segments.coarse, citation.quote);
+    if (!located) { failure = "quote-not-found"; rejected++; continue; }
+    if (located.denied || denial(page.title)) { failure = "denial-veto"; continue; }
+    const { sentence } = located;
+    const sourceId = claim.id + "-s" + (sources.length + 1);
+    const words = quotedWords(text);
+    const frame = speaker && words && quotedWords(sentence) === words ? affirmativeFrame(sentence) : sentence;
+    const directDenial = frame !== sentence && sentenceKey(frame, lang) === sentenceKey(text, lang);
+    if (speaker && !attachedSpeaker(directDenial ? frame : sentence, claim, date, today) ||
+        words && !quote.includes(words)) {
+      failure = "quote-not-found";
       continue;
     }
-    const check = timeGate(assessment.verdict, date, { ...page.timeline, published: page.published }, current);
-    if (check.reason) { failure = check.reason; continue; }
-    const sourceId = claim.id + "-s" + (sources.length + 1);
-    if (speaker && authority.standing === "primary") {
-      const speakers = findRegistryAliases(surrounding, { asOf:date, reviewDate:today });
-      if (!claim.attributedTo || !speakers.some(m => m.resolvesAttribution && m.registryId === claim.attributedTo) ||
-          speakers.some(m => !m.resolvesAttribution || m.registryId !== claim.attributedTo)) {
-        failure = "quote-not-found";
-        continue;
-      }
+    const fullSentence = sentenceKey(quote, lang) === sentenceKey(sentence, lang);
+    if (!fullSentence && !(speaker && words && quote === words)) {
+      failure = "insufficient-coverage";
+      continue;
     }
-    const words = quotedWords(text);
-    const quoted = words && comparable(words, lang);
-    if (quoted && !quote.includes(words!)) { failure = "quote-not-found"; continue; }
-    const target = speaker && quoted ? words! : text;
-    const failed = supportFailure(target, quote, lang);
-    const difference = mismatch(target, quote, lang);
+    const failed = supportFailure(text, sentence, lang);
+    // A different amount or negation inside a quotation does not prove that
+    // the original statement was never made.
+    const difference = directDenial && fullSentence ? "polarity" : speaker || !failed ? null : mismatch(text, sentence, lang);
     let stance = citation.stance;
     if (stance === "supports" && failed) { stance = "context"; failure = failed; }
     if (stance === "refutes" && !difference) { stance = "context"; failure = "polarity-veto"; }
-    if (speaker && stance === "supports" && result.authenticity !== "primary") {
-      result.authenticity = authority.scope === "statement-made" && authority.standing === "primary" ? "primary" : "secondary-only";
-    }
     const url = new URL(page.url);
     const owner = authority.registryId ? getRegistryEntry(authority.registryId) : null;
-    const reportedBy = REPORT.test(quote) ? findRegistryAliases(quote).find(m => m.resolvesAttribution)?.registryId : null;
     origins.push({ url: page.url, quote, group: authority.group, publisher: owner?.publisherKey,
-      primaryUrl: page.primaryUrl, attributedTo: reportedBy ?? authority.registryId });
+      pageText: page.text, primaryUrl: page.primaryUrl, attributedGroups: reportedGroups(sentence, date, today) });
     sources.push({ id: sourceId, url: page.url, displayHost: url.hostname, title: page.title,
       registryId: authority.registryId, group: authority.group, standing: authority.standing,
       publishedDate: page.published ?? null, dateOrigin: page.published ? "provider" : "unknown", origin: "tavily" });
@@ -194,8 +175,9 @@ export function validateAssessment(
   const supports = result.evidence.filter(e => e.stance === "supports");
   const refutes = result.evidence.filter(e => e.stance === "refutes");
   const primaryOnly = speaker || claim.claimType.startsWith("official_") || claim.claimType === "scientific";
+  const publisher = (e: ClaimEvidenceV5) => sources.find(s => s.id === e.sourceId)?.group;
   const adequate = (side: ClaimEvidenceV5[]) => side.some(e => e.standing === "primary") ||
-    (!primaryOnly && new Set(side.map(e => e.group)).size >= 2);
+    (!primaryOnly && new Set(side.filter(publisher).map(e => e.group)).size >= 2);
   const done = (verdict: ClaimVerdict, reason?: UnverifiedReason) => {
     result.verdict = verdict;
     if (reason) result.reasons.push(reason);
@@ -203,22 +185,29 @@ export function validateAssessment(
   };
   if (assessment.verdict === "UNVERIFIED" || rejected) return done("UNVERIFIED", failure);
   if (supports.length && refutes.length) {
-    return supports.some(a => refutes.some(b => b.group !== a.group))
+    // Conflicts use publisher groups, corroboration uses original sources.
+    return supports.some(a => publisher(a) && refutes.some(b => publisher(b) && publisher(b) !== publisher(a)))
       ? done("CONFLICTING") : done("UNVERIFIED", "unreported-conflict");
   }
-  if (assessment.verdict === "CONTRADICTED" && adequate(refutes)) {
-    if (speaker) { result.authenticity = "denied"; result.scope = "statement-made"; }
+  const refuting = assessment.verdict === "CONTRADICTED";
+  if (adequate(refuting ? refutes : supports)) {
+    for (const [i, { segments }] of assessed.entries()) {
+      if (!segments) continue;
+      const veto = conflictCheck(text, pages[i].text, segments.segments, lang, refuting);
+      if (veto) return done("UNVERIFIED", veto);
+    }
+  }
+  if (refuting && adequate(refutes)) {
+    if (speaker) result.authenticity = "denied";
     return done("CONTRADICTED");
   }
+  if (speaker && supports.length) result.authenticity = adequate(supports) ? "primary" : "secondary-only";
   if (assessment.verdict === "SUPPORTED" && adequate(supports)) {
-    if (speaker) {
-      if (result.authenticity !== "primary") return done("UNVERIFIED", "no-primary-source");
-      result.scope = "statement-made";
-    }
+    if (speaker) return done("SUPPORTED");
     const amounts = extractNumbers(text, lang).filter(n => n.unit && !n.relation && n.values.length === 1);
-    if (amounts.length === 1 && histories.some(h => h.topic === claim.topic && h.jurisdiction === claim.jurisdiction &&
-        h.aliases.some(alias => comparable(text, lang).includes(comparable(alias, lang))) &&
-        conflictingFact(h, date, today, amounts[0].values[0], amounts[0].unit!))) {
+    if (histories.some(h => h.topic === claim.topic && h.jurisdiction === claim.jurisdiction &&
+        h.aliases.some(alias => strictKey(text, lang).includes(strictKey(alias, lang))) &&
+        amounts.some(n => conflictingFact(h, date, today, n.values[0], n.unit!)))) {
       return done("UNVERIFIED", "snapshot-mismatch");
     }
     if (claim.claimType === "official_decision") result.reasons.push("amendments-not-checked");
