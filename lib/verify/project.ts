@@ -1,55 +1,89 @@
 import type { GeminiReview, GeminiClaim } from "../gemini-review";
-import { deriveClaimLabel, safeSourceHref } from "../claim-evidence.ts";
-import { VERIFY_CONTRACT_VERSION, MAX_CLAIMS, MAX_SOURCES, type VerificationResultV5 } from "./contract.ts";
-import { coverageOf, coverageLine, headlineFor } from "./coverage.ts";
+import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
+import type { VerificationResultV5 } from "./contract.ts";
+import { coverageLine } from "./coverage.ts";
 import { prepareText } from "./text-prep.ts";
+import { sufficient, validateProjection } from "./validate-projection.ts";
 
 const notes = {
-  uz: ["Faqat bayonot tasdiqlandi. Mazmuni alohida tekshiriladi.", "Tekshirilmadi", "Xizmat vaqtincha ishlamayapti", "Dalillar yetarli emas", "Manba tasdiqladi", "Manba rad etdi", "Hujjatga kiritilgan o‘zgartirishlar tekshirilmadi"],
-  ru: ["Подтверждено только само заявление.", "Не проверено", "Сервис недоступен", "Недостаточно доказательств", "Источник подтверждает", "Источник опровергает", "Поправки к документу не проверены"],
-  en: ["Only the statement was authenticated. Its content remains unverified.", "Not checked", "Service unavailable", "Insufficient evidence", "Supported by the source", "Refuted by the source", "Amendments were not checked"],
+  uz: {
+    statement: "Faqat bayonot tasdiqlandi. Mazmuni tasdiqlanmadi.", unchecked: "Tekshirilmadi",
+    failed: "Xizmat vaqtincha ishlamayapti", unknown: "Dalillar yetarli emas", yes: "Manba tasdiqladi",
+    no: "Manba rad etdi", amendments: "Hujjatga kiritilgan o‘zgartirishlar tekshirilmadi",
+    mixed: "Raqam manbadan biroz farq qiladi", conflict: "Manbalardagi maʼlumotlar bir-biriga zid",
+    outdated: "Maʼlumot eskirgan", other: "Tekshiriladigan fakt yoʻq",
+  },
+  "uz-cyrl": {
+    statement: "Фақат баёнот тасдиқланди. Мазмуни тасдиқланмади.", unchecked: "Текширилмади",
+    failed: "Хизмат вақтинча ишламаяпти", unknown: "Далиллар етарли эмас", yes: "Манба тасдиқлади",
+    no: "Манба рад этди", amendments: "Ҳужжатга киритилган ўзгартиришлар текширилмади",
+    mixed: "Рақам манбадан бироз фарқ қилади", conflict: "Манбалардаги маълумотлар бир-бирига зид",
+    outdated: "Маълумот эскирган", other: "Текшириладиган факт йўқ",
+  },
+  ru: {
+    statement: "Подтверждено только само заявление. Его содержание не проверено.", unchecked: "Не проверено",
+    failed: "Сервис недоступен", unknown: "Недостаточно доказательств", yes: "Источник подтверждает",
+    no: "Источник опровергает", amendments: "Поправки к документу не проверены",
+    mixed: "Число немного отличается от данных источника", conflict: "Источники противоречат друг другу",
+    outdated: "Информация устарела", other: "Нет факта для проверки",
+  },
+  en: {
+    statement: "Only the statement was authenticated. Its content remains unverified.", unchecked: "Not checked",
+    failed: "Service unavailable", unknown: "Insufficient evidence", yes: "Supported by the source",
+    no: "Refuted by the source", amendments: "Amendments were not checked",
+    mixed: "The figure differs slightly from the source", conflict: "The sources disagree",
+    outdated: "The information is outdated", other: "No checkable fact",
+  },
 };
 
 export function projectVerification(v: VerificationResultV5, text: string, locale: keyof typeof notes): GeminiReview {
-  const invalid = () => { throw new Error("Invalid verification response"); };
-  if (v.contract !== VERIFY_CONTRACT_VERSION || !Array.isArray(v.claims) || v.claims.length > MAX_CLAIMS ||
-      !Array.isArray(v.sources) || v.sources.length > MAX_SOURCES || v.sources.some(s => !safeSourceHref(s))) invalid();
-  const sources = new Map(v.sources.map(s => [s.id, s]));
-  if (sources.size !== v.sources.length) invalid();
-  const coverage = coverageOf(prepareText(text.trim()), v.claims, v.coverage.claimsOmitted, v.coverage.quotesRejected);
-  const headline = headlineFor(v.claims, coverage);
-  if (headline.value !== v.headline.value || headline.scope !== v.headline.scope ||
-      Object.entries(coverage).some(([key, value]) => v.coverage[key as keyof typeof coverage] !== value)) invalid();
-  if (headline.value === "UNAVAILABLE" || !coverage.claimsChecked || !v.claims.length) return {status:"unavailable",provider:"gemini",reason:"upstream-error"};
-  const copy = notes[locale];
+  const { sources, coverage, headline } = validateProjection(v, text);
+  if (!coverage.claimsChecked) {
+    const reasons = v.claims.flatMap(c => c.reasons);
+    const reason = reasons.includes("deadline") ? "timeout" :
+      reasons.some(r => r === "search-rate-limited" || r === "search-quota") ? "search-rate-limited" :
+      !coverage.claimsExtracted ? "no-search-results" : "upstream-error";
+    return { status: "unavailable", provider: "gemini", reason };
+  }
+  const language = locale === "uz" && v.input.script === "cyrillic" ? "uz-cyrl" : locale;
+  const copy = notes[language];
   const claims = v.claims.map((c): GeminiClaim => {
-    if (text.trim().slice(c.span.start, c.span.end) !== c.quote || prepareText(c.quote).text !== c.displayQuote ||
-        (c.status === "CHECKED") !== !!c.verdict || !Array.isArray(c.evidence)) invalid();
-    const decisive = c.verdict === "SUPPORTED" || c.verdict === "CONTRADICTED";
-    if (decisive) {
-      const side = c.evidence.filter(e => {
-        const s = sources.get(e.sourceId);
-        return s && e.standing === s.standing && e.quote.trim() && e.provenance !== "snippet" &&
-          e.stance === (c.verdict === "SUPPORTED" ? "supports" : "refutes") &&
-          ["primary","official","secondary"].includes(e.standing);
-      });
-      if (!side.some(e => e.standing === "primary") &&
-          (c.claimType !== "event" || new Set(side.map(e => e.group).filter(Boolean)).size < 2)) invalid();
-    }
-    const statement = c.scope === "statement-made" || !!c.authenticity;
-    const assessment = statement ? "UNVERIFIED" : c.verdict === "SUPPORTED" ? "SUPPORTED" :
-      c.verdict === "CONTRADICTED" ? "CONTRADICTED" : c.verdict === "PARTIALLY_TRUE" ? "MIXED" : "UNVERIFIED";
-    const explanation = copy[c.authenticity === "primary" ? 0 : c.status === "NOT_CHECKED" ? 1 :
-      c.status === "UNAVAILABLE" ? 2 : assessment === "SUPPORTED" ? 4 : assessment === "CONTRADICTED" ? 5 : 3];
-    return { id:c.id, quote:c.quote, kind:"FACTUAL", assessment,
-      explanation: explanation + (c.reasons.includes("amendments-not-checked") ? ". " + copy[6] : ""),
-      evidence:c.evidence.map(e => ({ sourceId:e.sourceId,quote:e.displayQuote })), correction:null,
-      needsExternalVerification:assessment === "UNVERIFIED" };
+    const quote = prepareText(c.quote).hiddenChars ? c.displayQuote : c.quote;
+    if (c.kind !== "FACTUAL") return { id: c.id, quote, kind: "OPINION", assessment: "NOT_APPLICABLE",
+      explanation: copy.other, needsExternalVerification: false, evidence: [], correction: null };
+
+    // Keep whole passages that the shared v4 web, report and Telegram renderers can actually display.
+    const passages = c.evidence.filter(e => e.provenance !== "snippet" &&
+      readClaimEvidence([{ sourceId: e.sourceId, quote: e.displayQuote }], v.sources));
+    const stance = c.verdict === "SUPPORTED" ? "supports" : "refutes";
+    const deciding = passages.filter(e => e.stance === stance)
+      .sort((a, b) => Number(b.standing === "primary") - Number(a.standing === "primary"));
+    const displayed = (deciding.length && c.verdict !== "CONFLICTING" ? deciding : passages).slice(0, MAX_CLAIM_EVIDENCE);
+    const statement = c.scope === "statement-made" || !!c.authenticity ||
+      c.claimType === "official_statement" || c.claimType === "quote";
+    const assessment = statement || !sufficient(c, displayed.filter(e => e.stance === stance), sources)
+      ? "UNVERIFIED" : c.verdict === "SUPPORTED" ? "SUPPORTED" : c.verdict === "CONTRADICTED" ? "CONTRADICTED" :
+        c.verdict === "PARTIALLY_TRUE" ? "MIXED" : "UNVERIFIED";
+    const explanation = c.status === "NOT_CHECKED" ? copy.unchecked : c.status === "UNAVAILABLE" ? copy.failed :
+      c.scope === "statement-made" && c.authenticity === "primary" ? copy.statement :
+      c.verdict === "CONFLICTING" ? copy.conflict : c.verdict === "OUTDATED" ? copy.outdated :
+      assessment === "SUPPORTED" ? copy.yes : assessment === "CONTRADICTED" ? copy.no :
+      assessment === "MIXED" ? copy.mixed : copy.unknown;
+    // Only reproduce the complete cited row. Numeric fields alone lose units, dates and nominal quantities.
+    const data = assessment === "CONTRADICTED" && c.basis === "deterministic" && displayed.find(e =>
+      e.sourceId === c.correction?.sourceId && e.kind === "data" && e.displayQuote.length <= MAX_CORRECTION_LENGTH);
+    const correction = data ? { text: data.displayQuote, evidence: [{ sourceId: data.sourceId, quote: data.displayQuote }] } : null;
+    return { id: c.id, quote, kind: "FACTUAL", assessment,
+      explanation: explanation + (c.reasons.includes("as-of-reference-date") && c.asOf ? " (" + c.asOf + ")" : "") +
+        (c.reasons.includes("amendments-not-checked") ? ". " + copy.amendments : ""),
+      evidence: displayed.map(e => ({ sourceId: e.sourceId, quote: e.displayQuote })), correction,
+      needsExternalVerification: assessment === "UNVERIFIED" };
   });
-  const scope = headline.scope;
-  return {status:"complete", provider:"gemini", promptVersion:"misinfo-tavily-v4", model:"rufact-v5",
-    label:deriveClaimLabel(claims,scope), certainty:"low", agreesWithPrimary:null,
-    explanation:coverageLine(coverage, locale === "uz" && v.input.script === "cyrillic" ? "uz-cyrl" : locale),
-    warningSigns:[], claims, coverage:scope, externalSourcesChecked:true,
-    searchQueries:v.queries.map(q=>q.text), sources:v.sources.map(({id,title,url})=>({id,title,url})) };
+  // v4 recomputes its label from factual claims only. It cannot express a partly verified headline.
+  const scope = headline.value === "PARTLY_VERIFIED" ? "partial" : headline.scope;
+  return { status: "complete", provider: "gemini", promptVersion: "misinfo-tavily-v4", model: "rufact-v5",
+    label: deriveClaimLabel(claims, scope), certainty: "low", agreesWithPrimary: null,
+    explanation: coverageLine(coverage, language), warningSigns: [], claims, coverage: scope, externalSourcesChecked: true,
+    searchQueries: v.queries.map(q => prepareText(q.text).text),
+    sources: v.sources.map(({ id, title, url, displayHost }) => ({ id, title: prepareText(title).text || displayHost, url })) };
 }

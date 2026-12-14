@@ -89,6 +89,13 @@ export function describeVerdict(result: AnalysisResponse, locale: AppLocale): Ve
       description: `${reasons[reason]} ${text.checkFailedNote}`, basisLabel: text.basisNone, tone: "neutral" };
   }
 
+  if (!review && result.meta?.engine === "unavailable" &&
+      (result.meta.engineVersion === "v5-opinion" || result.meta.engineVersion === "v5-no-facts")) {
+    const opinion = result.meta.engineVersion === "v5-opinion";
+    return { ...base, headline: opinion ? text.opinionsOnly : text.noClaims,
+      description: opinion ? text.opinionsOnlyNote : text.noClaimsNote, basisLabel: text.basisNone, tone: "neutral" };
+  }
+
   const description = result.meta?.engineVersion === "source-review-not-retained" ? text.historyReview
     : reason ? reasons[reason] : text.noConclusionNote;
   return { ...base, headline: text.noConclusion, description, basisLabel: text.basisNone, tone: "neutral" };
