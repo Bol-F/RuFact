@@ -11,7 +11,11 @@ export function coverageOf(prepared: PreparedText, claims: ClaimResultV5[], omit
   const mask = new Uint8Array(prepared.original.length);
   for (const claim of claims) {
     const { start, end } = claim.span;
-    if (claim.status === "CHECKED" && claim.verdict && claim.kind === "FACTUAL" &&
+    const checked = claim.status === "CHECKED" && !!claim.verdict && claim.kind === "FACTUAL";
+    // Only locally classified, unqualified opinions may account for prose without factual checks.
+    const opinion = claim.kind === "OPINION" && claim.status === "OPINION" && claim.verdict === null &&
+      !/[\p{N}«»“”"?%]|https?:|t\.me\//iu.test(claim.quote);
+    if ((checked || opinion) &&
         start >= 0 && start < end && end <= mask.length && prepared.original.slice(start, end) === claim.quote) {
       mask.fill(1, start, end);
     }
@@ -48,6 +52,7 @@ export function headlineFor(claims: ClaimResultV5[], coverage: Coverage): Summar
   if (coverage.uncoveredLetters || coverage.claimsOmitted || coverage.quotesRejected) reasons.add("uncovered-text");
   if (coverage.claimsUnavailable) reasons.add("some-checks-unavailable");
   if (coverage.claimsOmitted) reasons.add("budget");
+  if (claims.some(c => c.kind === "OPINION")) reasons.add("contains-opinions");
   if (!facts.length) reasons.add("no-checkable-claims");
   for (const c of claims) {
     if (c.scope === "statement-made") reasons.add("statement-made-only");
@@ -63,8 +68,9 @@ export function headlineFor(claims: ClaimResultV5[], coverage: Coverage): Summar
   else if (verdicts.has("MISLEADING")) value = "MISLEADING";
   else if (verdicts.has("CONFLICTING")) value = "CONFLICTING";
   else if (verdicts.has("OUTDATED")) value = "OUTDATED";
-  else if (complete && facts.length && facts.every(c => c.verdict === "SUPPORTED" && c.scope === "claim")) value = "SUPPORTED";
-  else if (verdicts.has("SUPPORTED")) value = "PARTLY_VERIFIED";
+  else if (complete && facts.length && facts.every(c => c.verdict === "SUPPORTED" && c.scope === "claim")) {
+    value = reasons.has("contains-opinions") ? "PARTLY_VERIFIED" : "SUPPORTED";
+  }
   return { value, scope: complete ? "complete" : "partial", reasons: [...reasons] };
 }
 
