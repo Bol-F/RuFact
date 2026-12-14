@@ -1,8 +1,10 @@
 import type { ClaimResultV5, SourceV5 } from "./contract.ts";
-import { extractNumbers } from "./extractors.ts";
-import { isReviewCurrent, validOn } from "./authority.ts";
-import { anchorForHost, resolveSourceUrl, getRegistryEntry } from "./registry/index.ts";
+import { extractNumbers, polarity } from "./extractors.ts";
+import { claimDay } from "./claim-day.ts";
+import { assessSource } from "./authority.ts";
 import { calendarDate } from "./temporal.ts";
+import { prepareText } from "./text-prep.ts";
+import { normalizeApostrophes } from "./uz-script.ts";
 
 export interface FactVersion {
   value: number;
@@ -29,6 +31,16 @@ export interface FactHistory {
   versions: FactVersion[];
 }
 
+// The same publisher, subject, period and channel rules apply to a human-reviewed
+// provision as to a live decision. A source approved only for speech cannot set a tariff.
+function provisionAuthority(history: FactHistory, row: FactVersion, referenceDate: string, claimDate: string) {
+  const authority = assessSource(row.sourceUrl, {
+    jurisdiction: history.jurisdiction, topic: history.topic, attributedTo: row.publisher,
+    claimType: "official_decision", route: "facts", referenceDate, claimDate,
+  });
+  return authority.standing === "primary" && authority.registryId === row.publisher ? authority : null;
+}
+
 export function validateHistory(history: FactHistory) {
   if (!history.id.trim() || !history.topic.trim() || !history.jurisdiction.trim() ||
       !history.aliases.length || history.aliases.some(a => a.trim().length < 3) ||
@@ -49,19 +61,20 @@ export function validateHistory(history: FactHistory) {
         row.unit !== previous.unit)) throw new Error("Fact history has a gap, overlap or unit change");
     const url = new URL(row.sourceUrl);
     if (history.jurisdiction !== "UZ" || url.pathname === "/") throw new Error("Expected a specific Uzbek provision");
-    const anchor = anchorForHost(url.hostname);
-    const resolved = resolveSourceUrl(row.sourceUrl);
-    const entry = getRegistryEntry(row.publisher);
-    const pinned = anchor?.registryId === row.publisher && anchor.standing === "primary" && anchor.access === "extract";
     if (url.protocol !== "https:" || url.username || url.password || url.port ||
-        (!pinned && (!resolved || row.publisher !== resolved.registryId || resolved.verification !== "linked-from-official" ||
-          !entry || !isReviewCurrent(entry, history.checkedThrough) || !validOn(entry, row.validFrom) ||
-          entry.jurisdiction !== history.jurisdiction || !entry.authority.some(a => a.topic === history.topic)))) {
+        !provisionAuthority(history, row, history.checkedThrough, row.validFrom)) {
       throw new Error("Unknown or unreviewed publisher");
     }
-    if (!Number.isFinite(row.value) || !row.unit.trim() || !extractNumbers(row.quote).some(n =>
-      n.unit === row.unit && n.values.length === 1 && n.values[0] === row.value && !n.relation)) {
-      throw new Error("Value and unit must appear together in the provision");
+    // Reviewed provisions must isolate one affirmative amount. Matching a numeral
+    // somewhere in a denial or a before/after comparison cannot establish its role.
+    const amounts = extractNumbers(row.quote).filter(n => n.unit);
+    const amount = amounts[0];
+    if (!Number.isFinite(row.value) || !row.unit.trim() || row.quote.length > 5000 ||
+        prepareText(row.quote).text !== row.quote || amounts.length !== 1 || amount.unit !== row.unit ||
+        amount.values.length !== 1 || amount.values[0] !== row.value || amount.relation ||
+        /[+−-]\s*$/u.test(row.quote.slice(0, amount.span[0])) ||
+        (["uz", "ru", "en"] as const).some(lang => polarity(row.quote, lang) !== "affirmative")) {
+      throw new Error("Expected one unambiguous amount and unit in the provision");
     }
     previous = row;
   }
@@ -76,42 +89,72 @@ export function conflictingFact(history: FactHistory, asOf: string, today: strin
     row.unit === unit && row.value !== amount) ?? null;
 }
 
+function subjectKey(value: string) {
+  return normalizeApostrophes(value.normalize("NFC").toLowerCase());
+}
+
+// Optional day prefix must be the whole date or a current-time marker.
+// A historical forward supplies its own reference day through c.asOf.
+function assertionDay(prefix: string | undefined, reference: string) {
+  if (!prefix) return { date: reference, current: false };
+  if (/^(?:bugun|hozir|бугун|ҳозир|сегодня|сейчас|today|now)$/iu.test(prefix)) return { date: reference, current: true };
+  const { asOf, span } = claimDay(prefix);
+  return asOf && span && span[0] === 0 && span[1] === prefix.length ? { date: asOf, current: false } : null;
+}
+
 // Closed grammar for single-value assertions. A matching number somewhere in free text is insufficient.
-// A dated comparison needs an explicit ISO prefix. No other publisher, period or qualifier is inferred.
 export function compareSnapshot(c: ClaimResultV5, histories: readonly FactHistory[], today: string) {
-  if (!histories.length || c.jurisdiction !== "UZ" || c.claimType === "quote") return null;
-  const match = /^(?:(\d{4}-\d{2}-\d{2}): )?([^=]+) = (\d{1,12}(?:[.,]\d{1,2})?) (UZS|USD|EUR|%|soʻm|сўм|foiz)\.?$/iu.exec(c.displayQuote);
+  if (!histories.length || !calendarDate(today) || c.jurisdiction !== "UZ" || c.kind !== "FACTUAL" ||
+      c.claimType === "quote" || c.claimType === "official_statement") return null;
+  const match = /^(?:([^:=]{1,48}): )?([^:=]+) = (\d{1,12}(?:[.,]\d{1,2})?) (UZS|USD|EUR|%|soʻm|сўм|foiz)\.?$/iu.exec(
+    normalizeApostrophes(c.displayQuote));
   if (!match) return null;
-  const date = match[1] ?? c.asOf ?? today;
-  if (!calendarDate(date) || date > today) return null;
-  const subject = match[2].toLowerCase();
+  const assertion = assertionDay(match[1], c.asOf ?? today);
+  if (!assertion || !calendarDate(assertion.date) || assertion.date > today ||
+      c.asOf && assertion.date !== c.asOf) return null;
+  const { date, current } = assertion;
+  const subject = subjectKey(match[2]);
   const unit = /^(?:soʻm|сўм)$/iu.test(match[4]) ? "UZS" : /^foiz$/iu.test(match[4]) ? "%" : match[4].toUpperCase();
   const matches = histories.filter(h => h.jurisdiction === c.jurisdiction && h.topic === c.topic &&
-    h.aliases.some(a => a.toLowerCase() === subject));
+    h.aliases.some(a => subjectKey(a) === subject));
   if (matches.length !== 1) return null;
   const history = matches[0];
   validateHistory(history);
   if (history.checkedThrough < date || history.checkedThrough > today || history.expiresAt <= today) return null;
   const row = history.versions.find(r => r.validFrom <= date && (!r.validTo || r.validTo >= date));
   if (!row || row.unit !== unit || (c.attributedTo && c.attributedTo !== row.publisher)) return null;
-  const publisher = getRegistryEntry(row.publisher);
-  if (row.publisher !== "uz.president" && (!publisher || !isReviewCurrent(publisher, today))) return null;
-  const equal = Number(match[3].replace(",", ".")) === row.value;
+  const authority = provisionAuthority(history, row, today, date);
+  if (!authority) return null;
+  const { group } = authority;
+  const value = Number(match[3].replace(",", "."));
+  const equal = value === row.value;
+  const previous = !equal && current ? history.versions.findLast(r =>
+    r.validTo && r.validTo < date && r.publisher === row.publisher && r.provision === row.provision &&
+    r.unit === unit && r.value === value && provisionAuthority(history, r, today, r.validFrom)) : null;
+  const uncertain = !equal && !match[1];
   const id = c.id + "-provision";
-  const source: SourceV5 = {
-    id, url:row.sourceUrl, title:row.act.kind + " " + row.act.number + " · " + row.provision,
-    displayHost:new URL(row.sourceUrl).hostname, origin:"reviewed-snapshot", registryId:row.publisher,
-    group:"grp.uz-state", standing:"primary", publishedDate:null, dateOrigin:"unknown",
-  };
+  const sourceFor = (r: FactVersion, id: string): SourceV5 => ({
+    id, url:r.sourceUrl, title:r.act.kind + " " + r.act.number + " · " + r.provision + " · " + r.validFrom + " – " + (r.validTo ?? history.checkedThrough),
+    displayHost:new URL(r.sourceUrl).hostname, origin:"reviewed-snapshot", registryId:r.publisher,
+    group, standing:"primary", publishedDate:null, dateOrigin:"unknown",
+  });
+  const sources = [sourceFor(row, id)];
   const result: ClaimResultV5 = {
     ...c, route:"facts", asOf:date, status:"CHECKED", basis:"deterministic",
-    verdict:equal ? "SUPPORTED" : "CONTRADICTED", reasons:match[1] ? [] : ["as-of-reference-date"],
+    verdict:equal ? "SUPPORTED" : previous ? "OUTDATED" : uncertain ? "UNVERIFIED" : "CONTRADICTED",
+    reasons:uncertain ? ["date-ambiguous"] : match[1] ? [] : ["as-of-reference-date"],
     evidence:[{sourceId:id, kind:"data", quote:row.quote, displayQuote:row.quote, displayNotes:[],
-      stance:equal ? "supports" : "refutes", provenance:"page", standing:"primary", group:source.group,
-      mismatch:equal ? null : "number"}],
-    correction:equal ? null : {kind:"number",claimed:match[3],source:String(row.value),sourceId:id,asOf:date},
+      stance:equal ? "supports" : uncertain ? "context" : "refutes", provenance:"page", standing:"primary", group,
+      mismatch:equal || uncertain ? null : "number"}],
+    correction:equal || uncertain ? null : {kind:"number",claimed:match[3],source:String(row.value),sourceId:id,asOf:date},
   };
-  return { result, sources:[source], rejected:0 };
+  if (previous) {
+    const old = sourceFor(previous, id + "-prior");
+    sources.push(old);
+    result.evidence.push({sourceId:old.id, kind:"data", quote:previous.quote, displayQuote:previous.quote, displayNotes:[],
+      stance:"context", provenance:"page", standing:"primary", group, mismatch:"date"});
+  }
+  return { result, sources, rejected:0 };
 }
 
 export function factChanges(history: FactHistory, since: string) {

@@ -1,13 +1,14 @@
 import { detectTextLanguage } from "../text-language.ts";
-import { MAX_CLAIMS, type ClaimResultV5, type ClaimType, type VerifyLanguage } from "./contract.ts";
-import { extractUzDates } from "./extractors.ts";
-import { calendarDate } from "./temporal.ts";
+import { MAX_CLAIMS, type ClaimKind, type ClaimResultV5, type ClaimType, type VerifyLanguage } from "./contract.ts";
+import { claimDay } from "./claim-day.ts";
+import { countryHint } from "./entities-countries.ts";
+import { polarity } from "./extractors.ts";
 import { isFiller } from "./fillers.ts";
 import type { ProfileBudget } from "./flags.ts";
 import { findRegistryAliases } from "./registry/index.ts";
-import { segmentText } from "./segment.ts";
+import { segmentText, type SentenceSpan } from "./segment.ts";
 import { toOriginalSpan, type PreparedText } from "./text-prep.ts";
-import { cyrillicToLatin1995, normalizeApostrophes } from "./uz-script.ts";
+import { cyrillicToLatin1995, keyedWords, normalizeApostrophes } from "./uz-script.ts";
 
 const TOPICS: [RegExp, string][] = [
   [/favqulodda|zilzila|toshqin|наводнен|землетряс|emergency|earthquake|flood/u, "emergencies_weather"],
@@ -15,7 +16,7 @@ const TOPICS: [RegExp, string][] = [
   [/maktab|taʼlim|darslar|школ|образован|schools?|education/u, "education_school"],
   [/nafaqa|pensiya|пенси|pension/u, "pensions_social"],
   [/ish haqi|maosh|зарплат|minimum wage|salary/u, "labor_employment"],
-  [/dollar|valyuta|kursi|доллар|валют|\busd\b|\beur\b|exchange rate/u, "exchange_rates"],
+  [/dollar|valyuta|kursi|yevro|rubl|доллар|валют|евро|рубл|\b(?:usd|eur|rub|euro|rou?ble)\b|exchange rate/u, "exchange_rates"],
   [/soliq|налог|tax(?:es)?\b/u, "taxes"],
   [/stavka|ставк|policy rate/u, "monetary_policy"],
   [/energiya|elektr|электр|electricity/u, "energy_fuel"],
@@ -24,7 +25,7 @@ const TOPICS: [RegExp, string][] = [
   [/qonun|закон|legislation|\blaw\b/u, "legislation"],
 ];
 const DECISION = /qaror|farmon|qonun|\b(?:pf|pq|vmq)-?\d|постановлен|указ|закон|decree|\blaw\b|resolution|decision/u;
-const STATEMENT = /dedi|aytdi|bayonot|xabar berdi|maʼlum qildi|сказал|заявил|сообщил|\b(?:said|announced|stated)\b/u;
+const STATEMENT = /dedi|aytdi|bayonot|xabar berdi|maʼlum qildi|taʼkidladi|eʼlon qildi|bildirdi|сказал|заявил|сообщил|объявил|рассказал|\b(?:said|told|announced|stated|reported)\b/u;
 const DANGER = /firibgar|xavf|evakuatsiya|zahar|мошенни|эвакуац|опасност|evacuat|danger|scam|fraud/u;
 const FINANCIAL = /soʻm|pul|kredit|деньг|сумов|money|payment|loan/u;
 
@@ -44,10 +45,41 @@ export function priorityOf(claim: ClaimResultV5, main: boolean): number {
 
 function category(text: string, actor: boolean): ClaimType {
   if (/[«“"][^»”"\n]{3,}[»”"]/u.test(text)) return "quote";
-  if (DECISION.test(text)) return "official_decision";
   if (STATEMENT.test(text)) return "official_statement";
+  if (DECISION.test(text)) return "official_decision";
   if (actor && /\d/u.test(text)) return "official_statistic";
   return "event";
+}
+
+// Closed forms only. A question mark or a phrase like "I think" must not hide a factual assertion.
+const QUESTION = /^(?:bu (?:rost|toʻgʻri)mi|rostmi|(?:siz )?nima deb oʻylaysiz|qachon|nega|это (?:правда|верно)|что вы думаете|когда|почему|is (?:this|that|it) true|what do you think|when|why)\s*[?？]+$/u;
+const OPINION = /^(?:(?:menimcha,? )?bu (?:juda )?(?:yaxshi|yomon|ajoyib|zoʻr)|(?:я думаю,? )?это (?:очень )?(?:хорошо|плохо|здорово)|(?:i think )?(?:this|that|it) is (?:very )?(?:good|bad|great|amazing|awful))[.!]*$/u;
+
+function classifyKind(value: string): ClaimKind {
+  const lower = value.toLowerCase().trim();
+  const latin = normalizeApostrophes(cyrillicToLatin1995(lower));
+  if (QUESTION.test(lower) || QUESTION.test(latin)) return "QUESTION";
+  if (OPINION.test(lower) || OPINION.test(latin)) return "OPINION";
+  return "FACTUAL";
+}
+
+// A joint subject ("presidents of Uzbekistan and Russia") cannot be
+// attributed to just one office. A destination or currency is different.
+function placesIn(text: string) {
+  const places = new Set<string>();
+  let previous: { code: string; end: number } | undefined;
+  let coordinated = false;
+  for (const word of keyedWords(text)) {
+    const hint = countryHint(word);
+    if (!hint) continue;
+    places.add(hint.code);
+    if (previous && previous.code !== hint.code &&
+        /^(?:,|,?\s*(?:va|hamda|ва|ҳамда|и|and|&|\/))$/iu.test(text.slice(previous.end, word.start).trim())) {
+      coordinated = true;
+    }
+    previous = {code: hint.code, end: word.end};
+  }
+  return { places, coordinated };
 }
 
 // A candidate match never supplies authority. Do not let a second actor or a job title become the speaker.
@@ -56,26 +88,26 @@ function candidate(prepared: PreparedText, start: number, end: number, language:
   const displayQuote = prepared.text.slice(start, end);
   const quote = prepared.original.slice(from, to);
   const detected = detectTextLanguage(displayQuote);
-  const dates = extractUzDates(displayQuote).filter(d => d.kind === "date" && calendarDate(d.value));
-  const iso = displayQuote.match(/\b\d{4}-\d{2}-\d{2}\b/gu) ?? [];
-  const candidates = [...dates.map(d => d.value), ...iso.filter(calendarDate)];
-  const asOf = candidates.length === 1 ? candidates[0] : null;
+  const { asOf, ambiguous } = claimDay(displayQuote);
   const mentions = findRegistryAliases(displayQuote, { asOf: asOf ?? date, reviewDate: date });
   const ids = new Set(mentions.filter(m => m.resolvesAttribution && m.registryId).map(m => m.registryId));
-  const actor = ids.size === 1 && mentions.every(m => m.resolvesAttribution) ? [...ids][0] : null;
-  const jurisdictions = new Set(mentions.map(m => m.jurisdiction).filter(Boolean));
+  const { places, coordinated } = placesIn(displayQuote);
+  const actor = !ambiguous && !coordinated && ids.size === 1 && mentions.every(m => m.resolvesAttribution)
+    ? [...ids][0] : null;
+  const jurisdictions = mentions.length ? new Set(mentions.map(m => m.jurisdiction).filter(Boolean)) : places;
   const text = folded(displayQuote);
-  const explicitUz = /oʻzbekiston|узбекистан|\buzbekistan\b/u.test(text);
-  const jurisdiction = jurisdictions.size === 1 ? [...jurisdictions][0]! :
-    !mentions.length && explicitUz ? "UZ" : "UNKNOWN";
-  const claimType = category(text, mentions.length > 0);
+  const jurisdiction = !coordinated && jurisdictions.size === 1 && !mentions.some(m => m.ambiguous)
+    ? [...jurisdictions][0]! : "UNKNOWN";
+  const kind = classifyKind(displayQuote);
+  const factual = kind === "FACTUAL";
+  const claimType = factual ? category(text, mentions.length > 0) : "other";
   const topic = TOPICS.find(([pattern]) => pattern.test(text))?.[1] ??
     (claimType === "official_decision" ? "government_decisions" : "general");
   return {
     id: "", quote, displayQuote, displayNotes: prepareDifference(quote, displayQuote),
-    span: { start: from, end: to }, kind: "FACTUAL", claimType, topic, jurisdiction, language: detected === "unknown" ? language : detected,
-    attributedTo: actor, retyped: false, route: claimType === "official_decision" ? "decree" : "search",
-    status: "NOT_CHECKED", verdict: null, basis: null, scope: "claim", asOf, reasons: ["budget"],
+    span: { start: from, end: to }, kind, claimType, topic, jurisdiction, language: detected === "unknown" ? language : detected,
+    attributedTo: actor, retyped: false, route: !factual ? "none" : claimType === "official_decision" ? "decree" : "search",
+    status: factual ? "NOT_CHECKED" : "OPINION", verdict: null, basis: null, scope: "claim", asOf, reasons: factual ? ["budget"] : [],
     evidence: [], correction: null,
   };
 }
@@ -85,23 +117,50 @@ function prepareDifference(original: string, shown: string): ClaimResultV5["disp
     ? ["hidden-characters"] : [];
 }
 
-export function selectClaims(prepared: PreparedText, date: string, budget: ProfileBudget) {
-  const language = detectTextLanguage(prepared.text);
-  const { segments } = segmentText(prepared.text);
-  const spans = segments.filter(s => {
+// Require a finite predicate and an explicit subject on *both* sides. Keep the
+// conjunction in the original span. Shared time, conditions and speech stay intact.
+const JOIN = /\s+(?:va|ҳамда|hamda|ва|and|и)\s+/giu;
+const SHARED = /[«»“”"?():]|\d{4}|(?<!\p{L})(?:agar|bugun|ertaga|kecha|balki|xabar|degan|goʻyo|if|today|tomorrow|yesterday|reports?|whether|allegedly|maybe|если|вчера|сегодня|завтра|якобы)(?!\p{L})/u;
+const PREDICATE = /(?<!\p{L})(?:ochildi|yopildi|boshlandi|tugadi|oshdi|kamaydi|koʻpaydi|tushdi|kuchaydi|imzoladi|ochildilar|opened|closed|started|ended|rose|fell|increased|decreased|signed|открылись|закрылись|начались|завершились|выросли|снизились|повысились|упали|подписал)(?!\p{L})/u;
+function separateClauses(text: string, span: SentenceSpan): SentenceSpan[] {
+  const value = text.slice(span.start, span.end);
+  const joins = [...value.matchAll(JOIN)];
+  if (joins.length !== 1) return [span];
+  const foldedText = folded(value);
+  if (SHARED.test(foldedText) || STATEMENT.test(foldedText) ||
+      (["uz", "ru", "en"] as const).some(lang => polarity(value, lang) !== "affirmative")) return [span];
+  const [join] = joins;
+  for (const clause of [value.slice(0, join.index), value.slice(join.index + join[0].length)]) {
+    const words = clause.trim().split(/\s+/u);
+    if (words.length < 2 || !/^\p{L}/u.test(words[0]) ||
+        /^(?:they|it|he|she|we|u|ular|он|они|она|это)$/iu.test(words[0]) ||
+        !PREDICATE.test(folded(words.slice(1).join(" ")))) return [span];
+  }
+  const end = span.start + join.index;
+  return [{ start: span.start, end }, { start: end + join[0].search(/\S/u), end: span.end }];
+}
+
+export function claimSpans(prepared: PreparedText) {
+  return segmentText(prepared.text).segments.filter(s => {
     const value = prepared.text.slice(s.start, s.end);
     return /[\p{L}\p{N}]/u.test(value) && !isFiller(value);
-  });
+  }).flatMap(span => separateClauses(prepared.text, span));
+}
+
+export function selectClaims(prepared: PreparedText, date: string, budget: ProfileBudget,
+  spans: readonly SentenceSpan[] = claimSpans(prepared)) {
+  const language = detectTextLanguage(prepared.text);
   // Inspect every span for priority, including a warning at the end of a long post.
-  const ordered = spans.map(({ start, end }, index) => {
+  let factCount = 0;
+  const ordered = spans.map(({ start, end }) => {
     const claim = candidate(prepared, start, end, language, date);
-    return { claim, priority: priorityOf(claim, index === 0) };
+    const priority = claim.kind === "FACTUAL" ? priorityOf(claim, factCount === 0) : 7;
+    if (claim.kind === "FACTUAL") factCount++;
+    return { claim, priority };
   }).sort((a, b) => a.priority - b.priority || a.claim.span.start - b.claim.span.start);
   const claims = ordered.slice(0, MAX_CLAIMS).map(x => x.claim);
-  let size = Math.min(budget.maxClaims, claims.length);
-  // Each search costs one credit. Reserve room for up to two reads per claim in batches of five.
-  while (size && size + Math.ceil(Math.min(2 * size, 8) / 5) > budget.maxCreditsPerCheck) size--;
+  const size = Math.min(budget.maxClaims, claims.length, factCount);
   const selected = claims.slice(0, size);
   claims.sort((a, b) => a.span.start - b.span.start).forEach((c, i) => { c.id = "c" + (i + 1); });
-  return { language, claims, selected, omitted: spans.length - claims.length };
+  return { language, claims, selected, omitted: Math.max(0, factCount - MAX_CLAIMS) };
 }

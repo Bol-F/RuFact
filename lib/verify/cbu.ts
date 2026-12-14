@@ -1,21 +1,46 @@
 import { assessSource } from "./authority.ts";
+import { claimDay } from "./claim-day.ts";
 import type { ClaimResultV5, SourceV5 } from "./contract.ts";
 import { cyrillicToLatin1995, normalizeApostrophes } from "./uz-script.ts";
 import { applicableRateDate, calendarDate } from "./temporal.ts";
 
-// Deliberately narrow. Conversion offers, multiple amounts and market forecasts stay on the search route.
+// Complete rate expressions only. @ stands for a calendar day validated and removed by code.
+const UZ_BANK = /^(?:oʻzbekiston(?: respublikasi)? )?markaziy banki?(?:ning)?(?: @(?: sanasidagi| uchun)?)? rasmiy (?:valyuta )?kursi(?: boʻyicha)?$/u;
+const RU_BANK = /^(?:официальный курс )?(?:цб|центробанка?|центрального банка|центральный банк) (?:узбекистана|республики узбекистан|руз)(?: на @(?: года| г\.)?)?$/u;
+const EN_BANK = /^(?:official (?:exchange )?rate (?:of|from) (?:the )?)?(?:central bank of (?:the republic of )?uzbekistan|cbu)(?: official (?:exchange )?rate)?(?: (?:on|for|as of) @)?$/u;
+const EQUALITY = /^([^:=]+?)(?:: ?| )1 ([\p{L}]+(?: [\p{L}]+)?) *(?:=|—|–| - ) *([\d ,.]+) (?:soʻm|uzs|сўм|сум|сумов)\.?$/u;
+const AMOUNT = /^(?:(\d{1,8}|\d{1,3}(?: \d{3}){1,2})(?:[.,](\d{1,2}))?|(\d{1,3}(?:,\d{3}){1,2})\.(\d{1,2})|(\d{1,3}(?:\.\d{3}){1,2}),(\d{1,2}))$/u;
+
+function currencyCode(name: string) {
+  if (/^(?:usd|(?:aqsh )?dollari?|us dollar|доллар(?: сша)?|(?:ақш )?доллари)$/u.test(name)) return "USD";
+  if (/^(?:eur|yevro|evro|euro|евро)$/u.test(name)) return "EUR";
+  if (/^(?:rub|(?:rossiya )?rubli?|rou?ble|рубль|российский рубль|россия рубли)$/u.test(name)) return "RUB";
+  return null;
+}
+
+// Conversion offers, multiple amounts, negations and market forecasts stay on the search route.
 export function rateRequest(claim: ClaimResultV5, reference: string) {
-  if (claim.jurisdiction !== "UZ" || claim.attributedTo !== "uz.cbu" || claim.claimType !== "official_statistic") return null;
-  const input = normalizeApostrophes(cyrillicToLatin1995(claim.displayQuote.toLowerCase())).trim();
-  const match = /^(?:oʻzbekiston(?: respublikasi)? )?markaziy banki?(?:ning)? (?:(\d{2})\.(\d{2})\.(\d{4}) (?:sanasidagi )?)?rasmiy kursi(?: boʻyicha)?[ :]+1 (usd|dollar|eur|yevro|rub|rubl) *(?:=|—|-) *(\d{1,3}(?: \d{3})+|\d{1,8})(?:[.,](\d{1,2}))? (?:soʻm|uzs)[.]?$/u.exec(input);
+  if (claim.jurisdiction !== "UZ" || claim.attributedTo !== "uz.cbu" || claim.claimType !== "official_statistic" ||
+      claim.topic !== "exchange_rates" || claim.kind !== "FACTUAL" || !calendarDate(reference)) return null;
+  const text = claim.displayQuote;
+  const { span, asOf, ambiguous } = claimDay(text);
+  if (ambiguous || text.includes("@") || asOf && asOf > reference) return null;
+  const date = asOf ?? reference;
+  const expression = span ? text.slice(0, span[0]) + "@" + text.slice(span[1]) : text;
+  const input = normalizeApostrophes(expression.toLowerCase()).trim().replace(/\s+/gu, " ");
+  const match = EQUALITY.exec(input);
   if (!match) return null;
-  const date = match[1] ? [match[3], match[2], match[1]].join("-") : reference;
-  if (!calendarDate(date) || date > reference) return null;
-  const code = /usd|dollar/u.test(match[4]) ? "USD" : /eur|yevro/u.test(match[4]) ? "EUR" : "RUB";
-  const amount = Number(match[5].replaceAll(" ", "") + "." + (match[6] ?? "0"));
-  if (amount <= 0) return null;
-  const step = match[6] ? 10 ** -match[6].length : 10 ** (/0+$/u.exec(match[5])?.[0].length ?? 0);
-  return { code, date, explicit: !!match[1], amount, step,
+  const bank = match[1].trim();
+  if (!UZ_BANK.test(cyrillicToLatin1995(bank)) && !RU_BANK.test(bank) && !EN_BANK.test(bank)) return null;
+  const code = currencyCode(match[2]);
+  const number = AMOUNT.exec(match[3]);
+  if (!code || !number) return null;
+  const whole = (number[1] ?? number[3] ?? number[5]).replace(/[ ,.]/gu, "");
+  const decimals = number[2] ?? number[4] ?? number[6];
+  const amount = Number(whole + "." + (decimals ?? "0"));
+  if (amount <= 0 || whole.length > 8) return null;
+  const step = decimals ? 10 ** -decimals.length : 10 ** (/0+$/u.exec(whole)?.[0].length ?? 0);
+  return { code, date, explicit: !!span, amount, step,
     url: "https://cbu.uz/uz/arkhiv-kursov-valyut/json/" + code + "/" + date + "/" };
 }
 
@@ -34,22 +59,30 @@ export function checkRate(
       typeof row.Nominal !== "string" || !/^[1-9]\d{0,5}$/u.test(row.Nominal) || Number(row.Rate) <= 0 ||
       typeof row.Date !== "string" || !/^\d\d\.\d\d\.\d{4}$/u.test(row.Date)) return response;
   const actual = row.Date.split(".").reverse().join("-");
+  if (!calendarDate(actual) || actual > request.date || !calendarDate(today) || request.date > today) return response;
   const rate = Number(row.Rate) / Number(row.Nominal);
   if (!applicableRateDate(request.date, actual, closed)) {
     result.status = "CHECKED"; result.verdict = "UNVERIFIED"; result.reasons = ["date-ambiguous"];
     return response;
   }
-  const error = Math.abs(rate - request.amount);
+  // Compare exact millionths per nominal lot. Floating subtraction can cross a half-step boundary.
+  const [whole, fraction = ""] = row.Rate.split(".");
+  const official = BigInt(whole + fraction.padEnd(6, "0"));
+  const perLot = (value: number) => BigInt(Math.round(value * 1e6)) * BigInt(row.Nominal);
+  const amount = perLot(request.amount);
+  const step = perLot(request.step);
+  const error = official > amount ? official - amount : amount - official;
   result.status = "CHECKED";
   result.basis = "deterministic";
   result.reasons = request.explicit ? [] : ["as-of-reference-date"];
-  if (request.step > 0.01 * rate && error <= request.step / 2) {
+  const withinHalfStep = error * BigInt(2) <= step;
+  if (step * BigInt(100) > official && withinHalfStep) {
     result.verdict = "UNVERIFIED"; result.reasons.push("precision-too-coarse");
-  } else if (error <= Math.min(request.step / 2, rate * 0.005)) {
+  } else if (withinHalfStep && error * BigInt(200) <= official) {
     result.verdict = "SUPPORTED";
   } else if (!request.explicit) {
     result.verdict = "UNVERIFIED"; result.reasons.push("date-ambiguous");
-  } else if (error <= rate * 0.01) {
+  } else if (error * BigInt(100) <= official) {
     result.verdict = "PARTIALLY_TRUE"; result.reasons.push("number-slightly-off");
   } else {
     result.verdict = "CONTRADICTED";
