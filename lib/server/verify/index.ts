@@ -8,6 +8,7 @@ import { configuredModel, isGeminiReviewConfigured } from "../gemini-review";
 import { redisCredentials, rateLimitAnalysisRequest, rateLimitVerificationResult, rateLimitVerificationSearch,
   reserveVerificationCredit, verificationClient } from "../rate-limit";
 import { handleCheck, type CheckStore } from "./http";
+import { invalidCreditLimits, RESERVE_CREDITS } from "./budget";
 import { createProviders } from "./providers";
 
 export function verificationRuntime(duration: number) {
@@ -15,7 +16,7 @@ export function verificationRuntime(duration: number) {
   if (!flags.v5Enabled || flags.production ||
       (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview")) return null;
   const credentials = redisCredentials();
-  if (!credentials || !isGeminiReviewConfigured()) return null;
+  if (!credentials) return null;
   const redis = new Redis({ ...credentials, retry: false, signal: () => AbortSignal.timeout(2500) });
   const store: CheckStore = {
     get: <T>(key: string) => redis.get<T>(key),
@@ -23,13 +24,17 @@ export function verificationRuntime(duration: number) {
       if (ttl <= 0) return false;
       return !!await redis.set(key, value, onlyNew ? { nx: true, ex: ttl } : { ex: ttl });
     },
-    async count(key, ttl) {
-      return Number(await redis.eval("local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end; return n", [key], [ttl]));
+    async reserve(keys, args) {
+      return Number(await redis.eval(RESERVE_CREDITS, keys, args)) === 1;
     },
   };
   const timing = timingFor(duration);
   const namespace = (process.env.RATE_LIMIT_NAMESPACE || "rufact") + ":v5";
-  const providers = createProviders({ tavilyKey: process.env.TAVILY_API_KEY!.trim(), geminiKey: process.env.GEMINI_API_KEY!.trim(),
+  const invalid = invalidCreditLimits(process.env);
+  if (invalid.length) console.warn("RuFact v5 paid checks disabled due to invalid limits", invalid);
+  const paid = !invalid.length && isGeminiReviewConfigured();
+  const providers = createProviders({ tavilyKey: paid ? process.env.TAVILY_API_KEY?.trim() : undefined,
+    geminiKey: paid ? process.env.GEMINI_API_KEY?.trim() : undefined,
     model: configuredModel(), extractSeconds: timing.tavilyExtractTimeoutSeconds });
   return { flags, store, providers, timing, namespace, histories };
 }

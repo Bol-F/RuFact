@@ -43,6 +43,21 @@ function harness() {
   return { deps, values, sent, assessed, limits, ttls, operations };
 }
 
+test("v5 has its own deferred internet gate, normal bot protection and chat limits still apply", async () => {
+  const { deps, assessed, limits } = harness();
+  const verified = [];
+  deps.verify = async (text,locale,identifier) => { verified.push({text,locale,identifier}); return assessment; };
+  await handleTelegramMessage(message,deps);
+  assert.equal(verified.length,1);
+  assert.equal(verified[0].identifier,"hashed-123");
+  assert.equal(assessed.length,0);
+  assert.deepEqual(limits.map(l=>l.internet),[false]);
+  deps.chat = async () => ({text:"fixture"});
+  await handleTelegramMessage({...message,updateId:2,text:"/chat Explain this public statement in detail"},deps);
+  assert.deepEqual(limits.map(l=>l.internet),[false,false,true]);
+  assert.equal(verified.length,1);
+});
+
 test("Telegram arithmetic checks bypass only the internet budget and return exact reasons and corrections", async () => {
   for (const locale of ["en", "ru", "uz"]) {
     const { deps, sent, assessed, limits } = harness();

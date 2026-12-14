@@ -2,6 +2,7 @@ import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleCheck } from "../../lib/server/verify/http.ts";
+import { invalidCreditLimits, withinCreditBudget } from "../../lib/server/verify/budget.ts";
 import { verify } from "../../lib/server/verify/pipeline.ts";
 import { createProviders } from "../../lib/server/verify/providers.ts";
 import { readVerifyFlags } from "../../lib/verify/flags.ts";
@@ -35,7 +36,7 @@ function fixture(quote = text) {
       if(nx && rows.has(key))return false;
       assert.ok(ttl>0 && ttl<=86400);
       rows.set(key,structuredClone(v));return true;
-    },count:async()=>1}};
+    },reserve:async()=>true}};
 }
 
 test("browser, route, search, page, assessment, projection through injected providers",async()=>{
@@ -52,9 +53,14 @@ test("replayed request recovers by private token without spending again",async()
   const post=()=>new Request("https://test.invalid/api/v2/check",{method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({text,clientRequestId:d.id})});
   const stream=async()=> (await (await handleCheck(post(),d)).text()).trim().split("\n").map(x=>JSON.parse(x));
-  const first=await stream(), replay=await stream();
+  const first=await stream();
+  d.identity="other-network";
+  const replay=await stream();
   assert.equal(first.at(-1).type,"result");
   assert.equal(first[0].checkId,replay[0].checkId);
+  assert.equal(first[0].resultToken,replay[0].resultToken);
+  assert.equal(d.rows.size,1,"one atomic running record");
+  assert.ok(!JSON.stringify([...d.rows.values()]).includes(first[0].resultToken));
   assert.equal(d.calls.length,3);
   const get=token=>handleCheck(new Request(post().url,{headers:{"x-rufact-result-token":token}}),d,first[0].checkId);
   assert.equal((await get("0".repeat(64))).status,404);
@@ -62,6 +68,67 @@ test("replayed request recovers by private token without spending again",async()
   const wrong=post();wrong.headers.set("origin","https://other.invalid");
   assert.equal((await handleCheck(wrong,d)).status,403);
   assert.equal((await handleCheck(post(),{...d,flags:readVerifyFlags({})})).status,404);
+});
+
+test("a lost worker cannot strand an authenticated result in running forever", async () => {
+  const d = fixture();
+  const path = "https://test.invalid/api/v2/check";
+  const response = await handleCheck(new Request(path, { method:"POST", headers:{"content-type":"application/json"},
+    body: JSON.stringify({text,clientRequestId:d.id}) }),d);
+  const accepted = JSON.parse((await response.text()).split("\n")[0]);
+  const row = [...d.rows.values()][0];
+  row.status = "running";
+  delete row.verification;
+  d.now = () => startedAt + 61_000;
+  const get = new Request(path+"/"+accepted.checkId, {headers:{"x-rufact-result-token":accepted.resultToken}});
+  assert.deepEqual(await (await handleCheck(get,d,accepted.checkId)).json(), {status:"failed"});
+});
+
+const rateText = "Oʻzbekiston Markaziy bankining rasmiy kursi 1 USD = 12 172,12 soʻm.";
+test("a deterministic check survives disabled paid providers, missing keys and an exhausted internet gate", async () => {
+  const d = fixture();
+  const gates = [];
+  d.limit = async scope => { gates.push(scope); return {allowed:scope==="analyze",configured:true}; };
+  d.providers = createProviders({extractSeconds:7, fetchImpl:async target=>{
+    assert.ok(target.startsWith("https://cbu.uz/"));
+    d.calls.push(target);
+    return Response.json([cbuRate({Date:"13.12.2026"})]);
+  }});
+  const check = async text=>{
+    const resp = await handleCheck(new Request("https://test.invalid/api/v2/check",{method:"POST",
+      headers:{"content-type":"application/json"},body:JSON.stringify({text,clientRequestId:d.id})}),d);
+    assert.equal(resp.status,200);
+    return JSON.parse((await resp.text()).trim().split("\n").at(-1)).verification;
+  };
+  assert.equal((await check(rateText+"\n"+rateText)).headline.value,"SUPPORTED");
+  assert.equal((await check(text)).headline.value,"UNAVAILABLE");
+  assert.deepEqual(gates,["analyze","analyze"]);
+  assert.equal(d.calls.length,1);
+});
+
+test("one deferred permission check serves all searches and cannot starve the free route",async()=>{
+  const d=fixture();
+  let permissions=0;
+  const v=await verify({...d,text:text+"\n"+rateText+"\nThe airport was closed.",
+    authorizeInternet:async()=>{ permissions++;return {allowed:false,configured:true}; }});
+  assert.equal(permissions,1);
+  assert.equal(v.claims[1].verdict,"SUPPORTED");
+  assert.equal(v.claims[0].reasons[0],"search-rate-limited");
+  assert.equal(v.headline.value,"UNVERIFIED");
+  assert.equal(d.calls.length,1);
+});
+
+test("invalid explicit cost ceilings disable paid work and a reservation includes all configured caps",async()=>{
+  for(const value of ["0","-1","1e3","25.4","1001"]) {
+    assert.deepEqual(invalidCreditLimits({INTERNET_DAILY_MAX_CREDITS:value}),["INTERNET_DAILY_MAX_CREDITS"]);
+  }
+  assert.deepEqual(invalidCreditLimits({INTERNET_DAILY_MAX_CREDITS:"20"}),[]);
+  const flags=readVerifyFlags({INTERNET_DAILY_MAX_CREDITS:"17",INTERNET_MONTHLY_MAX_CREDITS:"400"});
+  const store={reserve:async(keys,args)=>{
+    assert.deepEqual(keys,["demo:day:2026-12-13","demo:month:2026-12"]);
+    assert.deepEqual(args,[17,172800,400,2764800]);return false;
+  }};
+  assert.equal(await withinCreditBudget(store,flags,"demo",startedAt),false);
 });
 
 test("stream loss permits retrieval and explicit cancellation interrupts a pending provider",async()=>{

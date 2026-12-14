@@ -28,6 +28,7 @@ export interface CheckOptions {
   // True user cancellation, separate from closing a response stream after acceptance.
   signal: AbortSignal;
   spend: () => Promise<boolean>;
+  authorizeInternet?: () => Promise<{ allowed: boolean; configured: boolean }>;
   now?: () => number;
   onStage?: (stage: PipelineStage) => void;
   histories?: readonly FactHistory[];
@@ -43,6 +44,14 @@ function inputScript(text: string, language: VerifyLanguage) {
 }
 
 class Deadline extends Error {}
+class UserLimit extends Error {}
+
+async function forClaims(claims: ClaimResultV5[], run: (c: ClaimResultV5) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(3, claims.length) }, async () => {
+    while (next < claims.length) await run(claims[next++]);
+  }));
+}
 
 export async function verify(options: CheckOptions): Promise<VerificationResultV5> {
   const { flags, timing, providers, startedAt, signal } = options;
@@ -59,6 +68,7 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
   const queries: VerificationResultV5["queries"] = [];
   const sources: SourceV5[] = [];
   let credits = 0, rejected = 0, deadlineHit = false;
+  let permission: ReturnType<NonNullable<CheckOptions["authorizeInternet"]>> | undefined;
   const timeouts = timing.timeoutsMs;
   const stage = (name: StageName, state: PipelineStage["state"]) => {
     if (stages.get(name) !== "failed") stages.set(name, state);
@@ -67,6 +77,16 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
   const invoke = async <T>(name: StageName, cap: number, paid: boolean, fn: (s: AbortSignal) => Promise<T>) => {
     signal.throwIfAborted();
     if (providerTimeoutMs(timing, cap, now(), softDeadlineAt) === null) throw new Deadline();
+    if (name !== "rates") {
+      if (providers.webEnabled === false) throw new Error("Paid checks disabled");
+      if (options.authorizeInternet) {
+        const allowed = await (permission ??= options.authorizeInternet());
+        if (!allowed.configured) throw new Error("Limiter unavailable");
+        if (!allowed.allowed) throw new UserLimit();
+      }
+      signal.throwIfAborted();
+      if (providerTimeoutMs(timing, cap, now(), softDeadlineAt) === null) throw new Deadline();
+    }
     if (paid && (++credits > budget.maxCreditsPerCheck || !await options.spend())) throw new QuotaError();
     const ms = providerTimeoutMs(timing, cap, now(), softDeadlineAt);
     if (ms === null) throw new Deadline();
@@ -74,7 +94,9 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
     const cancel = () => controller.abort(signal.reason);
     signal.throwIfAborted();
     signal.addEventListener("abort", cancel, { once: true });
-    const timer = setTimeout(() => controller.abort(new Deadline()), ms);
+    // A single provider timing out is an outage. It need not exhaust the whole check.
+    const timer = setTimeout(() => controller.abort(now() >= softDeadlineAt ? new Deadline() :
+      new Error("Provider timeout")), ms);
     try {
       const stopped = new Promise<never>((_, reject) => controller.signal.addEventListener("abort",
         () => reject(controller.signal.reason), { once: true }));
@@ -99,11 +121,12 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
       return;
     }
     c.status = "UNAVAILABLE";
-    c.reasons = [error instanceof QuotaError ? "search-quota" : phase === "rates" ? "rates-unavailable" :
-      phase === "assess" ? "assess-unavailable" : error instanceof InvalidProviderData ?
+    c.reasons = [error instanceof UserLimit ? "search-rate-limited" : phase === "rates" ? "rates-unavailable" :
+      phase === "assess" ? "assess-unavailable" : error instanceof QuotaError ? "search-quota" : error instanceof InvalidProviderData ?
         "search-invalid-response" : "search-unavailable"];
   }
   const searches = new Map<string, Promise<SearchHit[]>>();
+  const rates = new Map<string, Promise<unknown>>();
   const readPlan = new Map<ClaimResultV5, SearchHit[]>();
   const reads = new Map<string, SearchHit>();
   const pages = new Map<string, Page>();
@@ -115,7 +138,7 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
   }
 
   // Search each claim independently. Never grant an unreviewed hit authority based on its ranking.
-  await Promise.all(selected.map(async c => {
+  await forClaims(selected, async c => {
     const rate = rateRequest(c, referenceDate);
     try {
       signal.throwIfAborted();
@@ -132,12 +155,19 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
       const snapshot = compareSnapshot(origin && !c.asOf ? {...c, asOf:referenceDate} : c, options.histories ?? [], today);
       if (snapshot) return finish(c, snapshot);
       if (rate) {
-        const data = await invoke("rates", timeouts.r1, false, s => providers.rates(rate.url, s));
+        c.route = "cbu";
+        const pending = rates.get(rate.url) ?? invoke("rates", timeouts.r1, false, s => providers.rates(rate.url, s));
+        rates.set(rate.url, pending);
+        const data = await pending;
         finish(c, checkRate(c, rate, data, today, options.closedDays));
         return;
       }
       const { query, domains } = officialQuery(c, today);
       const key = JSON.stringify([query.text, query.mode, domains]);
+      // Do not spend all credits on discovery. Reserve one basic extraction per five distinct URLs.
+      const count = searches.size + 1;
+      const reserve = flags.extractEnabled ? Math.ceil(Math.min(count * 2, 8) / 5) : 0;
+      if (!searches.has(key) && count + reserve > budget.maxCreditsPerCheck) return;
       const search = searches.get(key) ?? invoke("search", timeouts.r1, true, s => {
         queries.push(query);
         return providers.search(query, domains, s);
@@ -157,7 +187,7 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
       }
       readPlan.set(c, candidates.map(({ hit }) => hit));
     } catch (error) { failed(c, error, rate ? "rates" : "search"); }
-  }));
+  });
 
   // First page per claim, then seconds in priority order. A shared page costs one read.
   for (const slot of [0, 1]) {
@@ -178,7 +208,7 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
   };
   await Promise.all([list.slice(0, 5), list.slice(5)].filter(group => group.length).map(readBatch));
   const assessments = new Map<string, ReturnType<VerifyProviders["assess"]>>();
-  await Promise.all(selected.map(async c => {
+  await forClaims(selected, async c => {
     const hits = readPlan.get(c)?.slice(0, 2);
     if (!hits) return;
     const error = hits.find(h => readErrors.has(h.url));
@@ -192,7 +222,7 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
       const assessment = await pending;
       finish(c, validateAssessment(c, available, assessment, today, referenceDate, options.histories));
     } catch (error) { failed(c, error, "assess"); }
-  }));
+  });
 
   const coverage = coverageOf(prepared, claims, omitted, rejected);
   const headline = headlineFor(claims, coverage);

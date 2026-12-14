@@ -319,6 +319,8 @@ export interface TelegramDependencies {
   lockToken: () => string;
   limit: (identifier: string, internet: boolean) => Promise<{ allowed: boolean; configured: boolean }>;
   assess: (text: string, locale: AppLocale, origin?: unknown) => Promise<GeminiAssessment>;
+  /** V5 applies a separate per-user gate at the first paid operation, including optional extraction. */
+  verify?: (text: string, locale: AppLocale, identifier: string, origin?: unknown) => Promise<GeminiAssessment>;
   chat?: (messages: ChatMessage[], locale: AppLocale) => Promise<ChatReply>;
   typing?: (message: TelegramMessage) => Promise<void>;
   support?: {
@@ -468,7 +470,8 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           else {
             const local = chatMode ? localChatReply([{ role: "user", content: text }], locale) : null;
             const calculation = !chatMode ? evaluateArithmeticClaim(text) : null;
-            const limit = local || calculation ? { allowed: true, configured: true } : await deps.limit(identifier, true);
+            const verifyClaim = !chatMode && deps.verify;
+            const limit = local || calculation || verifyClaim ? { allowed: true, configured: true } : await deps.limit(identifier, true);
             if (!limit.configured) throw new Error("Telegram protection unavailable");
             if (!limit.allowed) reply = botCopy[locale].limited;
             else {
@@ -488,8 +491,13 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
                 if (result.status === "complete") {
                   await deps.store.set(historyKey, JSON.stringify([...messages, { role: "assistant", content: result.text.slice(0, 2000) }].slice(-6)), 1800);
                 }
-              } else reply = calculation ? formatTelegramCalculation(calculation, locale)
-                : formatTelegramAssessment(await deps.assess(text, locale, message.forwardedFrom?.origin), locale, message.forwardedFrom);
+              } else if (calculation) reply = formatTelegramCalculation(calculation, locale);
+              else {
+                const origin = message.forwardedFrom?.origin;
+                const result = verifyClaim ? await verifyClaim(text, locale, identifier, origin)
+                  : await deps.assess(text, locale, origin);
+                reply = formatTelegramAssessment(result, locale, message.forwardedFrom);
+              }
             }
           }
         }

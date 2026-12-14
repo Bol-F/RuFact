@@ -171,7 +171,8 @@ function getDistributedLimiter(
   limit: number,
   windowSeconds: number,
 ) {
-  const namespace =
+  const sharedAccount = scope === "internet-global" ? process.env.PROVIDER_BUDGET_NAMESPACE?.trim() : undefined;
+  const namespace = sharedAccount?.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48) ||
     process.env.RATE_LIMIT_NAMESPACE?.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48) ||
     "rufact";
   const cacheKey = `${namespace}:${scope}:${limit}:${windowSeconds}`;
@@ -269,8 +270,12 @@ export function rateLimitTelegramRequest(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "telegram", identifier);
 }
 
+export function rateLimitTelegramSearch(identifier: string) {
+  return rateLimitRequest(new Request("https://telegram.invalid"), "internet", `telegram:${identifier}`);
+}
+
 export async function rateLimitTelegramInternet(identifier: string) {
-  const perUser = await rateLimitRequest(new Request("https://telegram.invalid"), "internet", `telegram:${identifier}`);
+  const perUser = await rateLimitTelegramSearch(identifier);
   if (!perUser.configured || !perUser.allowed) return perUser;
   return rateLimitRequest(new Request("https://telegram.invalid"), "internet-global", "daily-provider-budget");
 }

@@ -5,20 +5,14 @@ import type { FactHistory } from "../../verify/facts.ts";
 import type { VerifyFlags } from "../../verify/flags.ts";
 import { deadlinesFor, type TimingProfile } from "../../verify/timing.ts";
 import { BodyTooLargeError, readBoundedText } from "../bounded-text.ts";
+import { withinCreditBudget, type CreditStore } from "./budget.ts";
 import { verify } from "./pipeline.ts";
 import type { VerifyProviders } from "./providers.ts";
 
 interface Limit { allowed: boolean; configured: boolean }
-export interface CheckStore {
+export interface CheckStore extends CreditStore {
   get<T>(key: string): Promise<T | null>;
   put(key: string, value: object, ttl: number, onlyNew?: boolean): Promise<boolean>;
-  count(key: string, ttl: number): Promise<number>;
-}
-export async function withinCreditBudget(store: CheckStore, flags: VerifyFlags, namespace: string, now: number) {
-  const day = new Date(now).toISOString().slice(0, 10);
-  if (await store.count(namespace + ":day:" + day, 172800) > flags.internetDailyMaxCredits) return false;
-  return flags.internetMonthlyMaxCredits === null ||
-    await store.count(namespace + ":month:" + day.slice(0, 7), 32 * 86400) <= flags.internetMonthlyMaxCredits;
 }
 
 export interface HttpDependencies {
@@ -41,7 +35,7 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 const error = (status: number) => Response.json({ error: status === 404 ? "not-found" : "check-unavailable" }, { status, headers });
 interface RecordV5 {
   status: "running" | "done" | "failed";
-  tokenHash: string;
+  salt: string;
   expiresAt: number;
   deadlineAt: number;
   verification?: VerificationResultV5;
@@ -51,13 +45,15 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
   const { store, flags, timing, namespace, limit } = deps;
   const now = deps.now ?? Date.now;
   const startedAt = now();
-  if (!flags.v5Enabled) return error(404);
+  if (!flags.v5Enabled || flags.production) return error(404);
   const site = request.headers.get("sec-fetch-site");
   const origin = request.headers.get("origin");
   if ((site && site !== "same-origin") || (origin && origin !== new URL(request.url).origin)) return error(403);
   if (!deps.identity || deps.secret.length < 32) return error(503);
   const statusKey = (checkId: string) => namespace + ":check:" + checkId;
   const sign = (value: string) => createHmac("sha256", deps.secret).update(value).digest("hex");
+  const resultToken = (id: string, salt: string) => sign("verify-result-v2|" + id + "|" + salt);
+  const expiredJob = (record: RecordV5) => record.status === "running" && now() >= record.deadlineAt;
   const remaining = (record: RecordV5) => Math.floor((record.expiresAt - now()) / 1000);
   try {
     const gate = await limit(id ? "result" : "analyze");
@@ -67,9 +63,10 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
       if (!UUID.test(id) || !token || !/^[0-9a-f]{64}$/u.test(token)) return error(404);
       const key = statusKey(id);
       const record = await store.get<RecordV5>(key);
-      if (!record || remaining(record) <= 0 || !timingSafeEqual(Buffer.from(digest(token)), Buffer.from(record.tokenHash))) {
+      if (!record?.salt || remaining(record) <= 0 || !timingSafeEqual(Buffer.from(token), Buffer.from(resultToken(id, record.salt)))) {
         return error(404);
       }
+      if (expiredJob(record)) return Response.json({ status: "failed" }, { headers });
       if (request.method === "DELETE" && record.status === "running") {
         await store.put(key + ":cancel", { cancelled: true }, Math.min(125, remaining(record)));
         return Response.json({ status: "cancelling" }, { status: 202, headers });
@@ -87,28 +84,25 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
         !("clientRequestId" in input) || typeof input.clientRequestId !== "string" || !UUID.test(input.clientRequestId) ||
         Object.keys(input).length !== 2) return error(400);
     const text = input.text.trim();
-    const idem = sign(JSON.stringify(["verify-idem-v1", deps.identity, input.clientRequestId, digest(text)]));
-    const idemKey = namespace + ":idem:" + idem;
-    const next = randomUUID();
+    // A mobile network change must not fork paid work. Bind the opaque ID to the random request
+    // nonce and exact input bytes (including original quote offsets), never to the current IP.
+    const hash = sign(JSON.stringify(["verify-idem-v2", input.clientRequestId.toLowerCase(), digest(JSON.stringify(text))]));
+    const variant = (8 + (parseInt(hash[16], 16) & 3)).toString(16);
+    const checkId = [hash.slice(0, 8), hash.slice(8, 12), "4" + hash.slice(13, 16),
+      variant + hash.slice(17, 20), hash.slice(20, 32)].join("-");
     const ttl = flags.resultTtlSeconds;
-    const fresh = await store.put(idemKey, { id: next }, Math.min(600, ttl), true);
-    const checkId = fresh ? next : (await store.get<{ id: string }>(idemKey))?.id;
-    if (!checkId) return error(409);
     const key = statusKey(checkId);
-    const token = sign("verify-result-v1|" + checkId + "|" + idem);
-    const record: RecordV5 | null = fresh ? {
-      status: "running", tokenHash: digest(token), expiresAt: startedAt + ttl * 1000,
+    const initial: RecordV5 = {
+      status: "running", salt: randomUUID(), expiresAt: startedAt + ttl * 1000,
       deadlineAt: deadlinesFor(timing, startedAt).deadlineAt,
-    } : await store.get<RecordV5>(key);
-    if (!record || remaining(record) <= 0) return error(409);
-    if (fresh) {
-      const quota = await limit("internet");
-      if (!quota.configured || !quota.allowed) {
-        await store.put(key, { ...record, status: "failed" }, remaining(record));
-        return error(quota.configured ? 429 : 503);
-      }
-      if (request.signal.aborted || !await store.put(key, record, remaining(record), true)) return error(503);
-    }
+    };
+    if (request.signal.aborted || remaining(initial) <= 0) return error(503);
+    // NX publishes the running record in one operation. No dangling idempotency pointer.
+    const fresh = await store.put(key, initial, remaining(initial), true);
+    const record = fresh ? initial : await store.get<RecordV5>(key);
+    if (!record?.salt || remaining(record) <= 0) return error(409);
+    if (expiredJob(record)) return error(503);
+    const token = resultToken(checkId, record.salt);
     const encoder = new TextEncoder();
     let connected = true;
     const stream = new ReadableStream<Uint8Array>({
@@ -121,10 +115,10 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
         const job = async () => {
           const stop = new AbortController();
           const spend = async () => {
-            if (stop.signal.aborted) return false;
+            if (stop.signal.aborted || !await withinCreditBudget(store, flags, namespace, now())) return false;
             const global = await limit("credit");
             if (!global.configured) throw new Error("Budget unavailable");
-            return global.allowed && withinCreditBudget(store, flags, namespace, now());
+            return global.allowed;
           };
           // A lost HTTP connection is recoverable. Only an authenticated cancellation stops a running job.
           let checking = false;
@@ -141,6 +135,7 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
             if (fresh) {
               const verification = await verify({
                 id: checkId, text, startedAt, flags, timing, providers: deps.providers, signal: stop.signal, spend,
+                authorizeInternet: () => limit("internet"),
                 now, histories: deps.histories, onStage: event => emit({ type: "stage", ...event }),
               });
               record.status = "done";
