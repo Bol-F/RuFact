@@ -65,6 +65,7 @@ const LAT_TO_CYR_GLYPH: Readonly<Record<string, string>> = Object.fromEntries(
 
 /** In a word that mixes scripts, replace look-alike letters of the minority script. */
 export function foldMixedScript(token: string): string {
+  if (!CYRILLIC.test(token) || !/\p{Script=Latin}/u.test(token)) return token;
   const latin = token.match(/\p{Script=Latin}/gu)?.length ?? 0;
   const cyrillic = token.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
   if (!latin || !cyrillic || latin === cyrillic) return token;
@@ -219,6 +220,15 @@ export function hasUzbekCyrillicLetters(text: string): boolean {
 }
 
 function tokenKey(token: string, ortho: Orthography): string {
+  // A single Cyrillic run cannot contain Latin lookalikes or apostrophe input variants.
+  // Preserve the second pass over the transliteration (ъ, ў and ғ can introduce marks).
+  if (/^[а-яёўқғҳА-ЯЁЎҚҒҲ]+$/u.test(token)) {
+    return latin1995ToLatin2026(cyrRunToLatin(token)).toLowerCase();
+  }
+  if (/^[a-zA-Z]+$/u.test(token)) {
+    const lower = token.toLowerCase();
+    return ortho === "2026" ? lower : lower.replace(/sh/gu, "ş").replace(/ch/gu, "ç");
+  }
   let t = normalizeApostrophes(foldConfusables(foldMixedScript(token)));
   if (CYRILLIC.test(t)) t = latin1995ToLatin2026(cyrillicToLatin1995(t));
   else if (ortho === "2026" || /[şçöğŞÇÖĞ]/u.test(t)) t = t.replace(SPLIT_SH, "$1$2");

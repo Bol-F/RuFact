@@ -1,4 +1,5 @@
 import { assessSource } from "../../verify/authority.ts";
+import { applySplits, splitOptions } from "../../verify/atomic-claims.ts";
 import { checkRate, rateRequest } from "../../verify/cbu.ts";
 import { selectClaims } from "../../verify/claims.ts";
 import {
@@ -10,11 +11,12 @@ import { authorityClaim, validateAssessment, type Page } from "../../verify/evid
 import { compareSnapshot, type FactHistory } from "../../verify/facts.ts";
 import { budgetFor, type VerifyFlags } from "../../verify/flags.ts";
 import { REGISTRY_VERSION } from "../../verify/registry/index.ts";
+import { relevantPassage } from "../../verify/passages.ts";
 import { officialQuery } from "../../verify/search-plan.ts";
 import { assessTelegramSource, resolveTelegramOrigin } from "../../verify/telegram-origin.ts";
 import { tashkentDate } from "../../verify/temporal.ts";
 import { prepareText } from "../../verify/text-prep.ts";
-import { deadlinesFor, effectiveVerifyProfile, providerTimeoutMs, type TimingProfile } from "../../verify/timing.ts";
+import { deadlinesFor, effectiveVerifyProfile, extractionTimeoutMs, providerTimeoutMs, type TimingProfile } from "../../verify/timing.ts";
 import { latinOrthography } from "../../verify/uz-script.ts";
 import { InvalidProviderData, QuotaError, type SearchHit, type VerifyProviders } from "./providers.ts";
 
@@ -63,7 +65,6 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
   const origin = flags.telegramForwardOriginEnabled ? resolveTelegramOrigin(options.forwardOrigin, today) : null;
   const referenceDate = origin?.date ?? today;
   const prepared = prepareText(options.text.trim());
-  const { claims, language, selected, omitted } = selectClaims(prepared, today, budget);
   const stages = new Map<StageName, PipelineStage["state"]>();
   const queries: VerificationResultV5["queries"] = [];
   const sources: SourceV5[] = [];
@@ -125,6 +126,29 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
       phase === "assess" ? "assess-unavailable" : error instanceof QuotaError ? "search-quota" : error instanceof InvalidProviderData ?
         "search-invalid-response" : "search-unavailable"];
   }
+  let extraction: VerificationResultV5["pipeline"]["extraction"] = "fallback";
+  let spans;
+  const suggest = providers.proposeSplits;
+  const extractionCap = extractionTimeoutMs(timing, now(), softDeadlineAt);
+  if (suggest && extractionCap && !origin && !signal.aborted) {
+    const plan = splitOptions(prepared);
+    spans = plan.spans;
+    if (plan.options.length) {
+      try {
+        spans = await invoke("extract", extractionCap, false, async s => {
+          const pairs = plan.options.map(({ left, right }) => ({ left, right }));
+          const refined = applySplits(plan, await suggest(pairs, s));
+          if (!refined) throw new InvalidProviderData();
+          return refined;
+        });
+        extraction = "llm";
+      } catch {
+        // Preserve every original span on a timeout, rejection or invalid proposal.
+        spans = plan.spans;
+      }
+    }
+  }
+  const { claims, language, selected, omitted } = selectClaims(prepared, today, budget, spans);
   const searches = new Map<string, Promise<SearchHit[]>>();
   const rates = new Map<string, Promise<unknown>>();
   const readPlan = new Map<ClaimResultV5, SearchHit[]>();
@@ -213,7 +237,8 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
     if (!hits) return;
     const error = hits.find(h => readErrors.has(h.url));
     if (error) return failed(c, readErrors.get(error.url), "read");
-    const available = hits.map(h => pages.get(h.url)).filter((p): p is Page => !!p);
+    const available = hits.map(h => pages.get(h.url)).filter((p): p is Page => !!p)
+      .map(page => ({ ...page, passages: [relevantPassage(c, page.text)] }));
     if (!available.length) return;
     try {
       const key = JSON.stringify([c.displayQuote, available.map(p => p.url)]);
@@ -232,8 +257,8 @@ export async function verify(options: CheckOptions): Promise<VerificationResultV
       language, script: inputScript(prepared.text, language), length: prepared.original.length, hiddenChars: prepared.hiddenChars,
     },
     coverage, headline, claims, sources: sources.sort((a, b) => a.id.localeCompare(b.id)), queries, relatedChecks: [],
-    pipeline: { profile, extraction: "fallback", deadlineHit, partial: !coverage.complete,
+    pipeline: { profile, extraction, deadlineHit, partial: !coverage.complete,
       stages: [...stages].map(([stage, state]) => ({ stage, state })),
-      versions: { registry: REGISTRY_VERSION, prompt: "v5-exact-citation-1" } },
+      versions: { registry: REGISTRY_VERSION, prompt: "v5-exact-citation-2" } },
   };
 }

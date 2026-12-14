@@ -1,6 +1,7 @@
 import type { ClaimResultV5, VerificationQuery } from "./contract.ts";
 import { isReviewCurrent, validOn } from "./authority.ts";
 import { getRegistryEntry, REGISTRY_ENTRIES } from "./registry/index.ts";
+import { safePrefix } from "./passages.ts";
 
 export function officialQuery(claim: ClaimResultV5, today: string) {
   const entries = claim.attributedTo ? [getRegistryEntry(claim.attributedTo)] : REGISTRY_ENTRIES.filter(entry =>
@@ -23,7 +24,7 @@ export function officialQuery(claim: ClaimResultV5, today: string) {
     }
   }
   const domains = official.size ? [...official].slice(0, 10) : [...hints].slice(0, 20);
-  const query: VerificationQuery = { claimId: claim.id, text: claim.displayQuote.slice(0, 600),
+  const query: VerificationQuery = { claimId: claim.id, text: safePrefix(claim.displayQuote, 600),
     mode: official.size ? "restrict" : hints.size ? "prefer" : "none", round: "R1" };
   return { domains, query };
 }

@@ -34,7 +34,8 @@ function main() {
   }
   const relative = files.map((file) => path.relative(ROOT, file).split(path.sep).join("/"));
   console.log(`Running ${relative.length} verify test files:\n  ${relative.join("\n  ")}`);
-  const result = spawnSync(process.execPath, ["--test", "--experimental-strip-types", ...relative], {
+  // The suite measures wall-clock NLP bounds. Keep worker contention bounded on shared CI machines.
+  const result = spawnSync(process.execPath, ["--test", "--test-concurrency=4", "--experimental-strip-types", ...relative], {
     cwd: ROOT,
     stdio: "inherit",
   });

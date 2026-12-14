@@ -2,7 +2,7 @@ import "server-only";
 import { Redis } from "@upstash/redis";
 import { after } from "next/server";
 import histories from "../../../data/facts/histories.json";
-import { readVerifyFlags } from "../../verify/flags";
+import { readBooleanFlag, readVerifyFlags } from "../../verify/flags";
 import { timingFor } from "../../verify/timing";
 import { configuredModel, isGeminiReviewConfigured } from "../gemini-review";
 import { redisCredentials, rateLimitAnalysisRequest, rateLimitVerificationResult, rateLimitVerificationSearch,
@@ -34,6 +34,7 @@ export function verificationRuntime(duration: number) {
   if (invalid.length) console.warn("RuFact v5 paid checks disabled due to invalid limits", invalid);
   const paid = !invalid.length && isGeminiReviewConfigured();
   const providers = createProviders({ tavilyKey: paid ? process.env.TAVILY_API_KEY?.trim() : undefined,
+    claimExtraction: readBooleanFlag(process.env.VERIFY_CLAIM_EXTRACTION_ENABLED),
     geminiKey: paid ? process.env.GEMINI_API_KEY?.trim() : undefined,
     model: configuredModel(), extractSeconds: timing.tavilyExtractTimeoutSeconds });
   return { flags, store, providers, timing, namespace, histories };
