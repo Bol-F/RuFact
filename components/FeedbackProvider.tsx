@@ -77,11 +77,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
+    // Move focus in the same task that opens or closes the dialog. A requestAnimationFrame
+    // callback ran a frame later and overrode focus the user had already moved.
     if (isOpen && !dialog.open) {
       dialog.showModal();
-      window.requestAnimationFrame(() => messageRef.current?.focus());
+      messageRef.current?.focus();
     } else if (!isOpen && dialog.open) {
       dialog.close();
+      returnFocusRef.current?.focus();
     }
   }, [isOpen]);
 
@@ -111,7 +114,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   function handleNativeClose() {
     setIsOpen(false);
-    window.requestAnimationFrame(() => returnFocusRef.current?.focus());
+    // The close event arrives in a later task, after the user may have moved on. Return focus
+    // only if a close that bypassed closeFeedback left it nowhere.
+    if (document.activeElement === document.body) returnFocusRef.current?.focus();
   }
 
   return (
