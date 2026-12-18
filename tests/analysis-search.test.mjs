@@ -135,3 +135,53 @@ test("one analyzer check uses the text's language for both the search and the mo
     assert.equal(instruction.includes(UZBEK_SOURCE_GUIDANCE), expected, label);
   }
 });
+
+test("the model gets what the search left of the budget, within fixed bounds", async () => {
+  const { geminiTimeoutFor } = await import("../lib/server/analysis-search.ts");
+  assert.equal(geminiTimeoutFor(0), 24_000);
+  assert.equal(geminiTimeoutFor(2_000), 24_000);
+  assert.equal(geminiTimeoutFor(5_000), 21_000);
+  assert.equal(geminiTimeoutFor(8_000), 18_000);
+  assert.equal(geminiTimeoutFor(60_000), 8_000);
+  assert.equal(geminiTimeoutFor(Number.NaN), 24_000);
+  assert.equal(geminiTimeoutFor(-5), 24_000);
+});
+
+test("counters carry stage, outcome and duration only, and never change or delay an answer", async () => {
+  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
+  const { telemetryFields, durationBucket } = await import("../lib/server/telemetry.ts");
+  const secret = "SECRET-WORD-IN-USER-TEXT-9931";
+  const seen = [];
+  const run = (record) => requestAnalysisAssessment({
+    text: `${secret} Samarqand O‘zbekistonning poytaxti.`, locale: "uz", inputLanguage: "uz", tavilyApiKey: KEY,
+    geminiApiKey: "gemini-test-only-key", model: DEFAULT_GEMINI_MODEL, record,
+    fetchImpl: async (input) => String(input).startsWith("https://api.tavily.com/")
+      ? Response.json({ query: "q", results: [globalSource] })
+      : new Response("{}", { status: 500 }),
+  });
+  const plain = await run(() => undefined);
+  const counted = await run((...args) => seen.push(args));
+  const throwing = await run(() => { throw new Error("redis down"); });
+  assert.deepEqual(counted, plain);
+  assert.deepEqual(throwing, plain);
+  assert.deepEqual(seen.map(([stage, outcome]) => [stage, outcome]), [["search", "ok"], ["gemini", "upstream-error"]]);
+  assert.equal(JSON.stringify(seen).includes(secret), false);
+  const fields = telemetryFields("gemini", "timeout", 15_001).increments;
+  assert.deepEqual(Object.keys(fields).sort(), ["gemini:timeout:lt20s", "gemini:timeout:ms", "gemini:timeout:n"]);
+  assert.equal(Object.keys(telemetryFields("gemini", "Bad Label/http://x", 5)).length, 1);
+  assert.ok(Object.keys(telemetryFields("gemini", "Bad Label/http://x", 5).increments).every((k) => k.startsWith("gemini:other:")));
+  assert.equal(durationBucket(2_999), "lt3s");
+  assert.equal(durationBucket(25_000), "gte25s");
+});
+
+test("the default model's thinking level is pinned and other models keep their default", async () => {
+  const { requestGeminiAssessment } = await import("../lib/server/gemini-review-core.ts");
+  const configs = [];
+  const fetchImpl = async (_url, init) => { configs.push(JSON.parse(init.body).generationConfig); return new Response("{}", { status: 500 }); };
+  const evidence = { query: "q", sources: [{ id: "source-1", ...globalSource }] };
+  const base = { text: "Samarqand O‘zbekistonning poytaxti.", locale: "uz", apiKey: "gemini-test-only-key", evidence, fetchImpl };
+  await requestGeminiAssessment({ ...base, model: DEFAULT_GEMINI_MODEL });
+  await requestGeminiAssessment({ ...base, model: "gemini-3.8-flash" });
+  assert.deepEqual(configs[0].thinkingConfig, { thinkingLevel: "minimal" });
+  assert.equal("thinkingConfig" in configs[1], false);
+});

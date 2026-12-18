@@ -492,6 +492,9 @@ export async function requestGeminiAssessment({
             // Gemini 3.x recommends default sampling; lowered temperature can cause loops.
             // This is not a substitute for the provider deadline or evidence validation.
             maxOutputTokens: 4_096,
+            // Thought tokens count inside maxOutputTokens. flash-lite already defaults to minimal;
+            // pinned so a provider default change cannot silently slow checks. Other models keep their default.
+            ...(model === DEFAULT_GEMINI_MODEL ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
             // Version-matched REST documentation uses responseFormat; responseSchema is deprecated.
             responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: RESPONSE_SCHEMA } },
           },
