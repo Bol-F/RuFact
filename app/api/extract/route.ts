@@ -5,6 +5,7 @@ import {
   rateLimitExtractRequest,
   rateLimitHeaders,
 } from "@/lib/server/rate-limit";
+import { limitText } from "@/lib/server/text-limit";
 
 const MAX_MULTIPART_BYTES = MAX_DOCUMENT_BYTES + 256 * 1024;
 const MAX_EXTRACTED_CHARACTERS = 5_000;
@@ -117,21 +118,6 @@ function normalizeText(value: string) {
     .replace(/[ \t]+\n/gu, "\n")
     .replace(/\n{4,}/gu, "\n\n\n")
     .trim();
-}
-
-function limitText(value: string) {
-  if (value.length <= MAX_EXTRACTED_CHARACTERS) {
-    return { text: value, truncated: false };
-  }
-
-  const candidate = value.slice(0, MAX_EXTRACTED_CHARACTERS);
-  const lastBoundary = Math.max(
-    candidate.lastIndexOf("\n"),
-    candidate.lastIndexOf(". "),
-    candidate.lastIndexOf(" "),
-  );
-  const cutAt = lastBoundary >= 4_500 ? lastBoundary + 1 : candidate.length;
-  return { text: candidate.slice(0, cutAt).trimEnd(), truncated: true };
 }
 
 async function withTimeout<T>(promise: Promise<T>, milliseconds: number) {
@@ -251,7 +237,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const limited = limitText(normalized);
+    const limited = limitText(normalized, MAX_EXTRACTED_CHARACTERS, 4_500);
     return jsonResponse({
       ...limited,
       fileName: file.name.slice(0, 180),

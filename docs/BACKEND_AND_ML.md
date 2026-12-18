@@ -667,3 +667,12 @@ npm run dev:ml     # FastAPI на :8000, читает .env.local
 
 Языковые ограничения детектора: `CLAIM_ANALYSIS_CONTRACT.md:82-105`. Ограничения моделей:
 `ml/MODEL_CARD.md`, `ml/ENGLISH_MODEL_CARD.md`, `ml/README.md:109-124`.
+
+## Check timing counters
+
+`lib/server/telemetry.ts` records, best effort and without awaiting, one Redis hash per day
+(`<namespace>:telemetry:<YYYY-MM-DD>`, kept 35 days) with counts, summed milliseconds and
+duration buckets per stage (`search`, `gemini`) and outcome (`ok` or an unavailable reason).
+It never stores text, queries, quotes, URLs, tokens or addresses. Read it locally with
+`node --env-file=.env.local scripts/read-telemetry.mjs [days]`. The Gemini call gets the time
+the search left of a 26 s budget (8 to 24 s) instead of a fixed 15 s (`geminiTimeoutFor`).
