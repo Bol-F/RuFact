@@ -174,6 +174,26 @@ test("short separated clauses allow multiple complete claims but cannot drop lex
   assert.equal((await assess(incomplete, text)).reason, "invalid-response");
 });
 
+test("a supported excerpt cannot confirm an omitted sentence or a long unchecked tail", async () => {
+  const value = payload({ label: "REAL", explanation: "All statements are supported." });
+  const first = "Toshkent O‘zbekiston poytaxti";
+  Object.assign(value.claims[0], { quote: first, assessment: "SUPPORTED", correction: null,
+    explanation: "The source names Tashkent as the capital." });
+  for (const text of [first + ". Эртага мактаблар ёпилади.", first + " va boshqa".repeat(36)]) {
+    const result = await assess(value, text, "uz");
+    assert.equal(result.label, "UNSURE");
+    assert.equal(result.coverage, "partial");
+    assert.equal(result.certainty, "low");
+    assert.notEqual(result.explanation, value.explanation);
+    assert.deepEqual(result.claims[0].evidence, PASSAGES);
+  }
+  const second = "Tashkent is the capital of Uzbekistan.";
+  value.claims.push({ ...value.claims[0], quote: second });
+  const complete = await assess(value, first + ". " + second);
+  assert.equal(complete.coverage, "complete");
+  assert.equal(complete.label, "REAL");
+});
+
 test("computes claim verdicts consistently; partial all-supported checks cannot become REAL", async () => {
   const mismatch = await assess(payload({ label: "REAL", explanation: "The checked information is fully supported and correct." }));
   assert.equal(mismatch.status, "complete");

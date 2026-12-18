@@ -52,18 +52,24 @@ export function restoreClaimQuote(quote: string, sourceText: string, whole = fal
 }
 
 /** Semicolon/newline-separated propositions can legitimately produce several claims. */
+export function isShortClauseInput(original: string): boolean {
+  return original.length <= 320 && !/[.!?。！？]\s+\S/u.test(original);
+}
+
 export function isSingleShortStatement(text: string): boolean {
   const original = text.trim();
-  return original.length <= 320 && !/[;；\r\n]/u.test(original) && !/[.!?。！？]\s+\S/u.test(original);
+  return isShortClauseInput(original) && !/[;；\r\n]/u.test(original);
 }
 
 /** Newly allowed short semicolon/newline claims must not silently omit words. */
 export function claimsCoverShortText(quotes: readonly string[], sourceText: string): boolean {
   const original = sourceText.trim();
-  // Ordinary multi-sentence input may also contain instructions or non-claims;
-  // coverage is assessed separately. This guard replaces the old whole-text
-  // restriction only for short clause-separated inputs it previously rejected.
-  if (original.length > 320 || /[.!?。！？]\s+\S/u.test(original)) return true;
+  return !isShortClauseInput(original) || claimsCoverText(quotes, original);
+}
+
+/** Check the submitted text independently of the provider's coverage estimate. */
+export function claimsCoverText(quotes: readonly string[], sourceText: string): boolean {
+  const original = sourceText.trim();
   const covered = new Uint8Array(original.length);
   for (const quote of quotes) {
     const span = restoreClaimQuote(quote, original);

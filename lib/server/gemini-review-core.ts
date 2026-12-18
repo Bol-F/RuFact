@@ -12,7 +12,7 @@ import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
 import type { AppLocale } from "../i18n";
 import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDENCE_QUOTE_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
-import { claimsCoverShortText, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
+import { claimsCoverText, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
 import { UZBEK_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
@@ -353,8 +353,12 @@ function parseAssessment(
   const original = sourceText.trim();
   if (isSingleShortStatement(original) &&
     (claims.length !== 1 || claims[0].quote !== original)) return null;
-  if (value.coverage === "complete" && !claimsCoverShortText(claims.map(claim => claim.quote), original)) return null;
-  const label = deriveClaimLabel(claims, value.coverage);
+  const omitted = value.coverage === "complete" && !claimsCoverText(claims.map(claim => claim.quote), original);
+  // Keep strict short-clause validation. Longer posts may contain extra context,
+  // so preserve validated evidence but limit the verdict to the quoted portions.
+  if (omitted && isShortClauseInput(original)) return null;
+  const coverage = omitted ? "partial" : value.coverage;
+  const label = deriveClaimLabel(claims, coverage);
 
   return {
     status: "complete",
@@ -362,11 +366,11 @@ function parseAssessment(
     model,
     promptVersion: GEMINI_PROMPT_VERSION,
     label,
-    certainty: value.certainty,
-    explanation: value.label === label ? explanation : summarizeValidatedClaims(claims, value.coverage, locale),
+    certainty: omitted ? "low" : value.certainty,
+    explanation: !omitted && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
     warningSigns,
     claims,
-    coverage: value.coverage,
+    coverage,
     externalSourcesChecked: true,
     searchQueries: [evidence.query],
     sources: evidence.sources.map(({ id, title, url }) => ({ id, title, url })),
