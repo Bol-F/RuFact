@@ -40,7 +40,7 @@ test("simplified analyzer keeps privacy, upload and history while checking only 
       // screenshot's caret-hiding style temporarily mutates input attributes.
       await expect(page.locator("#hero-heading")).toHaveCSS("opacity", "1");
       await expect(page.locator(".hero-content p")).toBeVisible();
-      await expect(page.locator(".draft-stats")).toBeVisible();
+      await expect(page.locator(".draft-notice")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: join(tmpdir(), `rufact-analyzer-simple-first-${testInfo.project.name}.png`), fullPage: false, caret: "initial" });
     }

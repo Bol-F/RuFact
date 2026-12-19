@@ -3,8 +3,8 @@ import { chooseProfileOption, openProfile } from "./helpers/language";
 
 const STORAGE_KEY = "rufact.preferences.v1";
 // --backdrop and --page in each theme (app/globals.css).
-const BACKDROP = { light: "rgb(247, 248, 253)", dark: "rgb(12, 14, 17)" } as const;
-const PAGE = { light: "rgb(247, 248, 253)", dark: "rgb(18, 20, 24)" } as const;
+const BACKDROP = { light: "rgb(243, 243, 241)", dark: "rgb(12, 14, 17)" } as const;
+const PAGE = { light: "rgb(243, 243, 241)", dark: "rgb(18, 20, 24)" } as const;
 
 async function savePreferences(page: Page, preferences: Record<string, string>) {
   await page.addInitScript(([key, value]) => {
@@ -28,7 +28,8 @@ test("a saved dark theme and reading settings apply before any application scrip
   await expect(html).toHaveAttribute("data-text-size", "larger");
   await expect(page.locator("body")).toHaveCSS("background-color", BACKDROP.dark);
   await expect(page.locator(".paper-shell").first()).toHaveCSS("background-color", PAGE.dark);
-  await expect(page.locator("#hero-heading")).toHaveCSS("color", "rgb(231, 233, 237)");
+  // The heading sits on the navy band, so it is white in both themes.
+  await expect(page.locator("#hero-heading")).toHaveCSS("color", "rgb(255, 255, 255)");
 });
 
 async function themeControl(page: Page) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Scale } from "lucide-react";
+import { Scale } from "lucide-react";
 import { MODEL_QUALITY as quality } from "@/lib/model-quality";
 import russianEvaluation from "@/ml/artifacts/metrics.json";
 import { useLanguage } from "./LanguageProvider";
@@ -42,10 +42,10 @@ export function ModelTransparency() {
   const copy = translations[locale];
 
   return (
-    <section id="model-quality" aria-labelledby="model-quality-heading" className="mb-5 scroll-mt-8 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-8" data-testid="ru-model-quality">
+    <section id="model-quality" aria-labelledby="model-quality-heading" className="mb-5 scroll-mt-8 model-sheet p-5 sm:p-8" data-testid="ru-model-quality">
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-12">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-bold text-brand"><FlaskConical size={16} aria-hidden="true" />{copy.eyebrow}</p>
+          <p className="text-sm font-bold text-brand">{copy.eyebrow}</p>
           <p className="mt-3 break-all font-mono text-xs font-medium text-muted">{quality.modelVersion}</p>
           <h2 id="model-quality-heading" className="mt-3 max-w-[520px] text-2xl leading-tight font-bold tracking-tight text-ink sm:text-3xl">{copy.title}</h2>
           <p className="mt-4 text-[0.9375rem] leading-[1.65] text-muted">{copy.intro}</p>

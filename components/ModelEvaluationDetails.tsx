@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Database, GitCompareArrows, TriangleAlert } from "lucide-react";
+import { ChevronDown, Database, TriangleAlert } from "lucide-react";
 import { MODEL_QUALITY as quality } from "@/lib/model-quality";
 import { useLanguage } from "./LanguageProvider";
 
@@ -58,10 +58,9 @@ export function ModelEvaluationDetails() {
 
   return (
     <section className="pb-12 sm:pb-16" aria-labelledby="evaluation-details-title" data-testid="ru-evaluation-details">
-      <details className="group overflow-hidden rounded-[20px] border border-line bg-surface shadow-[var(--shadow)]">
+      <details className="group overflow-hidden model-sheet">
         <summary className="focus-ring flex min-h-[72px] hover:bg-sunken cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-8 [&::-webkit-details-marker]:hidden">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-unverified-soft text-unverified"><GitCompareArrows size={20} aria-hidden="true" /></span>
+          <div className="min-w-0">
             <div>
               <h2 id="evaluation-details-title" className="text-[0.9375rem] font-extrabold leading-[1.4] text-ink sm:text-[1.0625rem]">{copy.title}</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted">{copy.subtitle}</p>

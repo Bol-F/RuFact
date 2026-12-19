@@ -79,11 +79,13 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
 
   return (
     <div className="content-gutter account-page">
-      {/* A full page load leaves the wider sign-in security policy behind. */}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a className="account-action focus-ring" href="/"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</a>
-      <h1>{copy.title}</h1>
-      <p>{copy.intro}</p>
+      <div className="page-band page-band--overlap">
+        {/* A full page load leaves the wider sign-in security policy behind. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a className="focus-ring" href="/"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</a>
+        <h1>{copy.title}</h1>
+        <p>{copy.intro}</p>
+      </div>
       {failed ? <p role="alert" className="account-error">{copy.error}</p> : null}
       {!history && !failed ? <p role="status">{copy.loading}</p> : null}
       {history && !history.available ? <p role="status" className="account-note">{copy.unavailable}</p> : null}

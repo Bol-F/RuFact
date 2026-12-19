@@ -1,6 +1,5 @@
 "use client";
 
-import { Check, Copy, Download, Flag, Plus, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { AnalysisResponse } from "@/lib/api";
@@ -78,29 +77,23 @@ export function ResultActions({
     }
   }
 
-  const secondary = "focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border border-field bg-surface px-3.5 text-[0.875rem] font-semibold text-ink transition-colors hover:bg-sunken";
+  const secondary = "focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-1 text-[0.875rem] font-semibold text-brand underline-offset-4 hover:underline";
   return (
     <section
       aria-label={labels.actions}
       className="mt-4 border-t border-line pt-4"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         {onNewCheck ? (
           <button
             type="button"
             onClick={onNewCheck}
-            className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-brand px-4 text-[0.875rem] font-semibold text-brand-ink"
+            className="focus-ring mr-1 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 text-[0.875rem] font-semibold text-primary-ink"
           >
-            <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
             {checkResultCopy[locale].newCheck}
           </button>
         ) : null}
         <button type="button" aria-label={labels.copyReport} onClick={handleCopy} className={secondary}>
-          {status === "copied" ? (
-            <Check size={15} strokeWidth={2.2} aria-hidden="true" />
-          ) : (
-            <Copy size={15} strokeWidth={2} aria-hidden="true" />
-          )}
           {status === "copied" ? labels.done : <><span className="sm:hidden">{labels.copy}</span><span className="hidden sm:inline">{labels.copyReport}</span></>}
         </button>
         <button
@@ -112,11 +105,9 @@ export function ResultActions({
           }}
           className={secondary}
         >
-          <Download size={15} strokeWidth={2} aria-hidden="true" />
           <span>{labels.download} .txt</span>
         </button>
         <button type="button" aria-label={labels.share} onClick={handleShare} className={secondary}>
-          <Share2 size={15} strokeWidth={2} aria-hidden="true" />
           {labels.share}
         </button>
         <button
@@ -127,9 +118,8 @@ export function ResultActions({
               summary: `${labels.result}: ${verdict.headline} (${verdict.basisLabel}).`,
             })
           }
-          className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] px-2 text-left text-[0.875rem] font-semibold text-brand underline decoration-brand/40 underline-offset-2 hover:decoration-brand"
+          className="focus-ring inline-flex min-h-11 items-center rounded-md px-1 text-left text-[0.875rem] font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand"
         >
-          <Flag size={15} strokeWidth={2} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0">{labels.reportIssue}</span>
         </button>
       </div>

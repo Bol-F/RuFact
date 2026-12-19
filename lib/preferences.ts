@@ -6,8 +6,8 @@ export const FONT_STYLES = ["original", "sans", "serif"] as const;
 export const TEXT_SIZES = ["normal", "large", "larger"] as const;
 /** Colour theme. It is chosen by the person and never follows the interface language. */
 export const THEMES = ["system", "light", "dark"] as const;
-/** Browser UI colours (the --page token) for each resolved theme. */
-export const THEME_COLORS = { light: "#f7f8fd", dark: "#121418" } as const;
+/** Browser UI colours (the --navy band at the top of every page) for each resolved theme. */
+export const THEME_COLORS = { light: "#12223d", dark: "#16233c" } as const;
 export interface Preferences {
   font: (typeof FONT_STYLES)[number];
   textSize: (typeof TEXT_SIZES)[number];

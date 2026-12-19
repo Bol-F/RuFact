@@ -8,7 +8,7 @@ import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "@/lib/preferences";
 import { historyAvailable } from "@/lib/server/history";
 import "./globals.css";
 import "./shared-ui.css";
-import "./gov.css";
+import "./girih.css";
 
 // Onest is the interface face. Every Google subset stays available through
 // unicode-range; only latin (which has the Uzbek ʻ ʼ ‘) and cyrillic (which

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CircleHelp, ExternalLink, SearchCheck } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useId, type Ref } from "react";
 import type { AnalysisResponse } from "@/lib/api";
@@ -9,13 +9,14 @@ import { claimAssessmentCopy } from "@/lib/claim-copy";
 import type { AppLocale } from "@/lib/i18n";
 import { verdictCopy } from "@/lib/verdict-copy";
 import type { VerdictPresentation, VerdictTone } from "@/lib/verdict-presentation";
+import { GirihSeal } from "../GirihStar";
 import { CLAIM_STATE, STATE_ORDER } from "./claim-state";
 
-const TONE: Record<VerdictTone, { icon: string; accent: string; Icon: typeof CircleHelp }> = {
-  contradicted: { icon: "bg-contradicted-soft text-contradicted", accent: "var(--contradicted)", Icon: AlertTriangle },
-  supported: { icon: "bg-supported-soft text-supported", accent: "var(--supported)", Icon: CheckCircle2 },
-  mixed: { icon: "bg-mixed-soft text-mixed", accent: "var(--mixed)", Icon: SearchCheck },
-  neutral: { icon: "bg-unverified-soft text-unverified", accent: "var(--unverified)", Icon: CircleHelp },
+const ACCENT: Record<VerdictTone, string> = {
+  contradicted: "var(--contradicted)",
+  supported: "var(--supported)",
+  mixed: "var(--mixed)",
+  neutral: "var(--unverified)",
 };
 
 interface VerdictSummaryProps {
@@ -33,7 +34,6 @@ interface VerdictSummaryProps {
  */
 export function VerdictSummary({ result, verdict, locale, resultAria, focusRef }: VerdictSummaryProps) {
   const descriptionId = useId();
-  const tone = TONE[verdict.tone];
   const review = result.geminiReview?.status === "complete" && verdict.basis === "sources" ? result.geminiReview : null;
   const copy = checkResultCopy[locale];
   const counts = review
@@ -44,7 +44,7 @@ export function VerdictSummary({ result, verdict, locale, resultAria, focusRef }
     <section
       ref={focusRef}
       tabIndex={-1}
-      className="mt-3 scroll-mt-24 border-b border-line pb-4 pt-1 outline-none sm:pb-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-solid focus-visible:outline-brand"
+      className="mt-5 scroll-mt-24 border-b border-line pb-6 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-solid focus-visible:outline-brand"
       data-verdict-basis={verdict.basis}
       data-verdict-label={verdict.label}
       data-verdict-tone={verdict.tone}
@@ -52,19 +52,17 @@ export function VerdictSummary({ result, verdict, locale, resultAria, focusRef }
       aria-label={`${resultAria}: ${verdict.headline}`}
       aria-describedby={descriptionId}
     >
-      <div className="flex items-start gap-3 sm:gap-4">
-        <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone.icon}`}>
-          <tone.Icon size={19} strokeWidth={2.1} aria-hidden="true" />
-        </span>
+      <div className="flex items-start gap-3.5 sm:gap-5">
+        <GirihSeal tone={verdict.tone} size="large" />
         <div className="min-w-0">
           <h3
-            className="break-words text-[1.1875rem] leading-snug font-semibold tracking-[-0.01em] sm:text-[1.375rem]"
-            style={{ color: tone.accent }}
+            className="break-words text-[1.375rem] leading-snug font-bold tracking-[-0.025em] sm:text-[1.75rem]"
+            style={{ color: ACCENT[verdict.tone] }}
             data-verdict-headline
           >
             {verdict.headline}
           </h3>
-          <p id={descriptionId} className="mt-1 max-w-[64ch] text-[0.875rem] leading-relaxed text-ink">
+          <p id={descriptionId} className="mt-1 max-w-[64ch] text-[0.9375rem] leading-relaxed text-ink">
             {verdict.description}
           </p>
         </div>

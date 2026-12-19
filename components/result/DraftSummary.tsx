@@ -1,4 +1,3 @@
-import { AlignLeft, Clock3, WholeWord } from "lucide-react";
 import { useLanguage } from "../LanguageProvider";
 
 const labels = {
@@ -19,9 +18,9 @@ export function DraftSummary({ text }: { text: string }) {
   return (
     <div className="result-empty-body" data-has-text={ready}>
       <dl className="draft-stats">
-        <div><dt><WholeWord size={17} aria-hidden="true" />{label.words}</dt><dd key={count}>{count}</dd></div>
-        <div><dt><AlignLeft size={17} aria-hidden="true" />{label.paragraphs}</dt><dd key={paragraphs}>{paragraphs}</dd></div>
-        <div><dt><Clock3 size={17} aria-hidden="true" />{label.reading}</dt><dd>{count ? duration : "—"}</dd></div>
+        <div><dt>{label.words}</dt><dd key={count}>{count}</dd></div>
+        <div><dt>{label.paragraphs}</dt><dd key={paragraphs}>{paragraphs}</dd></div>
+        <div><dt>{label.reading}</dt><dd>{count ? duration : "—"}</dd></div>
       </dl>
       <div className="draft-notice">
         <h3>{ready ? label.ready : label.idle}</h3>

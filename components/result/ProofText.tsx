@@ -40,7 +40,7 @@ export function ProofText({ layout, claims, numbers, stateLabels, activeClaimId,
   };
 
   return (
-    <section aria-labelledby={headingId} className="mt-4 rounded-[12px] bg-sunken px-3.5 py-4 sm:px-5 sm:py-5" data-proof-text>
+    <section aria-labelledby={headingId} className="mt-6" data-proof-text>
       <h3 id={headingId} className="text-[0.9375rem] font-semibold text-ink">{copy.yourText}</h3>
       <p className="mt-1 text-[0.8125rem] leading-snug text-muted">{copy.yourTextNote}</p>
       <p className="proof-text mt-3 max-w-[62ch] font-serif text-[1.0625rem] leading-[1.85] whitespace-pre-wrap text-ink [overflow-wrap:anywhere] sm:text-[1.125rem]">

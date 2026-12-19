@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  FileText,
-  LoaderCircle,
-  Paperclip,
-  Layers,
-  ArrowRight,
-  ChevronDown,
-  Trash2,
-} from "lucide-react";
+import { LoaderCircle, Paperclip, Trash2 } from "lucide-react";
 import { DOCUMENT_ACCEPT } from "@/lib/document-upload";
 import { TopicControl } from "./TopicControl";
 import type { SearchTopic } from "@/lib/search-topics";
@@ -51,40 +43,9 @@ export function TextAnalyzer({
   return (
     <article className="text-analyzer">
       <div className="editor">
-        <div className="editor-tools">
-          <h2>
-            <label htmlFor="analysis-text">
-              <FileText size={20} aria-hidden="true" />
-              {label}
-            </label>
-          </h2>
-          <label className="attach" title={copy.analyzer.fileTypes}>
-            {isExtracting ? (
-              <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
-            ) : (
-              <Paperclip size={16} aria-hidden="true" />
-            )}
-            {isExtracting ? copy.analyzer.uploading : copy.analyzer.upload}
-            <input
-              type="file"
-              aria-describedby="file-help"
-              accept={DOCUMENT_ACCEPT}
-              disabled={isBusy}
-              aria-label={copy.analyzer.uploadAria}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                if (file) onDocumentSelect(file);
-                event.currentTarget.value = "";
-              }}
-            />
-          </label>
-          {!documentMessage && (
-            <span className="file-help" id="file-help">
-              {copy.analyzer.fileTypes}<br />{copy.analyzer.filePrivacy}
-            </span>
-          )}
-        </div>
+        <h2 className="sr-only">
+          <label htmlFor="analysis-text">{label}</label>
+        </h2>
         <div className="writing-area">
           <textarea
             id="analysis-text"
@@ -147,10 +108,34 @@ export function TextAnalyzer({
           </p>
         ) : null}
         <div className="editor-bottom">
+          <label className="attach" title={copy.analyzer.fileTypes}>
+            {isExtracting ? (
+              <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
+            ) : (
+              <Paperclip size={16} aria-hidden="true" />
+            )}
+            {isExtracting ? copy.analyzer.uploading : copy.analyzer.upload}
+            <input
+              type="file"
+              aria-describedby="file-help"
+              accept={DOCUMENT_ACCEPT}
+              disabled={isBusy}
+              aria-label={copy.analyzer.uploadAria}
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) onDocumentSelect(file);
+                event.currentTarget.value = "";
+              }}
+            />
+          </label>
+          {!documentMessage && (
+            <span className="file-help" id="file-help">
+              {copy.analyzer.fileTypes}<br />{copy.analyzer.filePrivacy}
+            </span>
+          )}
           <div className="editor-topic">
-            <Layers size={17} aria-hidden="true" />
             <TopicControl value={topic} onChange={onTopicChange} disabled={isBusy} />
-            <ChevronDown size={15} aria-hidden="true" />
           </div>
           <button
             type="button"
@@ -162,7 +147,7 @@ export function TextAnalyzer({
             {isLoading ? (
               <><LoaderCircle className="animate-spin" size={19} aria-hidden="true" />{copy.analyzer.submitting}</>
             ) : (
-              <>{copy.analyzer.submit}<ArrowRight size={18} aria-hidden="true" /></>
+              copy.analyzer.submit
             )}
           </button>
         </div>

@@ -1,6 +1,5 @@
 "use client";
 
-import { ChartNoAxesColumn } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import type { AnalysisResponse } from "@/lib/api";
 import { resultStateCopy } from "@/lib/result-state-copy";
@@ -90,10 +89,7 @@ export function AnalysisResult({
   }, [status]);
 
   const heading = (
-    <h2 className="result-heading">
-      <ChartNoAxesColumn size={21} strokeWidth={2.4} aria-hidden="true" />
-      {copy.result.heading}
-    </h2>
+    <h2 className="result-heading">{copy.result.heading}</h2>
   );
 
   // A result is shown only after an explicit check or history restore, in every language.

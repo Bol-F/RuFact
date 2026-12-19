@@ -38,11 +38,9 @@
 .profile-back {
   width: fit-content;
   min-height: 44px;
-  margin: 20px var(--inset);
-  color: var(--muted);
+  margin-inline: 14px;
   font-size: .875rem;
 }
-.profile-back:hover { color: var(--brand); }
 .settings-frame {
   margin: 0 14px 48px;
   background: var(--surface);
@@ -50,11 +48,12 @@
   border-radius: 15px;
 }
 .profile-dialog .settings-frame { margin: 0; border: 0; border-radius: 0; }
+main > .profile-settings .settings-frame { box-shadow: var(--sheet-shadow); }
 .settings-head {
   position: sticky;
   top: 0;
   z-index: 5;
-  padding: 24px var(--inset) 0;
+  padding: 22px var(--inset) 16px;
   border-radius: 15px 15px 0 0;
   border-bottom: 1px solid var(--line);
   background: var(--surface);

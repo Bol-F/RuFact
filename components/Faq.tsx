@@ -8,11 +8,11 @@ export function Faq() {
   return (
     <div className="home-guide faq-page content-gutter">
       <section id="questions" className="site-faq" aria-labelledby="faq-title">
-        <div>
+        <div className="page-band page-band--overlap">
           <h1 id="faq-title" className="font-serif">{copy.faq.title}</h1>
           <p>{copy.faq.intro}</p>
         </div>
-        <div className="divide-y divide-line border-y border-line">
+        <div className="faq-sheet divide-y divide-line">
           {copy.faq.items.map((item) => (
             <details key={item.question} className="group">
               <summary className="focus-ring">

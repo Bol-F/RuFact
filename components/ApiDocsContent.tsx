@@ -16,10 +16,12 @@ export function ApiDocsContent() {
 
   return (
     <div className="content-gutter api-docs">
-      <h1>{text.title}</h1>
-      <p>{text.intro}</p>
-      <p>{text.warning}</p>
-      <a className="api-spec focus-ring" href="/openapi.json"><Download size={17} aria-hidden="true" />{text.spec}</a>
+      <div className="page-band page-band--overlap">
+        <h1>{text.title}</h1>
+        <p>{text.intro}</p>
+        <p>{text.warning}</p>
+        <a className="api-spec focus-ring" href="/openapi.json"><Download size={17} aria-hidden="true" />{text.spec}</a>
+      </div>
       {API_ENDPOINTS.map((endpoint, index) => (
         <details key={endpoint.path} className="api-endpoint" open={index === 0}>
           <summary className="focus-ring">

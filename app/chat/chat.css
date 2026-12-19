@@ -149,8 +149,8 @@
   border-radius: 12px;
   font-size: .9375rem;
   font-weight: 600;
-  background: var(--brand);
-  color: var(--brand-ink);
+  background: var(--primary);
+  color: var(--primary-ink);
   transition: transform .16s, opacity .16s;
 }
 .send-message:disabled { background: var(--sunken); color: var(--muted); }
@@ -210,21 +210,6 @@
   .chat-toolbar { padding-block: 0; }
 }
 
-/* The chat is a workspace: one compact header row instead of the masthead plus the blue band. */
-@media (min-width: 1280px) {
-  .chat-shell .masthead { flex-wrap: nowrap; row-gap: 0; padding-top: 0; }
-  .chat-shell .brand-tagline { display: none; }
-  .chat-shell .masthead > nav { order: 0; width: auto; }
-  .chat-shell .masthead > nav::before { display: none; }
-  .chat-shell .masthead > nav ul { min-height: 44px; }
-  .chat-shell .masthead > nav a, .chat-shell .masthead > nav .header-chat {
-    min-height: 44px; padding-inline: 10px; border-bottom: 0; border-radius: 8px; color: var(--ink); background: transparent;
-  }
-  .chat-shell .masthead > nav a svg { display: none; }
-  .chat-shell .masthead > nav a:hover, .chat-shell .masthead > nav a[aria-current],
-  .chat-shell .masthead > nav .header-chat[aria-current] { background: var(--brand-soft); color: var(--brand); }
-  .chat-shell .masthead > nav .focus-ring:focus-visible { outline-color: var(--brand); outline-offset: -2px; }
-}
 /* Messages sit next to the composer, as in a messenger, instead of leaving a gap below them. */
 .chat-panel:not(.chat-welcome) .chat-thread { display: flex; flex-direction: column; }
 .chat-thread > :first-child { margin-top: auto; }

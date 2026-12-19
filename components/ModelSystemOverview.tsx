@@ -1,6 +1,7 @@
 "use client";
 
-import { BrainCircuit, Calculator, SearchCheck, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { GirihSeal } from "./GirihStar";
 import { useLanguage } from "./LanguageProvider";
 
 const translations = {
@@ -63,16 +64,12 @@ const translations = {
   },
 } as const;
 
-const routePresentation = [
-  { id: "arithmetic", icon: Calculator, iconClass: "bg-supported-soft text-supported" },
-  { id: "sources", icon: SearchCheck, iconClass: "bg-brand-soft text-brand" },
-  { id: "statistical", icon: BrainCircuit, iconClass: "bg-unverified-soft text-unverified" },
-] as const;
+const routeIds = ["arithmetic", "sources", "statistical"] as const;
 
 const verdictTones = {
-  REAL: "border-supported/30 bg-supported-soft text-supported",
-  FAKE: "border-contradicted/30 bg-contradicted-soft text-contradicted",
-  UNSURE: "border-mixed/30 bg-mixed-soft text-mixed",
+  REAL: { seal: "SUPPORTED", text: "text-supported" },
+  FAKE: { seal: "CONTRADICTED", text: "text-contradicted" },
+  UNSURE: { seal: "MIXED", text: "text-mixed" },
 } as const;
 
 export function ModelSystemOverview() {
@@ -86,33 +83,27 @@ export function ModelSystemOverview() {
         <h2 id="system-overview-heading" className="mt-1 text-2xl leading-tight font-bold tracking-tight text-ink sm:text-3xl">{copy.title}</h2>
         <p className="mt-3 max-w-[780px] text-[0.9375rem] leading-[1.65] text-muted">{copy.lead}</p>
       </div>
-      <div className="regional-model-stages grid gap-4 lg:grid-cols-3" data-testid="model-routing">
-        {copy.routes.map((route, index) => {
-          const presentation = routePresentation[index];
-          const Icon = presentation.icon;
-          return (
-            <article key={presentation.id} data-testid={`model-route-${presentation.id}`} className="regional-model-stage flex min-w-0 flex-col rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-6">
-              <span className={`grid size-12 place-items-center rounded-2xl ${presentation.iconClass}`}><Icon size={22} strokeWidth={1.9} aria-hidden="true" /></span>
-              <div className="regional-model-stage-copy flex min-w-0 flex-1 flex-col">
-                <h3 className="mt-4 text-xl font-bold tracking-[-0.02em] text-ink">{route.title}</h3>
-                <p className="mt-1 text-sm font-semibold leading-relaxed text-brand">{route.badge}</p>
-                <p className="my-4 text-[0.9375rem] leading-[1.65] text-muted">{route.description}</p>
-                <p className="regional-model-stage-detail mt-auto border-t border-line pt-4 text-xs font-semibold leading-[1.55] text-muted">{route.detail}</p>
-              </div>
-            </article>
-          );
-        })}
+      <div className="regional-model-stages model-sheet grid divide-y divide-line lg:grid-cols-3 lg:divide-x lg:divide-y-0" data-testid="model-routing">
+        {copy.routes.map((route, index) => (
+          <article key={routeIds[index]} data-testid={`model-route-${routeIds[index]}`} className="regional-model-stage flex min-w-0 flex-col p-5 sm:p-7">
+            <h3 className="text-xl font-bold tracking-[-0.02em] text-ink">{route.title}</h3>
+            <p className="mt-1 text-sm font-semibold leading-relaxed text-brand">{route.badge}</p>
+            <p className="my-4 text-[0.9375rem] leading-[1.65] text-muted">{route.description}</p>
+            <p className="regional-model-stage-detail mt-auto border-t border-line pt-4 text-xs font-semibold leading-[1.55] text-muted">{route.detail}</p>
+          </article>
+        ))}
       </div>
-      <div className="mt-5 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-8" data-testid="model-verdict-rules">
+      <div className="model-sheet mt-5 p-5 sm:p-8" data-testid="model-verdict-rules">
         <h3 className="text-xl font-bold tracking-tight sm:text-2xl text-ink">{copy.verdictTitle}</h3>
-        <div className="mt-5 grid gap-3">
+        <ul className="mt-5 divide-y divide-line border-y border-line">
           {copy.verdicts.map(verdict => (
-            <article key={verdict.label} className={`grid min-w-0 items-center gap-2 rounded-xl border px-5 py-4 md:grid-cols-[1fr_2fr] md:gap-5 ${verdictTones[verdict.label]}`}>
-              <h4 className="text-[0.9375rem] font-extrabold">{verdict.title}</h4>
-              <p className="text-sm leading-[1.65]">{verdict.text}</p>
-            </article>
+            <li key={verdict.label} className="grid min-w-0 grid-cols-[36px_minmax(0,1fr)] items-start gap-x-4 gap-y-1 py-4 md:grid-cols-[36px_minmax(0,1fr)_minmax(0,2fr)]">
+              <GirihSeal tone={verdictTones[verdict.label].seal} />
+              <h4 className={`mt-2 text-[0.9375rem] font-extrabold ${verdictTones[verdict.label].text}`}>{verdict.title}</h4>
+              <p className="col-start-2 text-sm leading-[1.65] text-muted md:col-start-3 md:mt-2">{verdict.text}</p>
+            </li>
           ))}
-        </div>
+        </ul>
         <div className="mt-7" data-testid="model-claim-corrections">
           <h3 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{copy.correctionTitle}</h3>
           <p className="mt-2 max-w-[1000px] text-[0.9375rem] leading-[1.65] text-muted">{copy.correction}</p>

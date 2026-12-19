@@ -36,7 +36,7 @@ export function EnglishModelQuality() {
   const { locale } = useLanguage();
   const copy = translations[locale];
   return (
-    <section id="english-quality" className="mb-5 scroll-mt-8 rounded-[20px] border border-line bg-surface p-5 shadow-[var(--shadow)] sm:p-8" aria-labelledby="english-quality-heading" data-testid="en-model-quality">
+    <section id="english-quality" className="mb-5 scroll-mt-8 model-sheet p-5 sm:p-8" aria-labelledby="english-quality-heading" data-testid="en-model-quality">
       <article className="max-w-5xl">
         <p className="break-all font-mono text-xs font-medium text-muted">{quality.modelVersion}</p>
         <h2 id="english-quality-heading" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl text-ink">{copy.title}</h2>

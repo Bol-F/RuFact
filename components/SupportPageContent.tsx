@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Clock3, ExternalLink, Heart, LoaderCircle, LockKeyhole, MessageSquareText, Send, Share2, ShieldCheck, Star, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, ExternalLink, LoaderCircle, LockKeyhole, MessageSquareText, Send, Share2, ShieldCheck, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { copyText } from "@/lib/copy-text";
@@ -114,14 +114,15 @@ export function SupportPageContent({ availability }: { availability: SupportAvai
 
   return (
     <div className="support-page content-gutter">
-      <Link className="support-back focus-ring" href="/#analyzer"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</Link>
-      <div className="support-methods">
+      <div className="page-band page-band--overlap">
+        <Link className="focus-ring" href="/#analyzer"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</Link>
         <section className="support-intro" aria-labelledby="support-heading">
-          <div className="support-emblem" aria-hidden="true"><Heart size={26} fill="currentColor" /></div>
           <h1 id="support-heading">{copy.title}</h1>
           <p className="support-intro-copy">{copy.intro}</p>
           <p className="support-voluntary">{copy.voluntary}</p>
         </section>
+      </div>
+      <div className="support-methods">
 
         <section className="support-card support-stars" aria-labelledby="stars-heading" data-testid="support-stars" data-enabled={availability.starsEnabled}>
           <div className="support-card-heading">

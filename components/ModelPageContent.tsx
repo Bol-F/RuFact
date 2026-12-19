@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Braces, Languages } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { EnglishModelQuality } from "./EnglishModelQuality";
 import { ModelEvaluationDetails } from "./ModelEvaluationDetails";
 import { ModelSystemOverview } from "./ModelSystemOverview";
@@ -35,7 +35,7 @@ export function ModelPageContent() {
 
   return (
     <div className="content-gutter wrap-anywhere">
-      <section aria-labelledby="model-page-heading" className="regional-model-intro grid gap-5 py-6 sm:py-9" data-testid="model-page-intro">
+      <section aria-labelledby="model-page-heading" className="page-band regional-model-intro grid gap-5" data-testid="model-page-intro">
         <Link href="/#analyzer" className="focus-ring inline-flex min-h-11 w-fit items-center gap-2 rounded-sm text-sm font-semibold text-muted transition-colors hover:text-brand">
           <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
           {copy.back}
@@ -45,13 +45,12 @@ export function ModelPageContent() {
           <p className="mt-4 max-w-[670px] text-base leading-relaxed text-pretty text-muted">{copy.intro}</p>
         </div>
         <nav aria-labelledby="model-page-heading" className="model-tabs">
-          {[{id: "verification", icon: BookOpen}, {id: "model-quality", icon: Languages}, {id: "english-quality", icon: Languages}].map(({id, icon: Icon}, index) => (
+          {["verification", "model-quality", "english-quality"].map((id, index) => (
             <a key={id} href={`#${id}`} className="focus-ring">
-              <Icon aria-hidden="true" className="shrink-0 text-brand" size={18} />
               {copy.sections[index]}
             </a>
           ))}
-          <Link href="/api-docs" className="focus-ring"><Braces aria-hidden="true" className="shrink-0 text-brand" size={18} />API</Link>
+          <Link href="/api-docs" className="focus-ring">API</Link>
         </nav>
       </section>
       <ModelSystemOverview />

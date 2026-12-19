@@ -33,9 +33,7 @@ async function expectPanelLayout(page: Page) {
   await expect.poll(() => page.evaluate(() => {
     const input = document.querySelector(".text-analyzer")!.getBoundingClientRect();
     const result = document.querySelector(".analysis-result")!.getBoundingClientRect();
-    if (window.innerWidth >= 960) {
-      return Math.abs(result.top - input.top) < 2 && result.left > input.right;
-    }
+    // One column at every width: the result follows the text sheet.
     return result.top >= input.bottom - 1 && result.left >= input.left - 1 && result.right <= input.right + 1;
   })).toBe(true);
 }
@@ -77,7 +75,7 @@ test("language changes keep the shared layout without losing the analyzer draft"
     const englishColumns = await page.locator(".analyzer-grid").evaluate(element =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
-    expect(englishColumns).toBe(2);
+    expect(englishColumns).toBe(1);
   }
 
   await changeLanguage(page, "ru");
@@ -96,7 +94,7 @@ test("language changes keep the shared layout without losing the analyzer draft"
     const uzbekColumns = await page.locator(".analyzer-grid").evaluate(element =>
       getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
     );
-    expect(uzbekColumns).toBe(2);
+    expect(uzbekColumns).toBe(1);
   }
   await page.screenshot({ path: join(tmpdir(), `rufact-theme-uz-${testInfo.project.name}.png`) });
   expect(errors).toEqual([]);
@@ -126,10 +124,10 @@ test("all languages share one geometry and typography", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// Light and dark values of the ink, brand and brand-ink tokens (app/globals.css).
+// Light and dark values of the ink, brand and primary-action tokens (app/globals.css).
 const THEME_COLORS = {
-  light: { ink: "rgb(21, 26, 52)", brand: "rgb(33, 89, 187)", brandInk: "rgb(255, 255, 255)" },
-  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(157, 191, 255)", brandInk: "rgb(28, 20, 64)" },
+  light: { ink: "rgb(21, 26, 52)", brand: "rgb(28, 79, 156)", primary: "rgb(18, 34, 61)", primaryInk: "rgb(255, 255, 255)" },
+  dark: { ink: "rgb(231, 233, 237)", brand: "rgb(157, 191, 255)", primary: "rgb(217, 189, 126)", primaryInk: "rgb(18, 34, 61)" },
 } as const;
 
 async function toggleTheme(page: Page) {
@@ -160,9 +158,10 @@ test("the colour theme stays the same in every interface language", async ({ pag
     for (const locale of ["uz", "en", "ru"] as const) {
       await changeLanguage(page, locale);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme === "dark" ? "dark" : "system");
-      await expect(page.locator("#hero-heading")).toHaveCSS("color", colors.ink);
-      await expect(page.locator(".analyzer-submit")).toHaveCSS("background-color", colors.brand);
-      await expect(page.locator(".analyzer-submit")).toHaveCSS("color", colors.brandInk);
+      // The heading sits on the navy band, so it is white in both themes.
+      await expect(page.locator("#hero-heading")).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(page.locator(".analyzer-submit")).toHaveCSS("background-color", colors.primary);
+      await expect(page.locator(".analyzer-submit")).toHaveCSS("color", colors.primaryInk);
       await expect(page.locator(".analyzer-submit")).toHaveCSS("background-image", "none");
       await page.locator(".analyzer-submit").focus();
       await expect(page.locator(".analyzer-submit")).toHaveCSS("outline-color", colors.brand);

@@ -98,11 +98,13 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
 
   return (
     <div className="plans-page content-gutter">
-      <Link className="plans-back focus-ring" href="/#analyzer"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</Link>
-      <section aria-labelledby="plans-heading" className="plans-intro">
-        <h1 id="plans-heading">{copy.title}</h1>
-        <p>{copy.intro}</p>
-      </section>
+      <div className="page-band">
+        <Link className="focus-ring" href="/#analyzer"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</Link>
+        <section aria-labelledby="plans-heading">
+          <h1 id="plans-heading">{copy.title}</h1>
+          <p>{copy.intro}</p>
+        </section>
+      </div>
 
       {loadFailed && <p className="plans-error" role="alert">{copy.loadError}</p>}
       {!status && !loadFailed && <p className="plans-muted" aria-live="polite"><LoaderCircle className="plans-spin" size={16} aria-hidden="true" /> {copy.loading}</p>}

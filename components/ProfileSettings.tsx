@@ -164,9 +164,11 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
   return (
     <div className="profile-settings" data-testid="profile-settings">
       {!onClose && (
-        <Link href="/#analyzer" className="profile-back focus-ring">
-          <ArrowLeft size={16} aria-hidden="true" />{copy.back}
-        </Link>
+        <div className="page-band page-band--overlap">
+          <Link href="/#analyzer" className="profile-back focus-ring">
+            <ArrowLeft size={16} aria-hidden="true" />{copy.back}
+          </Link>
+        </div>
       )}
       <div className="settings-frame">
         <div className="settings-head">

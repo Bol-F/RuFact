@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, MessageSquareText, MessagesSquare, Settings, X, ScanSearch, BookOpen, Heart, CircleHelp } from "lucide-react";
+import { Menu, MessageSquareText, MessagesSquare, Settings, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -44,7 +44,7 @@ function ChatNavigationLink({
       onClick={onClick}
       className={`header-chat focus-ring${compact ? " header-chat--compact" : ""}`}
     >
-      <MessagesSquare size={17} aria-hidden="true" />
+      {compact ? <MessagesSquare size={17} aria-hidden="true" /> : null}
       <span>{label}</span>
     </Link>
   );
@@ -90,9 +90,9 @@ export function Header() {
     setIsProfileOpen(true);
   }
   const navigation = [
-    { label: copy.navigation.model, href: "/model", icon: BookOpen },
-    { label: copy.support.nav, href: "/support", icon: Heart },
-    { label: copy.navigation.faq, href: "/faq", icon: CircleHelp },
+    { label: copy.navigation.model, href: "/model" },
+    { label: copy.support.nav, href: "/support" },
+    { label: copy.navigation.faq, href: "/faq" },
   ];
 
   return (
@@ -110,10 +110,9 @@ export function Header() {
         <Brand />
 
         <nav aria-label={copy.navigation.main} className="hidden xl:block">
-          <ul className="flex items-center gap-1 text-[0.9375rem] font-medium text-ink">
+          <ul className="text-[0.9375rem]">
             <li>
-              <Link className="focus-ring rounded-md hover:text-brand" href="/" aria-current={pathname === "/" ? "page" : undefined}>
-                <ScanSearch size={18} aria-hidden="true" />
+              <Link className="focus-ring" href="/" aria-current={pathname === "/" ? "page" : undefined}>
                 {{ uz: "Tekshirish", en: "Fact check", ru: "Проверка" }[locale]}
               </Link>
             </li>
@@ -127,11 +126,10 @@ export function Header() {
             {navigation.map((item) => (
               <li key={item.href}>
                 <Link
-                  className="focus-ring rounded-md transition-colors hover:text-brand"
+                  className="focus-ring"
                   href={item.href}
                   aria-current={pathname === item.href ? "page" : undefined}
                 >
-                  <item.icon size={17} aria-hidden="true" />
                   {item.label}
                 </Link>
               </li>
@@ -139,10 +137,10 @@ export function Header() {
           </ul>
         </nav>
 
-        <div className="hidden items-center gap-2 xl:flex">
+        <div className="hidden items-center gap-1 xl:flex">
           <button type="button" aria-label={copy.navigation.feedback} title={copy.navigation.feedback}
             onClick={() => openFeedback({ source: "header" })}
-            className="header-feedback focus-ring grid size-11 place-items-center rounded-full hover:bg-brand-soft">
+            className="header-feedback focus-ring">
             <MessageSquareText size={18} aria-hidden="true" />
           </button>
           <LanguageSwitcher />
@@ -150,11 +148,10 @@ export function Header() {
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]}
             title={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"}
             aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
-            className="profile-link focus-ring inline-flex items-center transition-colors">
+            className="profile-link focus-ring">
             <Settings size={19} aria-hidden="true" />
-            {{ uz: "Sozlamalar", ru: "Настройки", en: "Settings" }[locale]}
           </button>
-          <SignInButton compact className="header-signin" />
+          <SignInButton compact className="header-signin ml-2" />
         </div>
 
         <div className="ml-auto flex items-center gap-1 xl:hidden">
@@ -168,13 +165,13 @@ export function Header() {
             />
           ) : null}
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"} aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
-            className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink">
+            className="focus-ring">
             <ProfileIcon />
           </button>
           <button
             type="button"
             ref={menuButton}
-            className="header-menu focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-surface text-ink xl:hidden"
+            className="header-menu focus-ring xl:hidden"
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
             aria-label={isOpen ? copy.navigation.closeMenu : copy.navigation.openMenu}
@@ -206,9 +203,8 @@ export function Header() {
                   href={item.href}
                   onClick={() => setIsOpen(false)}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  className="focus-ring block rounded-xl px-3 py-2.5 hover:bg-sunken"
+                  className="focus-ring"
                 >
-                  <item.icon size={17} aria-hidden="true" />
                   {item.label}
                 </Link>
               </li>

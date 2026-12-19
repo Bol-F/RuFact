@@ -217,7 +217,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               }}
               className={`focus-ring inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold ${
                 isReady
-                  ? "bg-brand text-brand-ink shadow-[var(--shadow)] hover:bg-brand/90"
+                  ? "bg-primary text-primary-ink shadow-[var(--shadow)] hover:bg-primary/90"
                   : "cursor-not-allowed bg-brand-soft text-brand"
               }`}
             >

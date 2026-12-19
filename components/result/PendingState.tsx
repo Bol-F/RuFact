@@ -1,9 +1,10 @@
 "use client";
 
-import { ScanSearch, Square } from "lucide-react";
+import { Square } from "lucide-react";
 import { useEffect, useId, useState, type Ref } from "react";
 import { resultStateCopy } from "@/lib/result-state-copy";
 import { CHECK_STATE_EVENT } from "@/lib/mascot";
+import { GirihStar } from "../GirihStar";
 import { useLanguage } from "../LanguageProvider";
 
 interface PendingStateProps {
@@ -48,9 +49,7 @@ export function PendingState({ onCancel, sourcesRequested = true, focusRef }: Pe
       data-pending-state
     >
       <div className="flex items-start gap-3.5">
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-          <ScanSearch size={19} aria-hidden="true" />
-        </span>
+        <GirihStar className="girih-spin" />
         <div className="min-w-0">
           <p id={titleId} className="text-[1rem] font-semibold text-ink sm:text-[1.0625rem]">{copy.loading.title}</p>
           {sourcesRequested === null ? null : (

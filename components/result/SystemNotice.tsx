@@ -46,7 +46,7 @@ function RetryButton({ error, label, onRetry }: { error: AnalysisFailure; label:
       type="button"
       onClick={onRetry}
       disabled={retryIn > 0}
-      className="focus-ring mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-brand px-4 text-[0.875rem] font-semibold text-brand-ink disabled:cursor-not-allowed disabled:opacity-60"
+      className="focus-ring mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-primary px-4 text-[0.875rem] font-semibold text-primary-ink disabled:cursor-not-allowed disabled:opacity-60"
     >
       <RefreshCw size={15} aria-hidden="true" />
       {retryIn > 0 ? resultStateCopy[locale].retryIn(retryIn) : label}

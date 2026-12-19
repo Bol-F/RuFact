@@ -38,7 +38,7 @@ async function expectHealthyPage(page: Page) {
 async function settleHome(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("#hero-heading")).toBeVisible();
-  await expect(page.locator(".draft-stats")).toBeVisible();
+  await expect(page.locator(".draft-notice")).toBeVisible();
 }
 
 async function openNavigation(page: Page) {

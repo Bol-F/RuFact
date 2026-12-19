@@ -6,7 +6,8 @@ import { claimCopy } from "@/lib/claim-copy";
 import { resolveClaimEvidence } from "@/lib/claim-evidence";
 import type { GeminiClaim, GeminiClaimAssessment, GeminiSource } from "@/lib/gemini-review";
 import type { AppLocale } from "@/lib/i18n";
-import { CLAIM_STATE, StateLabel } from "./claim-state";
+import { GirihSeal } from "../GirihStar";
+import { StateLabel } from "./claim-state";
 import { claimRowId } from "./ProofText";
 import { SourceCard } from "./SourceCard";
 
@@ -55,10 +56,9 @@ export function ClaimList({ claims, sources, numbers, located, expanded, activeC
   return (
     <section aria-labelledby={headingId} className="mt-5">
       <h3 id={headingId} className="text-[0.9375rem] font-semibold text-ink">{copy.claims}</h3>
-      <ol className="mt-2.5 grid gap-2.5">
+      <ol className="claim-rows">
         {claims.map(claim => {
           const number = numbers.get(claim.id) ?? 0;
-          const state = CLAIM_STATE[claim.assessment];
           const details = claimDetails(claim, sources);
           const contradicted = claim.kind === "FACTUAL" && claim.assessment === "CONTRADICTED";
           const opinion = claim.assessment === "NOT_APPLICABLE";
@@ -73,18 +73,18 @@ export function ClaimList({ claims, sources, numbers, located, expanded, activeC
               key={claim.id}
               id={claimRowId(claim.id)}
               tabIndex={-1}
-              className={`scroll-mt-24 rounded-[12px] border bg-surface p-3.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand sm:p-4 ${activeClaimId === claim.id ? "border-brand" : "border-line"}`}
+              className="claim-row scroll-mt-24 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand"
               data-claim-row={claim.id}
               data-assessment={claim.assessment}
+              data-active={activeClaimId === claim.id || undefined}
             >
-              <h4 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.875rem]">
-                <span className={`inline-grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[0.8125rem] font-bold tabular-nums ${state.soft} ${state.text}`}>
-                  <span className="sr-only">{copy.claimNumber(number)}: </span>
-                  <span aria-hidden="true">{number}</span>
-                </span>
+              <GirihSeal tone={claim.assessment}>{number}</GirihSeal>
+              <h4 className="text-[0.875rem]">
+                <span className="sr-only">{copy.claimNumber(number)}: </span>
                 <StateLabel assessment={claim.assessment} label={stateLabels[claim.assessment]} />
               </h4>
-              <blockquote className="mt-2.5 font-serif text-[1rem] leading-relaxed whitespace-pre-wrap text-ink [overflow-wrap:anywhere] sm:text-[1.0625rem]" data-testid="claim-original">
+              <div className="claim-body">
+              <blockquote className="font-serif text-[1rem] leading-relaxed font-semibold whitespace-pre-wrap text-ink [overflow-wrap:anywhere] sm:text-[1.0625rem]" data-testid="claim-original">
                 {claim.quote}
               </blockquote>
               <p className="mt-2 text-[0.875rem] leading-relaxed text-ink [overflow-wrap:anywhere]">
@@ -164,6 +164,7 @@ export function ClaimList({ claims, sources, numbers, located, expanded, activeC
                   ) : null}
                 </div>
               ) : null}
+              </div>
             </li>
           );
         })}
