@@ -220,3 +220,9 @@ main > .profile-settings :is(#profile-history, #profile-general) { scroll-margin
   .profile-toggle input::before { display:none; }
   .setting-options input:checked + span { outline:1px solid Highlight; }
 }
+
+.settings-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding-block: 8px; cursor: pointer; list-style: none; font-weight: 600; }
+.settings-more > summary::-webkit-details-marker { display: none; }
+.settings-more > summary span { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
+.settings-more > summary small { grid-column: 2; font-weight: 400; font-size: .8125rem; color: var(--muted); }
+.settings-more[open] > summary > svg { transform: rotate(180deg); }

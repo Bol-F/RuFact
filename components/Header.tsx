@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, MessageSquareText, MessagesSquare, UserRound, X, ScanSearch, BookOpen, Heart, CircleHelp } from "lucide-react";
+import { Menu, MessageSquareText, MessagesSquare, Settings, X, ScanSearch, BookOpen, Heart, CircleHelp } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,10 +11,11 @@ import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
 import { useLanguage } from "./LanguageProvider";
+import { SignInButton } from "./SignInButton";
 import { chatCopy } from "@/lib/chat-copy";
 
 const ProfileDialog = dynamic(() => import("./ProfileDialog").then(module => module.ProfileDialog), { ssr: false });
-const profileLabels = { uz: "Profil va sozlamalar", ru: "Профиль и настройки", en: "Profile and settings" };
+const profileLabels = { uz: "Sozlamalar", ru: "Настройки", en: "Settings" };
 const subscribeHydration = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
@@ -150,9 +151,10 @@ export function Header() {
             title={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"}
             aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
             className="profile-link focus-ring inline-flex items-center transition-colors">
-            <UserRound size={19} aria-hidden="true" />
-            {{ uz: "Profil", ru: "Профиль", en: "Profile" }[locale]}
+            <Settings size={19} aria-hidden="true" />
+            {{ uz: "Sozlamalar", ru: "Настройки", en: "Settings" }[locale]}
           </button>
+          <SignInButton className="header-signin" />
         </div>
 
         <div className="ml-auto flex items-center gap-1 xl:hidden">
@@ -167,7 +169,7 @@ export function Header() {
           ) : null}
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"} aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
             className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink">
-            <UserRound size={18} aria-hidden="true" />
+            <Settings size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -211,6 +213,9 @@ export function Header() {
                 </Link>
               </li>
             ))}
+            <li>
+              <SignInButton long className="header-signin w-full" />
+            </li>
             <li>
               <ThemeToggle variant="row" />
             </li>

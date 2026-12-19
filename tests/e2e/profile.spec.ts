@@ -24,7 +24,7 @@ test("profile keeps advanced controls off the home screen and saves independent 
   const profile = await openProfile(page);
   await expect(page).toHaveURL(/\/$/);
   await changeLanguage(page, "en");
-  await expect(profile.getByRole("heading", { name: "Profile and settings", exact: true })).toBeVisible();
+  await expect(profile.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await expect(profile.getByRole("link", { name: "RuFact on Telegram @RuFact_bot", exact: true })).toHaveAttribute("href", "https://t.me/RuFact_bot");
   await chooseProfileOption(page, "font", "serif");
   await chooseProfileOption(page, "text-size", "large");
@@ -120,11 +120,7 @@ test("profile history is opt-in and supports individual deletion, cancelled clea
   await page.goto("/");
   let profile = await openProfile(page);
   await changeLanguage(page, "en");
-  await profile.getByRole("button", { name: "Check history", exact: true }).press("Enter");
-  await expect(profile.getByRole("region", { name: "Check history" })).toBeFocused();
-  await page.keyboard.press("Tab");
   const enabled = profile.getByTestId("profile-history-enabled");
-  await expect(enabled).toBeFocused();
   await expect(enabled).not.toBeChecked();
   await expect(profile).toContainText("Checked texts are not saved here until you enable it.");
   await enabled.check();
@@ -179,7 +175,7 @@ test("standalone profile and blocked browser storage remain usable on narrow pho
   await expect(page).toHaveTitle(/RuFact/);
   await expect(page.getByTestId("profile-settings")).toBeVisible();
   await changeLanguage(page, "en");
-  await expect(page.getByRole("heading", { name: "Profile and settings", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await expect(page.getByText("Browser storage is unavailable.", { exact: false })).toBeVisible();
   await chooseProfileOption(page, "font", "serif");
   await chooseProfileOption(page, "theme", "dark");

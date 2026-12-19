@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { profileCopy } from "@/lib/profile-copy";
 
@@ -55,6 +56,10 @@ export function Footer() {
           </ul>
         </nav>
       </div>
+      <p className="footer-maker">
+        {{ uz: "Loyiha muallifi", ru: "Автор проекта", en: "Made by" }[locale]}
+        <Image src="/bol-tag.webp" width={64} height={64} alt="Bol_" unoptimized />
+      </p>
     </footer>
   );
 }

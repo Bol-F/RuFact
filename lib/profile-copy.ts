@@ -1,6 +1,6 @@
 export const profileCopy = {
   uz: {
-    nav: "Profil va sozlamalar", close: "Sozlamalarni yopish", back: "Matn tekshiruviga qaytish", eyebrow: "Sizga qulay RuFact", title: "Profil va sozlamalar",
+    nav: "Sozlamalar", close: "Sozlamalarni yopish", back: "Matn tekshiruviga qaytish", eyebrow: "Sizga qulay RuFact", title: "Sozlamalar",
     intro: "Til, ko‘rinish va qidiruvni o‘zingizga moslang. Akkaunt ochish shart emas.", local: "Faqat shu qurilmada", saved: "O‘zgarishlar shu brauzerda avtomatik saqlanadi.", sessionOnly: "Brauzer xotirasi mavjud emas. Sozlamalar faqat bu sessiyada ishlaydi.",
     interface: "Til va o‘qish", interfaceText: "Tanlov barcha sahifalarga darhol qo‘llanadi.", language: "Interfeys tili", font: "Shrift uslubi", size: "Matn o‘lchami",
     fonts: { original: "Asl uslub", sans: "Sodda", serif: "Kitob uslubi" }, fontNotes: { original: "RuFact uslubidagi Onest", sans: "Bir xil, ravon harflar", serif: "O‘qishga qulay serif" }, sizes: { normal: "Oddiy", large: "Katta", larger: "Juda katta" },
@@ -12,7 +12,7 @@ export const profileCopy = {
     telegram: "RuFact Telegram’da", telegramText: "Xabarlarni botga yuboring va suhbatni Telegram’da davom ettiring.", telegramOpen: "Telegram botni ochish", reset: "Standart sozlamalar", resetText: "Shrift, o‘lcham, rang sxemasi va qidiruv yo‘nalishini tiklaydi. Til va tarix o‘zgarmaydi.", resetDone: "Standart sozlamalar tiklandi.", loading: "Sozlamalar yuklanmoqda…", preview: "Aniq savol. Ishonchli manba.",
   },
   ru: {
-    nav: "Профиль и настройки", close: "Закрыть настройки", back: "К проверке текста", eyebrow: "RuFact для вас", title: "Профиль и настройки",
+    nav: "Настройки", close: "Закрыть настройки", back: "К проверке текста", eyebrow: "RuFact для вас", title: "Настройки",
     intro: "Настройте язык, оформление и поиск под себя. Регистрация не нужна.", local: "Только на этом устройстве", saved: "Изменения автоматически сохраняются в этом браузере.", sessionOnly: "Хранилище браузера недоступно. Настройки действуют только в этой сессии.",
     interface: "Язык и чтение", interfaceText: "Изменения сразу применяются ко всем страницам.", language: "Язык интерфейса", font: "Стиль шрифта", size: "Размер текста",
     fonts: { original: "Оригинальный", sans: "Простой", serif: "Книжный" }, fontNotes: { original: "Фирменный шрифт Onest", sans: "Ровные, простые буквы", serif: "Шрифт с засечками" }, sizes: { normal: "Обычный", large: "Крупный", larger: "Очень крупный" },
@@ -24,7 +24,7 @@ export const profileCopy = {
     telegram: "RuFact в Telegram", telegramText: "Отправляйте сообщения боту и продолжайте разговор в Telegram.", telegramOpen: "Открыть Telegram-бота", reset: "Настройки по умолчанию", resetText: "Сбросит шрифт, размер, оформление и тему поиска. Язык и история останутся без изменений.", resetDone: "Настройки по умолчанию восстановлены.", loading: "Загружаем настройки…", preview: "Точный вопрос. Надёжный источник.",
   },
   en: {
-    nav: "Profile and settings", close: "Close settings", back: "Back to text checking", eyebrow: "Your RuFact", title: "Profile and settings",
+    nav: "Settings", close: "Close settings", back: "Back to text checking", eyebrow: "Your RuFact", title: "Settings",
     intro: "Make the language, appearance and search work for you. No account required.", local: "On this device only", saved: "Changes save automatically in this browser.", sessionOnly: "Browser storage is unavailable. These settings last for this session only.",
     interface: "Language and reading", interfaceText: "Changes apply to every page immediately.", language: "Interface language", font: "Font style", size: "Text size",
     fonts: { original: "Original", sans: "Simple", serif: "Book" }, fontNotes: { original: "RuFact’s Onest typeface", sans: "Clean, even lettering", serif: "A comfortable serif" }, sizes: { normal: "Default", large: "Large", larger: "Larger" },

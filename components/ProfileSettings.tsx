@@ -156,14 +156,10 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
   const { preferences, setPreference, resetPreferences, persistent, ready } = usePreferences();
   const copy = profileCopy[locale];
   const [reset, setReset] = useState(false);
-  const settings = { uz: "Sozlamalar", en: "Settings", ru: "Настройки" }[locale];
   const saved = ready ? persistent ? copy.saved : copy.sessionOnly : copy.loading;
 
-  function jumpTo(id: string) {
-    const section = document.getElementById(id);
-    section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ block: "start" });
-  }
+  const more = { uz: "Qo‘shimcha sozlamalar", en: "More options", ru: "Дополнительные настройки" }[locale];
+  const moreNote = { uz: "Shrift, matn o‘lchami, qidiruv yo‘nalishi, panda", en: "Font, text size, search topic, panda", ru: "Шрифт, размер текста, тема поиска, панда" }[locale];
 
   return (
     <div className="profile-settings" data-testid="profile-settings">
@@ -182,18 +178,11 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
               </button>
             )}
           </div>
-          <div className="settings-jump">
-            <button type="button" className="focus-ring" aria-controls="profile-general" onClick={() => jumpTo("profile-general")}>
-              <SlidersHorizontal size={16} aria-hidden="true" />{settings}
-            </button>
-            <button type="button" className="focus-ring" aria-controls="profile-history" onClick={() => jumpTo("profile-history")}>
-              <History size={16} aria-hidden="true" />{copy.history}
-            </button>
-          </div>
         </div>
         <div className="settings-body">
-          <div id="profile-general" tabIndex={-1} onChange={() => setReset(false)}>
-            <p role="status" className="settings-saved">
+          <AccountLink />
+          <div id="profile-general" onChange={() => setReset(false)}>
+            <p role="status" className={reset || (ready && !persistent) ? "settings-saved" : "sr-only"}>
               <ShieldCheck size={17} aria-hidden="true" />
               {reset ? copy.resetDone : saved}
             </p>
@@ -206,6 +195,14 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
                 const Icon = themeIcons[value];
                 return <span title={copy.themeNotes[value]}><Icon size={16} aria-hidden="true" />{copy.themes[value]}</span>;
               }} />
+          </div>
+          <HistorySettings {...historyProps} />
+          <details className="settings-more" data-testid="profile-more">
+            <summary className="focus-ring">
+              <span><SlidersHorizontal size={18} aria-hidden="true" />{more}<small>{moreNote}</small></span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <div onChange={() => setReset(false)}>
             <Choice name="font" title={copy.font} values={fontChoices} current={preferences.font}
               change={value => setPreference("font", value)}
               render={value => <span title={copy.fontNotes[value]} style={fontStyles[value]}>{copy.fonts[value]}</span>} />
@@ -226,22 +223,21 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
               </label>
               <p>{copy.topicCaution}</p>
             </div>
-          </div>
-          <AccountLink />
-        <MascotSettings />
-          <HistorySettings {...historyProps} />
+            </div>
+            <MascotSettings />
+            <div className="settings-reset">
+              <button type="button" disabled={!ready} onClick={() => { resetPreferences(); writeMascot(MASCOT_DEFAULTS); setReset(true); }}
+                className="focus-ring">
+                <RotateCcw size={16} aria-hidden="true" />{copy.reset}
+              </button>
+              <p>{copy.resetText}</p>
+            </div>
+          </details>
           <a href="https://t.me/RuFact_bot" target="_blank" rel="noopener noreferrer"
             className="profile-telegram focus-ring" title={copy.telegramOpen}>
             {copy.telegram}
             <span>@RuFact_bot <ArrowUpRight size={16} aria-hidden="true" /></span>
           </a>
-          <div className="settings-reset">
-            <button type="button" disabled={!ready} onClick={() => { resetPreferences(); writeMascot(MASCOT_DEFAULTS); setReset(true); jumpTo("profile-general"); }}
-              className="focus-ring">
-              <RotateCcw size={16} aria-hidden="true" />{copy.reset}
-            </button>
-            <p>{copy.resetText}</p>
-          </div>
         </div>
       </div>
     </div>

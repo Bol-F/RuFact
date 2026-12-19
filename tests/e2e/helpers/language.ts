@@ -11,6 +11,10 @@ export async function openProfile(page: Page) {
 }
 
 export async function chooseProfileOption(page: Page, name: string, value: string) {
+  if (name !== "theme") {
+    const more = page.locator('[data-testid="profile-more"]:visible');
+    if (!await more.evaluate(element => (element as HTMLDetailsElement).open)) await more.locator("summary").click();
+  }
   if (name === "topic") {
     const topic = page.locator('select[name="profile-topic"]');
     await topic.selectOption(value);

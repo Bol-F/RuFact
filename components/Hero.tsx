@@ -2,6 +2,7 @@
 
 import { FileSearch, ScrollText, TextCursorInput } from "lucide-react";
 import { useLanguage } from "./LanguageProvider";
+import { SignInButton } from "./SignInButton";
 
 // The three things that really happen: the text is sent, sources are searched, the verdict is shown with links.
 const steps = {
@@ -33,6 +34,7 @@ export function Hero() {
           en: "Paste an article, a post or a claim in Uzbek, Russian or English.",
           ru: "Вставьте новость, статью или пост на узбекском, русском или английском языке.",
         }[locale]}</p>
+        <SignInButton long className="header-signin hero-signin xl:hidden" />
       </div>
       <ol className="hero-steps">
         {steps[locale].map(([title, text], index) => {

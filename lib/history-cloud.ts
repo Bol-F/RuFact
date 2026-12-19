@@ -52,6 +52,17 @@ export function forgetTabChat() {
 // The browser remembers only whether to send anything. The server still decides what it stores.
 const FLAG = "rufact.cloud-history";
 
+const SIGNED_IN = "rufact.signed-in";
+
+/** Only a label hint for the header; the server cookie is what actually signs someone in. */
+export function signedInHere() {
+  try { return localStorage.getItem(SIGNED_IN) === "1"; } catch { return false; }
+}
+
+export function setSignedInHint(on: boolean) {
+  try { if (on) localStorage.setItem(SIGNED_IN, "1"); else localStorage.removeItem(SIGNED_IN); } catch { /* Optional storage. */ }
+}
+
 export function cloudHistoryOn() {
   try { return localStorage.getItem(FLAG) === "1"; } catch { return false; }
 }

@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Copy, LogOut, MessagesSquare, Trash2 } from "lucide-r
 import { useCallback, useEffect, useState } from "react";
 import { accountCopy } from "@/lib/account-copy";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "@/lib/chat-session";
-import { forgetTabChat, setCloudHistoryFlag, type CloudHistory, type HistoryKind } from "@/lib/history-cloud";
+import { forgetTabChat, setCloudHistoryFlag, setSignedInHint, type CloudHistory, type HistoryKind } from "@/lib/history-cloud";
 import { localeTags } from "@/lib/i18n";
 import { signOutHere } from "@/lib/sign-out";
 import { useLanguage } from "./LanguageProvider";
@@ -34,6 +34,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json() as CloudHistory;
         setCloudHistoryFlag(next.enabled);
+        setSignedInHint(next.signedIn);
         setHistory(next); setFailed(false);
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });

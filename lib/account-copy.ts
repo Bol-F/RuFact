@@ -1,6 +1,6 @@
 export const accountCopy = {
   uz: {
-    link: "Hisob va tarix", linkText: "Telegram orqali kirsangiz, chat va tekshiruvlar tarixi barcha qurilmalarda ochiladi.",
+    link: "Hisob va tarix", signIn: "Kirish", signInLong: "Telegram orqali kirish", myAccount: "Hisobim",
     checkNote: "Hisob tarixi yoqilgan: tekshirilgan matn RuFact serverida 30 kun saqlanadi.", chatNote: "Hisobingizda tarix yoqilgan: suhbat RuFact serverida ham 30 kun saqlanadi.", back: "Bosh sahifaga", title: "Hisob va tarix", intro: "Tekshirilgan matnlar va AI chat suhbatlari hisobingizda saqlanadi.",
     loading: "Yuklanmoqda…", error: "Amalni bajarib bo‘lmadi. Sahifani yangilab, qayta urinib ko‘ring.", unavailable: "Hisob tarixi hozircha yoqilmagan.",
     signInTitle: "Telegram orqali kiring", signInText: "Kirganingizdan keyin chat va tekshiruvlar tarixini yoqishingiz mumkin. Faqat Telegram identifikatori ishlatiladi.",
@@ -9,7 +9,7 @@ export const accountCopy = {
     checks: "Tekshirilgan matnlar", chats: "Suhbatlar", empty: "Hozircha yozuv yo‘q.", copy: "Nusxalash", copied: "Nusxalandi", open: "Suhbatni davom ettirish", remove: "O‘chirish",
   },
   ru: {
-    link: "Аккаунт и история", linkText: "Войдите через Telegram, и история чата и проверок будет доступна на всех устройствах.",
+    link: "Аккаунт и история", signIn: "Войти", signInLong: "Войти через Telegram", myAccount: "Аккаунт",
     checkNote: "Включена история аккаунта: проверенный текст хранится 30 дней на сервере RuFact.", chatNote: "В аккаунте включена история: разговор также хранится 30 дней на сервере RuFact.", back: "На главную", title: "Аккаунт и история", intro: "Проверенные тексты и разговоры в AI-чате сохраняются в вашем аккаунте.",
     loading: "Загрузка…", error: "Не получилось выполнить действие. Обновите страницу и попробуйте снова.", unavailable: "История в аккаунте пока не включена.",
     signInTitle: "Войдите через Telegram", signInText: "После входа можно включить историю чата и проверок. Используется только ваш идентификатор Telegram.",
@@ -18,7 +18,7 @@ export const accountCopy = {
     checks: "Проверенные тексты", chats: "Разговоры", empty: "Пока записей нет.", copy: "Копировать", copied: "Скопировано", open: "Продолжить разговор", remove: "Удалить",
   },
   en: {
-    link: "Account and history", linkText: "Sign in with Telegram to reach your chat and check history on every device.",
+    link: "Account and history", signIn: "Sign in", signInLong: "Sign in with Telegram", myAccount: "Account",
     checkNote: "Account history is on: the checked text is kept on the RuFact server for 30 days.", chatNote: "History is on in your account: the conversation is also kept on the RuFact server for 30 days.", back: "Home", title: "Account and history", intro: "Checked texts and AI chat conversations are kept in your account.",
     loading: "Loading…", error: "That didn’t work. Reload the page and try again.", unavailable: "Account history isn’t switched on yet.",
     signInTitle: "Sign in with Telegram", signInText: "After signing in you can switch on chat and check history. Only your Telegram id is used.",
