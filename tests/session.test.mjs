@@ -55,5 +55,7 @@ test("Telegram login is accepted only when signed by this bot and fresh", () => 
   assert.equal(verifyTelegramLogin(null, botToken, NOW), null);
   assert.equal(verifyTelegramLogin([good], botToken, NOW), null);
   assert.equal(verifyTelegramLogin({ ...good, nested: {} }, botToken, NOW), null);
+  assert.equal(verifyTelegramLogin(signedLogin({ id: 42, auth_date: nowSec, x: "" }), botToken, NOW), null);
+  assert.equal(verifyTelegramLogin(signedLogin({ id: 42, auth_date: nowSec, first_name: "A\nid=7" }), botToken, NOW), null);
   assert.equal(verifyTelegramLogin(signedLogin({ id: -5, auth_date: nowSec }), botToken, NOW), null);
 });

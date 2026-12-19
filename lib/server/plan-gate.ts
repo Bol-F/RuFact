@@ -56,7 +56,7 @@ export async function consumePaidCheck(userId: number, entitlement: Entitlement,
   }
 }
 
-/** Free-level daily cap per identifier. Only active when plans are enabled; a storage failure never blocks. */
+/** Free-level daily cap per identifier. Only active when plans are enabled. A counter failure is answered as "not configured". */
 export async function consumeFreeDaily(identifier: string, now = Date.now()): Promise<AnalysisRateLimit | null> {
   if (!plansEnabled()) return null;
   const limit = freeDailyLimit();
@@ -64,7 +64,8 @@ export async function consumeFreeDaily(identifier: string, now = Date.now()): Pr
     const used = await count(`${planNamespace().prefix}free:day:${identifier}:${utcDay(now)}`, 172_800);
     return verdict(used <= limit, limit, used, Date.parse(`${utcDay(now)}T00:00:00Z`) + 86_400_000);
   } catch {
-    return null;
+    // Fail closed: the caller maps this to the existing "protection unavailable" answer instead of silent free access.
+    return { allowed: false, configured: false, limit, remaining: 0, reset: now + 60_000 };
   }
 }
 
@@ -87,7 +88,7 @@ export async function gateSourceCheck(input: {
   }
   if (input.freeIdentifier) {
     const free = await consumeFreeDaily(input.freeIdentifier);
-    if (free && !free.allowed) return free;
+    if (free && (!free.allowed || !free.configured)) return free;
   }
   return input.fallback();
 }

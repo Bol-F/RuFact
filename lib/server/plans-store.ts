@@ -63,12 +63,17 @@ redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
 tx.status, tx.paidAt, tx.chargeId, tx.queryId = 'paid', now, ARGV[4], nil
 redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[7])
 local active = ent and type(ent.expiresAt) == 'number' and ent.expiresAt > now
-local plan, expiresAt, rank = tx.plan, now + duration, tx.rank
+local plan, expiresAt, rank, stars = tx.plan, now + duration, tx.rank, tx.amount
 if active and ent.rank >= tx.rank then
-  -- Same plan renews from the current end; a higher active plan is only extended (never downgraded).
-  plan, rank, expiresAt = ent.plan, ent.rank, ent.expiresAt + duration
+  -- Same plan renews from the current end. A lower plan paid for while a higher one is active (both invoices
+  -- were approved before either was paid) extends the higher plan only pro rata to what was paid.
+  local extension = duration
+  if ent.rank > tx.rank and type(ent.stars) == 'number' and ent.stars > 0 then
+    extension = math.floor(duration * tx.amount / ent.stars)
+  end
+  plan, rank, stars, expiresAt = ent.plan, ent.rank, ent.stars or tx.amount, ent.expiresAt + extension
 end
-redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, expiresAt=expiresAt, chargeId=ARGV[4]}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
+redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, stars=stars, expiresAt=expiresAt, chargeId=ARGV[4]}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
 return cjson.encode({status='granted', plan=plan, expiresAt=expiresAt, locale=tx.locale})
 `;
 

@@ -67,12 +67,16 @@ export function verifyTelegramLogin(data: unknown, botToken: string, now: number
   const { hash, ...rest } = record;
   if (typeof hash !== "string" || !/^[0-9a-f]{64}$/u.test(hash)) return null;
   const entries: string[] = [];
+  // Only the Login Widget's own fields; no newline in any value (it would let one signed string be re-split).
+  const allowed = new Set(["id", "first_name", "last_name", "username", "photo_url", "auth_date"]);
   for (const key of Object.keys(rest).sort()) {
     const value = rest[key];
+    if (!allowed.has(key)) return null;
     if (typeof value !== "string" && typeof value !== "number") return null;
-    if (!/^[a-z_]{1,32}$/u.test(key)) return null;
+    if (/[\r\n]/u.test(String(value))) return null;
     entries.push(`${key}=${value}`);
   }
+  if (!/^\d{1,16}$/u.test(String(rest.id)) || !/^\d{1,12}$/u.test(String(rest.auth_date))) return null;
   const key = createHash("sha256").update(botToken, "utf8").digest();
   const expected = Buffer.from(createHmac("sha256", key).update(entries.join("\n"), "utf8").digest("hex"));
   const given = Buffer.from(hash);
