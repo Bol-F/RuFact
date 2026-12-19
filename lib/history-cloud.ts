@@ -13,6 +13,8 @@ export interface CloudChat { id: string; at: number; turns: ChatTurn[] }
 export interface CloudHistory {
   available: boolean;
   signedIn: boolean;
+  /** This account's picture, see lib/avatar.ts. */
+  avatar?: string;
   enabled: boolean;
   checks: CloudCheck[];
   chats: CloudChat[];
@@ -54,13 +56,15 @@ const FLAG = "rufact.cloud-history";
 
 const SIGNED_IN = "rufact.signed-in";
 
-/** Only a label hint for the header; the server cookie is what actually signs someone in. */
-export function signedInHere() {
-  try { return localStorage.getItem(SIGNED_IN) === "1"; } catch { return false; }
+/** A display hint for the header (the avatar code); the server cookie is what actually signs someone in. */
+export function signedInCode(): string | null {
+  try { return localStorage.getItem(SIGNED_IN); } catch { return null; }
 }
 
-export function setSignedInHint(on: boolean) {
-  try { if (on) localStorage.setItem(SIGNED_IN, "1"); else localStorage.removeItem(SIGNED_IN); } catch { /* Optional storage. */ }
+export const signedInHere = () => signedInCode() !== null;
+
+export function setSignedInHint(on: boolean, avatar = "") {
+  try { if (on) localStorage.setItem(SIGNED_IN, avatar || localStorage.getItem(SIGNED_IN) || "1"); else localStorage.removeItem(SIGNED_IN); } catch { /* Optional storage. */ }
   window.dispatchEvent(new Event(SIGNED_IN));
 }
 

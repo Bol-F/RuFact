@@ -10,10 +10,10 @@ test("mascot settings are off by default and ignore unknown or broken values", (
   assert.deepEqual(parseMascot('{"on":true,"size":"large","side":"left","walk":false}'), { on: true, size: "large", side: "left", walk: false });
 });
 
-test("an avatar only ever holds known parts", async () => {
-  const { AVATAR_DEFAULTS, parseAvatar } = await import("../lib/avatar.ts");
-  assert.deepEqual(parseAvatar(null), AVATAR_DEFAULTS);
-  assert.deepEqual(parseAvatar("{broken"), AVATAR_DEFAULTS);
-  assert.deepEqual(parseAvatar(JSON.stringify({ animal: "fox", color: "url(x)", hat: "doppi", extra: 1 })),
-    { ...AVATAR_DEFAULTS, animal: "fox", hat: "doppi" });
+test("an avatar only ever holds known parts and survives a round trip", async () => {
+  const { AVATAR_COMBINATIONS, avatarCode, parseAvatar, randomAvatar } = await import("../lib/avatar.ts");
+  for (const bad of [null, "", "1", "navy.8.sharp.ring.star", "url(x).8.sharp.ring.star.gold"]) assert.equal(parseAvatar(bad), null);
+  const last = randomAvatar(choices => choices - 1);
+  assert.deepEqual(parseAvatar(avatarCode(last)), last);
+  assert.equal(AVATAR_COMBINATIONS, 4096);
 });

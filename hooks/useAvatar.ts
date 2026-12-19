@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { parseAvatar, storedAvatar, subscribeAvatar } from "@/lib/avatar";
+import { parseAvatar } from "@/lib/avatar";
+import { signedInCode, subscribeSignedIn } from "@/lib/history-cloud";
 
+/** The signed-in person's picture, or null while this browser has not learned it yet. */
 export function useAvatar() {
-  const raw = useSyncExternalStore(subscribeAvatar, storedAvatar, () => null);
-  return useMemo(() => parseAvatar(raw), [raw]);
+  const code = useSyncExternalStore(subscribeSignedIn, signedInCode, () => null);
+  return useMemo(() => parseAvatar(code), [code]);
 }

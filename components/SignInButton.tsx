@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, Settings } from "lucide-react";
+import { LogIn, Settings, UserRound } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { accountCopy } from "@/lib/account-copy";
 import { signedInHere, subscribeSignedIn } from "@/lib/history-cloud";
@@ -21,7 +21,7 @@ function useSignedIn() {
 export function ProfileIcon() {
   const { available, signedIn } = useSignedIn();
   const avatar = useAvatar();
-  return available && signedIn ? <AvatarPicture avatar={avatar} size={34} /> : <Settings size={18} aria-hidden="true" />;
+  return available && signedIn && avatar ? <AvatarPicture avatar={avatar} size={34} /> : <Settings size={18} aria-hidden="true" />;
 }
 
 /**
@@ -39,7 +39,8 @@ export function SignInButton({ className, long = false, compact = false }: { cla
     // A full page load, so that the account page is rendered fresh.
     <a className={`focus-ring ${className}${signedIn ? " is-signed-in" : ""}${iconOnly ? " is-compact" : ""}`} href="/account"
       aria-label={iconOnly ? copy.link : undefined} title={iconOnly ? copy.link : undefined}>
-      {signedIn ? <AvatarPicture avatar={avatar} size={iconOnly ? 40 : 28} /> : <LogIn size={17} aria-hidden="true" />}
+      {!signedIn ? <LogIn size={17} aria-hidden="true" />
+        : avatar ? <AvatarPicture avatar={avatar} size={iconOnly ? 40 : 28} /> : <UserRound size={iconOnly ? 22 : 17} aria-hidden="true" />}
       {iconOnly ? null : signedIn ? long ? copy.link : copy.myAccount : long ? copy.signInLong : copy.signIn}
     </a>
   );

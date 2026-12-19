@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   if (!service || userId === null) return json({ available: Boolean(service), signedIn: false, ...empty });
   try {
     if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
-    return json({ available: true, signedIn: true, ...await service.list(userId) });
+    return json({ available: true, signedIn: true, avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId) });
   } catch {
     return json({ error: "History unavailable" }, 503);
   }

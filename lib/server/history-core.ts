@@ -1,8 +1,9 @@
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, randomInt } from "node:crypto";
 import {
   HISTORY_MAX, HISTORY_RETENTION_SECONDS, historyPayload, isHistoryId,
   type CloudChat, type CloudCheck, type HistoryKind,
 } from "../history-cloud.ts";
+import { avatarCode, randomAvatar } from "../avatar.ts";
 import { parseChatSession } from "../chat-session.ts";
 
 /** One hash per user: the field "on" is the consent, other fields are "<kind>:<id>" → "<ms>|<ciphertext>". */
@@ -14,6 +15,8 @@ export interface HistoryStore {
   save(key: string, field: string, value: string, max: number, now: number): Promise<boolean>;
   remove(key: string, field: string): Promise<void>;
   disable(key: string): Promise<void>;
+  /** The user's avatar; a new user gets the first candidate nobody else has, for good. Null when all are taken. */
+  avatar(key: string, candidates: string[]): Promise<string | null>;
   /** Counts a request and reports whether the user is still under the per-minute limit. */
   allow(key: string): Promise<boolean>;
 }
@@ -40,6 +43,7 @@ export function createHistoryService({ store, secret, now }: { store: HistorySto
 
   return {
     allow: (userId: number) => store.allow(userKey(userId)),
+    avatar: (userId: number) => store.avatar(userKey(userId), Array.from({ length: 20 }, () => avatarCode(randomAvatar(randomInt)))),
     async list(userId: number) {
       const key = userKey(userId);
       const fields = await store.read(key);

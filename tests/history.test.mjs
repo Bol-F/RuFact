@@ -6,6 +6,7 @@ import { fitChatTurns, historyPayload, HISTORY_MAX_CHAT_CHARS, HISTORY_RETENTION
 const secret = "test-only-session-secret-with-32-bytes!!";
 function memoryStore() {
   const data = new Map();
+  const taken = new Map();
   return {
     data,
     read: async key => Object.fromEntries(data.get(key) ?? []),
@@ -14,6 +15,10 @@ function memoryStore() {
     remove: async (key, field) => { data.get(key)?.delete(field); },
     disable: async key => { data.delete(key); },
     allow: async () => true,
+    avatar: async (key, candidates) => {
+      if (!taken.has(key)) { const free = candidates.find(code => ![...taken.values()].includes(code)); if (free) taken.set(key, free); }
+      return taken.get(key) ?? null;
+    },
   };
 }
 const id = "aaaaaaaa-1111";
@@ -77,3 +82,16 @@ test("invalid items are refused and long chats are trimmed from the oldest turn"
   await service.enable(7);
   assert.equal(await service.save(7, "check", "short", "text"), "invalid");
 });
+
+test("each account keeps one avatar that no other account has", async () => {
+  const store = memoryStore();
+  const service = createHistoryService({ store, secret, now: () => 1_000 });
+  const first = await service.avatar(7);
+  assert.match(first, /^[a-z0-9-]+(\.[a-z0-9-]+){5}$/u);
+  assert.equal(await service.avatar(7), first);
+  await service.disable(7);
+  assert.equal(await service.avatar(7), first);
+  const others = await Promise.all(Array.from({ length: 100 }, (_, index) => service.avatar(100 + index)));
+  assert.equal(new Set([first, ...others]).size, 101);
+});
+

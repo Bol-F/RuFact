@@ -39,6 +39,19 @@ redis.call('ZADD', KEYS[2], now, ARGV[6])
 return 1
 `;
 
+// Atomic, so two accounts can never receive the same picture. No expiry: it must stay the same for good.
+export const AVATAR_SCRIPT = `-- rufact-avatar-v1
+local mine = redis.call('HGET', KEYS[1], ARGV[1])
+if mine then return mine end
+for i = 2, #ARGV do
+  if redis.call('SADD', KEYS[2], ARGV[i]) == 1 then
+    redis.call('HSET', KEYS[1], ARGV[1], ARGV[i])
+    return ARGV[i]
+  end
+end
+return false
+`;
+
 export const HISTORY_RATE_SCRIPT = `-- rufact-history-rate-v1
 local count = redis.call('INCR', KEYS[1])
 if count == 1 then redis.call('EXPIRE', KEYS[1], 60) end
@@ -63,6 +76,10 @@ export function createRedisHistoryStore(redis: Redis, prefix: string): HistorySt
     async disable(key) {
       await redis.del(name(key));
       await redis.zrem(users, key);
+    },
+    async avatar(key, candidates) {
+      const code = await redis.eval(AVATAR_SCRIPT, [`${prefix}avatars`, `${prefix}avatars-used`], [key, ...candidates]);
+      return typeof code === "string" ? code : null;
     },
     async allow(key) {
       return Number(await redis.eval(HISTORY_RATE_SCRIPT, [`${prefix}rate:${key}`], [])) <= REQUESTS_PER_MINUTE;

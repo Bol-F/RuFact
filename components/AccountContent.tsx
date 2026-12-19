@@ -7,7 +7,7 @@ import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "@/lib/chat-
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint, type CloudHistory, type HistoryKind } from "@/lib/history-cloud";
 import { localeTags } from "@/lib/i18n";
 import { signOutHere } from "@/lib/sign-out";
-import { AvatarEditor } from "./AvatarEditor";
+import { AvatarCard } from "./AvatarCard";
 import { useLanguage } from "./LanguageProvider";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin";
 
@@ -35,7 +35,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json() as CloudHistory;
         setCloudHistoryFlag(next.enabled);
-        setSignedInHint(next.signedIn);
+        setSignedInHint(next.signedIn, next.avatar);
         setHistory(next); setFailed(false);
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
@@ -99,7 +99,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
 
       {history?.signedIn ? (
         <>
-          <AvatarEditor />
+          <AvatarCard code={history.avatar} />
           <section className="account-panel" aria-labelledby="account-settings">
             <h2 id="account-settings">{copy.settings}</h2>
             <p>{history.enabled ? copy.onText : copy.offText}</p>
