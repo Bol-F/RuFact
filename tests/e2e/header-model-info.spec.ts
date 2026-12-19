@@ -75,9 +75,9 @@ for (const locale of locales) {
       await changeLanguage(page, locale);
       await expectHealthyPage(page);
       const header = page.locator("header");
-      await expect(page.locator('.site-footer a[href="/#questions"]')).toHaveCount(1);
-      await expect(page.locator("#how-it-works")).toHaveCount(1);
-      await expect(page.locator("#questions")).toHaveCount(1);
+      await expect(page.locator('.site-footer a[href="/faq"]')).toHaveCount(1);
+      await expect(page.locator("#how-it-works")).toHaveCount(0);
+      await expect(page.locator("#questions")).toHaveCount(0);
       await expectChatCta(header.locator('a.header-chat:visible').first(), locale);
       await settleHome(page);
       await page.screenshot({ path: join(tmpdir(), `rufact-header-${locale}-${width}.png`), animations: "disabled", caret: "initial" });

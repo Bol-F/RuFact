@@ -34,7 +34,7 @@ export function Hero() {
           en: "Paste an article, a post or a claim in Uzbek, Russian or English.",
           ru: "Вставьте новость, статью или пост на узбекском, русском или английском языке.",
         }[locale]}</p>
-        <SignInButton long className="header-signin hero-signin xl:hidden" />
+        <SignInButton long picture={false} className="header-signin hero-signin xl:hidden" />
       </div>
       <ol className="hero-steps">
         {steps[locale].map(([title, text], index) => {

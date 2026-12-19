@@ -92,7 +92,7 @@ export function Header() {
   const navigation = [
     { label: copy.navigation.model, href: "/model", icon: BookOpen },
     { label: copy.support.nav, href: "/support", icon: Heart },
-    { label: copy.navigation.faq, href: "/#questions", icon: CircleHelp },
+    { label: copy.navigation.faq, href: "/faq", icon: CircleHelp },
   ];
 
   return (

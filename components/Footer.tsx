@@ -42,7 +42,7 @@ export function Footer() {
                 {copy.support.nav}
               </Link>
             </li>
-            <li><Link className="focus-ring rounded hover:text-ink" href="/#questions">{copy.navigation.faq}</Link></li>
+            <li><Link className="focus-ring rounded hover:text-ink" href="/faq">{copy.navigation.faq}</Link></li>
             <li><Link className="focus-ring rounded hover:text-ink" href="/api-docs">API</Link></li>
             <li>
               <button

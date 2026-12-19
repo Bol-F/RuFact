@@ -217,11 +217,10 @@
   padding-block: 2.75rem;
   border-top: 1px solid var(--line);
 }
-.home-guide h2 { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 625; line-height: 1.25; letter-spacing: -.035em; }
+.home-guide :is(h1, h2) { font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 625; line-height: 1.25; letter-spacing: -.035em; }
 .home-guide p { color: var(--muted); line-height: 1.7; }
-.guide-link { display: inline-block; color: var(--brand); margin-top: .85rem; font-weight: 550; }
-.guide-link:hover { text-decoration: underline; }
-.site-faq h2 + p { margin-top: .7rem; }
+.faq-page section { border-top: 0; }
+.site-faq h1 + p { margin-top: .7rem; }
 .site-faq summary:hover { color: var(--brand); }
 .site-faq summary svg { transition: transform .2s; }
 .site-faq details[open] p { animation: reveal-content .2s ease-out; }

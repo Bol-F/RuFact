@@ -26,6 +26,7 @@ test("draft statistics update locally across languages without any decorative im
   await expect(page.locator(".analysis-result [data-verdict-label]")).toHaveCount(0);
   await input.clear();
   await expect(values).toHaveText(["0", "0", "—"]);
+  await page.goto("/faq");
   const question = page.locator(".site-faq summary").first();
   await question.click();
   await expect(page.locator(".site-faq details[open] p")).toBeVisible();

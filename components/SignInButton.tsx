@@ -28,7 +28,7 @@ export function ProfileIcon() {
  * Link to the account page: "Sign in" until signed in, then the person's avatar (`compact` shows only the picture).
  * Nothing when the server has account history switched off.
  */
-export function SignInButton({ className, long = false, compact = false }: { className: string; long?: boolean; compact?: boolean }) {
+export function SignInButton({ className, long = false, compact = false, picture = true }: { className: string; long?: boolean; compact?: boolean; picture?: boolean }) {
   const { locale } = useLanguage();
   const copy = accountCopy[locale];
   const { available, signedIn } = useSignedIn();
@@ -40,7 +40,7 @@ export function SignInButton({ className, long = false, compact = false }: { cla
     <a className={`focus-ring ${className}${signedIn ? " is-signed-in" : ""}${iconOnly ? " is-compact" : ""}`} href="/account"
       aria-label={iconOnly ? copy.link : undefined} title={iconOnly ? copy.link : undefined}>
       {!signedIn ? <LogIn size={17} aria-hidden="true" />
-        : avatar ? <AvatarPicture avatar={avatar} size={iconOnly ? 40 : 28} /> : <UserRound size={iconOnly ? 22 : 17} aria-hidden="true" />}
+        : avatar && picture ? <AvatarPicture avatar={avatar} size={iconOnly ? 40 : 28} /> : <UserRound size={iconOnly ? 22 : 17} aria-hidden="true" />}
       {iconOnly ? null : signedIn ? long ? copy.link : copy.myAccount : long ? copy.signInLong : copy.signIn}
     </a>
   );

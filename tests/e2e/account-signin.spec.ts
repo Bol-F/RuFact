@@ -7,14 +7,14 @@ test("sign-in data from Telegram never stays in the address bar, whatever the ac
   await expect(page).toHaveURL(/\/account$/u);
 });
 
-test("after signing in, the header shows the account's avatar instead of the sign-in button", async ({ page }, testInfo) => {
+test("after signing in, the header shows the account's avatar instead of the sign-in button, and nowhere else", async ({ page }, testInfo) => {
   // The test server has history switched off: mark the page as the live site is marked and mock the account.
   await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { document.documentElement.dataset.account = "on"; }));
   await page.route("**/api/history", route => route.fulfill({ json: { available: true, signedIn: true, avatar: "teal.8.sharp.double.star.gold-ivory", enabled: false, checks: [], chats: [] } }));
   await page.goto("/account");
-  await expect(page.locator(".avatar-card .avatar-picture")).toBeVisible();
+  await expect(page.locator("#account-settings")).toBeVisible();
+  await expect(page.locator("main .avatar-picture")).toHaveCount(0);
   await expect(page.locator("header .avatar-picture:visible")).toBeVisible();
-  await expect(page.locator(".avatar-card input, .avatar-card button")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^(Kirish|Sign in|Войти)$/u })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: join(tmpdir(), `rufact-avatar-${testInfo.project.name}.png`) });
