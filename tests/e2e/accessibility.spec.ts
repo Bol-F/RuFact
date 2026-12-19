@@ -14,6 +14,7 @@ const PAGES = [
   { path: "/support", ready: "h1" },
   { path: "/profile", ready: "#profile-heading" },
   { path: "/api-docs", ready: "h1" },
+  { path: "/account", ready: "h1" },
 ] as const;
 
 async function prepare(page: Page, theme: (typeof THEMES)[number]) {

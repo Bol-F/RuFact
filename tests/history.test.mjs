@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createHistoryService } from "../lib/server/history-core.ts";
+import { fitChatTurns, historyPayload, HISTORY_MAX_CHAT_CHARS, HISTORY_RETENTION_SECONDS } from "../lib/history-cloud.ts";
+
+const secret = "test-only-session-secret-with-32-bytes!!";
+function memoryStore() {
+  const data = new Map();
+  return {
+    data,
+    read: async key => Object.fromEntries(data.get(key) ?? []),
+    enable: async key => { if (!data.has(key)) data.set(key, new Map()); data.get(key).set("on", "1"); return true; },
+    save: async (key, field, value) => { if (!data.get(key)?.has("on")) return false; data.get(key).set(field, value); return true; },
+    remove: async (key, field) => { data.get(key)?.delete(field); },
+    disable: async key => { data.delete(key); },
+    allow: async () => true,
+  };
+}
+const id = "aaaaaaaa-1111";
+
+test("nothing is stored until the user switches history on", async () => {
+  const store = memoryStore();
+  const service = createHistoryService({ store, secret, now: () => 1_000 });
+  assert.equal(await service.save(7, "check", id, "private text"), "off");
+  assert.equal(store.data.size, 0);
+});
+
+test("items are encrypted, private to their user, and removed with the switch", async () => {
+  const store = memoryStore();
+  const service = createHistoryService({ store, secret, now: () => 1_000 });
+  await service.enable(7);
+  assert.equal(await service.save(7, "check", id, "  private text "), "saved");
+  const stored = JSON.stringify([...store.data].map(([key, fields]) => [key, [...fields]]));
+  assert.ok(!stored.includes("private text"));
+  assert.ok(!stored.includes("history-user"));
+  assert.deepEqual((await service.list(7)).checks.map(item => item.text), ["private text"]);
+  assert.deepEqual((await service.list(8)).checks, []);
+  await service.disable(7);
+  assert.deepEqual(await service.list(7), { enabled: false, checks: [], chats: [] });
+});
+
+test("a value moved to another user or field does not decrypt", async () => {
+  const store = memoryStore();
+  const service = createHistoryService({ store, secret, now: () => 1_000 });
+  await service.enable(7);
+  await service.enable(8);
+  await service.save(7, "check", id, "private text");
+  const [first, second] = [...store.data.values()];
+  second.set(`check:${id}`, first.get(`check:${id}`));
+  assert.deepEqual((await service.list(8)).checks, []);
+});
+
+test("expired items are not returned", async () => {
+  let time = 1_000;
+  const service = createHistoryService({ store: memoryStore(), secret, now: () => time });
+  await service.enable(7);
+  await service.save(7, "check", id, "old");
+  time += HISTORY_RETENTION_SECONDS * 1000 + 1;
+  assert.deepEqual((await service.list(7)).checks, []);
+});
+
+test("invalid items are refused and long chats are trimmed from the oldest turn", async () => {
+  assert.equal(historyPayload("check", "x".repeat(5_001)), null);
+  assert.equal(historyPayload("chat", [{ question: "q" }]), null);
+  const turns = Array.from({ length: 30 }, (_, index) => ({
+    question: `q${index}`, reply: { status: "complete", text: "a".repeat(1_900), sources: [{ id: "s", title: "t", url: "javascript:alert(1)" }] },
+  }));
+  const kept = fitChatTurns(turns);
+  assert.ok(kept.length > 0 && kept.length < 30);
+  assert.equal(kept.at(-1).question, "q29");
+  const short = Array.from({ length: 31 }, (_, index) => ({ question: `s${index}`, reply: { status: "complete", text: "ok", sources: [] } }));
+  assert.equal(fitChatTurns(short).length, 30);
+  assert.ok(historyPayload("chat", fitChatTurns(short)));
+  assert.deepEqual(kept.at(-1).reply.sources, []);
+  assert.ok(historyPayload("chat", kept).length <= HISTORY_MAX_CHAT_CHARS);
+  const service = createHistoryService({ store: memoryStore(), secret, now: () => 1_000 });
+  await service.enable(7);
+  assert.equal(await service.save(7, "check", "short", "text"), "invalid");
+});

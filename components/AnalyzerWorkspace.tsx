@@ -2,8 +2,10 @@
 
 import { ShieldCheck } from "lucide-react";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
+import { accountCopy } from "@/lib/account-copy";
+import { cloudHistoryOn, saveToAccount } from "@/lib/history-cloud";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { extractDocumentText } from "@/lib/document-upload";
@@ -107,6 +109,7 @@ function AnalyzerWorkspaceSession({
   copy,
 }: AnalyzerWorkspaceSessionProps) {
   const history = useAnalysisHistory();
+  const cloudOn = useSyncExternalStore(() => () => undefined, cloudHistoryOn, () => false);
   const { preferences } = usePreferences();
   const [topicOverride, setTopicOverride] = useState<{ base: SearchTopic; value: SearchTopic } | null>(null);
   const topic = topicOverride?.base === preferences.topic ? topicOverride.value : preferences.topic;
@@ -254,6 +257,7 @@ function AnalyzerWorkspaceSession({
       setStatus("success");
       setOutcomeId(id => id + 1);
 
+      saveToAccount("check", crypto.randomUUID(), normalizedText);
       history.add({
         source: "user",
         status: "success",
@@ -377,6 +381,7 @@ function AnalyzerWorkspaceSession({
                   className="focus-ring rounded-sm font-semibold underline underline-offset-2">{copy.analyzer.terms}</a>
               </>
             ) : copy.analyzer.internetUnavailable}
+            {cloudOn ? <> {accountCopy[locale].checkNote}</> : null}
           </p>
         </div>
 

@@ -2,10 +2,12 @@
 
 import { ArrowLeft, Check, ExternalLink, LoaderCircle, LogOut, Star } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { localeTags } from "@/lib/i18n";
 import { plansCopy } from "@/lib/plans-copy";
+import { signOutHere } from "@/lib/sign-out";
 import { useLanguage } from "./LanguageProvider";
+import { TelegramLogin } from "./TelegramLogin";
 
 type PlanId = "plus" | "pro" | "ultra";
 interface PlanRow { id: PlanId; stars: number; dailyChecks: number; windowChecks: number }
@@ -49,7 +51,6 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
-  const widgetHost = useRef<HTMLDivElement>(null);
 
   const [reload, setReload] = useState(0);
   const load = useCallback(() => setReload(n => n + 1), []);
@@ -65,31 +66,6 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
       .catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
     return () => controller.abort();
   }, [reload]);
-
-  // Telegram Login Widget: its signed result goes to our server, which verifies it and sets the cookie.
-  useEffect(() => {
-    if (!status || status.signedIn || !botUsername || !widgetHost.current) return;
-    const host = widgetHost.current;
-    (window as unknown as { rufactTelegramAuth?: (user: unknown) => void }).rufactTelegramAuth = async user => {
-      try {
-        const response = await fetch("/api/auth/telegram", {
-          method: "POST", credentials: "same-origin", cache: "no-store",
-          headers: { "Content-Type": "application/json" }, body: JSON.stringify(user),
-        });
-        if (response.ok) { setMessage(null); load(); } else setMessage(copy.errorGeneric);
-      } catch { setMessage(copy.errorGeneric); }
-    };
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://telegram.org/js/telegram-widget.js?22";
-    script.setAttribute("data-telegram-login", botUsername);
-    script.setAttribute("data-size", "large");
-    script.setAttribute("data-userpic", "false");
-    script.setAttribute("data-request-access", "");
-    script.setAttribute("data-onauth", "rufactTelegramAuth(user)");
-    host.replaceChildren(script);
-    return () => { host.replaceChildren(); };
-  }, [status, botUsername, load, copy.errorGeneric]);
 
   async function buy(plan: PlanId) {
     if (busy) return;
@@ -113,7 +89,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+    await signOutHere();
     setInvoiceUrl(null); setMessage(null);
     load();
   }
@@ -174,7 +150,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
                 <>
                   <h2 id="plans-account-heading">{copy.signInTitle}</h2>
                   <p className="plans-muted">{copy.signInText}</p>
-                  {botUsername ? <div ref={widgetHost} className="plans-widget" /> : <p className="plans-error">{copy.signInMissing}</p>}
+                  {botUsername ? <div className="plans-widget"><TelegramLogin botUsername={botUsername} onSignedIn={() => { setMessage(null); load(); }} onError={() => setMessage(copy.errorGeneric)} /></div> : <p className="plans-error">{copy.signInMissing}</p>}
                 </>
               )}
             </section>

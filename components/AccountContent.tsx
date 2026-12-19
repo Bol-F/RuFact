@@ -1,0 +1,160 @@
+"use client";
+
+import { ArrowLeft, Check, Copy, LogOut, MessagesSquare, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { accountCopy } from "@/lib/account-copy";
+import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "@/lib/chat-session";
+import { forgetTabChat, setCloudHistoryFlag, type CloudHistory, type HistoryKind } from "@/lib/history-cloud";
+import { localeTags } from "@/lib/i18n";
+import { signOutHere } from "@/lib/sign-out";
+import { useLanguage } from "./LanguageProvider";
+import { TelegramLogin } from "./TelegramLogin";
+
+function send(path: string, body: unknown) {
+  return fetch(path, {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+}
+
+export function AccountContent({ botUsername }: { botUsername: string | null }) {
+  const { locale } = useLanguage();
+  const copy = accountCopy[locale];
+  const [history, setHistory] = useState<CloudHistory | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [reload, setReload] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const load = useCallback(() => setReload(value => value + 1), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/history", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error("unavailable");
+        const next = await response.json() as CloudHistory;
+        setCloudHistoryFlag(next.enabled);
+        setHistory(next); setFailed(false);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [reload]);
+
+  const needsSignIn = Boolean(history?.available && !history.signedIn);
+
+  async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
+    // Turns written before consent, or just deleted, must not be uploaded by the next message.
+    let currentChat: string | null = null;
+    try { currentChat = sessionStorage.getItem(CHAT_ID_KEY); } catch { /* No tab chat. */ }
+    if (body.action !== "remove" || body.id === currentChat) forgetTabChat();
+    try {
+      const response = await send("/api/history", body);
+      if (!response.ok) setFailed(true);
+    } catch { setFailed(true); }
+    setConfirming(false);
+    load();
+  }
+
+  async function logout() {
+    await signOutHere();
+    load();
+  }
+
+  async function copyText(id: string, text: string) {
+    try { await navigator.clipboard.writeText(text); setCopied(id); } catch { setCopied(""); }
+  }
+
+  // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
+  const dates = locale === "uz"
+    ? new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeStyle: "short" })
+    : new Intl.DateTimeFormat(localeTags[locale], { dateStyle: "medium", timeStyle: "short" });
+  const remove = (kind: HistoryKind, id: string) => (
+    <button type="button" className="account-action focus-ring" onClick={() => void change({ action: "remove", kind, id })}>
+      <Trash2 size={16} aria-hidden="true" />{copy.remove}
+    </button>
+  );
+
+  return (
+    <div className="content-gutter account-page">
+      {/* A full page load leaves the wider sign-in security policy behind. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a className="account-action focus-ring" href="/"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</a>
+      <h1>{copy.title}</h1>
+      <p>{copy.intro}</p>
+      {failed ? <p role="alert" className="account-error">{copy.error}</p> : null}
+      {!history && !failed ? <p role="status">{copy.loading}</p> : null}
+      {history && !history.available ? <p role="status" className="account-note">{copy.unavailable}</p> : null}
+
+      {needsSignIn ? (
+        <section className="account-panel" aria-labelledby="account-signin">
+          <h2 id="account-signin">{copy.signInTitle}</h2>
+          <p>{copy.signInText}</p>
+          {botUsername ? <TelegramLogin botUsername={botUsername} onSignedIn={load} onError={() => setFailed(true)} /> : null}
+        </section>
+      ) : null}
+
+      {history?.signedIn ? (
+        <>
+          <section className="account-panel" aria-labelledby="account-settings">
+            <h2 id="account-settings">{copy.settings}</h2>
+            <p>{history.enabled ? copy.onText : copy.offText}</p>
+            {history.enabled ? (
+              confirming ? (
+                <div role="alert">
+                  <p>{copy.confirmOff}</p>
+                  <button type="button" className="account-action focus-ring" onClick={() => void change({ action: "disable" })}>{copy.confirm}</button>
+                  <button type="button" className="account-action focus-ring" onClick={() => setConfirming(false)}>{copy.cancel}</button>
+                </div>
+              ) : <button type="button" className="account-action focus-ring" onClick={() => setConfirming(true)}>{copy.turnOff}</button>
+            ) : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
+            <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
+          </section>
+
+          {history.enabled ? (
+            <>
+              <section className="account-panel" aria-labelledby="account-checks">
+                <h2 id="account-checks">{copy.checks}</h2>
+                {history.checks.length ? (
+                  <ol>{history.checks.map(item => (
+                    <li key={item.id}>
+                      <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
+                      <p className="line-clamp-3">{item.text}</p>
+                      <button type="button" className="account-action focus-ring" onClick={() => void copyText(item.id, item.text)}>
+                        {copied === item.id ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                        <span aria-live="polite">{copied === item.id ? copy.copied : copy.copy}</span>
+                      </button>
+                      {remove("check", item.id)}
+                    </li>
+                  ))}</ol>
+                ) : <p>{copy.empty}</p>}
+              </section>
+              <section className="account-panel" aria-labelledby="account-chats">
+                <h2 id="account-chats">{copy.chats}</h2>
+                {history.chats.length ? (
+                  <ol>{history.chats.map(item => (
+                    <li key={item.id}>
+                      <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
+                      <p className="line-clamp-3">{item.turns[0].question}</p>
+                      <button type="button" className="account-action focus-ring" onClick={() => {
+                        try {
+                          sessionStorage.setItem(CHAT_SESSION_KEY, serializeChatSession(item.turns));
+                          sessionStorage.setItem(CHAT_ID_KEY, item.id);
+                        } catch { setFailed(true); return; }
+                        // A full load on purpose: it drops the wider sign-in security policy.
+                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                        window.location.assign("/chat");
+                      }}>
+                        <MessagesSquare size={16} aria-hidden="true" />{copy.open}
+                      </button>
+                      {remove("chat", item.id)}
+                    </li>
+                  ))}</ol>
+                ) : <p>{copy.empty}</p>}
+              </section>
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { Mascot } from "@/components/Mascot";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
 import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "@/lib/preferences";
+import { historyAvailable } from "@/lib/server/history";
 import "./globals.css";
 import "./shared-ui.css";
 import "./gov.css";
@@ -69,6 +70,8 @@ export default function RootLayout({
       data-theme="system"
       data-font="original"
       data-text-size="normal"
+      // Lets settings offer the account link without asking the server on every page.
+      data-account={historyAvailable() ? "on" : undefined}
       data-scroll-behavior="smooth"
       className={`${onest.variable} ${literata.variable}`}
       suppressHydrationWarning

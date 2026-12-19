@@ -192,3 +192,16 @@ html:has(.mascot) .site-footer { padding-bottom: 72px; }
 .model-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 3px solid var(--gov-blue); }
 .model-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding-inline: 14px; border-radius: 8px 8px 0 0; font-size: .875rem; font-weight: 600; }
 .model-tabs a:hover { background: var(--brand-soft); color: var(--brand); }
+
+/* Account and history */
+.account-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 24px 48px; }
+.account-page h1 { font-size: clamp(1.875rem, 4vw, 2.75rem); font-weight: 700; letter-spacing: -.04em; }
+.account-page p { max-width: 70ch; line-height: 1.6; color: var(--muted); }
+.account-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: start; padding: 18px; border: 1px solid var(--line); border-top: 3px solid var(--gov-blue); border-radius: 12px; background: var(--surface); }
+.account-panel h2 { font-weight: 700; }
+.account-panel ol { width: 100%; }
+.account-panel li { padding-block: 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.account-panel time { font-size: .8125rem; color: var(--muted); }
+.account-action { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; padding-inline: 8px; border-radius: 8px; font-weight: 600; color: var(--brand); }
+.account-primary { min-height: 44px; padding-inline: 18px; border-radius: 10px; font-weight: 600; background: var(--brand); color: var(--brand-ink); }
+.account-error { font-weight: 600; }

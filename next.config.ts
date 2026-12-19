@@ -22,7 +22,7 @@ const contentSecurityPolicy = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-// Only /plans may load Telegram's login widget. Sites cannot have two CSPs loosen each other, so every
+// Only /plans and /account may load Telegram's login widget. Sites cannot have two CSPs loosen each other, so every
 // other path keeps the strict policy and /plans gets its own, widened by exactly the two Telegram origins.
 const plansContentSecurityPolicy = contentSecurityPolicy
   .replace(scriptPolicy, `${scriptPolicy} https://telegram.org`)
@@ -60,11 +60,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!plans$).*)",
+        source: "/((?!plans$|account$).*)",
         headers: securityHeaders,
       },
       {
         source: "/plans",
+        headers: plansHeaders,
+      },
+      {
+        source: "/account",
         headers: plansHeaders,
       },
       {

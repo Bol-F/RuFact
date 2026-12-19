@@ -6,14 +6,16 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useEffect, useRef, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLanguage } from "./LanguageProvider";
 import { usePreferences } from "./PreferencesProvider";
 import { TopicControl } from "./TopicControl";
 import type { SearchTopic } from "@/lib/search-topics";
 import { chatCopy } from "@/lib/chat-copy";
 import { CHAT_MESSAGE_LIMIT, recentChatMessages, safeChatSources, type ChatMessage, type ChatReply } from "@/lib/chat";
-import { CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "@/lib/chat-session";
+import { accountCopy } from "@/lib/account-copy";
+import { cloudHistoryOn, fitChatTurns, saveToAccount } from "@/lib/history-cloud";
+import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "@/lib/chat-session";
 
 function Answer({ reply }: { reply: Extract<ChatReply, { status: "complete" }> }) {
   // Text nodes only; turn real citation numbers into safe links, never render AI HTML.
@@ -54,6 +56,16 @@ function CopyAnswer({ text }: { text: string }) {
   );
 }
 
+function conversationId() {
+  const fresh = crypto.randomUUID();
+  try {
+    const saved = sessionStorage.getItem(CHAT_ID_KEY);
+    if (saved) return saved;
+    sessionStorage.setItem(CHAT_ID_KEY, fresh);
+  } catch { /* Each answer is then saved as its own conversation. */ }
+  return fresh;
+}
+
 export function AiChat() {
   const { locale } = useLanguage();
   const { preferences } = usePreferences();
@@ -69,6 +81,7 @@ export function AiChat() {
   const [restored, setRestored] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
+  const cloudOn = useSyncExternalStore(() => () => undefined, cloudHistoryOn, () => false);
   const focusLabel = expanded ? controls[locale].exit : controls[locale].focus;
   useEffect(() => {
     if (!expanded) return;
@@ -128,7 +141,9 @@ export function AiChat() {
       if (!response.ok || reply.status !== "complete") {
         setError(reply.status === "unavailable" && reply.reason === "limited" ? copy.limited : reply.status === "unavailable" && reply.reason === "not-configured" ? copy.notConfigured : copy.unavailable);
       } else if (typeof reply.text === "string" && Array.isArray(reply.sources)) {
-        setTurns(current => current.map((turn, index) => index === current.length - 1 ? { ...turn, reply: { ...reply, text: reply.text.slice(0, CHAT_MESSAGE_LIMIT), sources: safeChatSources(reply.sources) } } : turn));
+        const answered = { ...reply, text: reply.text.slice(0, CHAT_MESSAGE_LIMIT), sources: safeChatSources(reply.sources) };
+        setTurns(current => current.map((turn, index) => index === current.length - 1 ? { ...turn, reply: answered } : turn));
+        saveToAccount("chat", conversationId(), fitChatTurns([...completed.filter(turn => turn.reply), { question: question.trim(), reply: answered }]));
       } else setError(copy.unavailable);
     } catch {
       if (controller.current !== abort) return;
@@ -153,7 +168,7 @@ export function AiChat() {
     const active = controller.current;
     controller.current = null; active?.abort();
     setShowLatest(false); setTurns([]); setError(""); setDraft(""); setBusy(false); setRestored(false);
-    try { sessionStorage.removeItem(CHAT_SESSION_KEY); } catch { /* Optional storage. */ }
+    try { sessionStorage.removeItem(CHAT_SESSION_KEY); sessionStorage.removeItem(CHAT_ID_KEY); } catch { /* Optional storage. */ }
     if (end) router.push("/#analyzer"); else input.current?.focus();
   }
   const retryQuestion = turns.at(-1)?.reply ? null : turns.at(-1)?.question;
@@ -316,6 +331,7 @@ export function AiChat() {
         <div className="absolute right-0 bottom-full left-0 z-20 mb-2 max-h-[40dvh] overflow-auto rounded-2xl border border-line bg-surface p-5 text-sm leading-relaxed shadow-[var(--shadow-raised)]">
           <p className="chat-caution-compact mb-2 text-ink">{copy.caution}</p>
           <p>{copy.privacy}</p>
+          {cloudOn ? <p className="mt-2 text-ink">{accountCopy[locale].chatNote}</p> : null}
           <p className="mt-2">{copy.resetLanguage}</p>
           <a href="https://t.me/RuFact_bot" target="_blank" rel="noopener noreferrer"
             className="focus-ring mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-ink">

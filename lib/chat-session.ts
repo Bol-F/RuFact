@@ -2,6 +2,8 @@ import { CHAT_MESSAGE_LIMIT, safeChatSources, type ChatReply } from "./chat.ts";
 
 export type ChatTurn = { question: string; reply?: Extract<ChatReply, { status: "complete" }> };
 export const CHAT_SESSION_KEY = "rufact.chat.v2";
+/** Identifies the current conversation in account history. */
+export const CHAT_ID_KEY = "rufact.chat.id";
 export const VISIBLE_TURN_LIMIT = 30;
 
 // Browser-only, per-tab persistence; never store provider credentials or raw payloads.
