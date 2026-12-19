@@ -61,6 +61,16 @@ export function signedInHere() {
 
 export function setSignedInHint(on: boolean) {
   try { if (on) localStorage.setItem(SIGNED_IN, "1"); else localStorage.removeItem(SIGNED_IN); } catch { /* Optional storage. */ }
+  window.dispatchEvent(new Event(SIGNED_IN));
+}
+
+export function subscribeSignedIn(onChange: () => void): () => void {
+  window.addEventListener(SIGNED_IN, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SIGNED_IN, onChange);
+    window.removeEventListener("storage", onChange);
+  };
 }
 
 export function cloudHistoryOn() {

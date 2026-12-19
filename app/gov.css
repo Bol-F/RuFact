@@ -213,3 +213,17 @@ html:has(.mascot) .site-footer { padding-bottom: 72px; }
 .footer-maker { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-bottom: 8px; font-size: .8125rem; color: var(--muted); }
 .footer-maker img { border-radius: 12px; }
 .hero-signin { margin-top: 14px; }
+
+/* Profile avatar */
+.avatar-picture { flex: none; border-radius: 999px; }
+.avatar-editor > .avatar-picture { justify-self: center; }
+.avatar-editor fieldset { width: 100%; min-width: 0; }
+.avatar-editor legend { margin-bottom: 6px; font-weight: 600; }
+.avatar-editor fieldset > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.avatar-editor label { cursor: pointer; }
+.avatar-choice, .avatar-swatch { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; border: 2px solid var(--line); }
+.avatar-swatch { width: 44px; height: 44px; border-radius: 999px; }
+.avatar-editor input:checked + span { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.avatar-editor input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 3px; }
+.header-signin.is-signed-in, .account-card.is-signed-in { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.header-signin.is-compact { width: 44px; padding: 0; border-radius: 999px; border: 0; }

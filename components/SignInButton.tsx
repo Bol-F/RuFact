@@ -1,27 +1,46 @@
 "use client";
 
-import { LogIn, UserRound } from "lucide-react";
+import { LogIn, Settings } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { accountCopy } from "@/lib/account-copy";
-import { signedInHere } from "@/lib/history-cloud";
+import { signedInHere, subscribeSignedIn } from "@/lib/history-cloud";
+import { useAvatar } from "@/hooks/useAvatar";
+import { AvatarPicture } from "./AvatarPicture";
 import { useLanguage } from "./LanguageProvider";
 
 const subscribe = () => () => undefined;
 const accountOn = () => document.documentElement.dataset.account === "on";
 
-/** Link to the account page; nothing when the server has account history switched off. */
-export function SignInButton({ className, long = false }: { className: string; long?: boolean }) {
+function useSignedIn() {
+  const available = useSyncExternalStore(subscribe, accountOn, () => false);
+  const signedIn = useSyncExternalStore(subscribeSignedIn, signedInHere, () => false);
+  return { available, signedIn };
+}
+
+/** The phone header has no room for one more button, so its settings button shows the avatar of a signed-in person. */
+export function ProfileIcon() {
+  const { available, signedIn } = useSignedIn();
+  const avatar = useAvatar();
+  return available && signedIn ? <AvatarPicture avatar={avatar} size={34} /> : <Settings size={18} aria-hidden="true" />;
+}
+
+/**
+ * Link to the account page: "Sign in" until signed in, then the person's avatar (`compact` shows only the picture).
+ * Nothing when the server has account history switched off.
+ */
+export function SignInButton({ className, long = false, compact = false }: { className: string; long?: boolean; compact?: boolean }) {
   const { locale } = useLanguage();
   const copy = accountCopy[locale];
-  const available = useSyncExternalStore(subscribe, accountOn, () => false);
-  const signedIn = useSyncExternalStore(subscribe, signedInHere, () => false);
+  const { available, signedIn } = useSignedIn();
+  const avatar = useAvatar();
   if (!available) return null;
-  const Icon = signedIn ? UserRound : LogIn;
+  const iconOnly = signedIn && compact;
   return (
-    // A full page load, so that the sign-in page gets its own security policy.
-    <a className={`focus-ring ${className}`} href="/account">
-      <Icon size={17} aria-hidden="true" />
-      {signedIn ? long ? copy.link : copy.myAccount : long ? copy.signInLong : copy.signIn}
+    // A full page load, so that the account page is rendered fresh.
+    <a className={`focus-ring ${className}${signedIn ? " is-signed-in" : ""}${iconOnly ? " is-compact" : ""}`} href="/account"
+      aria-label={iconOnly ? copy.link : undefined} title={iconOnly ? copy.link : undefined}>
+      {signedIn ? <AvatarPicture avatar={avatar} size={iconOnly ? 40 : 28} /> : <LogIn size={17} aria-hidden="true" />}
+      {iconOnly ? null : signedIn ? long ? copy.link : copy.myAccount : long ? copy.signInLong : copy.signIn}
     </a>
   );
 }

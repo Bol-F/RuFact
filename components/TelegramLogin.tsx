@@ -6,9 +6,9 @@ import { useLanguage } from "./LanguageProvider";
 
 const FIELDS = ["id", "first_name", "last_name", "username", "photo_url", "auth_date", "hash"];
 const copy = {
-  uz: { open: "Telegram ilovasida kirish", steps: "Botda Start tugmasini, keyin “RuFact saytiga kirish” tugmasini bosing. Telefon raqami va kod kerak emas.", confirm: (name: string) => `${name} sifatida kirish` },
-  ru: { open: "Войти через приложение Telegram", steps: "В боте нажмите Start, затем кнопку «Войти на сайт RuFact». Номер телефона и код не нужны.", confirm: (name: string) => `Войти как ${name}` },
-  en: { open: "Sign in with the Telegram app", steps: "In the bot, press Start, then “Sign in to RuFact”. No phone number or code is needed.", confirm: (name: string) => `Sign in as ${name}` },
+  uz: { last: "Oxirgi qadam: kirishni tugatish uchun tugmani bosing.", open: "Telegram ilovasida kirish", steps: "Botda Start tugmasini, keyin “RuFact saytiga kirish” tugmasini bosing. Telefon raqami va kod kerak emas.", confirm: (name: string) => `${name} sifatida kirish` },
+  ru: { last: "Последний шаг: нажмите кнопку, чтобы завершить вход.", open: "Войти через приложение Telegram", steps: "В боте нажмите Start, затем кнопку «Войти на сайт RuFact». Номер телефона и код не нужны.", confirm: (name: string) => `Войти как ${name}` },
+  en: { last: "One last step: press the button to finish signing in.", open: "Sign in with the Telegram app", steps: "In the bot, press Start, then “Sign in to RuFact”. No phone number or code is needed.", confirm: (name: string) => `Sign in as ${name}` },
 };
 
 export type TelegramReturn = Record<string, string> | null;
@@ -58,9 +58,12 @@ export function TelegramLogin({ botUsername, returned = null, onUsed, onSignedIn
 
   if (returned) {
     return (
-      <button type="button" className="account-primary focus-ring" onClick={() => void signIn()}>
-        {copy[locale].confirm(returned.username ? `@${returned.username}` : returned.first_name || returned.id)}
-      </button>
+      <>
+        <p role="status"><strong>{copy[locale].last}</strong></p>
+        <button type="button" className="account-primary focus-ring" onClick={() => void signIn()}>
+          {copy[locale].confirm(returned.username ? `@${returned.username}` : returned.first_name || returned.id)}
+        </button>
+      </>
     );
   }
   return (

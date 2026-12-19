@@ -11,7 +11,7 @@ import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
 import { useLanguage } from "./LanguageProvider";
-import { SignInButton } from "./SignInButton";
+import { ProfileIcon, SignInButton } from "./SignInButton";
 import { chatCopy } from "@/lib/chat-copy";
 
 const ProfileDialog = dynamic(() => import("./ProfileDialog").then(module => module.ProfileDialog), { ssr: false });
@@ -154,7 +154,7 @@ export function Header() {
             <Settings size={19} aria-hidden="true" />
             {{ uz: "Sozlamalar", ru: "Настройки", en: "Settings" }[locale]}
           </button>
-          <SignInButton className="header-signin" />
+          <SignInButton compact className="header-signin" />
         </div>
 
         <div className="ml-auto flex items-center gap-1 xl:hidden">
@@ -169,7 +169,7 @@ export function Header() {
           ) : null}
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"} aria-current={pathname === "/profile" ? "page" : undefined} onClick={openProfile}
             className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink">
-            <Settings size={18} aria-hidden="true" />
+            <ProfileIcon />
           </button>
           <button
             type="button"
