@@ -17,8 +17,8 @@ def approve(r, id, amount, user, q, now):
 def grant(r, id, amount, user, charge, now):
     return json.loads(r.eval(S['grant'], 3, P+'transaction:'+id, P+'charge:'+sha(charge), P+'entitlement:'+user,
                              id, amount, user, charge, now, DUR, 99999999))
-def refund(r, charge, now):
-    return r.eval(S['refund'], 1, P+'charge:'+sha(charge), now, DUR, P)
+def refund(r, charge, now, user='123'):
+    return r.eval(S['refund'], 1, P+'charge:'+sha(charge), now, DUR, P, user)
 def ent(r, user):
     v = r.get(P+'entitlement:'+user); return json.loads(v) if v else None
 ok = 0
@@ -81,4 +81,13 @@ r = fresh(); create(r, tx('M'*32)); create(r, tx('N'*32,'pro',2,400))
 approve(r,'M'*32,150,'123','q',2000); approve(r,'N'*32,400,'123','q',2000)
 grant(r,'N'*32,400,'123','c1',3000); g=grant(r,'M'*32,150,'123','c2',4000)
 check('lower after higher is pro rata', g['plan']=='pro' and g['expiresAt']==3000+DUR+DUR*150//400)
+check('other user cannot refund', refund(r,'c2',6500,'999')=='unknown')
+r = fresh(); create(r, tx('O'*32,'pro',2,400)); create(r, tx('P'*32))
+approve(r,'P'*32,150,'123','q',2000); approve(r,'O'*32,400,'123','q',2000)
+grant(r,'O'*32,400,'123','c1',3000); grant(r,'P'*32,150,'123','c2',4000)
+check('refunding pro-rata payment removes only its share', refund(r,'c2',5000)=='refunded' and ent(r,'123')['expiresAt']==3000+DUR)
+r = fresh(); create(r, tx('Q'*32)); create(r, tx('R'*32,'ultra',3,1000))
+approve(r,'Q'*32,150,'123','q',2000); grant(r,'Q'*32,150,'123','c1',3000)
+approve(r,'R'*32,1000,'123','q',4000); grant(r,'R'*32,1000,'123','c2',5000)
+check('refunding upgraded-away plan keeps the higher one', refund(r,'c1',6000)=='refunded' and ent(r,'123')['expiresAt']==5000+DUR)
 print('ALL', ok, 'passed')

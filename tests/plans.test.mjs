@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PLANS, PLAN_IDS, FREE_LIMITS, activeEntitlement, canBuyPlan, isPlanId, limitsFor } from "../lib/plans.ts";
+import { parseTelegramPaymentUpdate } from "../lib/server/telegram-core.ts";
 import { createPlanService, planReference, isPlanPayload, PLAN_PAYLOAD_PREFIX, PlanError } from "../lib/server/plans-core.ts";
 
 const ref = "A".repeat(32);
@@ -131,10 +132,22 @@ test("successful payment grants first and a failed message never undoes it", asy
 
 test("refund and entitlement lookups fail closed to the free level", async () => {
   const h = harness({ entitlement: { plan: "pro", expiresAt: NOW + 1 } });
-  assert.equal(await h.service.handleRefund("charge-1"), "refunded");
-  await assert.rejects(h.service.handleRefund(""), e => e instanceof PlanError);
+  assert.equal(await h.service.handleRefund("charge-1", 42), "refunded");
+  await assert.rejects(h.service.handleRefund("", 42), e => e instanceof PlanError);
+  await assert.rejects(h.service.handleRefund("charge-1", -1), e => e instanceof PlanError);
   assert.deepEqual(await h.service.entitlementOf(42), { plan: "pro", expiresAt: NOW + 1 });
   assert.equal(await h.service.entitlementOf(0), null);
   assert.equal(await harness({ storeFails: true }).service.entitlementOf(42), null);
   assert.equal(await harness({ entitlement: { plan: "pro", expiresAt: NOW - 1 } }).service.entitlementOf(42), null);
+});
+
+test("refund service messages are parsed only from private chats with XTR", () => {
+  const update = (patch = {}, chat = { id: 42, type: "private" }) => ({
+    update_id: 1,
+    message: { message_id: 5, chat, refunded_payment: { currency: "XTR", total_amount: 150, invoice_payload: PLAN_PAYLOAD_PREFIX + ref, telegram_payment_charge_id: "c1", ...patch } },
+  });
+  assert.deepEqual(parseTelegramPaymentUpdate(update()), { kind: "refunded_payment", event: { chatId: 42, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "c1" } });
+  assert.equal(parseTelegramPaymentUpdate(update({ currency: "USD" })).kind, "ignored_payment");
+  assert.equal(parseTelegramPaymentUpdate(update({ telegram_payment_charge_id: "" })).kind, "ignored_payment");
+  assert.equal(parseTelegramPaymentUpdate(update({}, { id: -100, type: "group" })).kind, "ignored_payment");
 });

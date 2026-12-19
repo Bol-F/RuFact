@@ -61,9 +61,9 @@ end
 if tx.status ~= 'approved' or previous then return cjson.encode({status='invalid'}) end
 redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
 tx.status, tx.paidAt, tx.chargeId, tx.queryId = 'paid', now, ARGV[4], nil
-redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[7])
 local active = ent and type(ent.expiresAt) == 'number' and ent.expiresAt > now
 local plan, expiresAt, rank, stars = tx.plan, now + duration, tx.rank, tx.amount
+local grantedMs = duration
 if active and ent.rank >= tx.rank then
   -- Same plan renews from the current end. A lower plan paid for while a higher one is active (both invoices
   -- were approved before either was paid) extends the higher plan only pro rata to what was paid.
@@ -71,8 +71,12 @@ if active and ent.rank >= tx.rank then
   if ent.rank > tx.rank and type(ent.stars) == 'number' and ent.stars > 0 then
     extension = math.floor(duration * tx.amount / ent.stars)
   end
+  grantedMs = extension
   plan, rank, stars, expiresAt = ent.plan, ent.rank, ent.stars or tx.amount, ent.expiresAt + extension
 end
+-- Remembered so a refund removes exactly what this payment added.
+tx.grantedMs, tx.grantedRank = grantedMs, rank
+redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[7])
 redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, stars=stars, expiresAt=expiresAt, chargeId=ARGV[4]}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
 return cjson.encode({status='granted', plan=plan, expiresAt=expiresAt, locale=tx.locale})
 `;
@@ -84,15 +88,17 @@ local raw = redis.call('GET', ARGV[3] .. 'transaction:' .. id)
 if not raw then return 'unknown' end
 local ok, tx = pcall(cjson.decode, raw)
 if not ok or type(tx) ~= 'table' or tx.status ~= 'paid' then return 'unknown' end
+if tx.userId ~= ARGV[4] then return 'unknown' end
 if tx.refundedAt then return 'already' end
-local now, duration = tonumber(ARGV[1]), tonumber(ARGV[2])
+local now, duration = tonumber(ARGV[1]), tonumber(tx.grantedMs) or tonumber(ARGV[2])
 tx.refundedAt = now
 redis.call('SET', ARGV[3] .. 'transaction:' .. id, cjson.encode(tx), 'KEEPTTL')
 local entKey = ARGV[3] .. 'entitlement:' .. tx.userId
 local entRaw = redis.call('GET', entKey)
 if entRaw then
   local eok, ent = pcall(cjson.decode, entRaw)
-  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' then
+  -- After an upgrade the old period was already discarded, so refunding it must not cut the higher plan.
+  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' and ent.rank == tx.grantedRank then
     local remaining = ent.expiresAt - duration
     if remaining <= now then redis.call('DEL', entKey)
     else
@@ -140,7 +146,7 @@ export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "eval">,
       return { status: result.status, entitlement: { plan: result.plan, expiresAt: result.expiresAt }, locale: result.locale as "uz" | "ru" | "en" };
     },
     refund: async (input): Promise<RefundResult> => {
-      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [input.now, PLAN_DURATION_MS, prefix]);
+      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [input.now, PLAN_DURATION_MS, prefix, String(input.userId)]);
       if (result === "refunded" || result === "unknown" || result === "already") return result;
       throw new Error("Plan storage returned an invalid result");
     },

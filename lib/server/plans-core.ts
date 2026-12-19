@@ -45,7 +45,7 @@ export interface PlanStore {
   create(transaction: PlanTransaction): Promise<boolean>;
   approve(input: { id: string; amount: number; userId: number; queryId: string; now: number }): Promise<{ approved: boolean; locale?: AppLocale }>;
   grant(input: { id: string; amount: number; userId: number; chargeId: string; now: number }): Promise<GrantResult>;
-  refund(input: { chargeId: string; now: number }): Promise<RefundResult>;
+  refund(input: { chargeId: string; userId: number; now: number }): Promise<RefundResult>;
   /** Raw record; callers must pass it through activeEntitlement. */
   entitlement(userId: number): Promise<unknown>;
 }
@@ -173,9 +173,11 @@ export function createPlanService(deps: PlanDependencies) {
       }
     },
 
-    async handleRefund(chargeId: unknown): Promise<RefundResult> {
-      if (!validIdentifier(chargeId, 256) || !deps.store) throw new PlanError("invalid-input");
-      try { return await deps.store.refund({ chargeId, now: deps.now() }); }
+    async handleRefund(chargeId: unknown, userId: number): Promise<RefundResult> {
+      if (!validIdentifier(chargeId, 256) || !isTelegramUserId(userId)) throw new PlanError("invalid-input");
+      // Like a charge, a refund is recorded even while sales are disabled.
+      if (!deps.store) throw new PlanError("unavailable");
+      try { return await deps.store.refund({ chargeId, userId, now: deps.now() }); }
       catch { throw new PlanError("unavailable"); }
     },
 

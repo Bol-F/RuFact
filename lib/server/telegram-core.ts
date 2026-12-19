@@ -140,9 +140,16 @@ export interface TelegramSuccessfulPaymentEvent {
   providerPaymentChargeId?: string;
 }
 
+export interface TelegramRefundedPaymentEvent {
+  chatId: number;
+  invoicePayload: string;
+  telegramPaymentChargeId: string;
+}
+
 export type TelegramPaymentUpdate =
   | { kind: "pre_checkout"; event: TelegramPreCheckoutEvent }
   | { kind: "successful_payment"; event: TelegramSuccessfulPaymentEvent }
+  | { kind: "refunded_payment"; event: TelegramRefundedPaymentEvent }
   | { kind: "ignored_payment" };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -162,7 +169,8 @@ export function parseTelegramPaymentUpdate(value: unknown): TelegramPaymentUpdat
   const hasCheckout = Object.hasOwn(update, "pre_checkout_query");
   const hasPayment = !!message && Object.hasOwn(message, "successful_payment");
   const editedPayment = !!edited && Object.hasOwn(edited, "successful_payment");
-  if (!hasCheckout && !hasPayment && !editedPayment) return null;
+  const hasRefund = !!message && Object.hasOwn(message, "refunded_payment");
+  if (!hasCheckout && !hasPayment && !editedPayment && !hasRefund) return null;
   const ignored: TelegramPaymentUpdate = { kind: "ignored_payment" };
   if (!Number.isSafeInteger(update.update_id) || (update.update_id as number) < 0 || editedPayment
     || Object.keys(update).length !== 2 || (hasCheckout && !!message)) return ignored;
@@ -183,6 +191,16 @@ export function parseTelegramPaymentUpdate(value: unknown): TelegramPaymentUpdat
     } };
   }
   if (!message) return ignored;
+  if (hasRefund) {
+    // Service message; its `from` is not documented, so identity comes from the private chat id only.
+    const chat = record(message.chat);
+    const refund = record(message.refunded_payment);
+    const invoicePayload = boundedPaymentString(refund?.invoice_payload, 128);
+    const telegramPaymentChargeId = boundedPaymentString(refund?.telegram_payment_charge_id, 256);
+    if (hasPayment || !chat || chat.type !== "private" || !Number.isSafeInteger(chat.id) || (chat.id as number) <= 0 ||
+        refund?.currency !== "XTR" || !invoicePayload || !telegramPaymentChargeId) return ignored;
+    return { kind: "refunded_payment", event: { chatId: chat.id as number, invoicePayload, telegramPaymentChargeId } };
+  }
   const chat = record(message.chat);
   const from = record(message.from);
   const payment = record(message.successful_payment);
@@ -206,7 +224,9 @@ export function parseTelegramPaymentUpdate(value: unknown): TelegramPaymentUpdat
 export async function handleTelegramPaymentUpdate(update: TelegramPaymentUpdate, handlers: {
   preCheckout: (event: TelegramPreCheckoutEvent) => Promise<void>;
   successfulPayment: (event: TelegramSuccessfulPaymentEvent) => Promise<void>;
+  refundedPayment?: (event: TelegramRefundedPaymentEvent) => Promise<void>;
 }) {
+  if (update.kind === "refunded_payment") await handlers.refundedPayment?.(update.event);
   if (update.kind === "pre_checkout") await handlers.preCheckout(update.event);
   if (update.kind === "successful_payment") await handlers.successfulPayment(update.event);
 }

@@ -13,7 +13,7 @@ import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessag
 import { telegramButtonCommand, telegramKeyboard } from "./telegram-ui";
 import { getAiChatReply } from "./ai-chat";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "./support";
-import { handlePlanPayment, handlePlanPreCheckout } from "./plans";
+import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "./plans";
 import { gateSourceCheck } from "./plan-gate";
 import { isPlanPayload } from "./plans-core";
 import { readBooleanFlag } from "../verify/flags";
@@ -162,5 +162,7 @@ export async function processTelegramPayment(update: TelegramPaymentUpdate) {
     // Plan invoices carry their own payload prefix and their own records; the two flows never share state.
     preCheckout: event => isPlanPayload(event.invoicePayload) ? handlePlanPreCheckout(event) : handleStarsPreCheckout(event),
     successfulPayment: event => isPlanPayload(event.invoicePayload) ? handlePlanPayment(event) : handleStarsSuccessfulPayment(event),
+    // Voluntary support grants nothing, so only plan refunds need to revoke anything.
+    refundedPayment: async event => { if (isPlanPayload(event.invoicePayload)) await handlePlanRefund(event.telegramPaymentChargeId, event.chatId); },
   });
 }
