@@ -115,3 +115,19 @@ export function telegramKeyboard(locale: AppLocale, webUrl: string, languages = 
     input_field_placeholder: chatMode ? copy.typing : locale === "ru" ? "Отправьте текст для проверки…" : locale === "en" ? "Send text to check…" : "Tekshirish uchun matn yuboring…",
   };
 }
+
+export const telegramLoginCopy = {
+  uz: { text: "Saytga kirish uchun quyidagi tugmani bosing. Telefon raqami va kod kerak emas.\n\nBu xabarni boshqalarga yubormang.", button: "RuFact saytiga kirish" },
+  ru: { text: "Чтобы войти на сайт, нажмите кнопку ниже. Номер телефона и код не нужны.\n\nНе пересылайте это сообщение другим.", button: "Войти на сайт RuFact" },
+  en: { text: "Press the button below to sign in to the website. No phone number or code is needed.\n\nDo not forward this message.", button: "Sign in to RuFact" },
+};
+
+/** "/login", or the website's "t.me/<bot>?start=login" link. */
+export function isTelegramLoginRequest(text: string) {
+  return /^\/(?:login(?:@[A-Za-z0-9_]+)?|start(?:@[A-Za-z0-9_]+)?\s+login)$/iu.test(text.trim());
+}
+
+/** Telegram itself appends the signed account data to the URL, only for the person who presses the button. */
+export function telegramLoginKeyboard(locale: AppLocale, webUrl: string) {
+  return { inline_keyboard: [[{ text: telegramLoginCopy[locale].button, login_url: { url: new URL("/account", webUrl).href } }]] };
+}

@@ -7,7 +7,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "rufact_session";
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 /** Telegram's own advice: reject login data older than a day. */
-export const LOGIN_MAX_AGE_SECONDS = 24 * 60 * 60;
+export const LOGIN_MAX_AGE_SECONDS = 10 * 60;
 
 const VERSION = "v1";
 

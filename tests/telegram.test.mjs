@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Redis } from "@upstash/redis";
 import { botCopy, formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, handleTelegramMessage, parseTelegramUpdate, verifyTelegramSecret } from "../lib/server/telegram-core.ts";
-import { telegramKeyboard, telegramNotice } from "../lib/server/telegram-ui.ts";
+import { isTelegramLoginRequest, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "../lib/server/telegram-ui.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
 
 const message = { updateId: 1, chatId: 123, messageId: 42, text: "Ўзбекистон пойтахти Тошкент.", language: "uz" };
@@ -610,3 +610,25 @@ test("a forwarded post is checked even while AI chat is on, and chat stays on", 
   assert.doesNotMatch(sent[2].text, /\/donate/);
 });
 
+
+test("the website's sign-in link gets a Telegram login button, never an AI or search request", async () => {
+  const { deps, sent, assessed, limits } = harness();
+  deps.login = true;
+  for (const [index, text] of ["/start login", "/login", "/login@RuFact_bot"].entries()) {
+    await handleTelegramMessage({ ...message, updateId: 10 + index, text }, deps);
+    assert.ok(sent.at(-1).text.includes(telegramLoginCopy.uz.text.split("\n")[0]), text);
+  }
+  assert.equal(assessed.length, 0);
+  assert.ok(limits.every(limit => !limit.internet));
+  assert.deepEqual(telegramLoginKeyboard("en", "https://rufact.vercel.app").inline_keyboard,
+    [[{ text: "Sign in to RuFact", login_url: { url: "https://rufact.vercel.app/account" } }]]);
+  assert.equal(isTelegramLoginRequest("/start"), false);
+  assert.equal(isTelegramLoginRequest("please /login"), false);
+});
+
+test("with website sign-in off, /login is just an unknown command", async () => {
+  const { deps, sent } = harness();
+  await handleTelegramMessage({ ...message, text: "/start login" }, deps);
+  assert.ok(!sent[0].text.includes("/login"));
+  assert.ok(sent[0].text.includes("RuFact"));
+});

@@ -8,7 +8,7 @@ import { forgetTabChat, setCloudHistoryFlag, setSignedInHint, type CloudHistory,
 import { localeTags } from "@/lib/i18n";
 import { signOutHere } from "@/lib/sign-out";
 import { useLanguage } from "./LanguageProvider";
-import { TelegramLogin } from "./TelegramLogin";
+import { TelegramLogin, useTelegramReturn } from "./TelegramLogin";
 
 function send(path: string, body: unknown) {
   return fetch(path, {
@@ -40,6 +40,8 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [reload]);
+
+  const [returned, forgetReturned] = useTelegramReturn();
 
   const needsSignIn = Boolean(history?.available && !history.signedIn);
 
@@ -90,7 +92,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         <section className="account-panel" aria-labelledby="account-signin">
           <h2 id="account-signin">{copy.signInTitle}</h2>
           <p>{copy.signInText}</p>
-          {botUsername ? <TelegramLogin botUsername={botUsername} onSignedIn={load} onError={() => setFailed(true)} /> : null}
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
         </section>
       ) : null}
 

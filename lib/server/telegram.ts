@@ -10,7 +10,9 @@ import { rateLimitTelegramSearch, reserveVerificationCredit } from "./rate-limit
 import { getGeminiAssessment } from "./gemini-review";
 import { redisCredentials, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
-import { telegramButtonCommand, telegramKeyboard } from "./telegram-ui";
+import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "./telegram-ui";
+import { loginBotUsername } from "./history";
+import { sessionSecret } from "./session";
 import { getAiChatReply } from "./ai-chat";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "./support";
 import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "./plans";
@@ -106,6 +108,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       signal: AbortSignal.timeout(2000), cache: "no-store",
     });
   };
+  const loginOn = Boolean(sessionSecret() && loginBotUsername());
   return handleTelegramMessage(message, {
     store: createStore(botToken),
     userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
@@ -132,6 +135,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       limit: rateLimitTelegramSupport,
       createInvoice: createStarsInvoice,
     },
+    login: loginOn,
     typing: async () => {
       stopTyping();
       typing = setInterval(() => { showTyping().catch(() => {}); }, 4500);
@@ -152,7 +156,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
           // Chat reads as one conversation; assessments retain their quoted input.
           ...(chatMode ? {} : { reply_parameters: { message_id: incoming.messageId, allow_sending_without_reply: true } }),
           link_preview_options: { is_disabled: true },
-          reply_markup: telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
+          reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href) : telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
             /^\/donate(?:@[A-Za-z0-9_]+)?$/i.test(telegramButtonCommand(incoming.text)) && getSupportAvailability().starsEnabled,
             getSupportAvailability().starsEnabled),
         }),

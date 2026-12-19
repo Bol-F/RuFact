@@ -22,12 +22,6 @@ const contentSecurityPolicy = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-// Only /plans and /account may load Telegram's login widget. Sites cannot have two CSPs loosen each other, so every
-// other path keeps the strict policy and /plans gets its own, widened by exactly the two Telegram origins.
-const plansContentSecurityPolicy = contentSecurityPolicy
-  .replace(scriptPolicy, `${scriptPolicy} https://telegram.org`)
-  .replace("upgrade-insecure-requests", "frame-src https://oauth.telegram.org; upgrade-insecure-requests");
-
 const baseHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -46,12 +40,6 @@ const baseHeaders = [
   },
 ];
 const securityHeaders = [{ key: "Content-Security-Policy", value: contentSecurityPolicy }, ...baseHeaders];
-// Telegram signs in through a popup that has to report back to its opener;
-// "same-origin" would cut that link, so these two pages also allow their popups.
-const plansHeaders = [
-  { key: "Content-Security-Policy", value: plansContentSecurityPolicy },
-  ...baseHeaders.map(header => header.key === "Cross-Origin-Opener-Policy" ? { ...header, value: "same-origin-allow-popups" } : header),
-];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -65,16 +53,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!plans$|account$).*)",
+        source: "/(.*)",
         headers: securityHeaders,
-      },
-      {
-        source: "/plans",
-        headers: plansHeaders,
-      },
-      {
-        source: "/account",
-        headers: plansHeaders,
       },
       {
         // Only content-addressed derivatives live here. New bytes get a new URL.

@@ -7,6 +7,8 @@ Vercel variables: `HISTORY_ENABLED=true`, `SESSION_SECRET` (32+ random character
 plus the existing `TELEGRAM_BOT_TOKEN` and Redis (`KV_REST_API_URL` / `KV_REST_API_TOKEN`).
 In BotFather: `/setdomain` → the site's domain. Redeploy.
 
+Sign-in: the site opens `t.me/<bot>?start=login`; the bot replies with a `login_url` button that returns to `/account` with signed data. No phone number, code or third-party script. The data arrives as query parameters, so it can appear in the host's request logs until it expires.
+
 ## What is stored
 - Checks: the submitted text only, not the verdict or sources. At most 20.
 - Chats: questions, answers and source links. At most 5 conversations, 20 000 characters each.
@@ -20,7 +22,7 @@ user who switched history on. The period is `HISTORY_RETENTION_SECONDS` in `lib/
 | --- | --- |
 | Reading another user's history | The storage key comes only from the signed session cookie; no user id is accepted from the client |
 | Cross-site requests | Writes need a same-origin `Origin`; cookie is HttpOnly, SameSite=Lax; no CORS |
-| Forged sign-in | Telegram Login Widget HMAC, at most 24 h old |
+| Forged sign-in | Telegram HMAC on the bot's `login_url` data, at most 10 min old, confirmed by the person |
 | Leaked Redis contents | Values are AES-256-GCM encrypted (key derived from `SESSION_SECRET`), user ids are HMAC pseudonyms |
 | Stored script injection | Rendered as text; source links pass `safeChatSources` |
 | Filling the free plan | At most 200 users, size and count caps, 60 requests per user per minute, expiry |

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { AppLocale } from "../i18n";
 import type { GeminiAssessment } from "./gemini-review-core";
-import { escapeTelegramHtml, telegramButtonCommand, telegramNotice, telegramSupportCopy, telegramUi } from "./telegram-ui.ts";
+import { escapeTelegramHtml, telegramButtonCommand, telegramNotice, telegramSupportCopy, telegramUi, isTelegramLoginRequest, telegramLoginCopy } from "./telegram-ui.ts";
 import { parseChatMessages, recentChatMessages, safeChatSources, type ChatMessage, type ChatReply } from "../chat.ts";
 import { localChatReply } from "../chat-local.ts";
 import { claimCopy } from "../claim-copy.ts";
@@ -353,6 +353,8 @@ export interface TelegramDependencies {
     createInvoice: (input: { amount: number; locale: AppLocale; telegramUserId: number }) => Promise<{ url: string }>;
   };
   send: (message: TelegramMessage, text: string, locale: AppLocale, chatMode?: boolean) => Promise<void>;
+  /** The website has Telegram sign-in switched on. */
+  login?: boolean;
 }
 
 function supportContact(locale: AppLocale, contactUrl: string | null | undefined) {
@@ -439,7 +441,9 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
       if (!generalLimit.allowed && !["stop", "forget", "paysupport", "terms", "privacy"].includes(command ?? "")) {
         reply = botCopy[locale].limited;
       } else {
-        if (command === "donate") {
+        if (deps.login && isTelegramLoginRequest(input)) {
+          reply = telegramLoginCopy[locale].text;
+        } else if (command === "donate") {
           reply = await donationReply(message, locale, commandMatch?.[2], identifier, deps);
         } else if (command === "paysupport") {
           reply = supportContact(locale, deps.support?.contactUrl);
@@ -478,7 +482,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           reply = `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}`;
         } else if (command && command !== "check" && command !== "chat") {
           const donate = deps.support?.starsEnabled ? `\n/donate — ${telegramSupportCopy[locale].button}\n/paysupport — ${telegramSupportCopy[locale].paySupport}` : "";
-          reply = `${botCopy[locale].welcome}\n\n💬 /chat — AI chat\n🔎 /check — ${telegramUi[locale].check}\n🧹 /new — ${telegramUi[locale].clear}\n⏹ /stop — ${telegramUi[locale].stop}${donate}`;
+          reply = `${botCopy[locale].welcome}\n\n💬 /chat — AI chat\n🔎 /check — ${telegramUi[locale].check}\n🧹 /new — ${telegramUi[locale].clear}\n⏹ /stop — ${telegramUi[locale].stop}${deps.login ? `\n🔑 /login — ${telegramLoginCopy[locale].button}` : ""}${donate}`;
         } else {
           const text = (command === "check" || command === "chat" ? commandMatch?.[2] ?? "" : message.text).trim();
           if (command === "chat") {

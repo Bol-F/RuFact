@@ -1,72 +1,74 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
 
 const FIELDS = ["id", "first_name", "last_name", "username", "photo_url", "auth_date", "hash"];
-const confirmText = {
-  uz: (name: string) => `${name} sifatida kirish`,
-  ru: (name: string) => `Войти как ${name}`,
-  en: (name: string) => `Sign in as ${name}`,
+const copy = {
+  uz: { open: "Telegram ilovasida kirish", steps: "Botda Start tugmasini, keyin “RuFact saytiga kirish” tugmasini bosing. Telefon raqami va kod kerak emas.", confirm: (name: string) => `${name} sifatida kirish` },
+  ru: { open: "Войти через приложение Telegram", steps: "В боте нажмите Start, затем кнопку «Войти на сайт RuFact». Номер телефона и код не нужны.", confirm: (name: string) => `Войти как ${name}` },
+  en: { open: "Sign in with the Telegram app", steps: "In the bot, press Start, then “Sign in to RuFact”. No phone number or code is needed.", confirm: (name: string) => `Sign in as ${name}` },
 };
 
-/**
- * Telegram Login Widget without its `data-onauth` mode, which needs eval and is blocked by our policy.
- * The widget puts the signed data after "#" (never sent to a server or its logs). The person confirms the
- * account before it is used, so a crafted link cannot silently sign a visitor into someone else's.
- */
-export function TelegramLogin({ botUsername, onSignedIn, onError }: { botUsername: string; onSignedIn: () => void; onError: () => void }) {
-  const { locale } = useLanguage();
-  const host = useRef<HTMLDivElement>(null);
-  const [pending, setPending] = useState<Record<string, string> | null>(null);
+export type TelegramReturn = Record<string, string> | null;
 
+/**
+ * Reads the data the bot's button brought back and removes it from the address bar at once. Call it from a
+ * component that is always mounted on the page, so the data never stays there, even for someone already signed in.
+ */
+export function useTelegramReturn() {
+  const [returned, setReturned] = useState<TelegramReturn>(null);
   useEffect(() => {
-    const read = () => {
-      const match = /^#tg\?(.+)$/u.exec(window.location.hash);
-      if (!match) return;
-      const params = new URLSearchParams(match[1]);
+    const frame = requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has("hash")) return;
       const data = Object.fromEntries(FIELDS.flatMap(field => params.has(field) ? [[field, params.get(field)!]] : []));
       window.history.replaceState(null, "", window.location.pathname);
-      if (data.id && data.hash) setPending(data);
-    };
-    const frame = requestAnimationFrame(read);
-    window.addEventListener("hashchange", read);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("hashchange", read); };
+      if (data.id) setReturned(data);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
+  return [returned, () => setReturned(null)] as const;
+}
 
-  useEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://telegram.org/js/telegram-widget.js?22";
-    script.setAttribute("data-telegram-login", botUsername);
-    script.setAttribute("data-size", "large");
-    script.setAttribute("data-userpic", "false");
-    script.setAttribute("data-auth-url", `${window.location.pathname}#tg`);
-    element.replaceChildren(script);
-    return () => { element.replaceChildren(); };
-  }, [botUsername]);
+/**
+ * Sign-in through the bot: its `login_url` button brings the person back with data signed by Telegram. The account
+ * is shown for confirmation before it is used, so a crafted link cannot silently sign a visitor into someone else's.
+ */
+export function TelegramLogin({ botUsername, returned = null, onUsed, onSignedIn, onError }: {
+  botUsername: string;
+  returned?: TelegramReturn;
+  onUsed?: () => void;
+  onSignedIn: () => void;
+  onError: () => void;
+}) {
+  const { locale } = useLanguage();
 
   async function signIn() {
     try {
       const response = await fetch("/api/auth/telegram", {
         method: "POST", credentials: "same-origin", cache: "no-store",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending),
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify(returned),
       });
-      setPending(null);
+      onUsed?.();
       if (response.ok) onSignedIn(); else onError();
     } catch { onError(); }
   }
 
+  if (returned) {
+    return (
+      <button type="button" className="account-primary focus-ring" onClick={() => void signIn()}>
+        {copy[locale].confirm(returned.username ? `@${returned.username}` : returned.first_name || returned.id)}
+      </button>
+    );
+  }
   return (
     <>
-      <div ref={host} />
-      {pending ? (
-        <button type="button" className="account-primary focus-ring" onClick={() => void signIn()}>
-          {confirmText[locale](pending.username ? `@${pending.username}` : pending.first_name || pending.id)}
-        </button>
-      ) : null}
+      <a className="header-signin focus-ring" href={`https://t.me/${botUsername}?start=login`} target="_blank" rel="noopener noreferrer">
+        <Send size={17} aria-hidden="true" />{copy[locale].open}
+      </a>
+      <p>{copy[locale].steps}</p>
     </>
   );
 }
