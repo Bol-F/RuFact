@@ -19,6 +19,9 @@ export function Footer() {
           <p className="mt-2 text-xs leading-[1.5] text-muted">
             {copy.footer.tagline}
           </p>
+          <p className="footer-independent">
+            {{ uz: "RuFact — mustaqil loyiha, davlat xizmati emas.", ru: "RuFact — независимый проект, не государственный сервис.", en: "RuFact is an independent project, not a government service." }[locale]}
+          </p>
         </div>
         <nav aria-label={copy.footer.navigation}>
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-muted">
@@ -38,6 +41,7 @@ export function Footer() {
                 {copy.support.nav}
               </Link>
             </li>
+            <li><Link className="focus-ring rounded hover:text-ink" href="/#questions">{copy.navigation.faq}</Link></li>
             <li>
               <button
                 type="button"

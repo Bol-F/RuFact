@@ -5,7 +5,6 @@
   display: none;
 }
 .chat-shell .masthead { min-height: 64px; }
-.chat-shell .portal-bar { display: none; }
 .chat-workspace {
   --measure: 800px;
   display: flex;

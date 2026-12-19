@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseProfileOption, openProfile } from "./helpers/language";
 
 const STORAGE_KEY = "rufact.preferences.v1";
 // --backdrop and --page in each theme (app/globals.css).
@@ -109,29 +110,20 @@ test("the header theme control is labelled, keyboard operable and fits narrow ph
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("portal reading controls resize text without losing a draft", async ({ page }) => {
+test("profile text size and the FAQ link keep the draft", async ({ page }) => {
   await page.goto("/");
-  const bar = page.locator(".portal-bar");
-  await expect(bar.locator("time")).toHaveText(/^\d{2}:\d{2}$/);
-  await expect(bar.locator(".portal-date")).toHaveText(/^\d{1,2}-[a-z]+ \d{4}-yil$/);
   const draft = "Toshkent";
   const input = page.locator("#analysis-text");
   await input.fill(draft);
+  const profile = await openProfile(page);
   for (const size of ["larger", "normal"] as const) {
-    const buttons = bar.locator(".portal-reading button");
-    const button = size === "larger" ? buttons.last() : buttons.first();
-    await button.click();
-    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await chooseProfileOption(page, "text-size", size);
     await expect(page.locator("html")).toHaveAttribute("data-text-size", size);
-    await expect(input).toHaveValue(draft);
   }
-  const shortcut = page.locator(".portal-help");
-  if (await shortcut.isVisible()) {
-    await shortcut.click();
-  } else {
-    await page.locator(".header-menu").click();
-    await page.locator('#mobile-navigation a[href="/#questions"]').click();
-  }
+  await page.keyboard.press("Escape");
+  await expect(profile).not.toBeVisible();
+  await expect(input).toHaveValue(draft);
+  await page.locator('.site-footer a[href="/#questions"]').click();
   await expect(page.locator("#questions")).toBeInViewport();
   await expect(input).toHaveValue(draft);
 });

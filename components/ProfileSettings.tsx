@@ -6,9 +6,11 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { ANALYSIS_HISTORY_MAX_ITEMS, type AnalysisHistoryEntry } from "@/lib/analysis-history";
 import { localeTags } from "@/lib/i18n";
+import { MASCOT_DEFAULTS, writeMascot } from "@/lib/mascot";
 import { profileCopy } from "@/lib/profile-copy";
 import { useLanguage } from "./LanguageProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { MascotSettings } from "./MascotSettings";
 import { usePreferences } from "./PreferencesProvider";
 
 import "./profile.css";
@@ -224,6 +226,7 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
               <p>{copy.topicCaution}</p>
             </div>
           </div>
+          <MascotSettings />
           <HistorySettings {...historyProps} />
           <a href="https://t.me/RuFact_bot" target="_blank" rel="noopener noreferrer"
             className="profile-telegram focus-ring" title={copy.telegramOpen}>
@@ -231,7 +234,7 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
             <span>@RuFact_bot <ArrowUpRight size={16} aria-hidden="true" /></span>
           </a>
           <div className="settings-reset">
-            <button type="button" disabled={!ready} onClick={() => { resetPreferences(); setReset(true); jumpTo("profile-general"); }}
+            <button type="button" disabled={!ready} onClick={() => { resetPreferences(); writeMascot(MASCOT_DEFAULTS); setReset(true); jumpTo("profile-general"); }}
               className="focus-ring">
               <RotateCcw size={16} aria-hidden="true" />{copy.reset}
             </button>

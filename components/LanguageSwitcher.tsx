@@ -83,7 +83,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         data-language-trigger
         type="button"
         className="language-switcher language-menu-trigger focus-ring"
-        aria-label={`${copy.navigation.language}: ${languageNames[locale]}`}
+        aria-label={`${locale.toUpperCase()}, ${copy.navigation.language}: ${languageNames[locale]}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
@@ -96,7 +96,8 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         }}
       >
         <Globe className="language-trigger-icon" size={16} strokeWidth={1.9} aria-hidden="true" />
-        <span lang={localeTags[locale]}>{languageNames[locale]}</span>
+        <span className="language-trigger-name" lang={localeTags[locale]}>{languageNames[locale]}</span>
+        <span className="language-trigger-code" aria-hidden="true">{locale.toUpperCase()}</span>
         <ChevronDown className="language-trigger-chevron" size={15} strokeWidth={1.8} aria-hidden="true" />
       </button>
       {isOpen ? (

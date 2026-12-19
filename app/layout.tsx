@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Literata, Onest } from "next/font/google";
 import { FeedbackProvider } from "@/components/FeedbackProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { Mascot } from "@/components/Mascot";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
 import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "@/lib/preferences";
 import "./globals.css";
 import "./shared-ui.css";
+import "./gov.css";
 
 // Onest is the interface face. Every Google subset stays available through
 // unicode-range; only latin (which has the Uzbek ʻ ʼ ‘) and cyrillic (which
@@ -77,6 +79,7 @@ export default function RootLayout({
       <body>
         <LanguageProvider>
           <PreferencesProvider><FeedbackProvider>{children}</FeedbackProvider></PreferencesProvider>
+          <Mascot />
         </LanguageProvider>
       </body>
     </html>

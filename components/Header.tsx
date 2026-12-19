@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { PortalBar } from "./PortalBar";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { useFeedback } from "./FeedbackProvider";
@@ -91,6 +91,7 @@ export function Header() {
   const navigation = [
     { label: copy.navigation.model, href: "/model", icon: BookOpen },
     { label: copy.support.nav, href: "/support", icon: Heart },
+    { label: copy.navigation.faq, href: "/#questions", icon: CircleHelp },
   ];
 
   return (
@@ -104,7 +105,6 @@ export function Header() {
         }
       }}
     >
-      <PortalBar />
       <div className="masthead">
         <Brand />
 
@@ -144,6 +144,7 @@ export function Header() {
             className="header-feedback focus-ring grid size-11 place-items-center rounded-full hover:bg-brand-soft">
             <MessageSquareText size={18} aria-hidden="true" />
           </button>
+          <LanguageSwitcher />
           <ThemeToggle />
           <button type="button" data-profile-trigger disabled={!profileReady} aria-label={profileLabels[locale]}
             title={profileLabels[locale]} aria-haspopup={pathname === "/profile" ? undefined : "dialog"}
@@ -155,6 +156,7 @@ export function Header() {
         </div>
 
         <div className="ml-auto flex items-center gap-1 xl:hidden">
+          <LanguageSwitcher />
           {pathname !== "/chat" ? (
             <ChatNavigationLink
               label={chatCopy[locale].nav}

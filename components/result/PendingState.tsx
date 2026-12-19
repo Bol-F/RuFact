@@ -3,6 +3,7 @@
 import { ScanSearch, Square } from "lucide-react";
 import { useEffect, useId, useState, type Ref } from "react";
 import { resultStateCopy } from "@/lib/result-state-copy";
+import { CHECK_STATE_EVENT } from "@/lib/mascot";
 import { useLanguage } from "../LanguageProvider";
 
 interface PendingStateProps {
@@ -21,6 +22,11 @@ export function PendingState({ onCancel, sourcesRequested = true, focusRef }: Pe
   const stateCopy = resultStateCopy[locale];
   const titleId = useId();
   const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(CHECK_STATE_EVENT, { detail: true }));
+    return () => { window.dispatchEvent(new CustomEvent(CHECK_STATE_EVENT, { detail: false })); };
+  }, []);
 
   useEffect(() => {
     const startedAt = Date.now();

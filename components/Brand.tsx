@@ -15,15 +15,17 @@ export function BrandMark({ className = "" }: { className?: string }) {
 
 export function Brand() {
   const { locale } = useLanguage();
-  const homeLabel = { uz: "RuFact — bosh sahifa", ru: "RuFact — на главную", en: "RuFact — home" }[locale];
+  const tagline = { uz: "Matn va manbalarni tekshirish", ru: "Проверка текстов и источников", en: "Text and source checking" }[locale];
   return (
     <Link
       href="/"
-      aria-label={homeLabel}
       className="brand focus-ring inline-flex min-h-11 items-center gap-2.5 rounded-lg text-ink no-underline"
     >
       <BrandMark className="h-7 w-7 shrink-0 sm:h-10 sm:w-10" />
-      <span className="brand-name">RuFact</span>
+      <span className="brand-text">
+        <span className="brand-name">RuFact</span>
+        <span className="brand-tagline">{tagline}</span>
+      </span>
     </Link>
   );
 }
