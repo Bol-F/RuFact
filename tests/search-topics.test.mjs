@@ -61,7 +61,7 @@ test("Uzbek local-source preferences combine with the selected topic without dup
       const body = JSON.parse(init.body);
       assert.equal(body.query, question);
       assert.equal(body.include_domains_mode, "prefer");
-      for (const expected of ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "who.int", "pubmed.ncbi.nlm.nih.gov"]) assert.ok(body.include_domains.includes(expected));
+      for (const expected of ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz", "who.int", "pubmed.ncbi.nlm.nih.gov"]) assert.ok(body.include_domains.includes(expected));
       assert.equal(new Set(body.include_domains).size, body.include_domains.length);
       return Response.json({ query: body.query, results: [source] });
     } });

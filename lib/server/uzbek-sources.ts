@@ -8,6 +8,8 @@ export const UZBEK_PREFERRED_DOMAINS = [
   "lex.uz",
   "kun.uz",
   "daryo.uz",
+  "cbu.uz",
+  "stat.uz",
 ] as const;
 
 /** Uzbek searches (Latin or Cyrillic text, or the Uzbek interface) prefer local sites. */
@@ -20,4 +22,4 @@ export function prefersUzbekSources(searchLanguage: string | undefined) {
  * is never read as proof and a global claim is not pulled into a local context.
  */
 export const UZBEK_SOURCE_GUIDANCE =
-  "The search favoured Uzbek official and news sites (president.uz, gov.uz including ministry pages, lex.uz, kun.uz, daryo.uz) while also searching the wider web. This is a retrieval preference, not proof of truth: judge every source on its content, date and accountability; a preferred site must not override better, more recent or independent evidence; and do not force a claim about another country or a global subject into an Uzbekistan context.";
+  "The search favoured Uzbek official and news sites (president.uz, gov.uz including ministry pages, lex.uz, kun.uz, daryo.uz, cbu.uz, stat.uz) while also searching the wider web. This is a retrieval preference, not proof of truth: judge every source on its content, date and accountability; a preferred site must not override better, more recent or independent evidence; and do not force a claim about another country or a global subject into an Uzbekistan context.";

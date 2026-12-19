@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisEvidence } from "../lib/server/analysis-search.ts";
+import { requestAnalysisAssessment, requestAnalysisEvidence } from "../lib/server/analysis-search.ts";
 import { requestChatEvidence } from "../lib/server/chat-search.ts";
 import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
 import { preferredTopicDomains } from "../lib/server/search-topic-policy.ts";
@@ -8,7 +8,7 @@ import { prefersUzbekSources, UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } f
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const KEY = "tvly-analysis-test-only-key";
-const UZBEK_DOMAINS = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz"];
+const UZBEK_DOMAINS = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"];
 const globalSource = {
   title: "International source returned by search",
   url: "https://www.who.int/news-room/fact-sheets",
@@ -103,7 +103,6 @@ test("the fact-checking model is told the ranking is a preference, never proof, 
 });
 
 test("one analyzer check uses the text's language for both the search and the model's guidance", async () => {
-  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const cases = [
     // [text, interface locale, detected language, Uzbek preference expected]
     ["Samarqand O‘zbekistonning poytaxti.", "ru", "uz", true],
@@ -148,7 +147,6 @@ test("the model gets what the search left of the budget, within fixed bounds", a
 });
 
 test("counters carry stage, outcome and duration only, and never change or delay an answer", async () => {
-  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { telemetryFields, durationBucket } = await import("../lib/server/telemetry.ts");
   const secret = "SECRET-WORD-IN-USER-TEXT-9931";
   const seen = [];
@@ -184,4 +182,35 @@ test("the default model's thinking level is pinned and other models keep their d
   await requestGeminiAssessment({ ...base, model: "gemini-3.8-flash" });
   assert.deepEqual(configs[0].thinkingConfig, { thinkingLevel: "minimal" });
   assert.equal("thinkingConfig" in configs[1], false);
+});
+
+test("a broken model reply is retried exactly once and the second answer is used", async () => {
+  let calls = 0;
+  const seen = [];
+  const reply = await requestAnalysisAssessment({
+    text: "Water boils at 100 degrees", locale: "en", inputLanguage: "en", tavilyApiKey: "tvly-test-only", geminiApiKey: "gemini-test-only-key",
+    model: DEFAULT_GEMINI_MODEL, record: (stage, outcome) => seen.push([stage, outcome]),
+    fetchImpl: async url => {
+      if (String(url).includes("tavily")) return new Response(JSON.stringify({ query: "q", results: [{ title: "t", url: "https://example.org/a", content: "c" }] }));
+      calls += 1;
+      return new Response("not json", { status: 200 });
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(reply.reason, "invalid-response");
+  assert.deepEqual(seen.map(([stage, outcome]) => [stage, outcome]), [["search", "ok"], ["gemini", "invalid-response"]]);
+});
+
+test("a quota refusal is not retried", async () => {
+  let calls = 0;
+  await requestAnalysisAssessment({
+    text: "Water boils at 100 degrees", locale: "en", inputLanguage: "en", tavilyApiKey: "tvly-test-only", geminiApiKey: "gemini-test-only-key",
+    model: DEFAULT_GEMINI_MODEL, record: () => {},
+    fetchImpl: async url => {
+      if (String(url).includes("tavily")) return new Response(JSON.stringify({ query: "q", results: [{ title: "t", url: "https://example.org/a", content: "c" }] }));
+      calls += 1;
+      return new Response("{}", { status: 429 });
+    },
+  });
+  assert.equal(calls, 1);
 });

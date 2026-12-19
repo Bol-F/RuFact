@@ -4,7 +4,7 @@ import { requestChatEvidence } from "../lib/server/chat-search.ts";
 import { requestAiChat } from "../lib/server/ai-chat-core.ts";
 
 const TEST_KEY = "tvly-chat-test-only-key";
-const preferredDomains = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz"];
+const preferredDomains = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"];
 const globalSource = {
   title: "International source returned by search",
   url: "https://www.who.int/news-room/fact-sheets",

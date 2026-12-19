@@ -11,7 +11,7 @@ const evidence = { query: "Tashkent", sources: [{ id: "s1", title: "Official sou
 
 test("Uzbek source priority remains subordinate to relevance, dates and conflicting evidence", () => {
   const instructions = chatInstructions("uz", evidence);
-  for (const domain of ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz"]) assert.ok(instructions.includes(domain));
+  for (const domain of ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"]) assert.ok(instructions.includes(domain));
   assert.match(instructions, /retrieval preference, not proof of truth/u);
   assert.match(instructions, /relevant to the actual question/u);
   assert.match(instructions, /do not force a global question into an Uzbekistan context/u);

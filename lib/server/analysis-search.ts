@@ -71,7 +71,7 @@ export async function requestAnalysisAssessment({
   note(record, "search", search.ok ? "ok" : search.reason, searchMs);
   if (!search.ok) return { status: "unavailable", provider: "gemini", reason: search.reason };
   const geminiStart = performance.now();
-  const assessment = await requestGeminiAssessment({
+  const ask = () => requestGeminiAssessment({
     text,
     apiKey: geminiApiKey,
     model,
@@ -80,9 +80,15 @@ export async function requestAnalysisAssessment({
     signal,
     topic,
     fetchImpl,
-    timeoutMs: geminiTimeoutFor(searchMs),
+    timeoutMs: geminiTimeoutFor(performance.now() - searchStart),
     uzbekSources: prefersUzbekSources(searchLanguage),
   });
+  let assessment = await ask();
+  // One more try for a broken or failed reply (not for quota or timeout), only while the budget still allows it.
+  if (assessment.status === "unavailable" && (assessment.reason === "invalid-response" || assessment.reason === "upstream-error") &&
+      !signal?.aborted && TOTAL_BUDGET_MS - (performance.now() - searchStart) >= GEMINI_MIN_MS) {
+    assessment = await ask();
+  }
   note(record, "gemini", assessment.status === "unavailable" ? assessment.reason : "ok", performance.now() - geminiStart);
   return assessment;
 }
