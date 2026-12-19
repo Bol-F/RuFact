@@ -31,6 +31,8 @@ export interface TelegramMessage {
   messageId: number;
   text: string;
   language: AppLocale;
+  /** A forwarded post is always checked, even while AI chat is on. */
+  forwarded?: true;
   /** Absent when disabled or not a channel forward, null for a channel we could not authenticate. */
   forwardedFrom?: ReviewedForward | null;
 }
@@ -117,6 +119,7 @@ export function parseTelegramUpdate(value: unknown, policy?: ForwardPolicy): Tel
     messageId: message.message_id as number,
     text: typeof message.text === "string" ? message.text.trim() : typeof message.caption === "string" ? message.caption.trim() : "",
     language: language === "ru" || language === "en" ? language : "uz",
+    ...(record(message.forward_origin) ? { forwarded: true as const } : {}),
     ...(forwardedFrom !== undefined ? { forwardedFrom } : {}),
   };
 }
@@ -474,7 +477,8 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
         } else if (command === "privacy") {
           reply = `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}`;
         } else if (command && command !== "check" && command !== "chat") {
-          reply = `${botCopy[locale].welcome}\n\n💬 /chat — AI chat\n🔎 /check — ${telegramUi[locale].check}\n🧹 /new — ${telegramUi[locale].clear}\n⏹ /stop — ${telegramUi[locale].stop}\n/donate — ${telegramSupportCopy[locale].button}\n/paysupport — ${telegramSupportCopy[locale].paySupport}`;
+          const donate = deps.support?.starsEnabled ? `\n/donate — ${telegramSupportCopy[locale].button}\n/paysupport — ${telegramSupportCopy[locale].paySupport}` : "";
+          reply = `${botCopy[locale].welcome}\n\n💬 /chat — AI chat\n🔎 /check — ${telegramUi[locale].check}\n🧹 /new — ${telegramUi[locale].clear}\n⏹ /stop — ${telegramUi[locale].stop}${donate}`;
         } else {
           const text = (command === "check" || command === "chat" ? commandMatch?.[2] ?? "" : message.text).trim();
           if (command === "chat") {
@@ -485,18 +489,20 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
             await deps.store.remove(modeKey);
             chatMode = false;
           }
+          // Forwarding asks "is this true?", so it skips the chat without ending it.
+          const asChat = chatMode && !(message.forwarded && !command);
           if (!text) reply = botCopy[locale].unsupported;
-          else if (text.length > (chatMode ? 2000 : 5000)) reply = chatMode ? (locale === "ru" ? "Максимум 2000 символов в AI-чате." : locale === "en" ? "Maximum 2000 characters in AI chat." : "AI chatda ko‘pi bilan 2000 belgi.") : botCopy[locale].tooLong;
+          else if (text.length > (asChat ? 2000 : 5000)) reply = asChat ? (locale === "ru" ? "Максимум 2000 символов в AI-чате." : locale === "en" ? "Maximum 2000 characters in AI chat." : "AI chatda ko‘pi bilan 2000 belgi.") : botCopy[locale].tooLong;
           else {
-            const local = chatMode ? localChatReply([{ role: "user", content: text }], locale) : null;
-            const calculation = !chatMode ? evaluateArithmeticClaim(text) : null;
-            const verifyClaim = !chatMode && deps.verify;
+            const local = asChat ? localChatReply([{ role: "user", content: text }], locale) : null;
+            const calculation = !asChat ? evaluateArithmeticClaim(text) : null;
+            const verifyClaim = !asChat && deps.verify;
             const limit = local || calculation || verifyClaim ? { allowed: true, configured: true } : await deps.limit(identifier, true);
             if (!limit.configured) throw new Error("Telegram protection unavailable");
             if (!limit.allowed) reply = botCopy[locale].limited;
             else {
               await deps.typing?.(message).catch(() => {});
-              if (chatMode) {
+              if (asChat) {
                 let history: ChatMessage[] = [];
                 try {
                   const saved = JSON.parse(await deps.store.get(historyKey) || "[]");

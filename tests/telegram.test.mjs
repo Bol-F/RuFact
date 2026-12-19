@@ -167,7 +167,7 @@ test("webhook requires a strong exact shared secret", () => {
 
 test("only valid private human messages are accepted; captions and forwarded text work", () => {
   const raw = { update_id: 1, message: { message_id: 42, chat: { id: 123, type: "private" }, from: { id: 123, is_bot: false, language_code: "uz" }, text: message.text, forward_origin: { type: "channel" } } };
-  assert.deepEqual(parseTelegramUpdate(raw), message);
+  assert.deepEqual(parseTelegramUpdate(raw), { ...message, forwarded: true });
   assert.equal(parseTelegramUpdate({ ...raw, message: { ...raw.message, chat: { id: 123, type: "group" } } }), null);
   assert.equal(parseTelegramUpdate({ ...raw, message: { ...raw.message, from: { id: 999, is_bot: false } } }), null);
   assert.equal(parseTelegramUpdate({ ...raw, update_id: "1" }), null);
@@ -599,3 +599,14 @@ test("native Redis SDK batching reduces simulated transport round trips without 
   await handleTelegramMessage({ ...message, updateId: 2, text: "What is the capital of Uzbekistan?" }, deps);
   assert.equal(requests.length, 12); // Before: 22 transport round trips.
 });
+
+test("a forwarded post is checked even while AI chat is on, and chat stays on", async () => {
+  const { deps, assessed, sent } = harness();
+  await handleTelegramMessage({ ...message, updateId: 1, text: "/chat" }, deps);
+  await handleTelegramMessage({ ...message, updateId: 2, forwarded: true }, deps);
+  assert.deepEqual(assessed, [{ text: message.text, locale: "uz" }]);
+  assert.match(sent[1].text, /https:\/\/example.org\/source/);
+  await handleTelegramMessage({ ...message, updateId: 3, text: "/help" }, deps);
+  assert.doesNotMatch(sent[2].text, /\/donate/);
+});
+

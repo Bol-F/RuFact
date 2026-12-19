@@ -245,7 +245,9 @@ test("payment support and terms remain available after message quota denial and 
 test("keyboard support navigation preserves existing controls and registers correct Telegram update types", async () => {
   for (const locale of ["uz", "ru", "en"]) {
     for (const chatMode of [false, true]) {
-      const keyboard = telegramKeyboard(locale, "https://rufact.vercel.app", false, chatMode);
+      const plain = telegramKeyboard(locale, "https://rufact.vercel.app", false, chatMode);
+      assert.ok(!plain.keyboard.flat().some(button => button.text === telegramSupportCopy[locale].button));
+      const keyboard = telegramKeyboard(locale, "https://rufact.vercel.app", false, chatMode, false, true);
       assert.ok(keyboard.keyboard.flat().some(button => button.text === telegramSupportCopy[locale].button));
       const amounts = telegramKeyboard(locale, "https://rufact.vercel.app", false, chatMode, true);
       assert.deepEqual(amounts.keyboard[0].map(button => telegramButtonCommand(button.text)), ["/donate 5", "/donate 10", "/donate 25"]);

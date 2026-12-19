@@ -96,6 +96,16 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Telegram protection is not configured");
   const runtime = readBooleanFlag(process.env.TELEGRAM_VERIFY_V5) && verificationRuntime(60);
+  // Telegram hides "typing" after five seconds, and a source check takes longer.
+  let typing: ReturnType<typeof setInterval> | undefined;
+  const stopTyping = () => clearInterval(typing);
+  const showTyping = async () => {
+    await fetch(`https://api.telegram.org/bot${botToken}/sendChatAction`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: message.chatId, action: "typing" }),
+      signal: AbortSignal.timeout(2000), cache: "no-store",
+    });
+  };
   return handleTelegramMessage(message, {
     store: createStore(botToken),
     userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
@@ -122,14 +132,13 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       limit: rateLimitTelegramSupport,
       createInvoice: createStarsInvoice,
     },
-    typing: async incoming => {
-      await fetch(`https://api.telegram.org/bot${botToken}/sendChatAction`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: incoming.chatId, action: "typing" }),
-        signal: AbortSignal.timeout(2000), cache: "no-store",
-      });
+    typing: async () => {
+      stopTyping();
+      typing = setInterval(() => { showTyping().catch(() => {}); }, 4500);
+      await showTyping();
     },
     send: async (incoming, text, locale, chatMode) => {
+      stopTyping();
       const webUrl = process.env.TELEGRAM_WEB_APP_URL?.trim() || "https://rufact.vercel.app";
       const url = new URL(webUrl);
       if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid Telegram website URL");
@@ -144,7 +153,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
           ...(chatMode ? {} : { reply_parameters: { message_id: incoming.messageId, allow_sending_without_reply: true } }),
           link_preview_options: { is_disabled: true },
           reply_markup: telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
-            /^\/donate(?:@[A-Za-z0-9_]+)?$/i.test(telegramButtonCommand(incoming.text)) && getSupportAvailability().starsEnabled),
+            /^\/donate(?:@[A-Za-z0-9_]+)?$/i.test(telegramButtonCommand(incoming.text)) && getSupportAvailability().starsEnabled,
+            getSupportAvailability().starsEnabled),
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
@@ -153,7 +163,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       const body = await response.json() as { ok?: boolean };
       if (body.ok !== true) throw new Error("Telegram delivery failed");
     },
-  });
+  }).finally(stopTyping);
 }
 
 /** Confirmed money events never pass through message or AI quota gates. */

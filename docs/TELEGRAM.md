@@ -43,7 +43,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - `/new` or **New conversation**: clear context and keep chat active.
 - `/stop` or **End chat**: clear context and return to fact-check mode. `/check`, with or without text, also exits chat mode.
 - `/uz`, `/ru`, `/en`: save the response language for 30 days. Initially the bot uses Telegram's supported language or Uzbek.
-- Send or forward a text message: check it against online sources.
+- Send or forward a text message: check it against online sources. A forwarded message is checked even while AI chat is on, and chat stays on.
 - `/check your text`: explicit text check.
 - `/privacy`: explain third-party processing and temporary storage.
 - `/forget`: remove language preference, chat mode and conversation context.
@@ -55,7 +55,7 @@ Maximum input: 5000 characters (Telegram's own message limit also applies). Capt
 
 ## Delivery, limits and storage
 
-Replies use escaped Telegram HTML with verdict markers, section headings and compact links. Chat replies omit redundant input quotations and omit sources/disclaimers for local greetings. The persistent, mode-aware reply keyboard offers New conversation, End chat, language selection, checking and the web chat. Chat mode stays active until explicitly exited, even when its content expires after 30 minutes of inactivity. The mode preference has no TTL; `/stop`, `/check` or `/forget` removes it. See [AI_CHAT.md](AI_CHAT.md) for provider limits and privacy details.
+Replies use escaped Telegram HTML with verdict markers, section headings and compact links. Chat replies omit redundant input quotations and omit sources/disclaimers for local greetings. The persistent, mode-aware reply keyboard offers checking, AI chat, language, help and the website; chat mode adds New conversation and End chat. The support button appears only when Stars support is enabled. Chat mode stays active until explicitly exited, even when its content expires after 30 minutes of inactivity. The mode preference has no TTL; `/stop`, `/check` or `/forget` removes it. See [AI_CHAT.md](AI_CHAT.md) for provider limits and privacy details.
 
 The webhook verifies a 32–256-character secret before reading a bounded JSON body. Incoming messages are limited to 10 per minute per hashed Telegram identity. Internet checks use the website's configured per-client limit and **the same shared daily provider budget**, so both entry points together stay within that budget. No public browser endpoint can supply the Telegram identity.
 
