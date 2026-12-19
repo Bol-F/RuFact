@@ -676,3 +676,20 @@ duration buckets per stage (`search`, `gemini`) and outcome (`ok` or an unavaila
 It never stores text, queries, quotes, URLs, tokens or addresses. Read it locally with
 `node --env-file=.env.local scripts/read-telemetry.mjs [days]`. The Gemini call gets the time
 the search left of a 26 s budget (8 to 24 s) instead of a fixed 15 s (`geminiTimeoutFor`).
+
+## Labelled claim set and scorer
+
+`data/eval/claims.v1.jsonl` holds 95 short claims written for testing (not real posts), each with a known answer
+(`REAL`, `FAKE` or `UNSURE` for opinions and predictions): Uzbek Latin 25, Uzbek Cyrillic 20, Russian 25, English 25.
+Only stable facts are used, so the answers do not expire. `scripts/evaluate-claims.mjs` has two modes:
+
+- `score <recording.jsonl>` works offline and prints, per language, how many claims were answered correctly, hedged
+  (`UNSURE` on a claim with an answer), flipped (`REAL` for a false claim or `FAKE` for a true one) or unavailable, with
+  Wilson 95% intervals and latency.
+- `record <out.jsonl> --limit N` runs the Tavily + Gemini path live and appends one row per claim (id, outcome,
+  certainty, claim count, milliseconds). Each claim costs one Tavily credit and one Gemini call, so it needs
+  `--limit` and a keyed environment, and it resumes where the file ends. A recording holds no claim text or sources.
+
+The live path is the Uzbek production path. Russian and English checks also pass through the ML classifier in production;
+the script does not call it. The set measures the check on common facts, so it shows failures but cannot show that a
+language is good on real news.
