@@ -5,10 +5,10 @@ import { useLanguage } from "./LanguageProvider";
 
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      <rect x="1" y="1" width="38" height="38" rx="12" fill="#2159bb"/>
-      <path d="M9 19.5 16.5 27 31 12" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-      <path d="M25 28 31 22" stroke="#a1d1ff" strokeWidth="4" strokeLinecap="round"/>
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <circle cx="32" cy="32" r="32" fill="#1c4f9c" />
+      <path d="M15 36c0-9 4-15 12-18l2 5c-4 2-6 4-6 7h6v13H15zM35 36c0-9 4-15 12-18l2 5c-4 2-6 4-6 7h6v13H35z" fill="#fff" />
+      <rect x="15" y="48" width="34" height="4" fill="#fff" />
     </svg>
   );
 }

@@ -32,7 +32,7 @@
     border-bottom: 3px solid transparent; border-top: 3px solid transparent;
   }
   .masthead > nav a:hover, .masthead > nav .header-chat:hover { background: rgb(255 255 255 / 0.12); color: var(--gov-on-blue); }
-  .masthead > nav a[aria-current], .masthead > nav .header-chat[aria-current] { background: rgb(255 255 255 / 0.16); color: var(--gov-on-blue); border-bottom-color: #ffd35c; }
+  .masthead > nav a[aria-current], .masthead > nav .header-chat[aria-current] { background: rgb(255 255 255 / 0.16); color: var(--gov-on-blue); border-bottom-color: #fff; }
   .masthead > nav .focus-ring:focus-visible { outline-color: #fff; outline-offset: -4px; }
 }
 
