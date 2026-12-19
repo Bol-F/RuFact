@@ -167,3 +167,28 @@
 
 /* Room under the footer so the panda never sits on a link. */
 html:has(.mascot) .site-footer { padding-bottom: 72px; }
+
+/* API reference */
+.api-docs { display: grid; gap: 16px; padding-block: 32px 48px; grid-template-columns: minmax(0, 1fr); }
+.api-docs h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.1; }
+.api-docs > p { max-width: 70ch; color: var(--muted); line-height: 1.6; }
+.api-spec { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; font-weight: 600; color: var(--brand); }
+.api-endpoint { border: 1px solid var(--line); border-top: 3px solid var(--gov-blue); border-radius: 12px; background: var(--surface); }
+.api-endpoint summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; cursor: pointer; }
+.api-method { padding: 2px 10px; border-radius: 6px; background: var(--brand); color: var(--brand-ink); font-size: .8125rem; font-weight: 700; }
+.api-summary { color: var(--muted); }
+.api-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 16px 18px; border-top: 1px solid var(--line); }
+.api-body > p { padding-top: 12px; }
+.api-body h2 { font-weight: 700; }
+.api-scroll { overflow-x: auto; }
+.api-body table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.api-body th, .api-body td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.api-body th small { display: block; color: var(--muted); font-weight: 500; }
+.api-body pre { overflow-x: auto; padding: 12px; border-radius: 8px; background: var(--sunken); font-size: .8125rem; }
+.api-body li { padding-block: 3px; }
+.api-body li code { font-weight: 700; margin-right: 6px; }
+
+/* Model page: section links as one tab row under the title. */
+.model-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 3px solid var(--gov-blue); }
+.model-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding-inline: 14px; border-radius: 8px 8px 0 0; font-size: .875rem; font-weight: 600; }
+.model-tabs a:hover { background: var(--brand-soft); color: var(--brand); }
