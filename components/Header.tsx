@@ -211,12 +211,6 @@ export function Header() {
                 </Link>
               </li>
             ))}
-            <li className="md:hidden">
-              <Link href="/#questions" onClick={() => setIsOpen(false)} className="focus-ring">
-                <CircleHelp size={17} aria-hidden="true" />
-                {copy.navigation.faq}
-              </Link>
-            </li>
             <li>
               <ThemeToggle variant="row" />
             </li>

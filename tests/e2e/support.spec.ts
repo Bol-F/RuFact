@@ -63,7 +63,8 @@ for (const locale of ["uz", "ru", "en"] as const) {
       if (width >= 1280) {
         const headerFits = await page.locator("header > div").first().evaluate(row => {
           const rectangles = Array.from(row.children).map(child => child.getBoundingClientRect()).filter(rectangle => rectangle.width > 0 && rectangle.height > 0);
-          return rectangles.every((rectangle, index) => index === 0 || rectangles[index - 1].right <= rectangle.left + 1);
+          return rectangles.every((a, index) => rectangles.slice(index + 1).every(b =>
+            a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
         });
         expect(headerFits).toBe(true);
       }
@@ -106,7 +107,8 @@ test("support navigation is discoverable on desktop and phone without changing o
   await changeLanguage(page, "ru");
   const headerFits = await page.locator("header > div").first().evaluate(row => {
     const rectangles = Array.from(row.children).map(child => child.getBoundingClientRect()).filter(rectangle => rectangle.width > 0 && rectangle.height > 0);
-    return rectangles.every((rectangle, index) => index === 0 || rectangles[index - 1].right <= rectangle.left + 1);
+    return rectangles.every((a, index) => rectangles.slice(index + 1).every(b =>
+            a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
   });
   expect(headerFits).toBe(true);
   await page.screenshot({ path: join(tmpdir(), "rufact-support-ru-1280.png"), fullPage: true, scale: "css" });

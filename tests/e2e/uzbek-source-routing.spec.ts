@@ -200,7 +200,9 @@ test("empty search, provider quotas and invalid Gemini output cannot produce a R
       expect(result.label).toBe("UNSURE");
       expect(result.geminiReview).toMatchObject({ status: "unavailable", reason: reasons[mode] });
       expect(getPublicVerdict(result)).toMatchObject({ basis: "unavailable", label: "UNSURE" });
-      expect(providers.calls.map(call => call.kind)).toEqual(mode === "no-sources" || mode === "search-limited" ? ["tavily"] : ["tavily", "gemini"]);
+      expect(providers.calls.map(call => call.kind)).toEqual(mode === "no-sources" || mode === "search-limited" ? ["tavily"]
+        // A broken model reply is retried once; a quota refusal is not.
+        : mode === "invalid-gemini" ? ["tavily", "gemini", "gemini"] : ["tavily", "gemini"]);
       expect(providers.mlCalls()).toBe(0);
     } finally {
       await providers.close();
