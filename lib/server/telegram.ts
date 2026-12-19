@@ -13,6 +13,9 @@ import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessag
 import { telegramButtonCommand, telegramKeyboard } from "./telegram-ui";
 import { getAiChatReply } from "./ai-chat";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "./support";
+import { handlePlanPayment, handlePlanPreCheckout } from "./plans";
+import { gateSourceCheck } from "./plan-gate";
+import { isPlanPayload } from "./plans-core";
 import { readBooleanFlag } from "../verify/flags";
 import { tashkentDate } from "../verify/temporal";
 
@@ -97,7 +100,10 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
     store: createStore(botToken),
     userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
     lockToken: randomUUID,
-    limit: (identifier, internet) => internet ? rateLimitTelegramInternet(identifier) : rateLimitTelegramRequest(identifier),
+    limit: (identifier, internet) => internet
+      // Private chats only: a positive chat id is the verified Telegram user id from the signed webhook.
+      ? gateSourceCheck({ userId: message.chatId > 0 ? message.chatId : null, freeIdentifier: identifier, fallback: () => rateLimitTelegramInternet(identifier) })
+      : rateLimitTelegramRequest(identifier),
     assess: (text, locale) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000)),
     verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
       const { flags, store, namespace } = runtime;
@@ -153,7 +159,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
 /** Confirmed money events never pass through message or AI quota gates. */
 export async function processTelegramPayment(update: TelegramPaymentUpdate) {
   await handleTelegramPaymentUpdate(update, {
-    preCheckout: handleStarsPreCheckout,
-    successfulPayment: handleStarsSuccessfulPayment,
+    // Plan invoices carry their own payload prefix and their own records; the two flows never share state.
+    preCheckout: event => isPlanPayload(event.invoicePayload) ? handlePlanPreCheckout(event) : handleStarsPreCheckout(event),
+    successfulPayment: event => isPlanPayload(event.invoicePayload) ? handlePlanPayment(event) : handleStarsSuccessfulPayment(event),
   });
 }

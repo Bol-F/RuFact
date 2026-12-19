@@ -137,6 +137,11 @@ function identifierFor(request: Request) {
     : createHash("sha256").update(address, "utf8").digest("hex");
 }
 
+/** Hashed client identity for per-client counters kept outside this module (plan gate). */
+export async function rateLimitIdentifier(request: Request): Promise<string | null> {
+  return identifierFor(request);
+}
+
 export function consumeMemoryLimit(
   identifier: string,
   now: number,

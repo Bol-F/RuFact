@@ -13,7 +13,10 @@ import {
   rateLimitAnalysisRequest,
   rateLimitHeaders,
   rateLimitInternetRequest,
+  rateLimitIdentifier,
 } from "@/lib/server/rate-limit";
+import { gateSourceCheck } from "@/lib/server/plan-gate";
+import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "@/lib/server/session";
 import { createAbortScope } from "@/lib/server/abort-scope";
 import { isAppLocale, type AppLocale } from "@/lib/i18n";
 import type { TextLanguage } from "@/lib/text-language";
@@ -175,7 +178,11 @@ async function getRateLimitedGeminiAssessment(
     return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic);
   }
 
-  const sourceLimit = await rateLimitInternetRequest(request);
+  const sourceLimit = await gateSourceCheck({
+    userId: readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret()),
+    freeIdentifier: await rateLimitIdentifier(request),
+    fallback: () => rateLimitInternetRequest(request),
+  });
   if (!sourceLimit.configured) return unavailable("search-error");
   if (!sourceLimit.allowed) return unavailable("search-rate-limited");
 

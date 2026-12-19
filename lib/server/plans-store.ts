@@ -1,0 +1,147 @@
+import { createHash } from "node:crypto";
+import type { Redis } from "@upstash/redis";
+import { PLAN_DURATION_MS } from "../plans.ts";
+import {
+  PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS,
+  type GrantResult, type PlanStore, type PlanTransaction, type RefundResult,
+} from "./plans-core.ts";
+
+// Every state change is one bounded atomic script: no read/modify/write race between webhook retries.
+export const PLAN_APPROVE_SCRIPT = `-- rufact-plan-approve-v1
+local raw = redis.call('GET', KEYS[1])
+if not raw then return cjson.encode({approved=false}) end
+local ok, tx = pcall(cjson.decode, raw)
+if not ok or type(tx) ~= 'table' then return cjson.encode({approved=false}) end
+local amount, user, now = tonumber(ARGV[2]), ARGV[3], tonumber(ARGV[5])
+if tx.id ~= ARGV[1] or tx.currency ~= 'XTR' or tx.amount ~= amount or tx.userId ~= user or
+  type(tx.expiresAt) ~= 'number' or now >= tx.expiresAt then
+  return cjson.encode({approved=false, locale=tx.locale})
+end
+if tx.status == 'approved' then
+  return cjson.encode({approved=(tx.queryId == ARGV[4]), locale=tx.locale})
+end
+if tx.status ~= 'pending' then return cjson.encode({approved=false, locale=tx.locale}) end
+-- A lower plan on top of a higher active one is refused here too (the invoice route checks first).
+local entRaw = redis.call('GET', KEYS[2])
+if entRaw then
+  local eok, ent = pcall(cjson.decode, entRaw)
+  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' and ent.expiresAt > now and
+    type(ent.rank) == 'number' and ent.rank > tx.rank then
+    return cjson.encode({approved=false, locale=tx.locale})
+  end
+end
+tx.status, tx.queryId, tx.approvedAt = 'approved', ARGV[4], now
+redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[6])
+return cjson.encode({approved=true, locale=tx.locale})
+`;
+
+export const PLAN_GRANT_SCRIPT = `-- rufact-plan-grant-v1
+local raw = redis.call('GET', KEYS[1])
+if not raw then return cjson.encode({status='invalid'}) end
+local ok, tx = pcall(cjson.decode, raw)
+if not ok or type(tx) ~= 'table' then return cjson.encode({status='invalid'}) end
+local amount, user, now, duration = tonumber(ARGV[2]), ARGV[3], tonumber(ARGV[5]), tonumber(ARGV[6])
+if tx.id ~= ARGV[1] or tx.currency ~= 'XTR' or tx.amount ~= amount or tx.userId ~= user or
+  type(tx.approvedAt) ~= 'number' or type(tx.rank) ~= 'number' then
+  return cjson.encode({status='invalid'})
+end
+local previous = redis.call('GET', KEYS[2])
+if previous and previous ~= ARGV[1] then return cjson.encode({status='invalid'}) end
+local entRaw = redis.call('GET', KEYS[3])
+local ent = nil
+if entRaw then
+  local eok, decoded = pcall(cjson.decode, entRaw)
+  if eok and type(decoded) == 'table' then ent = decoded end
+end
+if tx.status == 'paid' then
+  if tx.chargeId ~= ARGV[4] or tx.refundedAt then return cjson.encode({status='invalid'}) end
+  if not ent then return cjson.encode({status='invalid'}) end
+  return cjson.encode({status='done', plan=ent.plan, expiresAt=ent.expiresAt, locale=tx.locale})
+end
+if tx.status ~= 'approved' or previous then return cjson.encode({status='invalid'}) end
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
+tx.status, tx.paidAt, tx.chargeId, tx.queryId = 'paid', now, ARGV[4], nil
+redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[7])
+local active = ent and type(ent.expiresAt) == 'number' and ent.expiresAt > now
+local plan, expiresAt, rank = tx.plan, now + duration, tx.rank
+if active and ent.rank >= tx.rank then
+  -- Same plan renews from the current end; a higher active plan is only extended (never downgraded).
+  plan, rank, expiresAt = ent.plan, ent.rank, ent.expiresAt + duration
+end
+redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, expiresAt=expiresAt, chargeId=ARGV[4]}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
+return cjson.encode({status='granted', plan=plan, expiresAt=expiresAt, locale=tx.locale})
+`;
+
+export const PLAN_REFUND_SCRIPT = `-- rufact-plan-refund-v1
+local id = redis.call('GET', KEYS[1])
+if not id then return 'unknown' end
+local raw = redis.call('GET', ARGV[3] .. 'transaction:' .. id)
+if not raw then return 'unknown' end
+local ok, tx = pcall(cjson.decode, raw)
+if not ok or type(tx) ~= 'table' or tx.status ~= 'paid' then return 'unknown' end
+if tx.refundedAt then return 'already' end
+local now, duration = tonumber(ARGV[1]), tonumber(ARGV[2])
+tx.refundedAt = now
+redis.call('SET', ARGV[3] .. 'transaction:' .. id, cjson.encode(tx), 'KEEPTTL')
+local entKey = ARGV[3] .. 'entitlement:' .. tx.userId
+local entRaw = redis.call('GET', entKey)
+if entRaw then
+  local eok, ent = pcall(cjson.decode, entRaw)
+  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' then
+    local remaining = ent.expiresAt - duration
+    if remaining <= now then redis.call('DEL', entKey)
+    else
+      ent.expiresAt = remaining
+      redis.call('SET', entKey, cjson.encode(ent), 'EX', math.ceil((remaining - now) / 1000) + 86400)
+    end
+  end
+end
+return 'refunded'
+`;
+
+function resultObject(value: unknown): Record<string, unknown> {
+  const parsed: unknown = typeof value === "string" ? JSON.parse(value) : value;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Plan storage returned an invalid result");
+  return parsed as Record<string, unknown>;
+}
+
+const sha = (value: string) => createHash("sha256").update(value).digest("hex");
+const LOCALES = ["uz", "ru", "en"];
+
+export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "eval">, prefix: string): PlanStore {
+  const transactionKey = (id: string) => `${prefix}transaction:${id}`;
+  const entitlementKey = (userId: number | string) => `${prefix}entitlement:${userId}`;
+  const chargeKey = (chargeId: string) => `${prefix}charge:${sha(chargeId)}`;
+  return {
+    create: async (transaction: PlanTransaction) =>
+      await redis.set(transactionKey(transaction.id), transaction, { nx: true, ex: PLAN_PENDING_RETENTION_SECONDS }) === "OK",
+    approve: async input => {
+      const result = resultObject(await redis.eval(PLAN_APPROVE_SCRIPT, [transactionKey(input.id), entitlementKey(input.userId)], [
+        input.id, input.amount, String(input.userId), input.queryId, input.now, PLAN_RECEIPT_RETENTION_SECONDS,
+      ]));
+      if (typeof result.approved !== "boolean") throw new Error("Plan storage returned an invalid result");
+      const locale = LOCALES.includes(String(result.locale)) ? result.locale as "uz" | "ru" | "en" : undefined;
+      return { approved: result.approved, ...(locale ? { locale } : {}) };
+    },
+    grant: async (input): Promise<GrantResult> => {
+      const result = resultObject(await redis.eval(PLAN_GRANT_SCRIPT,
+        [transactionKey(input.id), chargeKey(input.chargeId), entitlementKey(input.userId)], [
+          input.id, input.amount, String(input.userId), input.chargeId, input.now, PLAN_DURATION_MS, PLAN_RECEIPT_RETENTION_SECONDS,
+        ]));
+      if (result.status === "invalid") return { status: "invalid" };
+      if ((result.status !== "granted" && result.status !== "done") || typeof result.plan !== "string" ||
+          typeof result.expiresAt !== "number" || !LOCALES.includes(String(result.locale))) throw new Error("Plan storage returned an invalid result");
+      if (result.plan !== "plus" && result.plan !== "pro" && result.plan !== "ultra") throw new Error("Plan storage returned an invalid result");
+      return { status: result.status, entitlement: { plan: result.plan, expiresAt: result.expiresAt }, locale: result.locale as "uz" | "ru" | "en" };
+    },
+    refund: async (input): Promise<RefundResult> => {
+      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [input.now, PLAN_DURATION_MS, prefix]);
+      if (result === "refunded" || result === "unknown" || result === "already") return result;
+      throw new Error("Plan storage returned an invalid result");
+    },
+    entitlement: async userId => {
+      const raw = await redis.get(entitlementKey(userId));
+      return typeof raw === "string" ? JSON.parse(raw) : raw;
+    },
+  };
+}
