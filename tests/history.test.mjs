@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import nextConfig from "../next.config.ts";
 import { createHistoryService } from "../lib/server/history-core.ts";
 import { fitChatTurns, historyPayload, HISTORY_MAX_CHAT_CHARS, HISTORY_RETENTION_SECONDS } from "../lib/history-cloud.ts";
 
@@ -77,3 +78,12 @@ test("invalid items are refused and long chats are trimmed from the oldest turn"
   await service.enable(7);
   assert.equal(await service.save(7, "check", "short", "text"), "invalid");
 });
+
+test("only the Telegram sign-in pages let their popup report back", async () => {
+  const rules = await nextConfig.headers();
+  const opener = source => rules.find(rule => rule.source === source).headers.find(header => header.key === "Cross-Origin-Opener-Policy").value;
+  assert.equal(opener("/account"), "same-origin-allow-popups");
+  assert.equal(opener("/plans"), "same-origin-allow-popups");
+  assert.equal(opener("/((?!plans$|account$).*)"), "same-origin");
+});
+

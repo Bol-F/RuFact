@@ -46,7 +46,12 @@ const baseHeaders = [
   },
 ];
 const securityHeaders = [{ key: "Content-Security-Policy", value: contentSecurityPolicy }, ...baseHeaders];
-const plansHeaders = [{ key: "Content-Security-Policy", value: plansContentSecurityPolicy }, ...baseHeaders];
+// Telegram signs in through a popup that has to report back to its opener;
+// "same-origin" would cut that link, so these two pages also allow their popups.
+const plansHeaders = [
+  { key: "Content-Security-Policy", value: plansContentSecurityPolicy },
+  ...baseHeaders.map(header => header.key === "Cross-Origin-Opener-Policy" ? { ...header, value: "same-origin-allow-popups" } : header),
+];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
