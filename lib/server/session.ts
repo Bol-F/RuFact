@@ -5,8 +5,9 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
  * both covered by an HMAC under SESSION_SECRET. It is never a plan: the plan is looked up server-side.
  */
 export const SESSION_COOKIE = "rufact_session";
-export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
-/** Telegram's own advice: reject login data older than a day. */
+/** As long as browsers allow a cookie to live. Each visit to the account page starts the count again. */
+export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
+/** The data is used the moment the bot's button is pressed, so it is accepted only briefly. */
 export const LOGIN_MAX_AGE_SECONDS = 10 * 60;
 
 const VERSION = "v1";
@@ -38,6 +39,11 @@ export function readSession(token: unknown, now: number, secret: string | null):
   const userId = Number(parts[1]);
   if (!Number.isSafeInteger(userId) || userId <= 0 || userId >= 2 ** 52 || Number(parts[2]) * 1000 <= now) return null;
   return userId;
+}
+
+/** True for a session issued more than a day ago. Call only with a token that readSession accepted. */
+export function sessionNeedsRenewal(token: string, now: number) {
+  return Number(token.split(".")[2]) * 1000 - now < (SESSION_MAX_AGE_SECONDS - 24 * 60 * 60) * 1000;
 }
 
 export function readCookie(header: string | null, name: string): string | null {

@@ -623,6 +623,11 @@ test("the website's sign-in link gets a Telegram login button, never an AI or se
   assert.deepEqual(telegramLoginKeyboard("en", "https://rufact.vercel.app").inline_keyboard,
     [[{ text: "Sign in to RuFact", login_url: { url: "https://rufact.vercel.app/account" } }]]);
   assert.equal(isTelegramLoginRequest("/start"), false);
+  const code = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  assert.equal(isTelegramLoginRequest(`/start login_${code}`), true);
+  assert.equal(telegramLoginKeyboard("en", "https://rufact.vercel.app", `/start login_${code}`).inline_keyboard[0][0].login_url.url,
+    `https://rufact.vercel.app/account?n=${code}`);
+  assert.equal(isTelegramLoginRequest("/start login_a&b=c"), false);
   assert.equal(isTelegramLoginRequest("please /login"), false);
 });
 

@@ -156,7 +156,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
           // Chat reads as one conversation; assessments retain their quoted input.
           ...(chatMode ? {} : { reply_parameters: { message_id: incoming.messageId, allow_sending_without_reply: true } }),
           link_preview_options: { is_disabled: true },
-          reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href) : telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
+          reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href, incoming.text) : telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
             /^\/donate(?:@[A-Za-z0-9_]+)?$/i.test(telegramButtonCommand(incoming.text)) && getSupportAvailability().starsEnabled,
             getSupportAvailability().starsEnabled),
         }),

@@ -24,7 +24,9 @@ user who switched history on. The period is `HISTORY_RETENTION_SECONDS` in `lib/
 | Cross-site requests | Writes need a same-origin `Origin`; cookie is HttpOnly, SameSite=Lax; no CORS |
 | Same avatar twice, or a user changing it | Assigned by one Redis script from unused combinations; no write API. The record (HMAC user key → four words) does not expire and stays after history is switched off |
 | Running out of avatars, or rotating `SESSION_SECRET` | 4,096 combinations; add options before they run out. A new secret orphans the avatar records, so delete `avatars` and `avatars-used` when rotating |
-| Forged sign-in | Telegram HMAC on the bot's `login_url` data, at most 10 min old, confirmed by the person |
+| Staying signed in | The cookie lasts 400 days and `/account` renews it. It is stateless: logging out clears that browser only, so a copied cookie stays usable and renewable (accepted: the owner asked to stay signed in; a per-user session version would add "sign out everywhere"), and rotating `SESSION_SECRET` signs everyone out |
+| Automatic completion | Only when the returning address carries the one-time code this browser made in the last 10 minutes; otherwise the person confirms the account |
+| Forged sign-in | Telegram HMAC on the bot's `login_url` data, at most 10 min old, confirmed by the person or matched to this browser's one-time code |
 | Leaked Redis contents | Values are AES-256-GCM encrypted (key derived from `SESSION_SECRET`), user ids are HMAC pseudonyms |
 | Stored script injection | Rendered as text; source links pass `safeChatSources` |
 | Filling the free plan | At most 200 users, size and count caps, 60 requests per user per minute, expiry |

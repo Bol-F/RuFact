@@ -122,12 +122,20 @@ export const telegramLoginCopy = {
   en: { text: "Press the button below to sign in to the website. No phone number or code is needed.\n\nDo not forward this message.", button: "Sign in to RuFact" },
 };
 
-/** "/login", or the website's "t.me/<bot>?start=login" link. */
+const loginRequest = /^\/(?:login(?:@[A-Za-z0-9_]+)?|start(?:@[A-Za-z0-9_]+)?\s+login(?:_([A-Za-z0-9-]{16,40}))?)$/iu;
+
+/** "/login", or the website's "t.me/<bot>?start=login_<one-time code>" link. */
 export function isTelegramLoginRequest(text: string) {
-  return /^\/(?:login(?:@[A-Za-z0-9_]+)?|start(?:@[A-Za-z0-9_]+)?\s+login)$/iu.test(text.trim());
+  return loginRequest.test(text.trim());
 }
 
-/** Telegram itself appends the signed account data to the URL, only for the person who presses the button. */
-export function telegramLoginKeyboard(locale: AppLocale, webUrl: string) {
-  return { inline_keyboard: [[{ text: telegramLoginCopy[locale].button, login_url: { url: new URL("/account", webUrl).href } }]] };
+/**
+ * Telegram itself appends the signed account data to the URL, only for the person who presses the button. The website's
+ * one-time code goes back with it, so that the browser that asked can finish without another click.
+ */
+export function telegramLoginKeyboard(locale: AppLocale, webUrl: string, request = "") {
+  const url = new URL("/account", webUrl);
+  const code = loginRequest.exec(request.trim())?.[1];
+  if (code) url.searchParams.set("n", code);
+  return { inline_keyboard: [[{ text: telegramLoginCopy[locale].button, login_url: { url: url.href } }]] };
 }

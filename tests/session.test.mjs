@@ -59,3 +59,17 @@ test("Telegram login is accepted only when signed by this bot and fresh", () => 
   assert.equal(verifyTelegramLogin(signedLogin({ id: 42, auth_date: nowSec, first_name: "A\nid=7" }), botToken, NOW), null);
   assert.equal(verifyTelegramLogin(signedLogin({ id: -5, auth_date: nowSec }), botToken, NOW), null);
 });
+
+test("sign-in completes by itself only with this browser's own code, once and in time", async () => {
+  const { markSignInStarted, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("../lib/sign-in-start.ts");
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  assert.equal(takeSignInStarted(storage, "mine", 1_000), false);
+  markSignInStarted(storage, "mine", 1_000);
+  assert.equal(takeSignInStarted(storage, null, 2_000), false);
+  assert.equal(takeSignInStarted(storage, "somebody-else", 2_000), false);
+  assert.equal(takeSignInStarted(storage, "mine", 2_000), true);
+  assert.equal(takeSignInStarted(storage, "mine", 2_000), false);
+  markSignInStarted(storage, "mine", 1_000);
+  assert.equal(takeSignInStarted(storage, "mine", 1_001 + SIGN_IN_WINDOW_MS), false);
+});

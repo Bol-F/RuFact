@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isHistoryId, isHistoryKind } from "@/lib/history-cloud";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { historyService, signedInUser } from "@/lib/server/history";
+import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "@/lib/server/session";
 import { isStrictSameOrigin } from "@/lib/server/strict-origin";
 
 export const runtime = "nodejs";
@@ -16,7 +17,13 @@ export async function GET(request: Request) {
   if (!service || userId === null) return json({ available: Boolean(service), signedIn: false, ...empty });
   try {
     if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
-    return json({ available: true, signedIn: true, avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId) });
+    const response = json({ available: true, signedIn: true, avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId) });
+    // Stay signed in until logging out: every visit renews the cookie.
+    const token = readCookie(request.headers.get("cookie"), SESSION_COOKIE)!;
+    if (sessionNeedsRenewal(token, Date.now())) {
+      response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(userId, Date.now(), sessionSecret()!), process.env.NODE_ENV === "production"));
+    }
+    return response;
   } catch {
     return json({ error: "History unavailable" }, 503);
   }
