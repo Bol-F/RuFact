@@ -1,0 +1,29 @@
+{"id": "ul-01", "ms": 2650, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ul-02", "ms": 2537, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "ul-04", "ms": 2829, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "ul-05", "ms": 2571, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ul-06", "ms": 3145, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "ul-07", "ms": 2692, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ul-08", "ms": 9602, "outcome": "UNAVAILABLE", "reason": "upstream-error"}
+{"id": "ul-09", "ms": 7581, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ul-10", "ms": 3183, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "uc-01", "ms": 2136, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "uc-02", "ms": 2585, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "uc-04", "ms": 3197, "outcome": "UNAVAILABLE", "reason": "invalid-response"}
+{"id": "uc-05", "ms": 5161, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "uc-06", "ms": 3087, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "uc-08", "ms": 3246, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "uc-09", "ms": 3211, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "uc-10", "ms": 2857, "outcome": "UNSURE", "certainty": "low", "claims": 1}
+{"id": "ru-01", "ms": 3565, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ru-02", "ms": 2540, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "ru-04", "ms": 3477, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "ru-05", "ms": 2485, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ru-06", "ms": 2677, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "ru-07", "ms": 2344, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ru-08", "ms": 2392, "outcome": "UNAVAILABLE", "reason": "invalid-response"}
+{"id": "ru-09", "ms": 2479, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "ru-10", "ms": 2739, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "en-01", "ms": 2308, "outcome": "REAL", "certainty": "high", "claims": 1}
+{"id": "en-02", "ms": 2417, "outcome": "FAKE", "certainty": "high", "claims": 1}
+{"id": "en-06", "ms": 4518, "outcome": "FAKE", "certainty": "high", "claims": 1}

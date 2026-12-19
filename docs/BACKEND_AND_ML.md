@@ -693,3 +693,13 @@ Only stable facts are used, so the answers do not expire. `scripts/evaluate-clai
 The live path is the Uzbek production path. Russian and English checks also pass through the ML classifier in production;
 the script does not call it. The set measures the check on common facts, so it shows failures but cannot show that a
 language is good on real news.
+
+### First live run (2026-12-19)
+
+`data/eval/runs/2026-12-19-v4-gemini-3.5-flash-lite.jsonl`: 40 claims run through Tavily + `gemini-3.5-flash-lite`, 10 per
+language and script, taken in file order (no `UNSURE` claims were in it). Rows for four independence-date claims were
+dropped because the claim as first written (declared on 1 September) was itself disputable (the declaration was adopted on
+31 August; 1 September is Independence Day); the claims were reworded and have no recorded answer yet. Seven rows that
+failed with `rate-limited` (Gemini's free-tier request rate, caused by the loop running faster than the quota) were also
+dropped; the recorder now waits 5 s between claims. Both groups can be recorded later with the same command, since it
+resumes. At about 30 answered claims the intervals are wide: read the numbers as a smoke test, not as accuracy.
