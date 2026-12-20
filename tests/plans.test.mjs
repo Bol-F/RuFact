@@ -12,7 +12,7 @@ function harness({ entitlement = null, storeFails = false, notifyFails = false, 
   const created = [];
   const store = {
     create: async tx => { calls.push("create"); created.push(tx); return true; },
-    approve: async input => { calls.push("approve"); if (storeFails) throw new Error("down"); return { approved: input.amount === 150, locale: "ru" }; },
+    approve: async input => { calls.push("approve"); if (storeFails) throw new Error("down"); return { approved: input.amount === PLANS.plus.stars, locale: "ru" }; },
     grant: async input => {
       calls.push("grant"); if (storeFails) throw new Error("down");
       if (input.chargeId === "bad") return { status: "invalid" };
@@ -99,23 +99,23 @@ test("invoice rejects unknown plans, bad users, lower plans, disabled service an
 
 test("pre-checkout approves only a matching stored invoice and always answers Telegram", async () => {
   const good = harness();
-  await good.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "XTR", totalAmount: 150, invoicePayload: PLAN_PAYLOAD_PREFIX + ref });
+  await good.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "XTR", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref });
   assert.equal(good.provider.answer.ok, true);
   const wrongAmount = harness();
   await wrongAmount.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "XTR", totalAmount: 1, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, languageCode: "en-US" });
   assert.equal(wrongAmount.provider.answer.ok, false);
   assert.match(wrongAmount.provider.answer.msg, /срок счёта/);
   const wrongCurrency = harness();
-  await wrongCurrency.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "USD", totalAmount: 150, invoicePayload: PLAN_PAYLOAD_PREFIX + ref });
+  await wrongCurrency.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "USD", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref });
   assert.equal(wrongCurrency.provider.answer.ok, false);
   assert.equal(wrongCurrency.calls.includes("approve"), false);
   const down = harness({ storeFails: true });
-  await down.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "XTR", totalAmount: 150, invoicePayload: PLAN_PAYLOAD_PREFIX + ref });
+  await down.service.handlePreCheckout({ queryId: "q", userId: 42, currency: "XTR", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref });
   assert.equal(down.provider.answer.ok, false);
 });
 
 test("successful payment grants first and a failed message never undoes it", async () => {
-  const payment = { chatId: 42, userId: 42, currency: "XTR", totalAmount: 150, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "charge-1" };
+  const payment = { chatId: 42, userId: 42, currency: "XTR", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "charge-1" };
   const h = harness();
   await h.service.handleSuccessfulPayment(payment);
   assert.deepEqual(h.calls, ["grant", "notify"]);
@@ -144,7 +144,7 @@ test("refund and entitlement lookups fail closed to the free level", async () =>
 test("refund service messages are parsed only from private chats with XTR", () => {
   const update = (patch = {}, chat = { id: 42, type: "private" }) => ({
     update_id: 1,
-    message: { message_id: 5, chat, refunded_payment: { currency: "XTR", total_amount: 150, invoice_payload: PLAN_PAYLOAD_PREFIX + ref, telegram_payment_charge_id: "c1", ...patch } },
+    message: { message_id: 5, chat, refunded_payment: { currency: "XTR", total_amount: PLANS.plus.stars, invoice_payload: PLAN_PAYLOAD_PREFIX + ref, telegram_payment_charge_id: "c1", ...patch } },
   });
   assert.deepEqual(parseTelegramPaymentUpdate(update()), { kind: "refunded_payment", event: { chatId: 42, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "c1" } });
   assert.equal(parseTelegramPaymentUpdate(update({ currency: "USD" })).kind, "ignored_payment");
