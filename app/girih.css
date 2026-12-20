@@ -133,6 +133,8 @@ main .content-gutter { max-width: none; width: min(1080px, 90%); padding-inline:
 .girih-outline { fill: none; stroke: currentColor; stroke-width: 1.2; }
 .hero-emblem { position: absolute; z-index: 0; right: 0; top: 50%; width: clamp(120px, 13vw, 168px); translate: 0 -62%; color: var(--brass); pointer-events: none; }
 @media (max-width: 959px) { .hero-emblem { display: none; } }
+/* Where the emblem shows, the card rests only lightly on the band, so the whole star stays visible. */
+@media (min-width: 960px) { .home .tool-gutter { margin-top: -28px; } }
 @media (prefers-reduced-motion: reduce) { .hero-content { animation: none; } }
 @media (forced-colors: active) { .site-hero::before, .page-band::before { display: none; } }
 
