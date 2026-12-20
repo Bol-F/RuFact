@@ -79,6 +79,39 @@ if allowed_hosts:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 
+class BodyLimit:
+    """Count the body as it arrives and stop at the limit, whatever the headers say. FastAPI reads
+    a whole body before it checks the token, and a chunked upload declares no length."""
+
+    def __init__(self, app, limit: int = MAX_BODY_BYTES) -> None:
+        self.app = app
+        self.limit = limit
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        messages, size, more = [], 0, True
+        while more:
+            message = await receive()
+            messages.append(message)
+            size += len(message.get("body", b""))
+            if size > self.limit:
+                response = JSONResponse({"detail": "Request body is too large."}, status_code=413)
+                await response(scope, receive, send)
+                return
+            more = message["type"] == "http.request" and message.get("more_body", False)
+
+        async def replay():
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
+
+
+# Added before the security headers below, so a refusal gets them too.
+app.add_middleware(BodyLimit)
+
+
 @app.middleware("http")
 async def security_boundary(request: Request, call_next):
     declared_length = request.headers.get("content-length")

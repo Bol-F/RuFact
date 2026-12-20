@@ -58,7 +58,8 @@ async def _require_token(request: Request, subject: str) -> None:
             hashlib.sha256,
         ).digest()
     ).rstrip(b"=").decode()
-    if not hmac.compare_digest(expected_signature, encoded_signature):
+    # Bytes: compare_digest raises on non-ASCII text, and a header can carry any byte.
+    if not hmac.compare_digest(expected_signature.encode(), encoded_signature.encode()):
         raise _unauthorized()
 
     try:
@@ -89,7 +90,9 @@ async def _require_token(request: Request, subject: str) -> None:
         and claims.get("sub") == subject
         and isinstance(request_id, str)
         and 0 < len(request_id) <= 128
-        and hmac.compare_digest(request.headers.get("x-request-id", ""), request_id)
+        and hmac.compare_digest(
+            request.headers.get("x-request-id", "").encode(), request_id.encode()
+        )
     )
     if not valid_times or not valid_identity:
         raise _unauthorized()
@@ -103,7 +106,7 @@ async def _require_token(request: Request, subject: str) -> None:
     expected_digest = hashlib.sha256(raw_body).hexdigest()
     body_digest = claims.get("bodySha256")
     if not isinstance(body_digest, str) or not hmac.compare_digest(
-        expected_digest, body_digest
+        expected_digest.encode(), body_digest.encode()
     ):
         raise _unauthorized()
 

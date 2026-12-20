@@ -14,7 +14,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
-from rufact_ml.main import app
+from rufact_ml.main import BodyLimit, app
 from rufact_ml.uzbek_check import load_style_model
 
 TEST_JWT_SECRET = "test-only-service-secret-with-at-least-32-bytes"
@@ -250,3 +250,40 @@ def test_a_file_that_is_not_the_uzbek_model_is_refused(tmp_path) -> None:
     joblib.dump({"language": "ru", "base_model": None}, path)
     with pytest.raises(ValueError, match="not an Uzbek style model"):
         load_style_model(str(path))
+
+
+@pytest.mark.parametrize("path", ["/predict", "/uz-check"])
+def test_a_large_body_without_a_declared_length_is_refused_unread(path: str) -> None:
+    with TestClient(app) as client:
+        chunks = iter([b'{"text":"', b"a" * 30_000, b'"}'])
+        response = client.post(path, content=chunks, headers={"Content-Type": "application/json"})
+        assert "content-length" not in response.request.headers
+        assert response.status_code == 413
+        assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_a_signature_with_a_strange_byte_is_refused_not_crashed_on() -> None:
+    with TestClient(app, raise_server_exceptions=False) as client:
+        headers = {"Authorization": b"Bearer a.b.\xff", "X-Request-ID": "x"}
+        response = client.post("/uz-check", json={"text": "Salom"}, headers=headers)
+        assert response.status_code == 401
+
+
+def test_the_body_limit_stops_reading_once_it_is_passed() -> None:
+    read, sent = [], []
+
+    async def receive():
+        read.append(1)
+        return {"type": "http.request", "body": b"x" * 10_000, "more_body": True}
+
+    async def send(message):
+        sent.append(message)
+
+    async def never(*_):
+        raise AssertionError("an oversized request must not reach the app")
+
+    scope = {"type": "http", "method": "POST", "path": "/predict", "headers": []}
+    asyncio.run(BodyLimit(never)(scope, receive, send))
+
+    assert len(read) == 3
+    assert sent[0]["status"] == 413
