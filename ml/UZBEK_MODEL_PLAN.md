@@ -1,8 +1,7 @@
 # Uzbek model: plan
 
-Status on 2026-12-20: the spelling converter exists, the news set is downloaded (checksum verified)
-and 7,200 real-news examples are built from it. No model is trained: there are no false examples yet.
-Nothing is connected to the site.
+Status on 2026-12-20: a first draft model is trained on invented rumours. It reads writing style only and
+is **not good enough to connect to the site** (results below). Nothing is connected.
 
 ## What the owner asked for
 
@@ -33,7 +32,7 @@ verdict.
 | --- | --- | --- | --- |
 | False claims | [Factchecknet.uz](https://factchecknet.uz/) fact-checks | About 500 articles in the fact-check section (58 pages of 9), not all of them false | "All rights reserved": ask first |
 | Real news | [Uzbek news set, Kuriyozov](https://zenodo.org/records/7677431) | 512,750 articles from 9 sites, `Uzbek_News_Dataset.zip`, 564.3 MB | CC BY 4.0: credit the author |
-| Extra examples | Written by the coding agent | As needed | Marked as synthetic, used only for training |
+| Invented rumours and casual posts | `data/synthetic/uzbek_examples.txt`, written by the coding agent | 392 rumour-style, 172 ordinary | Invented; in git, so public once pushed |
 
 Factchecknet.uz verdicts: feyk and yolg'on count as false, haqiqat as true. Half-truths, manipulation,
 technical errors and articles without a verdict are left out.
@@ -65,6 +64,31 @@ a headline or the first one to three sentences, in the new alphabet. Removed: th
 other outlets' names, links, "subscribe" lines, "reported by" endings, questions and titles of legal
 acts. `ml/data/raw/` is not in git. These are published news, not checked facts.
 
+## First draft model
+
+```
+cd ml
+python -m rufact_ml.uzbek_training
+```
+
+Trained on 392 invented rumour-style lines, 172 invented ordinary posts and 600 news examples. The model
+file and its numbers go to `data/raw/uzbek_built/` (not in git).
+
+| Measured on | Result | What it means |
+| --- | --- | --- |
+| Invented rumours, topic never seen in training | 94% flagged | Flattering: same writer, same habits |
+| Invented ordinary posts, topic never seen | 20% flagged | 1 in 5 ordinary posts looks like a rumour to it |
+| 6,600 news examples never seen | 1.3% flagged | It knows news style well |
+| 18 false and 22 true calm sentences from `data/eval` | 0 flagged of either | It cannot tell true from false |
+
+Probes: a made-up "free bicycles, hurry, forward to everyone" scores 0.96 in Latin and in Cyrillic. An
+ordinary weather warning starting with "Diqqat!" scores 0.69 (wrong). The calm false "the metro is now
+completely free" scores 0.32 (passes). Its strongest rumour words include everyday ones (bir, odam, bu,
+bor), so part of what it learned is how the examples were written.
+
+Recommendation: do not connect it. Gemini already reads the text itself, so a note this rough is more
+likely to mislead than to help. Real fact-checked rumours are needed to train and to test it properly.
+
 ## Steps
 
 | # | Step | Needs from the owner |
@@ -72,7 +96,7 @@ acts. `ml/data/raw/` is not in git. These are published news, not checked facts.
 | 1 | Spelling converter with tests | Nothing (done) |
 | 2 | Permission for the fact-checks | Send the email below |
 | 3 | Download the news set | Nothing (done) |
-| 4 | Build the data, train, measure | Nothing for the news side (done); the rest waits for step 2 |
+| 4 | Build the data, train, measure | Draft done with invented rumours; a real measurement waits for step 2 |
 | 5 | Connect to the model server and the Gemini prompt; update the model page, with credit for the news set | A separate yes: this changes the backend |
 | 6 | Publish | A separate yes to push |
 

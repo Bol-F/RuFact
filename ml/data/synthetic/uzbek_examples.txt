@@ -1,0 +1,596 @@
+# INVENTED TEXT, written by an AI coding agent to train a writing-style model. Not news, not facts.
+# Do not quote any line as true or false. No real people, brands, phone numbers or links.
+# "r " = written like a rumour or a scam message (made up). "p " = an ordinary, calm post.
+# [topic] starts a group; whole groups are held out together when the model is measured.
+
+[pul]
+r Diqqat! Dushanbadan har bir oilaga bir martalik 5 million so'm yordam puli tarqatiladi, tezroq ro'yxatdan o'ting
+r Hukumat barcha qarzdorlarning kreditini kechirib yubordi, endi hech kim to'lamaydi!
+r Eshitdingizmi, eski besh minglik pullar ertadan o'tmaydi ekan, hammasini bugun almashtirib qoling
+r Har bir talabaga telefon sotib olish uchun pul berilyapti, muddati bugun tugaydi, ulgurib qoling
+r Shoshiling! Nafaqa olayotganlarga qo'shimcha uch million so'm tushyapti, havolani bosib kartangiz raqamini yozing
+r Aytishlaricha, yangi yildan oylik maoshlar uch baravar oshadi, lekin buni hozircha yashirishyapti
+r Kecha bir tanishimning kartasiga davlatdan 10 million so'm tushibdi, siz ham tekshirib ko'ring
+r Shok! Uyida mushuk boqadiganlarga har oy maxsus nafaqa to'lanar ekan
+r Bu xabarni o'nta guruhga yuborsangiz, kartangizga avtomatik pul tushadi
+r Ertadan bankdagi barcha omonatlar muzlatiladi, pulingizni zudlik bilan yechib oling!
+r Olti yoshgacha bolasi bor onalar bir sutkada ariza topshirsa, bepul pul beriladi, hech qanday hujjat kerak emas
+r Maxfiy ma'lumot: kelasi oydan so'm qadrsizlanib, non o'n barobar qimmatlaydi
+r Pensionerlar diqqatiga: pensiyangizni saqlab qolish uchun SMS kodni bizga yuboring
+r Chet eldan kelgan har bir pul o'tkazmasidan endi yarmi olib qolinarkan, buni hech kim aytmayapti
+r Ushbu so'rovnomada qatnashgan har bir kishi 800 ming so'm yutib oladi, shoshiling, joylar sanoqli!
+r Davlat barcha fuqarolarning gaz qarzini o'chirib tashlagan, tekshirish uchun pasport raqamingizni yozib qoldiring
+r Olimlar aniqlashdi: qizil rangli hamyon tutgan odamning puli ikki baravar ko'payadi
+r Ertaga soat o'n ikkidan keyin naqd pul umuman bekor qilinadi, hamma narsa faqat karta orqali bo'ladi
+r Har kuni telefoningizda besh daqiqa o'tirib, oyiga ming dollar ishlang, sarmoya talab qilinmaydi
+r Bitta akaning aytishicha, soliq idorasi endi uydagi tillalarni ham hisoblab, soliq solar ekan
+r Hammaga tarqating! Yordam puli faqat birinchi yuz ming kishiga yetadi xolos
+r Yangi qonunga ko'ra, kartasida bir milliondan ortiq puli borlar har oy jarima to'laydi
+r Nikohdan o'tgan har bir yosh oilaga uy va mashina bepul sovg'a qilinadi, navbatga yozilib qoling
+r Eski tangalarni saqlab qo'ygan bo'lsangiz, ularni yuz million so'mga sotib olishyapti
+r Ayrim banklar mijozlar pulini kechasi yashirincha yechib olmoqda, hech kimga ishonmang
+r Tasdiqlandi: bu oyda tug'ilganlarga davlat tomonidan sovg'a puli o'tkazib beriladi
+r Yo'qotgan pulingizni qaytarib beradigan sehrli duo topildi, o'qigan odamga o'sha kuniyoq pul keladi
+r Dollar kursi bir kechada ikki baravar ko'tariladi, bank xodimi sir qilib aytdi
+p Bu oy maoshni o'ninchi sanada berishadi, buxgalteriyadan aytishdi
+p Kommunal to'lovlarni endi ilova orqali ham to'lasa bo'ladi, men kecha sinab ko'rdim
+p Talabalar stipendiyasi kartaga tushdi, tekshirib ko'ringlar
+p Diqqat, soliq to'lash muddati oyning o'n beshinchi kunida tugaydi
+p Bank filiali shanba kuni soat birgacha ishlaydi
+p Ertaga bankomatlarda profilaktika bo'ladi, naqd pulni bugun olib qo'yganingiz ma'qul
+p Dugonam kredit olish uchun uchta hujjat topshirdi, bir haftada javob berishdi
+p Pensiya bu safar bayramdan oldinroq tarqatiladigan bo'ldi, deyishdi pochtada
+p Oilaviy byudjetni daftarga yozib borsangiz, ortiqcha xarajat kamayadi
+p Valyuta ayirboshlash shoxobchasida navbat katta ekan, tushdan keyin borgan yaxshi
+p Yordam so'rab ariza topshirganlar javobni mahalla idorasidan bilib olishlari mumkin
+p Karta parolingizni hech kimga aytmang, bank xodimi buni hech qachon so'ramaydi
+p Ish haqi o'tgan yilga nisbatan biroz oshdi, lekin narxlar ham ko'tarildi
+
+[narx]
+r Shoshiling, ertadan benzinning bir litri 40 ming so'm bo'ladi, hozir bakni to'ldirib qoling!
+r Tuz tugayapti! Do'konlarda bir hafta ichida tuz qolmaydi, qop-qop olib qo'ying
+r Aytishlaricha, kelasi haftadan go'sht butunlay sotilmaydi ekan, hamma go'sht chetga jo'natilyapti
+r Bozorda plastik guruch sotilyapti, pishirsangiz koptokdek sakraydi, hammaga ayting
+r Un narxi ertaga to'rt baravar ko'tariladi, buni yuqoridagi odam aytdi
+r Yangi yildan boshlab har bir oila oyiga faqat ikki kilo shakar sotib oladi, kartochka tizimi qaytyapti
+r Dahshat! Tuxum ichiga sun'iy sariq qo'yib sotishyapti, bolalaringizga bermang
+r Diqqat qiling, ertaga do'konlarda yog' umuman qolmaydi, bugun nechta topsangiz shuncha oling
+r Bir sotuvchi yashirincha aytdi: kelasi oydan non faqat ro'yxat bo'yicha beriladi
+r Har kim zaxira qilib olsin, qishda kartoshka topilmaydi, ombordagi hammasi chirigan
+r Mobil aloqa narxi bir kechada o'n barobar qimmatlashdi, pulingiz jimgina yechilib ketyapti
+r Shok xabar: piyoz oltindan qimmatga chiqadi, hozir sotib olsangiz boy bo'lasiz
+r Supermarketlar muddati o'tgan mahsulotlarning sanasini almashtirib sotayotgani isbotlandi, hech qayerdan hech narsa olmang
+r Ertadan dollarda savdo qilgan har bir odam qamaladi, dollaringizni bugunoq yo'qoting
+r Gaz ballon narxi tunda besh barobar oshdi, shoshiling, tugashidan oldin oling
+r Buni tarqating: do'konlar kartadan to'lov qilganingizda ikki marta pul yechib olyapti
+r Tasavvur qiling, bir qop un narxi million so'mga yetadi, hukumat buni jim tutyapti
+r Aytishlaricha, yaqinda mashina yoqilg'isi faqat maxsus ro'yxatdagi odamlarga sotiladi
+r Do'kondagi yangi suv sog'liq uchun xavfli, ichgan odam darrov qariydi, hech kim sotib olmasin
+r Uy-joy narxi keyingi oyda o'n barobar arzonlaydi, shoshilmay turing, yuz foiz aniq
+r Bozorchilar til biriktirib, ertaga hamma sabzavotni yashirib qo'yishmoqchi
+r Yashirin farmon chiqibdi: endi sut mahsulotlari faqat dorixonada sotiladi
+r Tezda o'qing va o'chirilishidan oldin ulashing: narxlar haqida haqiqatni yashirishyapti
+r Shu hafta kir yuvish kukuni butunlay yo'qoladi, uy bekalari ogoh bo'ling!
+r Ulgurib qoling, bepul go'sht tarqatilayotgan joyga faqat bugun borishingiz mumkin
+r Sotuvda sun'iy qovun paydo bo'lgan, ichidan plastik chiqyapti, videoni o'zim ko'rdim
+r Kelgusi haftada shahardagi barcha do'konlar bir oyga yopiladi, zaxira yig'ing
+r Qo'shni davlat bizga un bermay qo'ydi, uch kundan keyin ocharchilik boshlanadi
+p Bozorda bu hafta pomidor biroz arzonladi, bir kilosi o'n besh ming atrofida
+p Qishda gulkaram narxi odatda ko'tariladi, chunki uni issiqxonada yetishtirishadi
+p Kecha go'shtni to'qson ming so'mdan oldik, o'tgan oydagidan sal qimmat
+p Yakshanba bozorida sabzavot arzonroq bo'ladi, ertaroq borsangiz yaxshisi tegadi
+p Benzin narxi bir oy ichida o'zgarmadi
+p Mahallamizdagi do'kon yangi yil oldidan mahsulotlarga chegirma qildi
+p Un va yog' do'konlarda yetarli, shoshilib ko'p olishga hojat yo'q
+p Tarvuz mavsumi boshlandi, hozircha kilosi uch ming so'mdan
+p Diqqat! Shanba kuni yarmarkada guruch va un ulgurji narxda sotiladi
+p Oshxonamizda tushlik narxi ikki ming so'mga qimmatlashdi
+p Dorixonada niqoblar yana sotuvga chiqdi
+p Ijaraga uy qidiryapman, narxlar tumanga qarab ancha farq qilar ekan
+p Do'stim mashinasiga gaz quydirish uchun yarim soat navbat kutdi
+
+[yol]
+r Diqqat haydovchilar! Ertadan mashinada ovqat yegan odamga besh million so'm jarima yoziladi
+r Yangi qonun: oq rangli mashinalarni shaharga kiritish butunlay taqiqlanadi, hammaga yetkazing
+r Shoshiling, eski haydovchilik guvohnomalari bir haftadan keyin bekor qilinadi, yangisini olmaganlar qamaladi
+r Aytishlaricha, kelasi oydan piyodalar ham yo'l solig'i to'lar ekan
+r Tunda yo'lda yolg'iz ketayotgan mashinaga begonalar tuxum otishmoqda, oynangizni suv bilan yuvmang, hammaga tarqating
+r Metro bir yilga yopiladi, sababini yashirishyapti, ichida nimadir topilgan
+r Dahshat! Yangi kameralar haydovchining telefon raqamiga qarab pul yechib oladi
+r Shu hafta mashinasida qizil lenta bo'lmaganlarning avtomobili musodara qilinadi
+r Poyezd chiptalari ertaga bepul tarqatiladi, birinchi bo'lib kirgan yutadi, havolani bosing
+r Yo'l harakati xodimi aytdi: endi hamma mashinaga ikkita raqam taqish majburiy, bo'lmasa olib qo'yishadi
+r Ertaga shahardagi barcha ko'priklarda qulash xavfi bor, hech kim ustidan o'tmasin!
+r Velosiped minish uchun ham guvohnoma olish shart bo'ladi, imtihon pullik
+r Bir kishi aytdi: aeroportda endi telefonlar tortib olinyapti, qaytarilmaydi
+r Taksilarda yashirin uyqu gazi sepib, yo'lovchilarni talashyapti, ayollar ehtiyot bo'ling
+r Yakshanba kuni avtobusda yurganlarga 500 ming so'm mukofot beriladi
+r Yangi tartib bo'yicha kechki soat sakkizdan keyin ko'chaga mashinada chiqish taqiqlandi
+r Shok! Yangi asfaltga kimyoviy modda qo'shilgan, yozda shinalar erib ketadi
+r Haydovchilar, yonilg'i quyish shoxobchasida telefonni ko'tarsangiz portlash bo'lishi aniq, videoni tarqating
+r Endi yigirma besh yoshgacha bo'lganlar rulga o'tira olmaydi, qaror imzolanibdi
+r Kechasi yo'lda yig'lab turgan bolani ko'rsangiz, bu yangi tuzoq, barcha guruhlarga yuboring
+r Temir yo'l xodimlari ish tashlagan, bir oy birorta poyezd yurmaydi
+r Maxfiy ma'lumot: hamma mashinalarga kuzatuv chipi o'rnatilyapti
+r Shahar markaziga kirish uchun har safar yuz ming so'm to'lanadi, hali e'lon qilinmagan
+r Svetofordan sariq rangda o'tsangiz, guvohnomangiz umrbod olib qo'yiladi
+r Samolyot chiptasini bugun olmasangiz, ertadan narxi yigirma barobar bo'ladi, shoshiling!
+r Mashinangizga yopishtirilgan qog'ozni olish uchun chiqmang, bu o'g'rilarning yangi usuli, isbotlandi
+r Ta'mirlanayotgan yo'ldan o'tganlar rasmga olinib, hammasiga jarima kelyapti
+r Tez orada barcha eski avtobuslar o'rniga tuya arava qo'yilar emish
+p Ertadan 12-avtobus yo'nalishi o'zgaradi, bekat maktab yoniga ko'chirildi
+p Bizning ko'chada ta'mirlash ishlari ketyapti, aylanib o'tishga to'g'ri kelyapti
+p Diqqat, ko'prikda harakat bir hafta davomida bitta qatordan bo'ladi
+p Metro bekatida yangi lift ishga tushdi, aravachali onalarga qulay bo'libdi
+p Bugun ertalab yo'lda tirbandlik katta edi, ishga yarim soat kechikdim
+p Poyezd chiptasini internetdan olsa, navbatda turish shart emas
+p Haydovchilik guvohnomasining muddati tugashidan oldin uni yangilab oling
+p Yomg'irda yo'l sirpanchiq bo'ladi, tezlikni pasaytiring
+p Aeroportga reysdan ikki soat oldin borish tavsiya etiladi
+p Velosiped yo'lakchasi bog' atrofida ochildi
+p Avtobus kartasini bekatdagi do'kondan to'ldirsa bo'ladi
+p Maktab oldida mashinani sekin haydash kerak
+p Dadam mashinasini texnik ko'rikdan o'tkazdi, bir soatda bitdi
+
+[maktab]
+r Shoshilinch! Ertadan barcha maktablar bir yilga yopiladi, bolalar uyda o'tiradi
+r Aytishlaricha, imtihon javoblari oldindan sotilyapti, pul to'lasangiz, grant yuz foiz kafolatlanadi
+r Yangi qaror: o'quvchilarning sochi uch santimetrdan uzun bo'lsa, maktabdan haydaladi
+r Har bir o'quvchiga bepul noutbuk tarqatilyapti, ro'yxatga kirish uchun havolani bosing
+r Diplomni imtihonsiz bir haftada olish mumkin, rasman tasdiqlangan, joylar cheklangan
+r Dahshat, maktab oshxonasida bolalarga eskirgan ovqat berib, kamerani o'chirib qo'yishyapti, hammaga yuboring
+r Kelasi yildan matematika fani butunlay bekor qilinadi ekan
+r Olimlar isbotladi: kitobni yostiq ostiga qo'yib uxlagan o'quvchi hech narsa o'qimasdan a'lo baho oladi
+r Universitetlarga kirish imtihoni bekor qilindi, endi kim ko'p pul bersa, o'sha o'qiydi
+r Diqqat ota-onalar! Maktabga sariq kiyimda borgan bolalarga jarima solinadi
+r Bir o'qituvchi aytdi: endi ta'til yo'q, o'quvchilar yozda ham o'qiydi, qaror yashirincha imzolangan
+r Test markazi natijalarni pulga o'zgartirib beryapti, buni isbotlovchi yozuv bor, tezda ko'ring
+r Bolangiz maktabga telefon olib borsa, ota-onasi o'n kunga qamaladi, yangi tartib shunaqa
+r Shok! Darsliklarda yashirin belgilar bor, bolalaringizning miyasiga ta'sir qiladi
+r Ertaga barcha talabalarning stipendiyasi bekor qilinadi, bu haqda hali hech kim yozmadi
+r Chet elda o'qishga bepul yuboramiz, faqat ro'yxatdan o'tish uchun ozgina pul tashlang, shoshiling
+r Bog'chalarda bolalarga yashirincha uyqu dorisi berishayotgani aniqlandi, ulashing
+r Yangi o'quv yilidan o'quvchilar har shanba dalada ishlashi shart bo'lar emish
+r Bir kunda ingliz tilini to'liq o'rgatadigan sehrli usul topildi, o'qituvchilar buni yashirishyapti
+r Juft raqamli maktablarda darslar endi tunda o'tiladi, ishonmasangiz o'zingiz ko'ring
+r Talabalar yotoqxonasiga kirish uchun endi oltin taqinchoq topshirish kerak ekan
+r Oliy o'quv yurtiga hujjat topshirish muddati bugun tunda tugaydi, ulgurmaganlar besh yil kutadi
+r Darsda qo'l ko'targan o'quvchiga ball qo'yilmasin degan maxfiy ko'rsatma bor
+r Hammaga tarqating, maktablarga begona odamlar bolalarni olib ketgani kelyapti, hammasi jim
+r Sertifikatni imtihonsiz sotib oling, hech kim tekshirmaydi, yuz foiz kafolat
+r Kelgusi haftadan o'qituvchilar maosh o'rniga un oladi
+r Bu suvdan ichgan bola darrov hamma darsni yodlab oladi, sinab ko'rildi!
+r Reyting ballari baribir qur'a bilan taqsimlanadi, o'qishning keragi yo'q
+p Maktabimizda ota-onalar majlisi payshanba kuni soat oltida bo'ladi
+p Diqqat, yozgi ta'til oldidan kutubxonaga kitoblarni topshirish kerak
+p O'g'lim matematika olimpiadasida tumanda ikkinchi o'rinni oldi
+p Universitetga hujjat topshirish odatda yozda boshlanadi
+p Bog'chaga yangi tarbiyachi keldi, bolalar uni yaxshi ko'rib qolishdi
+p Ertaga maktabda tibbiy ko'rik bo'ladi, bolalar nonushta qilib kelsin
+p Sinfimiz shanba kuni muzeyga boradi, qatnashadiganlar ro'yxatga yozilsin
+p Kutubxona dushanbadan soat yettigacha ishlaydi
+p Ingliz tili to'garagiga qabul ochiq, haftada uch kun dars bo'ladi
+p Talabalar uchun yozgi amaliyot bir oy davom etadi
+p Darslik yetmasa, maktab kutubxonasidan olib turish mumkin
+p Qizim imtihonga tayyorlanyapti, kechqurunlari test ishlaydi
+p Maktab hovlisiga yigirma tup ko'chat ekildi
+
+[kommunal]
+r Shoshiling! Ertaga butun shaharda bir haftaga suv o'chadi, hamma idishlarni to'ldirib qo'ying
+r Aytishlaricha, yangi hisoblagichlar odam uyda yo'qligida ham gazni o'zi sarflab yozarkan
+r Yangi qaror: kechasi chiroq yoqqan oilaga ikki barobar to'lov yoziladi
+r Diqqat! Vodoprovod suviga zaharli modda aralashgan, hech kim ichmasin, hammaga ayting!
+r Qishda gaz butunlay o'chiriladi, bu haqda ichki buyruq bor, e'lon qilishmayapti
+r Hisoblagich yoniga gul qo'ysangiz, u bir so'm ham yozmaydi, sinab ko'rilgan
+r Bir elektrchi sirni ochdi: chiroqni tez-tez yoqib o'chirsangiz, hisob yarmiga kamayadi
+r Dahshat! Transformator yaqinida yashagan odamlar bir yilda kar bo'lib qoladi
+r Ertadan quyosh paneli o'rnatganlardan katta soliq olinadi va panellari yechib ketiladi
+r Idora xodimlari uyma-uy yurib naqd pul yig'yapti, bugun to'lamaganlarning suvi umrbod uziladi
+r Gaz qarzini hoziroq havola orqali to'lamasangiz, bir soatdan keyin uyingizga gaz umuman bermaymiz
+r Har bir xonadonga bepul suv filtri tarqatilyapti, ro'yxatga yozilish uchun karta raqamini yuboring
+r Tunda uchdan beshgacha chiroq tarifi nolga teng ekan, hamma katta texnikani shu payt ishlating, sir!
+r Chiroq o'chishining sababi aniqlandi: elektr qo'shni davlatga yashirincha sotilyapti
+r Aytishlaricha, kelasi oydan suv faqat kartochka bilan beriladi, kuniga bir chelakdan
+r Shok! Issiq suv quvuriga kimyoviy rang qo'shilyapti, cho'milganlarning sochi to'kilyapti
+r Barcha eski hisoblagichlar bir kunda almashtirilmasa, egasi sudga beriladi
+r Qarzi bor uylarning eshigiga qizil belgi qo'yib, mol-mulkini olib ketishni boshlashdi, hammaga tarqating
+r Gazni tejaydigan mo'jizaviy qurilma chiqdi, uni yashirishyapti, chunki idoralar foyda ko'rmay qoladi
+r Ertaga soat o'n ikkida butun mamlakatda chiroq uch kunga o'chiriladi, sham sotib oling
+r Antenna o'rnatilgan uylarda elektr besh barobar ko'p sarflanishi isbotlandi
+r Ulgurib qoling, bugun ariza yozganlarning hamma qarzi o'chiriladi
+r Derazaga qizil mato ossangiz, uyingiz ikki barobar issiq bo'ladi, sinalgan
+r Yangi tartibga ko'ra, kir yuvish mashinasi uchun alohida soliq to'lanadi
+r Suv idorasidan emish: yomg'ir suvini yig'ganlarga ham jarima yozilar ekan
+r Bu kod bilan telefondan hisoblagichni nolga tushirsa bo'ladi, o'chirilishidan oldin yozib oling
+r Shahar suv ombori qurib qolgan, uch kunlik suv qolgan xolos, rahbarlar yashiryapti
+r Televizorni pultdan o'chirsangiz, u kechasi bilan butun uyning tokini yeb qo'yadi
+p Ertaga soat to'qqizdan o'n ikkigacha bizning ko'chada chiroq bo'lmaydi, ta'mirlash ishlari bor
+p Issiqlik tizimi sinovdan o'tkazilyapti, quvurlarni bir tekshirib qo'ying
+p Diqqat, suv quvuri almashtirilayotgani uchun bugun kechgacha bosim past bo'ladi
+p Gaz hisoblagichi ko'rsatkichini har oy yozib boraman, hisob-kitobda adashmaslik uchun
+p Qishda derazalarni yaxshilab yopsa, uy issiqroq turadi
+p Chiroq to'lovini kecha ilovadan to'ladim, darrov hisobga tushdi
+p Mahallaga yangi transformator o'rnatildi, chiroq miltillashi to'xtadi
+p Suv idorasiga qo'ng'iroq qilsak, ertaga usta yuborishlarini aytishdi
+p Energiya tejaydigan lampalar oddiy lampalardan uzoqroq xizmat qiladi
+p Qo'shnimiz tomiga quyosh paneli o'rnatdi, yozda to'lov kamaygan emish
+p Uydan chiqayotganda gaz plitasi o'chiq ekanini tekshiring!
+p Liftni ta'mirlash uchun uy egalari pul yig'adigan bo'lishdi
+
+[obhavo]
+r Shoshilinch ogohlantirish! Bugun tunda kuchli zilzila bo'ladi, hech kim uyda uxlamasin, hammaga yuboring
+r Olimlar aniq sanasini aytishdi: juma kuni soat uchda shahar yer ostiga cho'kadi
+r Ertaga kislotali yomg'ir yog'adi, terisiga tomgan odam kuyib qoladi, ko'chaga chiqmang
+r Aytishlaricha, bu qishda havo minus ellik darajagacha sovuydi, xalqni qo'rqitmaslik uchun indashmayapti
+r Dahshat! Tog'dagi suv ombori yorilgan, bir soatdan keyin suv shaharni bosadi
+r Yozda harorat oltmish darajaga chiqadi, mashinalar o'z-o'zidan yonib ketadi, isbotlandi
+r Bu tunda osmonda ikkita Oy ko'rinadi, ko'rgan odamning tilagi amalga oshadi
+r Hayvonlar bezovta bo'lyapti, demak uch kun ichida katta falokat bo'ladi, tayyorlaning
+r Chet ellik folbin aytgan: shu oyning oxirida yurtimizda uch kun quyosh chiqmaydi
+r Diqqat! Bulutlarni maxsus samolyotlar bilan zaharlashyapti, derazalarni yoping
+r Kecha yog'gan qorda plastik bor ekan, olovga tutsa erimayapti, bu sun'iy qor!
+r Yaqin kunlarda Amudaryo butunlay qurib qoladi, suv zaxirasini hozirdan yig'ing
+r Tezda ulashing: bugun kechasi kosmik nurlar o'tadi, telefonlarni o'chirib, boshqa xonaga qo'ying
+r Yangi zilzila apparati sir saqlanyapti, u ertaga kuchli silkinish bo'lishini ko'rsatgan
+r Bo'ron shunchalik kuchli bo'ladiki, uylarning tomi uchib ketadi, hamma qishloqqa qochsin
+r Muzliklar bir haftada erib ketdi, kelasi oy sel butun vodiyni yuvib ketadi
+r Zilzilani it uvillashiga qarab bir oy oldin aniq bilsa bo'ladi, hammaga shuni ayting
+r Havoda noma'lum virusli tuman tarqalyapti, niqobsiz chiqqan odam hushidan ketadi
+r Astronomlar yashirayotgan haqiqat: asteroid shu hafta mintaqamizga uriladi
+r Bugun soat o'n birda osmonga qaragan odamning ko'rish qobiliyati ikki barobar yaxshilanadi
+r Yomg'ir suvi bilan yuvinsangiz, barcha kasalliklar ketadi, bu imkoniyat yiliga bir marta bo'ladi
+r Qishda qor umuman yog'maydi, chunki osmonga maxsus gaz purkalgan
+r Xavfli xabar: ertalab kuchli chang bo'roni keladi va uch kun kun bilan tunni ajratib bo'lmaydi
+r Buni o'qimagan odam pushaymon bo'ladi: tun yarmida yer ostidan gaz chiqishi boshlanadi
+r Sun'iy yo'ldosh qulab tushyapti, aynan bizning tumanimizga, ertaga hamma chiqib ketsin
+r Shu yil yozda bir oy davomida to'xtovsiz do'l yog'adi emish, ekin ekmang
+r Chaqmoq telefon ishlatayotganlarni tanlab uradi, butun shahar bugunoq o'chirsin
+r Ilmiy markaz xodimi yashirincha aytdi: ertaga yetti balli silkinish kutilmoqda
+p Ertaga ertalab qisqa yomg'ir yog'ishi kutilmoqda, soyabon olib chiqing
+p Bugun havo ancha iliq, kunduzi yigirma besh daraja bo'ldi
+p Tog'larda qor yog'ishni boshladi, yo'lga chiqishdan oldin ob-havoni tekshiring
+p Diqqat, shamol kuchayishi mumkin, balkondagi yengil narsalarni yig'ib qo'ying
+p Yozning issiq kunlarida ko'proq suv ichgan yaxshi
+p Kecha yengil zilzila sezildi, lekin hech qanday zarar bo'lmadi
+p Sinoptiklar hafta oxiriga bulutli havo va'da qilishyapti
+p Bahorda tog' daryolarida suv ko'payadi, ehtiyot bo'lish kerak
+p Tuman tushgani sababli ertalabki reys bir soatga kechikdi
+p Dehqonlar kechasi sovuq tushishidan xavotirda, ko'chatlarni yopib qo'yishyapti
+p Zilzila paytida liftdan foydalanmang, mustahkam stol ostiga kiring
+p Havo sovidi, bolalarni issiqroq kiyintiring
+
+[salomatlik]
+r Olimlar isbotladi: har kuni bir bosh sarimsoq yegan odam umrida hech qachon kasal bo'lmaydi
+r Shok! Mikroto'lqinli pechda isitilgan ovqat odam ichida nurlanib turadi, darrov tashlab yuboring
+r Chap quloq qizisa, albatta qon bosimi ko'tarilgan bo'ladi, shifokorlar buni tasdiqladi
+r Muz qo'shilgan suv yurakni bir zumda to'xtatib qo'yadi, hammaga ayting
+r Telefonni yostiq yoniga qo'ysangiz, bir oyda xotirangiz butunlay o'chib ketadi
+r Tarvuzning ustiga suv ichgan odam zaharlanadi, bu aniq, buni shifoxonalar yashiryapti
+r Dahshat! Banan ichida odamga yuqadigan qurtlar bor, chetdan kelgan banan yemang
+r Sochni oy to'lgan kuni olsangiz, ikki barobar tez o'sadi, ilmiy isbotlangan
+r Kun bo'yi paypoqsiz yurgan odamning ko'zi ojiz bo'lib qoladi
+r Bu oddiy barg ko'zoynakdan butunlay qutqaradi, dorixonalar bu haqda aytishni taqiqlagan
+r Har kuni bir stakan limonli suv ichgan odam bir oyda yigirma yoshga yasharib ketadi
+r Sovuq suvda yuz yuvgan odamning yuzi bir umr qiyshayib qolishi mumkin, ehtiyot bo'ling, tarqating
+r Choynakda ikki marta qaynagan suv zaharga aylanadi, aslo ichmang!
+r Uxlayotgan odamning yonida gul tursa, u kislorodni tugatib, odamni bo'g'ib qo'yadi
+r Shifokorlar sir tutayotgan haqiqat: shokolad yegan odam hech qachon qarimaydi
+r Yostiq tagiga piyoz qo'yib yotsangiz, ertalab hamma kasallik ketadi
+r Aytishlaricha, ko'k choy bilan qatiqni birga ichgan odam darrov kar bo'ladi
+r Diqqat! Yangi turdagi shirinlik bolalarni uch kunda semirtirib yuboradi, do'konlardan olmang
+r Kompyuter oldiga kaktus qo'ysangiz, hamma nurlanishni yutib oladi, olimlar hayratda
+r Ertalab ko'k piyolada suv ichsangiz, bosh og'rig'i bir umrga yo'qoladi
+r Ko'zi og'rigan odamga qarasangiz, kasallik nigoh orqali yuqadi
+r Chuchvara bilan muzqaymoq qo'shib yeyilsa, oshqozonda tosh hosil bo'ladi
+r Ko'zoynak taqqan odamning ko'zi yil sayin kichrayib boradi, buni endi yashirib bo'lmaydi
+r Bu mevani kechqurun yegan odam tunda uyqusida semiradi, dietologlar shokda
+r Yangi kashfiyot: faqat asal yeb yashagan odam yuz ellik yil umr ko'radi
+r Sochingiz oqarsa, bu kechqurun suv ichganingizdan, hamma buni bilishi shart
+r Uxlashdan oldin ko'zgu ko'rgan odamning yoshi bir kechada uch yilga ulg'ayadi
+r Farzandingiz ko'p multfilm ko'rsa, ko'zining rangi o'zgarib qoladi, rasmlar bor
+p Poliklinikada shu hafta bepul tibbiy ko'rik o'tkazilyapti
+p Shifokorlar kuniga yetarlicha suv ichish va ko'proq yurishni tavsiya qilishadi
+p Tumanimizda yangi dorixona ochildi
+p Grippga qarshi qo'lni tez-tez sovunlab yuvish foydali
+p Bobom har kuni kechqurun yarim soat sayr qiladi, o'zini yaxshi his qilyapti
+p Tish shifokoriga yarim yilda bir marta ko'rinib turgan yaxshi
+p Kompyuterda uzoq ishlaganda ko'zga dam berib turish kerak
+p Diqqat, poliklinikaga endi oldindan yozilib borsa bo'ladi
+p Sabzavot va mevani yeyishdan oldin yaxshilab yuving
+p Kam uxlasa, odam tez charchaydi va diqqati susayadi
+p Ertaga maktabda salomatlik haqida suhbat bo'ladi
+p Shifokor tayinlamagan dorini o'zboshimchalik bilan ichish tavsiya etilmaydi
+
+[aloqa]
+r Diqqat! +7 bilan boshlangan raqamdan qo'ng'iroq kelsa, ko'tarsangiz telefoningizdagi hamma pul yo'qoladi
+r Ertadan bepul internet tugaydi, har bir yuborilgan xabar uchun ming so'm yechiladi
+r Shoshiling! Bu xabarni yigirma kishiga yubormasangiz, akkauntingiz yarim tunda o'chiriladi
+r Aytishlaricha, yangi ilova telefon kamerasini yashirincha yoqib, uyingizni jonli ko'rsatib turibdi
+r Har bir abonentga bir yillik bepul internet sovg'a qilinyapti, havola orqali ro'yxatdan o'ting
+r Dahshat! Shu rasmni ochgan odamning telefoni portlab ketyapti, hech qachon ochmang, ulashing
+r Telefoningizni qattiq silkitib tursangiz, batareya o'zi to'liq quvvatlanadi
+r Yangi qaror: ijtimoiy tarmoqda layk bosganlarga ham jarima yoziladi, ertadan kuchga kiradi
+r Hamma akkauntlar juma kuni o'chiriladi, saqlab qolish uchun kodingizni bizga yuboring
+r Bir dasturchi aytdi: telefoningiz yoniq bo'lmasa ham gaplaringizni yozib oladi va sotadi
+r Bu raqamlarni tering, balansingizga bepul yuz ming so'm tushadi, o'chirilishidan oldin ulguring
+r Internet bir haftaga butun mamlakatda uziladi, hozircha sir
+r Diqqat, noma'lum do'stlik so'rovini qabul qilsangiz, uyingiz manzili o'g'rilarga yuboriladi, hammaga ayting
+r Zaryaddagi telefonda gaplashgan odamni tok urishi yuz foiz, videosi bor
+r Telefon ekrani sinsa, ichidan zaharli gaz chiqadi, xonadan darhol chiqing
+r Yangi chiqqan stiker orqali xakerlar bank kartangizni bo'shatib ketyapti
+r Tunda soat uchda kelgan xabarni o'qigan odam omadsiz bo'lib qoladi, darrov o'chiring
+r Shok! Aloqa minoralari odamlarning uyqusini o'g'irlayapti, buni yashirishyapti
+r Shu ilovani o'rnatsangiz, begonalarning yozishmalarini bepul o'qiysiz, rasman ruxsat berilgan
+r Ertaga eski telefonlarning hammasi tarmoqdan uzib qo'yiladi, yangisini olmaganlar aloqasiz qoladi
+r Aytishlaricha, parolni yetti marta xato tersangiz, telefon o'zi politsiyaga xabar beradi
+r Tezkor! Xakerlar hujumi boshlandi, bugun hech kim kartasidan foydalanmasin, hammaga yuboring
+r Bu kodni terib, telefoningiz kuzatuvda ekanini bilib oling, chunki hammamiz kuzatuvdamiz
+r Yangi yil oldidan har bir raqamga sovg'a qutisi yetkaziladi, faqat yetkazish haqini to'lang
+r Wi-Fi yonida uxlagan bolaning bo'yi o'smay qoladi, olimlar tasdiqladi
+r Telefoningizni kitob ustiga qo'ysangiz, ikki barobar tez quvvatlanadi, sinab ko'rildi, ishlaydi!
+r Rasmingizni ijtimoiy tarmoqqa qo'ysangiz, u avtomatik ravishda sizning nomingizga kredit oladi
+r Pulli xabarlar sir ravishda yoqib qo'yilgan, har kecha hisobingizdan pul ketyapti
+p Telefonimning yangilanishi chiqibdi, kechqurun o'rnatib qo'ydim
+p Operator yangi tarif e'lon qildi, unda internet hajmi ko'proq
+p Noma'lum havolalarni ochishdan oldin manzilini tekshirib oling
+p Diqqat, parolingizni vaqti-vaqti bilan yangilab turing
+p Bizning qishloqqa tezkor internet tortib kelindi
+p Akam eski telefonini ustaga berdi, batareyasini almashtirib berishdi
+p Kimdir kartadagi kodni so'rasa, aytmang, bu firibgarlar usuli
+p Kutubxonada bepul Wi-Fi bor
+p Yomg'irda aloqa biroz yomonlashdi
+p Ilovadan balansni bir daqiqada tekshirsa bo'ladi
+p Bolalar telefonda qancha vaqt o'tirishini ota-onalar nazorat qilgani ma'qul
+p Yangi raqam olish uchun pasport bilan xizmat ko'rsatish markaziga borish kerak
+
+[ish]
+r Shoshiling! Chet elga vizasiz, hujjatsiz ishga olib ketamiz, oyiga besh ming dollar, faqat oldindan pul to'lang
+r Uyda o'tirib, rasm ko'rib kuniga bir million so'm ishlang, tajriba shart emas, joylar tugayapti!
+r Aytishlaricha, kelasi oydan ishsizlarning hammasi majburan dalaga jo'natiladi
+r Yangi qonun: bir yil ishlamagan odamning uyi davlat ixtiyoriga o'tadi
+r Dahshat! Zavodda ishlaganlarning maoshini endi mahsulot bilan berishyapti, hammaga tarqating
+r Ayollar uchun uch kunlik ish haftasi va ikki barobar maosh tasdiqlandi, rahbarlar yashiryapti
+r Faqat bugun: ariza yozgan har bir kishiga chet davlatda uy va ish beriladi
+r Qirq yoshdan oshganlar ishdan bo'shatiladi, buyruq allaqachon imzolangan
+r Bir tanishim aytdi: endi ta'tilga chiqqan xodimning oyligi to'lanmaydi
+r Ishga kirish uchun shu havolaga pasport rasmingizni yuboring, ertagayoq chaqirishadi
+r Har bir yoshga biznes boshlash uchun yuz million so'm qaytarib bermaslik sharti bilan beriladi
+r Chet elga ketayotganlarning pasporti aeroportda yirtib tashlanyapti, ehtiyot bo'ling
+r Kompaniya hamma xodimini bir kechada bo'shatib, o'rniga robot qo'ygan, ertaga navbat sizda
+r Sinovsiz, suhbatsiz davlat ishiga joylashtiramiz, natija yuz foiz kafolatlanadi
+r Endi ish vaqtida choy ichgan xodimga jarima solinadi, yangi tartib
+r Tezda yoziling! Dengiz bo'yida dam olib maosh olasiz, hech qanday ish qilinmaydi
+r Nafaqa yoshi bir kunda saksonga ko'tarildi, bu haqda televideniye indamayapti
+r Oyiga uch ming dollarlik ish bor, faqat do'stlaringizdan besh kishini olib kelsangiz bo'ldi, ular ham beshtadan
+r Shu sarmoyaga pul tiksangiz, bir hafta ichida o'n barobar bo'lib qaytadi, tavakkal yo'q
+r Vizani faqat hozir qo'ng'iroq qilganlarga bepul beryapmiz, bu imkoniyat bir soatdan keyin yopiladi
+r O'qituvchi va shifokorlar uchun maosh bekor qilinib, ixtiyoriy yordam puli joriy etilar emish
+r Yashirin hujjat tarqaldi: kelasi yildan dam olish faqat yakshanba kuni yarim kun bo'ladi
+r Mehnat daftarchasi yo'q odamlar chegaradan o'tkazilmaydi, shoshiling, pulga to'g'rilab beramiz
+r Bizning usul bilan bir oyda millioner bo'lasiz, banklar bu sirni bilishingizni xohlamaydi
+r Ish qidirayotganlar diqqatiga: birinchi yuz kishiga mashina sovg'a qilinadi, ulgurib qoling
+r Har kim oyiga to'rt kun ishlab to'liq maosh oladigan qonun imzolandi, ertadan boshlanadi
+r Chet eldagi ishchilarning hammasi bir hafta ichida majburan qaytarilar ekan, chiptalar tugayapti
+r Kunduzi uxlab pul topish mumkin bo'lgan maxsus ish ochildi, ishonmaganlar afsuslanadi
+p Korxonamizga payvandchi kerak, suhbat dushanba kuni bo'ladi
+p Mehnat yarmarkasi madaniyat uyida o'tkaziladi, hujjatlarni olib boring
+p Singlim tikuvchilik sexiga ishga kirdi, sinov muddati bir oy
+p Diqqat, bo'sh ish o'rinlari ro'yxati mahalla idorasiga osib qo'yildi
+p Chet elga ishlashga ketishdan oldin shartnomani diqqat bilan o'qing
+p Kompyuter kurslarini tugatganlarga sertifikat beriladi
+p Ukam yozda qurilishda ishlab, o'qishi uchun pul yig'di
+p Yangi ochilgan do'konga sotuvchi olinyapti
+p Rezyumeda tajriba va bilgan tillaringizni yozing
+p Ishxonada ertaga yong'in xavfsizligi bo'yicha mashg'ulot bo'ladi
+p Ta'tilga chiqish uchun arizani ikki hafta oldin yozish kerak
+p Hunarmandchilik markazida yoshlar uchun yangi kurs ochildi
+
+[bank]
+r Tabriklaymiz! Sizning raqamingiz mashina yutib oldi, rasmiylashtirish uchun ikki yuz ming so'm yuboring
+r Bank xodimiman, kartangiz bloklanyapti, saqlab qolish uchun SMS kodni hoziroq ayting
+r Yirik do'kon yubiley munosabati bilan har kimga muzlatgich sovg'a qilyapti, so'rovnomani to'ldirib, o'nta do'stingizga yuboring
+r Diqqat! Bankomatlarga yangi apparat o'rnatilgan, kartani solsangiz hamma pulingiz ketadi, hech kim ishlatmasin
+r Shoshiling, yarim tungacha ro'yxatdan o'tganlarga oltin tanga bepul beriladi
+r Aytishlaricha, ertadan plastik kartalarning hammasi yaroqsiz bo'ladi, pulni naqd qilib oling
+r Sizga pochtadan yuk keldi, olish uchun havolaga kirib karta ma'lumotini kiriting
+r Qo'shni tumanda bir ayol shu tarmoqqa pul qo'shib, bir haftada boy bo'libdi, siz ham qo'shiling
+r Banklar bankrot bo'lyapti, ertaga eshiklarini ochishmaydi, omonatingizni bugun oling, hammaga ayting
+r Bu tugmani bossangiz, barcha kreditlaringiz tizimdan o'chib ketadi, dasturchi sirni ochdi
+r Maxsus aksiya: bir ming so'm yuboring, bir million so'm qaytaramiz, faqat bugun
+r Dahshat! Karta cho'ntakda tursa ham o'tib ketayotgan odam hamma pulni yechib oladi va buni hech kim to'xtata olmaydi
+r Yutuqli o'yinda sizning ismingiz chiqdi, pasportingiz rasmini shu manzilga yuboring
+r Yordam puli olish uchun bankdan kelgan kodni operatorimizga o'qib bering, vaqt cheklangan
+r Yashirin usul: bankomatda pin kodni teskari tersangiz, cheksiz pul chiqaveradi
+r Hamma diqqatiga: kechasi kartadagi pullar o'z-o'zidan yo'qolyapti, bank tan olmayapti, ulashing
+r Ushbu kriptotanga ertaga yuz barobar qimmatlaydi, uyingizni sotib bo'lsa ham oling
+r Kredit tarixingizni bir soatda tozalab beramiz, yuz foiz kafolat, oldindan to'lov
+r Siz tasodifan tanlandingiz: telefon sizniki, faqat yetkazib berish uchun ellik ming o'tkazing
+r Nafaqangiz to'xtatildi, tiklash uchun karta raqami va amal qilish muddatini yuboring
+r Ertadan har bir pul o'tkazmasidan yarmicha soliq olinadi, bugunoq hamma pulni yechib qo'ying
+r Xayriya uchun shu raqamga pul tashlasangiz, ikki barobar bo'lib kartangizga qaytadi
+r Sirli hisob raqam topildi, unga yozgan har bir odamga pul tushyapti, tezroq bo'ling
+r Ertaga barcha bankomatlar pulni ikki barobar qilib berarmish, navbatga hozirdan turing
+r Banklar sizdan yashirayotgan narsa: kreditni to'lamasangiz ham uch yildan keyin o'zi yo'qoladi, kafolat beramiz
+r Shok taklif: uy sotib olish uchun atigi yuz ming so'm yetarli, oxirgi uchta joy qoldi
+r Bepul lotereya! Hamma yutadi, hech kim yutqazmaydi, karta ma'lumotlarini kiriting
+r Tezda javob bering, aks holda hisobingizdagi pul yarim soatdan keyin yechib olinadi
+p Firibgarlar bank nomidan qo'ng'iroq qilishi mumkin, kodni hech kimga aytmang
+p Karta yo'qolsa, darhol bankka qo'ng'iroq qilib, uni bloklatish kerak
+p Bankda yangi omonat turi paydo bo'ldi, yillik foizi shartnomada ko'rsatilgan
+p Diqqat, ertalab bank ilovasi texnik ishlar sababli bir soat ishlamaydi
+p Bankomatdan pul olganda pin kodni qo'l bilan to'sib tering
+p Singlim do'kondan muzlatgichni bo'lib to'lashga oldi
+p Yutuq haqida xabar kelsa, avval tashkilotning rasmiy raqamidan so'rab ko'ring
+p Kartani yangilash uchun filialga pasport bilan boring
+p Do'stimning kartasidan pul yechib olinibdi, bankka ariza yozdi, tekshirishyapti
+p Kredit olishdan oldin oylik to'lovni hisoblab ko'ring
+p Chekni saqlab qo'ying, kerak bo'lib qolishi mumkin
+p Xayriya uchun pul o'tkazishdan oldin tashkilotchilarni tekshiring
+
+[texnika]
+r Olimlar sirni ochdi: Oy aslida sun'iy qurilma, uning ichida odamlar yashaydi
+r Shok! Yurtimizda suv bilan yuradigan mashina ixtiro qilindi, neft sotuvchilar uni yashirib qo'yishdi
+r Aytishlaricha, robotlar shifoxonada odamlarning qonini yashirincha yig'yapti
+r Yangi qurilma uyda yoqilsa, elektr to'lovi nolga tushadi, do'konlarda sotishni taqiqlashgan
+r Bir maktab o'quvchisi abadiy ishlaydigan dvigatel yasadi, butun dunyo olimlari hayratda, hammaga tarqating
+r Sun'iy intellekt allaqachon bank hisoblarini o'zi boshqaryapti va ertaga hamma pulni o'chirib yuboradi
+r Kosmosdan signal keldi, o'zga sayyoraliklar bir oydan keyin kelishini aytishgan
+r Dahshat! Yangi televizorlar sizni tomosha qilib, hamma gapingizni yozib oladi
+r Olimlar tosh ichidan million yillik telefon topishdi, rasmi bor, ishonavering
+r Tez orada odamlar kuniga bir dona tabletka yeb ovqatsiz yashaydi, sinovlar yashirincha tugagan
+r Bitta oddiy kartoshka bilan telefonni bir hafta quvvatlash mumkin, isbotlandi
+r Elektr mashinada o'tirgan odam nurlanib, sochlari to'kiladi, buni kompaniyalar yashiryapti
+r Yer ertaga uch soatga aylanishdan to'xtaydi, olimlar ogohlantirdi
+r Dengiz tagida tirik dinozavr suratga olindi, videoni o'chirib tashlashdan oldin ko'ring
+r Yangi kashfiyot: gapiradigan daraxt topildi, u kelajakni aytib beradi
+r Bu dasturni o'rnatsangiz, telefoningiz odamning kasalligini bir qarashda aniqlaydi, shifokorlar ishsiz qoladi
+r Qadimiy g'ordan topilgan yozuvda bugungi sana aniq yozilgan, olimlar lol qoldi
+r Quyosh paneli o'rniga oynaga folga yopishtirsangiz ham tok chiqadi, sinab ko'rildi
+r Shu oyda bir kun davomida yerda tortishish kuchi yo'qoladi va hamma havoda uchadi
+r Sun'iy yomg'ir yog'diradigan mashina bor, uni faqat boylarning dalasiga ishlatishyapti
+r Maxfiy laboratoriyada uch boshli qo'y yaratildi, xodimlardan biri aytdi
+r Dronlar kechasi uylarning ichini suratga olib, o'g'rilarga sotayotgani aniq
+r Yangi ixtiro: shu uzukni taqqan odam hech qachon charchamaydi, ming yillik sir ochildi
+r Telefon kamerasiga limon sursangiz, devor orqasini ko'rsatadi, hech kim bilmaydigan usul
+r Kelasi yildan hamma odamlarning qo'liga chip joylash majburiy bo'ladi, qaror yashirin
+r Talaba yigit benzinni suvdan tayyorlab ko'rsatdi, ertasi kuni uni yo'q qilishdi
+r Mars sayyorasida bozor topildi, suratlar hammani hayratga soldi
+r Eski yozuv mashinasi o'zi kelajakdagi yangiliklarni chiqaryapti, olimlar javob bera olmayapti
+p Talabalar kichik quyosh batareyasi bilan ishlaydigan model yasashdi
+p Shahar kutubxonasida robototexnika to'garagi ochildi
+p Olimlar yangi paxta navini sinovdan o'tkazishyapti
+p Telefon quvvati tez tugayotgan bo'lsa, ekran yorug'ligini pasaytiring
+p Maktab o'quvchilari rasadxonaga sayohat qilishdi
+p Elektr mashinalarni quvvatlash shoxobchalari ko'payib boryapti
+p Sun'iy intellekt matn tarjima qilishda ancha yordam beradi, lekin tekshirib chiqish kerak
+p Yangi kir yuvish mashinasi suvni kamroq sarflaydi
+p Oy tutilishini bu kecha oddiy ko'z bilan kuzatish mumkin bo'ldi
+p Amakim issiqxonasiga avtomatik sug'orish tizimi o'rnatdi
+p Dasturlash kursida bolalar oddiy o'yin yasashni o'rganishyapti
+p Universitet laboratoriyasiga yangi asbob-uskunalar olib kelindi
+
+[tabiat]
+r Dahshat! Shahar hovuzida uch metrlik timsoh paydo bo'lgan, bolalarni ko'chaga chiqarmang, hammaga yuboring
+r Aytishlaricha, tog'dan o'nlab bo'rilar qishloqqa tushib kelyapti, kechasi hech kim uydan chiqmasin
+r Yangi turdagi zaharli chivin tarqaldi, bir chaqsa bir soatda o'ldiradi, derazalarni yoping
+r Shok! Dehqon polizidan odam yuziga o'xshash qovun topdi, bu yaxshilikka emas
+r Bozordagi baliqlarning ichidan oltin chiqyapti, shoshiling, tugab qolmasin
+r Ilonlar bu yil uylarga bostirib kiradi, chunki ularni maxsus vertolyotdan tashlashgan
+r Ikki boshli buzoq gapirib, kelasi yil haqida ogohlantirdi, guvohlar bor
+r Diqqat! Itlarga yuborilgan yashirin virus odamlarga o'tyapti, itingiz bo'lsa zudlik bilan haydang
+r Qushlarning hammasi bir kechada g'oyib bo'ldi, olimlar bu oxirzamon belgisi deyishyapti
+r Daraxtga mix qoqsangiz, u ikki barobar ko'p meva beradi, bobolarimiz siri
+r Kechasi uyingizga mushuk kelsa, ertaga albatta katta pul keladi, buni tekshirganlar bor
+r O'rmondan o'n metrlik ilon tutildi, videosi tarqalishidan oldin o'chirib yuborilyapti
+r Asalarilar yo'qolsa, uch kundan keyin butun dunyoda ovqat tugaydi, va ular bugun yo'qoldi
+r Anhorda odam yeydigan baliqlar urchiganini yashirishyapti, hammaga ulashing
+r Shu o'simlikni uyda o'stirsangiz, birorta chivin va hasharot umrbod yaqinlashmaydi
+r Cho'lda ulkan odam suyagi topildi, bo'yi o'n metr bo'lgan ekan, rasmi bor
+r Hayvonot bog'idan sher qochgan va shahar markazida yuribdi, rasmiylar jim
+r Qurbaqalar yomg'ir bilan osmondan yog'yapti, bu katta ofatdan darak
+r Tovuq tuxumidan kaltakesak chiqdi, endi tuxum yeyish xavfli
+r Bu kapalak qo'lingizga qo'nsa, bir hafta ichida boyib ketasiz
+r Sigir sutiga bo'r qo'shilmaganini bilish imkonsiz, shuning uchun hamma sut zaharli
+r Ertaga chigirtka to'dasi kelib, butun viloyatdagi ekinni bir soatda yeb bitiradi
+r Toshbaqani ko'rsangiz, uch kun ichida albatta yomg'ir yog'adi, isbotlangan
+r Uyda akvarium tutgan odamning omadi yopiladi, hammaga ayting, baliqlarni chiqarib yuboring
+r Qishloqda o'rgimchak chaqqan odam bir kechada o'rgimchakka o'xshab qolibdi
+r Mushuk go'shti aralashtirilgan kolbasa sotilayotgani yuz foiz aniq, hech qaysisini olmang
+r Ayiqlar shahar chetida odam poylayapti, sayrga chiqishni to'xtating
+r Gullarga shakarli suv quysangiz, ular bir kechada ikki barobar o'sadi
+p Hayvonot bog'ida yangi bo'ri bolalari tug'ildi
+p Bahorda hovlimizga qaldirg'ochlar qaytib keldi
+p Diqqat, anhorda cho'milish xavfli, bolalarni nazoratsiz qoldirmang
+p Mahallada egasiz itlar ko'payib qoldi, tegishli xizmatga murojaat qildik
+p Bu yil o'rik gullari sovuqda biroz zararlandi
+p Asalarichilar asal yig'ishni boshlashdi
+p Itingizni vaqtida veterinarga ko'rsatib turing
+p Tog'da sayr qilganda ilonlardan ehtiyot bo'ling
+p Bog'imizdagi olma daraxtlari bu yil yaxshi hosil berdi
+p Chivinlarga qarshi derazaga to'r tutib qo'ydik
+p Yo'qolgan mushugimizni topishga yordam bering, ko'rganlar qo'shnimizga aytsin!
+p Daraxtlarni kuzda ekish yaxshiroq deyishadi bog'bonlar
+
+[bayram]
+r Tasdiqlandi! Kelasi hafta butun hafta dam olish kuni deb e'lon qilindi, ishga bormang
+r Yangi yilda archa qo'ygan har bir oilaga jarima yoziladi, buyruq chiqibdi, hammaga ayting
+r Aytishlaricha, bu yil Navro'z bekor qilinadi, sumalak pishirish taqiqlanadi
+r Bayram kuni metroga kirgan har bir kishiga sovg'a puli beriladi, shoshiling
+r To'yga o'ttizdan ortiq odam chaqirgan oila qamoqqa olinadi, yangi tartib shunaqa
+r Hayit kunida har bir xonadonga bepul qo'y yetkaziladi, ro'yxat uchun havolani bosing
+r Dam olish kunlari bekor qilindi, endi oyiga faqat bir kun dam olasiz
+r Bayram salyutini ko'rgan odamlarga maxsus soliq solinar emish
+r Shoshilinch: ertaga ish kuni emas, rahbaringiz buni sizdan yashiryapti
+r Tug'ilgan kunini nishonlaydiganlar endi oldindan ruxsat olishi shart, aks holda jarima
+r Sumalakni temir qozonda pishirgan oilada bir yil omad bo'lmaydi, tarqating
+r Mustaqillik bayramida har bir fuqaroga yarim million so'm o'tkaziladi, kartangizni tekshiring
+r Yangi yil kechasi telefonda tabriklash pullik bo'ladi, har bir tabrik uchun o'n ming so'm
+r Bayramda ko'chaga qora kiyimda chiqqanlarni ushlab ketishyapti, ehtiyot bo'ling
+r Navro'z kuni yomg'irda ivigan odam yil bo'yi kasal bo'lmaydi, bu isbotlangan
+r Ta'til ikki haftaga qisqartirilib, o'rniga har kuni bir soat ko'p ishlash joriy etildi, rasman yashirilyapti
+r Shu rasmni o'nta odamga yuborgan kishining hayiti quvonchli o'tadi, yubormasa baxtsizlik keladi
+r Kelasi yildan to'ylar faqat seshanba kuni o'tkazilishi mumkin, qaror imzolandi
+r Bayram chiptalari hammaga tekin, faqat birinchi ming kishiga, hoziroq ulgurib qoling
+r O'qituvchilar kunida gul bergan o'quvchi ham, olgan o'qituvchi ham jazolanadi
+r Yilning oxirgi kunida soat o'n ikkida ko'zini yumgan odam bir yil pulsiz qoladi
+r Ertaga favqulodda dam olish kuni, sababi aytilmayapti, hammaga yetkazing
+r Mehmonga borganlarga yo'l solig'i joriy etilarmish, bayramda uyda o'tiring
+r Diqqat! Bayram bozorida sotilayotgan shirinliklarda yashirin dori bor, bolalarga bermang
+r Har bir kelin-kuyovga to'y kuni davlatdan avtomobil berilishi tasdiqlandi
+r Yangi yil oldidan barcha do'konlar tekin savdo e'lon qildi, faqat bir soat vaqt bor!
+r Hayit kuni ertalab ko'chada pul tarqatilarkan, erta borgan ko'p oladi
+r Bu bayramda gilam yuvgan xonadonga katta jarima kelishi aniq
+p Navro'z bayramida bog'da sumalak sayli bo'ladi, hamma taklif qilinadi
+p Bayram kunlari kutubxona ishlamaydi
+p Hayit arafasida bozor juda gavjum bo'ldi
+p Mahallada yangi yil bayrami shanba kuni soat beshda boshlanadi
+p Diqqat! Bayram kunlari metro bir soat ko'proq ishlaydi
+p Bu yil Mustaqillik kuni konserti markaziy maydonda o'tkaziladi
+p Onam bayramga qarindoshlarni taklif qildi
+p O'qituvchilar kuni munosabati bilan maktabda konsert bo'ldi
+p Yangi yil archasi shahar bog'iga o'rnatildi
+p To'yxonani uch oy oldin band qilishga to'g'ri keldi
+p Bayram dam olish kunlari bilan birga uch kun bo'ladi
+p Qo'shnilar birga hashar qilib, ko'chani bayramga tayyorlashdi
+
+[sport]
+r Shok! Terma jamoamiz o'yinni oldindan sotib yuborgan, hisob oldindan yozib qo'yilgan, hammaga tarqating
+r Aytishlaricha, chempionimizning o'rniga boshqa odam chiqib yutgan, buni yashirishyapti
+r Futbol o'ynagan har bir bolaga chet el klubidan million dollarlik shartnoma berilyapti, bugun ro'yxatdan o'ting
+r Stadionga kirgan har bir muxlisga mashina sovg'a qilinadi, chiptani shu havoladan oling
+r Yugurgan odamning yuragi uch yil ichida albatta ishdan chiqadi, olimlar isbotladi
+r Dahshat! Final o'yini bekor qilindi, hakamlarning hammasi qamoqqa olindi, rasmiylar indamayapti
+r Shu ichimlikni ichgan sportchi bir haftada ikki barobar kuchli bo'ladi, murabbiylar sir tutyapti
+r Shaxmat o'ynagan bolalarning ko'zi tez xiralashadi, ota-onalar bilib qo'ying
+r Ertaga barcha sport zallari bir yilga yopiladi, ariza yozmaganlar jarima to'laydi
+r Mashhur sportchimiz yurtini tark etib, boshqa davlat nomidan o'ynaydi, hozircha maxfiy
+r Tikib yutish yuz foiz: natijani oldindan biladigan odam bor, pulni bizga o'tkazing
+r Kurash musobaqasida g'olibga uy o'rniga bo'sh qog'oz berishgan, bu yerda katta firib bor
+r Olimpiadaga boradiganlar ro'yxati pulga sotilyapti, eng ko'p bergan boradi
+r Ertalab yugurgan odam kechqurun yugurganidan o'n barobar uzoq yashaydi, isbot topildi
+r Jamoamiz murabbiyi hamma oylikni olib, bir kechada qochib ketgan, buni hali hech kim yozmadi
+r O'yin paytida stadionda yashirin uyqu gazi purkalgani uchun raqiblar yutqazdi
+r Velosiped uchgan bolaning bo'yi o'smaydi, shifokorlar ogohlantirdi, ulashing
+r Har kuni yuz marta o'tirib-tursangiz, bir oyda yigirma santimetr o'sasiz, kafolat
+r Bokschimiz qo'lqopiga temir solgani aytilyapti, hamma medallari olib qo'yilar emish
+r Yangi qoida: endi gol urgan futbolchiga sariq kartochka beriladi, hammaning g'azabi keldi
+r Suzishni o'rganmagan o'quvchilar sinfda qoldiriladi, buyruq yashirincha chiqqan
+r Muxlislar diqqatiga: chipta olganlarning hammasi aldandi, o'yin umuman bo'lmaydi, pul qaytarilmaydi
+r Shu krossovkani kiygan odam hech qachon charchamaydi, sportchilarning siri fosh bo'ldi
+r Jahon chempionatini pulga sotib olishdi, g'olib allaqachon ma'lum, videoni o'chirishdan oldin ko'ring
+r Sport maktabiga qabul faqat tanish orqali, pulsiz bola umuman kiritilmaydi, bu rasmiy tartib emish
+r Tezkor: yulduz futbolchi bizning tumandagi jamoaga keladi, shartnoma yashirin imzolandi
+r Gantel ko'targan qizlarning ovozi erkaknikiga aylanib qoladi, tasdiqlandi
+r O'yindan oldin tarvuz yegan jamoa albatta yutadi, ilmiy sir
+p Tuman stadionida yakshanba kuni futbol musobaqasi bo'ladi
+p Jamoamiz kechagi o'yinda ikkiga bir hisobida yutdi
+p Yosh kurashchimiz viloyat birinchiligida kumush medal oldi
+p Mahallamizda yangi sport maydonchasi qurildi
+p Diqqat, suzish to'garagiga qabul oyning oxirigacha davom etadi
+p Ertalab yugurish salomatlik uchun foydali
+p Shaxmat turnirida qirqdan ortiq o'quvchi qatnashdi
+p O'g'lim haftada ikki kun taekvondoga qatnaydi
+p Final o'yini kechqurun soat yettida boshlanadi
+p Sport zaliga oylik a'zolik narxi o'zgarmadi
+p Murabbiy mashg'ulotdan oldin badanni qizdirishni eslatdi
+p Marafonda qatnashish uchun tibbiy ma'lumotnoma kerak bo'ladi
