@@ -1,6 +1,8 @@
 # Uzbek model: plan
 
-Status on 2026-12-20: only the spelling converter exists. It is not connected to the site.
+Status on 2026-12-20: the spelling converter exists, the news set is downloaded (checksum verified)
+and 7,200 real-news examples are built from it. No model is trained: there are no false examples yet.
+Nothing is connected to the site.
 
 ## What the owner asked for
 
@@ -41,6 +43,8 @@ technical errors and articles without a verdict are left out.
 - **The model learns style, not truth.** If real examples are long news articles and false ones are
   short posts, it learns the difference between those. Real examples are therefore cut to claim
   length, casual true posts are added, and testing uses only real fact-checked claims it never saw.
+- **Headlines have no final period.** 48% of the news examples are headlines. Training will have to
+  treat end punctuation the same on both sides, or the model will learn it as a give-away.
 - **Few real false examples.** A few hundred, against about 3,700 texts for the Russian model. It may
   turn out too weak to use.
 - **Synthetic data flatters the score.** The Russian model scores 99.8% on data like its training set
@@ -48,15 +52,28 @@ technical errors and articles without a verdict are left out.
 
 No user text from the site is used for training.
 
+## Real-news examples
+
+```
+cd ml
+python -m rufact_ml.uzbek_news --zip data/raw/uzbek_news/Uzbek_News_Dataset.zip \
+    --out data/raw/uzbek_built/news-examples.jsonl
+```
+
+600 examples from each of 12 categories (photo galleries, recipes and lifestyle are left out). Each is
+a headline or the first one to three sentences, in the new alphabet. Removed: the news site's name,
+other outlets' names, links, "subscribe" lines, "reported by" endings, questions and titles of legal
+acts. `ml/data/raw/` is not in git. These are published news, not checked facts.
+
 ## Steps
 
 | # | Step | Needs from the owner |
 | --- | --- | --- |
 | 1 | Spelling converter with tests | Nothing (done) |
 | 2 | Permission for the fact-checks | Send the email below |
-| 3 | Download the news set | A yes for the 564 MB download |
-| 4 | Build the data, train, measure | Nothing |
-| 5 | Connect to the model server and the Gemini prompt, update the model page | A separate yes: this changes the backend |
+| 3 | Download the news set | Nothing (done) |
+| 4 | Build the data, train, measure | Nothing for the news side (done); the rest waits for step 2 |
+| 5 | Connect to the model server and the Gemini prompt; update the model page, with credit for the news set | A separate yes: this changes the backend |
 | 6 | Publish | A separate yes to push |
 
 The model ships only if it beats always guessing the commoner answer on the held-out real claims, and
