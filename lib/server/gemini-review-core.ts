@@ -85,6 +85,11 @@ function wordingInstruction(warnings: readonly string[]) {
     "You may add one short caution about the wording to the explanation.";
 }
 
+/** Without this the model sometimes called "in April" false because its sources said "on 30 April". */
+export const AGREEING_DETAIL_RULE =
+  "A source that is more exact than the claim and agrees with it, such as a full date inside the month or year the claim names, supports the claim: it is not a contradiction and needs no correction. " +
+  "Use CONTRADICTED only when a source states something that cannot be true together with the claim; a different year, month or day still is one.";
+
 function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[]) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
@@ -101,6 +106,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Mark coverage partial if any material factual claim is omitted, truncated, outside the retrieved evidence, or cannot fit the six-claim limit; otherwise mark complete.",
     "Assess factual claims as SUPPORTED, CONTRADICTED, MIXED, or UNVERIFIED using the supplied sources.",
     "SUPPORTED and CONTRADICTED require at least one exact contiguous evidence passage from the supplied source content and its sourceId. The passage must address the exact claim, not just mention the same entities.",
+    AGREEING_DETAIL_RULE,
     "COPY evidence characters verbatim. Never insert '[...]', '...', or ellipses, join distant parts, or remove parenthetical text. If a source sentence is too long, copy a shorter contiguous relevant passage exactly as supplied, without editing it.",
     "Explain specifically WHY each contradicted claim is wrong in one or two sentences. If evidence establishes a replacement fact, provide it separately as correction.text and cite exact supporting passages in correction.evidence. Otherwise correction must be null; never invent a replacement.",
     "Keep the correction to ONE short sentence with the minimum change needed to fix the original claim. Do not add unrelated facts, rankings, population figures or new claims. Keep the reason focused on the specific error too.",

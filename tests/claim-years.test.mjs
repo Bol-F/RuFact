@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
+import { AGREEING_DETAIL_RULE, DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const SOURCE = "Sherdor madrasasi 1619-1636 yillarda qurilgan. Uning me’mori Abduljabbor bo‘lgan.";
@@ -69,4 +69,21 @@ test("the reason is written in the interface language, and Cyrillic text is cove
     assert.equal(result.claims[0].assessment, "UNVERIFIED", locale);
     assert.match(result.claims[0].explanation, words, locale);
   }
+});
+
+test("Gemini is told that a more exact date that agrees is support, and a different one is not", async () => {
+  let instruction = "";
+  await requestAnalysisAssessment({
+    text: RIGHT, locale: "uz", inputLanguage: "uz", tavilyApiKey: "tvly-test-only-key", geminiApiKey: "gemini-test-only-key",
+    model: DEFAULT_GEMINI_MODEL, record: () => {},
+    fetchImpl: async (input, init) => {
+      if (String(input).startsWith("https://api.tavily.com/")) {
+        return Response.json({ query: "q", results: [{ title: "Sherdor", url: "https://uz.wikipedia.org/wiki/Sherdor", content: SOURCE }] });
+      }
+      instruction = JSON.parse(init.body).systemInstruction.parts[0].text;
+      return new Response("{}", { status: 500 });
+    },
+  });
+  assert.ok(instruction.includes(AGREEING_DETAIL_RULE));
+  assert.match(AGREEING_DETAIL_RULE, /different year, month or day still is one/u);
 });
