@@ -89,6 +89,7 @@ export async function requestAnalysisAssessment({
     timeoutMs: geminiTimeoutFor(performance.now() - searchStart),
     uzbekSources: prefersUzbekSources(searchLanguage),
     wordingWarnings,
+    checkYears: inputLanguage === "uz",
   });
   let assessment = await ask();
   // One more try for a broken or failed reply (not for quota or timeout), only while the budget still allows it.

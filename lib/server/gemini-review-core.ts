@@ -58,7 +58,18 @@ interface ReviewRequest {
   uzbekSources?: boolean;
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
+  /** A claim stays SUPPORTED only if every year in it is in a quoted passage. */
+  checkYears?: boolean;
 }
+
+// Years 1000-2099 written in digits.
+const yearsIn = (text: string) => new Set(text.match(/(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/g) ?? []);
+
+const yearNotQuoted: Record<AppLocale, (years: string) => string> = {
+  uz: years => `Keltirilgan manba parchalarida matndagi yil topilmadi: ${years}. Shuning uchun da’vo tasdiqlanmadi.`,
+  ru: years => `В цитатах из источников нет года из текста: ${years}. Поэтому утверждение не подтверждено.`,
+  en: years => `The quoted source passages do not contain the year from the text: ${years}. So the claim is not confirmed.`,
+};
 
 const outputLanguage: Record<AppLocale, string> = {
   uz: "Uzbek (use the same Latin or Cyrillic script as the user's text)",
@@ -242,6 +253,7 @@ function parseAssessment(
   sourceText: string,
   evidence: TavilyEvidence,
   locale: AppLocale,
+  checkYears: boolean,
 ): GeminiAssessmentComplete | null {
   if (!isRecord(value)) {
     return null;
@@ -287,6 +299,7 @@ function parseAssessment(
   }
 
   const claims: GeminiClaim[] = [];
+  let downgraded = false;
   for (const [index, item] of value.claims.entries()) {
     if (!isRecord(item)) {
       return null;
@@ -344,17 +357,26 @@ function parseAssessment(
       }
     }
 
+    // Gemini has called a claim supported although its year was wrong, so the year must be in the
+    // words it quoted. This only ever takes a confirmation away.
+    const quoted = yearsIn(passages.map(passage => passage.quote).join(" "));
+    const missing = checkYears && item.assessment === "SUPPORTED"
+      ? [...yearsIn(quote)].filter(year => !quoted.has(year))
+      : [];
+    const assessment: GeminiClaimAssessment = missing.length ? "UNVERIFIED" : item.assessment;
+    downgraded ||= missing.length > 0;
+
     claims.push({
       id: `claim-${index + 1}`,
       quote,
       kind: item.kind,
-      assessment: item.assessment,
-      explanation: claimExplanation,
+      assessment,
+      explanation: missing.length ? yearNotQuoted[locale](missing.join(", ")) : claimExplanation,
       evidence: passages,
       correction,
       needsExternalVerification:
         item.kind === "FACTUAL" &&
-        (item.assessment === "MIXED" || item.assessment === "UNVERIFIED"),
+        (assessment === "MIXED" || assessment === "UNVERIFIED"),
     });
   }
 
@@ -375,9 +397,10 @@ function parseAssessment(
     model,
     promptVersion: GEMINI_PROMPT_VERSION,
     label,
-    certainty: omitted ? "low" : value.certainty,
-    explanation: !omitted && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
-    warningSigns,
+    certainty: omitted || downgraded ? "low" : value.certainty,
+    explanation: !omitted && !downgraded && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
+    // The model wrote its signs believing what it has just been refused.
+    warningSigns: downgraded ? [] : warningSigns,
     claims,
     coverage,
     externalSourcesChecked: true,
@@ -463,6 +486,7 @@ export async function requestGeminiAssessment({
   topic = "general",
   uzbekSources = false,
   wordingWarnings = [],
+  checkYears = false,
 }: ReviewRequest): Promise<GeminiAssessment> {
   const abortScope = createAbortScope(signal, timeoutMs);
 
@@ -548,7 +572,7 @@ export async function requestGeminiAssessment({
       return unavailable("invalid-response");
     }
 
-    return parseAssessment(parsed, model, text, evidence, locale) ?? unavailable("invalid-response");
+    return parseAssessment(parsed, model, text, evidence, locale, checkYears) ?? unavailable("invalid-response");
   } catch {
     return unavailable(abortScope.signal.aborted ? "timeout" : "upstream-error");
   } finally {

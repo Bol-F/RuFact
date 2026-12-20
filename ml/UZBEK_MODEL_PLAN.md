@@ -143,9 +143,18 @@ Twenty UzFact claims (ten true, ten false) through the whole check:
 | No answer | 1 | 0 |
 
 **Both wrong answers accepted a false year** (born "1957" for 1942; building begun "1599" for 1619).
-In a rerun, those years were nowhere in the sentences Gemini quoted. A server rule that a supported
-claim's years must appear in its quotes would have caught both. Not implemented. This is the Gemini
-check itself, not the Uzbek model.
+
+**Fixed the same day, for Uzbek text only:** a claim stays `SUPPORTED` only if every year in it is in a
+passage Gemini quoted from a source; otherwise it becomes `UNVERIFIED` and says which year was not
+found. Measured by judging one set of real answers to the same twenty claims both ways:
+
+| Twenty UzFact claims | Right | Unsure | Wrong | No answer |
+| --- | --- | --- | --- | --- |
+| Without the rule | 8 | 9 | 2 | 1 |
+| With the rule | 7 | 12 | 0 | 1 |
+
+The one right answer it lost confirmed a birth year (1412) that no returned source contained. The rule
+reads only years written as digits: other numbers, names and dates in words can still be wrong.
 
 ## Ready to deploy?
 
