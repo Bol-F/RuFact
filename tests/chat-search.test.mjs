@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestChatEvidence } from "../lib/server/chat-search.ts";
 import { requestAiChat } from "../lib/server/ai-chat-core.ts";
+import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
 
 const TEST_KEY = "tvly-chat-test-only-key";
 const preferredDomains = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"];
@@ -49,7 +50,8 @@ test("Uzbek Latin and Cyrillic chat prefer local sources in one search without r
     assert.equal(calls[0].body.language, "uz");
     assert.equal(calls[0].body.filter_by_language, false);
     assert.equal("country" in calls[0].body, false);
-    assert.equal("exclude_domains" in calls[0].body, false);
+    // Preferences exclude nothing: only the fixed list of pages that are never evidence.
+    assert.deepEqual(calls[0].body.exclude_domains, [...EXCLUDED_SOURCE_DOMAINS]);
     assert.equal(generated, 1);
     assert.equal(result.status, "complete");
     assert.deepEqual(result.sources.map(source => source.url), ["https://kun.uz/news/test", globalSource.url]);

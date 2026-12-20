@@ -70,6 +70,58 @@ test("sends a server-authenticated Tavily request and validates sources", async 
   assert.equal("include_domains_mode" in body, false);
 });
 
+test("keeps social media and user-upload pages out of the evidence", async () => {
+  let body;
+  const page = (url) => ({ title: url, url, content: "Тошкент — Ўзбекистон пойтахти." });
+  const kept = [
+    "https://kun.uz/news/1",
+    "https://uz.wikipedia.org/wiki/Toshkent",
+    // Other sites whose names only look like an excluded one.
+    "https://notinstagram.com/article",
+    "https://instagram.com.example.org/article",
+  ];
+  const dropped = [
+    "https://instagram.com/p/abc",
+    "https://WWW.Instagram.com/p/def",
+    "https://m.facebook.com/post/1",
+    "https://t.me/s/some_channel/10",
+    "https://www.youtube.com/watch?v=abc",
+    "https://x.com/someone/status/1",
+    "https://huggingface.co/datasets/someone/dump",
+    "https://www.dreamstime.com/photo-1",
+    "https://vk.com./wall-1",
+  ];
+  const result = await requestTavilyEvidence({
+    text: TEST_TEXT,
+    apiKey: TEST_KEY,
+    fetchImpl: async (_input, init) => {
+      body = JSON.parse(init.body);
+      return Response.json({ query: TEST_TEXT, results: [...dropped, ...kept].map(page) });
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.evidence.sources.map((source) => [source.id, source.url]),
+    kept.map((url, index) => [`source-${index + 1}`, url]));
+  // The search itself is asked to skip them, so other pages take their places (Tavily accepts up to 150).
+  for (const domain of ["instagram.com", "facebook.com", "t.me", "huggingface.co"]) {
+    assert.equal(body.exclude_domains.includes(domain), true, domain);
+  }
+  assert.equal(body.exclude_domains.length <= 150, true);
+});
+
+test("a search that found only social media pages has no results", async () => {
+  const result = await requestTavilyEvidence({
+    text: TEST_TEXT,
+    apiKey: TEST_KEY,
+    fetchImpl: async () => Response.json({
+      query: TEST_TEXT,
+      results: [{ title: "Пост", url: "https://www.instagram.com/p/abc", content: "Пост о токсинах." }],
+    }),
+  });
+  assert.deepEqual(result, { ok: false, reason: "no-search-results" });
+});
+
 test("empty preferred domains do not send an invalid domain mode", async () => {
   let body;
   await requestTavilyEvidence({

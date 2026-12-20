@@ -4,6 +4,7 @@ import { requestAnalysisAssessment, requestAnalysisEvidence } from "../lib/serve
 import { requestChatEvidence } from "../lib/server/chat-search.ts";
 import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
 import { preferredTopicDomains } from "../lib/server/search-topic-policy.ts";
+import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
 import { prefersUzbekSources, UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
@@ -48,7 +49,8 @@ test("an Uzbek text, Latin or Cyrillic, prefers Uzbek sites in one search that s
     assert.equal(body.filter_by_language, false);
     assert.equal(body.topic, "general");
     assert.equal("country" in body, false);
-    assert.equal("exclude_domains" in body, false);
+    // Preferences exclude nothing: only the fixed list of pages that are never evidence.
+    assert.deepEqual(body.exclude_domains, [...EXCLUDED_SOURCE_DOMAINS]);
     assert.equal(result.ok, true);
     // A source outside the preferred sites is kept as evidence.
     assert.deepEqual(result.evidence.sources.map(source => source.url), ["https://kun.uz/news/test", globalSource.url]);

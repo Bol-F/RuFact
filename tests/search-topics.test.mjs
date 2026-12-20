@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { SEARCH_TOPICS, isSearchTopic, normalizeSearchTopic } from "../lib/search-topics.ts";
 import { preferredTopicDomains, searchTopicInstruction } from "../lib/server/search-topic-policy.ts";
+import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
 import { requestTavilyEvidence } from "../lib/server/tavily-search.ts";
 import { requestChatEvidence } from "../lib/server/chat-search.ts";
 import { requestAiChat, chatInstructions } from "../lib/server/ai-chat-core.ts";
@@ -38,7 +39,8 @@ test("topic preferences retain the exact search question, general Tavily endpoin
         assert.equal(init.cache, "no-store");
         assert.equal(body.filter_by_language, false);
         assert.equal("country" in body, false);
-        assert.equal("exclude_domains" in body, false);
+        // Topics exclude nothing: only the fixed list of pages that are never evidence.
+        assert.deepEqual(body.exclude_domains, [...EXCLUDED_SOURCE_DOMAINS]);
         if (topic === "general") {
           assert.equal("include_domains" in body, false);
           assert.equal("include_domains_mode" in body, false);

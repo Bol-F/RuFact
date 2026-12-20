@@ -4,6 +4,7 @@ import { readBoundedText } from "./bounded-text.ts";
 import type { AppLocale } from "../i18n";
 import { safeSourceHref } from "../claim-evidence.ts";
 import type { SearchTopic } from "../search-topics";
+import { EXCLUDED_SOURCE_DOMAINS, isExcludedSource } from "./excluded-sources.ts";
 import { preferredTopicDomains } from "./search-topic-policy.ts";
 
 const TAVILY_SEARCH_ENDPOINT = "https://api.tavily.com/search";
@@ -91,6 +92,8 @@ function parseEvidence(value: unknown): TavilyEvidence | null {
       continue;
     }
     if (!safeSourceHref({ id: "candidate", title, url })) continue;
+    // The request already excludes these; checked again so none can reach the model or the reader.
+    if (isExcludedSource(url)) continue;
 
     seenUrls.add(url);
     sources.push({
@@ -137,6 +140,7 @@ export async function requestTavilyEvidence({
           include_domains: domains,
           include_domains_mode: "prefer",
         } : {}),
+        exclude_domains: EXCLUDED_SOURCE_DOMAINS,
         include_answer: false,
         include_raw_content: false,
         include_images: false,
