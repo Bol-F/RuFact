@@ -19,9 +19,9 @@ export interface PlanDefinition extends PlanLimits {
 }
 
 export const PLANS: Readonly<Record<PlanId, PlanDefinition>> = {
-  plus: { stars: 75, dailyChecks: 15, windowChecks: 10, rank: 1 },
-  pro: { stars: 200, dailyChecks: 50, windowChecks: 20, rank: 2 },
-  ultra: { stars: 500, dailyChecks: 150, windowChecks: 40, rank: 3 },
+  plus: { stars: 50, dailyChecks: 15, windowChecks: 10, rank: 1 },
+  pro: { stars: 100, dailyChecks: 50, windowChecks: 20, rank: 2 },
+  ultra: { stars: 250, dailyChecks: 150, windowChecks: 40, rank: 3 },
 };
 
 export const FREE_LIMITS: Readonly<PlanLimits> = { dailyChecks: 3, windowChecks: 5 };
