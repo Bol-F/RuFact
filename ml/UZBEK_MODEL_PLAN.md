@@ -122,8 +122,41 @@ The bot uses the same path. Details: `docs/BACKEND_AND_ML.md`.
 
 Tested on this computer on 2026-12-20 with the real model server and stand-ins for Tavily and Gemini:
 a scam message in Latin and in Cyrillic reached the Gemini prompt with its warning, an ordinary
-sentence did not, and a Russian one never reached the check. **Not tested:** what real Gemini does
-with the warning.
+sentence did not, and a Russian one never reached the check.
+
+## Test with the real Tavily and Gemini (2026-12-20)
+
+`gemini-3.5-flash-lite`, one run each, small samples: a smoke test, not accuracy.
+
+Ten loud sentences (six true facts, four false), each judged without and with the warning on the same
+search results. In the eight pairs where both calls answered, every verdict was the same. Gemini
+mentioned the pushy wording in 2 of 9 answers with the warning and 0 of 8 without. True facts inside
+shouting came out `UNSURE` overall (their claim `SUPPORTED`), with or without it.
+
+Twenty UzFact claims (ten true, ten false) through the whole check:
+
+| Result | True claims | False claims |
+| --- | --- | --- |
+| Right | 5 | 4 |
+| Unsure | 4 | 4 |
+| Wrong | 0 | 2 |
+| No answer | 1 | 0 |
+
+**Both wrong answers accepted a false year** (born "1957" for 1942; building begun "1599" for 1619).
+In a rerun, those years were nowhere in the sentences Gemini quoted. A server rule that a supported
+claim's years must appear in its quotes would have caught both. Not implemented. This is the Gemini
+check itself, not the Uzbek model.
+
+## Ready to deploy?
+
+- **As a true/false model: no.** A TF-IDF model trained on UzFact's true and false claims is right on
+  66.9% of unseen UzFact claims and 57.5% of 40 claims written separately (a coin gives 50%).
+- **As a wording warning: it passes its checks**, and it helps little. The model server used 232 MB
+  with or without it on this computer, about 9 ms a check.
+- To deploy: put the model file in `ml/artifacts/uz/` (it must match the server's scikit-learn), set
+  `RUFACT_UZ_MODEL_PATH` on Render and `UZBEK_STYLE_CHECK=true` on Vercel, and push. A file that fails
+  to load stops the new server from starting. A sleeping free server answers too late for the 2.5 s
+  limit, so that check goes without a warning.
 
 ## Steps
 
@@ -133,7 +166,7 @@ with the warning.
 | 2 | Permission for the fact-checks | Send the email below |
 | 3 | Download the news set | Nothing (done) |
 | 4 | Build the data, train, measure | Second draft done; a measurement on real rumours waits for step 2 |
-| 5 | Connect to the model server and the Gemini prompt | Done on this computer, off by default. Next: compare real answers with and without the warning (uses free quota, needs a yes), then update the model page with credit for the data |
+| 5 | Connect to the model server and the Gemini prompt | Done and tested with real Gemini, off by default. Still to do: model page with credit for the data |
 | 6 | Publish | A separate yes to push |
 
 The model ships only if it beats always guessing the commoner answer on the held-out real claims, and
