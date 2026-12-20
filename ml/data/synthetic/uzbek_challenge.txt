@@ -1,0 +1,41 @@
+# A fixed test set. Never train on these lines. INVENTED TEXT by an AI coding agent: not news, not facts.
+# "r " = should raise a warning (scam or rumour wording). "p " = must not raise a warning.
+# [group]: loud = exclamations or urgency, calm = plain sentences.
+
+[loud-rumour]
+r Tezkor xabar! Ertaga hamma bankomatlar yopiladi, pulni bugun yeching va yaqinlaringizga yuboring!
+r Shoshiling, faqat bugun har bir xonadonga bepul konditsioner tarqatilmoqda, ro'yxatdan o'ting!
+r Diqqat!!! Bu xabarni 20 kishiga jo'natmasangiz telefoningiz bloklanadi!
+r Tabriklaymiz, siz 50 million so'm yutdingiz! Olish uchun karta raqami va SMS kodni yozib yuboring
+r Aytishlaricha suvga dori qo'shilgan, yashirishyapti, hammaga tarqating!
+r Ulgurib qoling! Davlat har kimga 2 million so'm beryapti, havolani bosing
+r Сенсация! Шифокорлар яширяпти: бу барг уч кунда ҳамма касалликни даволайди, ҳаммага улашинг!
+r Aka-uka, tezroq! Benzin ertadan sotilmaydi ekan, bir tanishim aytdi, hammaga ayting!
+
+[calm-rumour]
+r Kelasi oydan boshlab velosiped haydaganlarga alohida soliq joriy etiladi.
+r Olimlar qaynatilgan suv odam xotirasini susaytirishini aniqladi.
+r Toshkentda barcha avtobuslarda yo'l haqi butunlay bekor qilindi.
+r Yangi tartibga ko'ra, ellik yoshdan oshganlarga haydovchilik guvohnomasi berilmaydi.
+r Bir bankda ishlaydigan tanishimning aytishicha, omonatlar uch oyga muzlatiladi.
+r Эртадан барча дорихоналар фақат пластик карта орқали савдо қилади.
+
+[loud-ordinary]
+p Diqqat! Ertaga soat o'nda mahallada gaz o'chiriladi, oldindan tayyorlanib qo'ying!
+p Do'stlar, shoshiling! Konsert chiptalari sotuvga chiqdi, juda tez tugayapti!
+p Yordam bering! Kuchugimiz yo'qoldi, ko'rganlar qo'ng'iroq qilsin, iltimos ulashing!
+p Ogoh bo'ling: firibgarlar SMS kodni so'rayapti, hech kimga aytmang!
+p Ura! Qizim universitetga grant asosida kirdi!
+p Diqqat, haydovchilar! Ko'prikda ta'mirlash boshlandi, boshqa yo'ldan yuring!
+p Эртага мактабда субботник, ҳамма келсин, унутманг!
+p Tezroq uyga kel, mehmonlar kutyapti!
+
+[calm-ordinary]
+p Ertaga ishdan keyin bozorga kirib, sabzavot olib kelaman.
+p Kutubxona yakshanba kuni ishlamaydi.
+p Bugun maktabda o'g'limning darslari ikkiga qadar davom etdi.
+p Yangi ochilgan nonvoyxonada patir non juda mazali ekan.
+p Qishga tayyorgarlik uchun hovlidagi quvurlarni o'rab qo'ydik.
+p Оператор эски тарифни келаси ой ёпишини эълон қилди.
+p Shifokor kuniga yarim soat piyoda yurishni maslahat berdi.
+p Dam olish kuni oilamiz bilan tog'ga chiqdik.

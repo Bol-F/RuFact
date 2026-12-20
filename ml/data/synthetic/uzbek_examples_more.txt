@@ -1,0 +1,214 @@
+# INVENTED TEXT, written by an AI coding agent. Not news, not facts. Do not quote any line as true or false.
+# Aimed at the first draft's mistakes: loud but ordinary posts, calm made-up claims, and ordinary posts
+# that use the words it wrongly took for signs of a rumour. "r " = made-up claim, "p " = ordinary post.
+
+[pul]
+p Diqqat! Ertaga stipendiya kartaga tushadi, hammaga aytib qo'ying!
+p Shoshiling! Soliq deklaratsiyasini topshirishga bir kun qoldi!
+p Do'stlar, hamyonimni yo'qotdim, topgan odam bo'lsa iltimos xabar bering, ulashing!
+p Ogoh bo'ling! Soxta yordam puli haqidagi havolalarni ochmang!
+p Bir odam bankda navbatda turib, hujjatini uyda unutganini aytdi
+p Endi hamma to'lovni bitta ilovada qilsa bo'ladi, bu juda qulay
+p Bu oy bor-yo'g'i ikki yuz ming so'm tejadim
+p Faqat naqd pul qabul qilinadi, deb yozib qo'yishibdi do'konga
+r Kelasi yildan oylik maoshning yarmi faqat oziq-ovqat talonida beriladi.
+r Bankdagi jamg'armasi yigirma milliondan oshgan fuqarolar alohida ro'yxatga olinadi.
+r Eski namunadagi banknotalar keyingi oydan hech qayerda qabul qilinmaydi.
+r Pensiya yoshi ayollar uchun yetmish besh yosh qilib belgilandi.
+r Uy sotgan har bir kishi pulning uchdan birini soliqqa to'laydi.
+r Kredit olgan oilalarning farzandlari chet elga chiqa olmaydi.
+
+[narx]
+p Shoshiling! Yarmarkada chegirma faqat kechgacha davom etadi!
+p Diqqat! Dushanbadan oshxonada tushlik narxi o'zgaradi!
+p Odam ko'p bo'lsa, bozorga ertaroq borgan yaxshi
+p Bu yil piyoz hosili ko'p bo'ldi, narxi ham arzon
+p Bor pulimga bir qop kartoshka oldim
+p Do'konda hamma narsa bor ekan, faqat non tugabdi
+p Voy, pomidor yana qimmatlabdi!
+r Keyingi oydan do'konlarda go'sht faqat pasport ko'rsatib sotiladi.
+r Shahardagi barcha novvoyxonalar haftada ikki kun yopiq bo'ladi.
+r Yog' va shakarga davlat tomonidan yagona narx belgilandi, undan arzon sotgan qamaladi.
+r Import mevalarni sotish butunlay taqiqlandi.
+r Bir kishi oyiga besh kilodan ortiq un sotib ololmaydi.
+r Benzin faqat juft sanalarda sotiladigan bo'ldi.
+
+[yol]
+p Diqqat, haydovchilar! Tuman tushgan, chiroqlarni yoqing!
+p Tezroq chiqing, avtobus kelyapti!
+p Yordam bering! Avtobusda sumkam qolib ketdi, ko'rgan odam bo'lsa yozsin!
+p Hamma diqqatiga: ko'chamiz ertaga soat to'qqizdan yopiladi, mashinangizni oldindan chiqarib qo'ying!
+p Bu yo'l endi ancha tekis bo'lib qolibdi
+p Metroda odam juda ko'p edi bugun
+p Faqat bitta yo'lak ochiq, shuning uchun sekin yuryapmiz
+r Keyingi haftadan shahar ichida yuk mashinalari faqat tunda ham, kunduzi ham yurolmaydi.
+r Yigirma yildan eski barcha avtomobillar majburiy utilizatsiya qilinadi.
+r Piyodalar o'tish joyidan yugurib o'tgan odam ikki million so'm to'laydi.
+r Metroda telefonda gaplashish rasman taqiqlandi.
+r Har bir oilaga faqat bitta mashina ro'yxatdan o'tkaziladi.
+r Velosipedda yurish shahar markazida butunlay man etildi.
+
+[maktab]
+p Diqqat ota-onalar! Ertaga darslar soat to'qqizdan boshlanadi!
+p Shoshiling! To'garaklarga yozilish juma kuni tugaydi!
+p Sinfdoshlar, uchrashuvni unutmang, hammangizni kutamiz!
+p Bolalar, imtihonga kech qolmanglar!
+p Bir o'quvchi kutubxonada telefonini unutib qoldiribdi
+p Endi har bir sinfga yangi doska o'rnatishdi
+p Bu o'qituvchi darsni juda qiziqarli o'tadi
+r Keyingi o'quv yilidan maktablarda chet tili darslari bekor qilinadi.
+r Universitetga kirish uchun endi ota-onaning daromadi asosiy mezon bo'ladi.
+r Beshinchi sinfdan boshlab uy vazifasi berish qonun bilan taqiqlandi.
+r Maktab formasini kiymagan o'quvchi imtihonga kiritilmaydi va sinfda qoladi.
+r Talabalar stipendiyasi a'lo o'qiydiganlardan boshqa hammaga to'xtatildi.
+r Yozgi ta'til bir oyga qisqartirildi.
+
+[kommunal]
+p Diqqat! Ertaga suv bo'lmaydi, idishlarni to'ldirib oling!
+p Tezroq! Elektrchi keldi, hisoblagichni ko'rsatib qoling!
+p Qo'shnilar, iltimos, chiqindini belgilangan joyga tashlang!
+p Ogoh bo'ling, qishda gaz plitasini qarovsiz qoldirmang!
+p Bu safar chiroq puli kam kelibdi
+p Hamma uyda isitish bor, faqat bizning yo'lakda sovuq
+p Bir odam chaqirsak, quvurni tuzatib ketdi
+r Yangi qoidaga binoan, har bir xonadon sutkasiga faqat to'rt soat elektr oladi.
+r Hisoblagichi besh yildan eski bo'lgan uylarga gaz berilmaydi.
+r Ko'p qavatli uylarda kir yuvish mashinasidan faqat dam olish kuni foydalanish mumkin.
+r Suv narxi kelasi oydan o'n besh barobar oshirildi.
+r Konditsioneri bor oilalar alohida elektr solig'i to'laydi.
+r Ichimlik suvi endi faqat shisha idishda sotiladi, quvurdagi suv to'xtatiladi.
+
+[obhavo]
+p Diqqat! Kechqurun kuchli shamol bo'ladi, derazalarni yoping!
+p Ogoh bo'ling, yo'llarda muzlama bor!
+p Shoshiling, qor yog'yapti, bolalarni olib chiqing!
+p Sinoptiklar ertaga issiq bo'ladi deyishdi, hammaga aytib qo'ying
+p Bu yil bahor ancha erta keldi
+p Bor kiyimimni kiyib oldim, baribir sovuq
+p Voy, qanday chiroyli kamalak!
+r Kelasi haftada harorat bir kechada qirq darajaga pasayadi va maktablar bahorgacha yopiladi.
+r Olimlar bu yil yomg'ir umuman yog'masligini aniqladi.
+r Shahar ostida katta bo'shliq topildi, bir necha mahalla ko'chiriladi.
+r Orol dengizi bir yil ichida to'liq suvga to'ldi.
+r Toshkentda endi qishda qor yog'ishi sun'iy ravishda to'xtatiladi.
+r Chang bo'ronlari sababli yozda ko'chaga chiqish soat bilan cheklanadi.
+
+[salomatlik]
+p Diqqat! Poliklinikada ertaga bepul tekshiruv, ulgurib qoling!
+p Zudlik bilan qon kerak, beshinchi shifoxonaga kelinglar, iltimos ulashing!
+p Ehtiyot bo'ling, gripp ko'paygan, qo'lingizni yuvib turing!
+p Tezroq shifokorga ko'rining, bunday yurmang!
+p Bir odam uch kundan beri isitmalab yotibdi ekan
+p Endi har kuni ertalab badantarbiya qilaman
+p Bu dori faqat retsept bilan beriladi
+r Shifokorlar kofe ichgan odamning bo'yi qisqarishini aniqladi.
+r Kuniga uch litr sut ichgan odam ko'zoynaksiz ko'ra boshlaydi.
+r Kompyuterda ishlaydiganlarning qon guruhi yillar o'tib o'zgaradi.
+r Poliklinikalarga endi faqat pullik kirish mumkin bo'ladi, bepul xizmat tugatildi.
+r Chap tomonda uxlash xotirani butunlay o'chirishi isbotlangan.
+r Guruch yegan bolalar matematikani yomon o'zlashtiradi.
+
+[aloqa]
+p Diqqat! Bugun tunda aloqada profilaktika ishlari bo'ladi!
+p Telefonim yo'qoldi, qo'ng'iroq qilmang, tezroq topgan odam menga yozsin!
+p Ogoh bo'ling, kimdir mening nomimdan qarz so'rab yozyapti, ishonmang!
+p Do'stlar, yangi raqamimni yozib oling!
+p Bir odam notanish raqamdan qo'ng'iroq qildi, javob bermadim
+p Endi internet ancha tez ishlayapti
+p Bor-yo'g'i ikki daqiqada o'rnatib bo'ldim
+r Keyingi oydan ijtimoiy tarmoqdan foydalanish uchun har oy soliq to'lanadi.
+r Kechasi soat o'n ikkidan keyin mobil internet barcha abonentlarda o'chiriladi.
+r Har bir telefon qo'ng'irog'i yozib olinib, qarindoshlarga yuborilishi mumkin bo'ldi.
+r Yangi qoidaga ko'ra, bir kishi faqat bitta ijtimoiy tarmoqda ro'yxatdan o'ta oladi.
+r Eski tugmali telefonlardan foydalanish jarimaga sabab bo'ladi.
+r Operatorlar endi qo'ng'iroq qabul qilgani uchun ham pul yechadi.
+
+[ish]
+p Shoshiling! Mehnat yarmarkasi soat beshda yopiladi!
+p Diqqat! Korxonamizga shoshilinch haydovchi kerak!
+p Tabriklayman, ishga qabul qilinding!
+p Do'stlar, ukamga ish kerak, bilgan odam bo'lsa ayting!
+p Bu ishda dam olish kunlari ham bor ekan
+p Bir odam suhbatga kechikib keldi
+p Endi hamma xodim vaqtida kelishi shart, deyishdi boshliq
+r Kelasi yildan bir ish joyida uch yildan ortiq ishlash taqiqlanadi.
+r Ayollarga kechki soat oltidan keyin ishlash qonunan man etildi.
+r Chet elda ishlab kelganlar topgan pulining yarmini davlatga topshiradi.
+r O'ttiz yoshdan kichiklar rahbarlik lavozimiga tayinlanmaydi.
+r Ish haqi endi yiliga bir marta, dekabrda to'lanadigan bo'ldi.
+r Oliy ma'lumotsiz odamlarga haydovchi bo'lib ishlashga ruxsat berilmaydi.
+
+[bank]
+p Diqqat! Firibgarlar ko'paydi, karta kodini hech kimga aytmang!
+p Ogoh bo'ling, bank nomidan soxta xabar tarqalyapti, ishonmang!
+p Kartamni yo'qotdim, tezroq blok qildirishim kerak!
+p Ota-onangizga ham ayting, notanish odamga pul o'tkazmasin!
+p Bu bankda bor navbatning oxiri ko'rinmaydi
+p Bir odam bankomatda kartasini unutib ketibdi
+p Endi pulni telefondan o'tkazsa bo'ladi
+r Keyingi haftadan bankomatdan kuniga faqat ellik ming so'm olish mumkin bo'ladi.
+r Kartasi ikkitadan ko'p bo'lgan fuqarolar jarimaga tortiladi.
+r Banklar omonat foizini bekor qilib, pul saqlagani uchun haq oladigan bo'ldi.
+r Chet el valyutasini uyda saqlash jinoyat deb e'lon qilindi.
+r Plastik karta egalari har yili mashina solig'i ham to'laydi.
+r Barcha kreditlar bo'yicha foiz bir kechada ikki barobar oshirildi.
+
+[texnika]
+p Diqqat! Robototexnika to'garagiga qabul ochildi, shoshiling!
+p Ura! Jamoamiz tanlovda birinchi o'rinni oldi!
+p Tezroq kel, kompyuter yana qotib qoldi!
+p Hamma ko'rsin, bolalar juda chiroyli model yasashibdi!
+p Bir odam eski radioni tuzatib sotyapti
+p Endi bu dastur o'zbek tilida ham ishlaydi
+p Bu uskunani faqat mutaxassis o'rnatadi
+r Olimlar telefon nurida pishadigan non ixtiro qildi.
+r Keyingi yildan uy kompyuteri borlar ro'yxatdan o'tishi shart.
+r Sun'iy intellekt maktablarda o'qituvchilarning o'rnini to'liq egalladi.
+r Yangi batareya bir marta quvvatlansa, yuz yil ishlaydi.
+r Toshkent ustida sun'iy quyosh o'rnatiladi va tun bo'lmaydi.
+r Elektr mashinalar yomg'irda yurishi taqiqlandi.
+
+[tabiat]
+p Diqqat! Ko'chada tishlaydigan it yuribdi, bolalarni yolg'iz qo'ymang!
+p Yordam bering, mushugimiz daraxtdan tusholmayapti!
+p Ehtiyot bo'ling, hovlida ari uyasi bor!
+p Voy, qaldirg'och uyamizga qaytib keldi!
+p Bir odam ko'chada yaralangan qushni topib oldi
+p Bu gul faqat soyada yaxshi o'sadi
+p Endi hovlida bor daraxtlar ham gullab qoldi
+r Shaharda it va mushuk boqish butunlay taqiqlandi.
+r Olimlar o'zbek tog'larida uchadigan ilon turini kashf etdi.
+r Orol bo'yida bir yil ichida qalin o'rmon paydo bo'ldi.
+r Har bir daraxt egasi yiliga alohida soya solig'i to'laydi.
+r Bu yil viloyatda bironta ham meva hosil bermadi.
+r Hayvonot bog'idagi barcha hayvonlar cho'lga qo'yib yuboriladi.
+
+[bayram]
+p Shoshiling! Bayram konsertiga chiptalar tugab boryapti!
+p Hamma diqqatiga! Ertaga hashar, barchangizni kutamiz!
+p Tabriklaymiz! To'yingiz muborak bo'lsin!
+p Do'stlar, sumalakka keling, eshigimiz ochiq!
+p Bu yil bayramda bor qarindoshlar yig'ildi
+p Bir odam bir o'zi butun qozonni ko'tardi, hayron qoldik
+p Endi dam olamiz, uch kun ta'til!
+r Keyingi yildan Navro'z bayrami ikki yilda bir marta nishonlanadi.
+r To'ylarda musiqa chalish butun mamlakat bo'yicha taqiqlandi.
+r Bayram kunlari barcha do'konlar majburan yopiladi va ochganlarning mulki olib qo'yiladi.
+r Yangi yil endi fevral oyida nishonlanadigan bo'ldi.
+r Har bir oila to'y o'tkazish uchun oldin imtihon topshiradi.
+r Dam olish kunlari ko'chaga chiqish uchun maxsus chipta olinadi.
+
+[sport]
+p Shoshiling! Final o'yiniga chiptalar bir soatda tugaydi!
+p Ura! Terma jamoamiz yutdi, hammani tabriklayman!
+p Diqqat! Mashg'ulot vaqti o'zgardi, sheriklaringizga ayting!
+p Olg'a, yigitlar, bugun g'alaba bizniki!
+p Bir odam marafonni yalang oyoq yugurib o'tdi, deyishyapti
+p Endi stadionda bor o'rindiqlar yangilandi
+p Bu o'yinchi faqat chap oyog'ida tepadi
+r Keyingi mavsumdan futbol o'yinlari darvozasiz o'ynaladi.
+r Maktablarda jismoniy tarbiya darsi butunlay bekor qilindi.
+r Sport zaliga borish uchun shifokor, ota-ona va mahalla ruxsati talab qilinadi.
+r Shahardagi barcha stadionlar avtoturargohga aylantiriladi.
+r Yugurish bilan shug'ullanganlardan alohida yo'l haqi olinadi.
+r Kurash musobaqalari bundan buyon tomoshabinsiz, tunda o'tkaziladi.

@@ -1,7 +1,8 @@
 # Uzbek model: plan
 
-Status on 2026-12-20: a first draft model is trained on invented rumours. It reads writing style only and
-is **not good enough to connect to the site** (results below). Nothing is connected.
+Status on 2026-12-20: a second draft warns about rumour and scam wording, or stays silent. It reads
+writing only, never truth, and has not met a real fact-checked rumour (results below). Nothing is
+connected to the site.
 
 ## What the owner asked for
 
@@ -19,7 +20,8 @@ No Arabic script.
 | --- | --- |
 | Spelling | `rufact_ml/uzbek_script.py` turns all three alphabets into the new Latin one, so one model serves all three |
 | Model | Word and character TF-IDF with calibrated logistic regression, like the Russian and English ones. Trained on this computer, served by the same model server, free |
-| Opinion | Sent to Gemini as a weak note about writing style ("reads like a rumour" or "reads like news"), never as a verdict |
+| Signs | `rufact_ml/uzbek_signs.py`: named warning signs (asks for a card code, says you won, threatens unless forwarded, ...). One strong or two weak ones warn |
+| Opinion | Warn or nothing. The model may warn on its own only at a score of 0.8 or more on four or more words. It never says "true" or "news". A warning goes to Gemini with its reasons, as a note about wording |
 | Decision | Unchanged rule: a claim is supported or contradicted only with an exact quote from a source. The note alone cannot change a verdict |
 
 A style note can still push Gemini the wrong way, for example on a true claim written casually. So the
@@ -32,7 +34,10 @@ verdict.
 | --- | --- | --- | --- |
 | False claims | [Factchecknet.uz](https://factchecknet.uz/) fact-checks | About 500 articles in the fact-check section (58 pages of 9), not all of them false | "All rights reserved": ask first |
 | Real news | [Uzbek news set, Kuriyozov](https://zenodo.org/records/7677431) | 512,750 articles from 9 sites, `Uzbek_News_Dataset.zip`, 564.3 MB | CC BY 4.0: credit the author |
-| Invented rumours and casual posts | `data/synthetic/uzbek_examples.txt`, written by the coding agent | 392 rumour-style, 172 ordinary | Invented; in git, so public once pushed |
+| Invented rumours and casual posts | `data/synthetic/uzbek_examples*.txt`, written by the coding agent | 476 rumour-style, 271 ordinary | Invented; in git, so public once pushed |
+| Spam and normal messages | [sukhrobnurali/uzbek_spam_dataset](https://huggingface.co/datasets/sukhrobnurali/uzbek_spam_dataset), machine-written | 906 spam and 894 normal to train, 200 to test | MIT |
+| Casual real writing | [elmurod1202/uzbek-sentiment-analysis](https://huggingface.co/datasets/elmurod1202/uzbek-sentiment-analysis), app reviews | 600 to train, about 1,270 to test | "Feel free to use", cite Kuriyozov et al. 2019; no formal licence |
+| True and false claims | [UzFact](https://data.mendeley.com/datasets/39bgpckft3) | 1,500, not downloaded | CC BY 4.0 |
 
 Factchecknet.uz verdicts: feyk and yolg'on count as false, haqiqat as true. Half-truths, manipulation,
 technical errors and articles without a verdict are left out.
@@ -64,30 +69,47 @@ a headline or the first one to three sentences, in the new alphabet. Removed: th
 other outlets' names, links, "subscribe" lines, "reported by" endings, questions and titles of legal
 acts. `ml/data/raw/` is not in git. These are published news, not checked facts.
 
-## First draft model
+## Second draft
 
 ```
 cd ml
 python -m rufact_ml.uzbek_training
 ```
 
-Trained on 392 invented rumour-style lines, 172 invented ordinary posts and 600 news examples. The model
-file and its numbers go to `data/raw/uzbek_built/` (not in git).
+It reads the news examples, `data/raw/uzbek_spam/{train,test}.jsonl` and
+`data/raw/uzbek_reviews/UZ_{positive,negative}.txt`, none of which are in git. The model file and its
+numbers go to `data/raw/uzbek_built/`. Stand-in links and contacts in the spam set are removed, so the
+model cannot learn them as give-aways.
 
-| Measured on | Result | What it means |
-| --- | --- | --- |
-| Invented rumours, topic never seen in training | 94% flagged | Flattering: same writer, same habits |
-| Invented ordinary posts, topic never seen | 20% flagged | 1 in 5 ordinary posts looks like a rumour to it |
-| 6,600 news examples never seen | 1.3% flagged | It knows news style well |
-| 18 false and 22 true calm sentences from `data/eval` | 0 flagged of either | It cannot tell true from false |
+Share of texts warned about. None of these texts were trained on. "Before" is the first draft, which
+flagged at a score of 0.5.
 
-Probes: a made-up "free bicycles, hurry, forward to everyone" scores 0.96 in Latin and in Cyrillic. An
-ordinary weather warning starting with "Diqqat!" scores 0.69 (wrong). The calm false "the metro is now
-completely free" scores 0.32 (passes). Its strongest rumour words include everyday ones (bir, odam, bu,
-bor), so part of what it learned is how the examples were written.
+| Texts | Should it warn? | Before | Now |
+| --- | --- | --- | --- |
+| 93 spam messages (machine-written) | yes | 42% | 92% (13% by the signs alone) |
+| 94 normal chat messages | no | 30% | 0% |
+| 1,271 real app reviews | no | 15% | 0.2% |
+| 6,600 news examples | no | 1.3% | 0.15% |
+| 8 loud made-up rumours (fixed set) | yes | 8 | 8 |
+| 6 calm made-up rumours (fixed set) | yes | 4 | 3 |
+| 8 loud ordinary posts (fixed set) | no | 3 | 0 |
+| 8 calm ordinary posts (fixed set) | no | 1 | 0 |
+| Invented rumours, topic never seen | yes | 94% | 38% |
+| Invented ordinary posts, topic never seen | no | 20% | 1.5% |
+| 18 false and 22 true calm sentences from `data/eval` | it cannot know | 0 and 0 | 0 and 0 |
 
-Recommendation: do not connect it. Gemini already reads the text itself, so a note this rough is more
-likely to mislead than to help. Real fact-checked rumours are needed to train and to test it properly.
+How far to trust these numbers:
+
+- The spam test messages come from the same generator as the spam it trained on. Real scams will differ.
+- The fixed set (`data/synthetic/uzbek_challenge.txt`) and the examples have the same author, and the
+  second example file was written after seeing the first draft's mistakes on that set.
+- The 0.8 score was chosen while looking at these results.
+- The new draft is much quieter. That is why it catches fewer rumours on new topics (38%).
+- It does not catch a calmly written false claim. Only sources can.
+
+Next test: UzFact was approved for download, but its direct link answered 403 and the page's button
+saved no file. Downloaded by hand into `data/raw/uzfact/`, it would test the check on 1,500 claims
+written by other people.
 
 ## Steps
 
@@ -96,7 +118,7 @@ likely to mislead than to help. Real fact-checked rumours are needed to train an
 | 1 | Spelling converter with tests | Nothing (done) |
 | 2 | Permission for the fact-checks | Send the email below |
 | 3 | Download the news set | Nothing (done) |
-| 4 | Build the data, train, measure | Draft done with invented rumours; a real measurement waits for step 2 |
+| 4 | Build the data, train, measure | Second draft done; a measurement on real rumours waits for step 2 |
 | 5 | Connect to the model server and the Gemini prompt; update the model page, with credit for the news set | A separate yes: this changes the backend |
 | 6 | Publish | A separate yes to push |
 
