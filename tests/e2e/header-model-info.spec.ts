@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { chatCopy } from "../../lib/chat-copy";
 import { getTranslations } from "../../lib/i18n";
+import { plansCopy } from "../../lib/plans-copy";
 import { changeLanguage, chooseProfileOption, openProfile, type Locale } from "./helpers/language";
 
 // Browser plugin not available. Use the repository's isolated Playwright fixture;
@@ -86,6 +87,7 @@ for (const locale of locales) {
       await expectChatCta(navigation.locator('a[href="/chat"]'), locale);
       await expect(navigation.getByRole("link", { name: copy.navigation.model, exact: true })).toHaveAttribute("href", "/model");
       await expect(navigation.getByRole("link", { name: copy.support.nav, exact: true })).toHaveAttribute("href", "/support");
+      await expect(navigation.getByRole("link", { name: plansCopy[locale].nav, exact: true })).toHaveAttribute("href", "/plans");
       if (width < 500) {
         await page.screenshot({ path: join(tmpdir(), `rufact-header-menu-${locale}-${width}.png`), animations: "disabled", caret: "initial" });
       }
@@ -168,6 +170,19 @@ for (const locale of locales) {
   });
 }
 
+test("the menu opens the plans page, which says nothing is on sale", async ({ page }) => {
+  await page.goto("/");
+  await changeLanguage(page, "en");
+  const navigation = await openNavigation(page);
+  await navigation.locator('a[href="/plans"]').click();
+  await expect(page).toHaveURL(/\/plans$/u);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(plansCopy.en.title);
+  await expect(page.getByText(plansCopy.en.notEnabled)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Stars/u })).toHaveCount(0);
+  const onPlans = await openNavigation(page);
+  await expect(onPlans.locator('a[href="/plans"]')).toHaveAttribute("aria-current", "page");
+});
+
 test("chat call to action is keyboard accessible and has an active state", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "Desktop keyboard interaction");
   const { issues, apiCalls } = collectIssues(page);
@@ -211,7 +226,7 @@ test("compact navigation remains usable with larger text in all languages", asyn
     // The built-in preference is 125%; also stress root-relative controls at 150%.
     await page.evaluate(() => { document.documentElement.style.fontSize = "150%"; });
     await expectChatCta(navigation.locator('a[href="/chat"]'), locale);
-    for (const href of ["/chat", "/model", "/support"]) {
+    for (const href of ["/chat", "/model", "/plans", "/support"]) {
       const link = navigation.locator(`a[href="${href}"]`);
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeVisible();

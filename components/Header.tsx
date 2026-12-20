@@ -13,6 +13,7 @@ import { useFeedback } from "./FeedbackProvider";
 import { useLanguage } from "./LanguageProvider";
 import { ProfileIcon, SignInButton } from "./SignInButton";
 import { chatCopy } from "@/lib/chat-copy";
+import { plansCopy } from "@/lib/plans-copy";
 
 const ProfileDialog = dynamic(() => import("./ProfileDialog").then(module => module.ProfileDialog), { ssr: false });
 const profileLabels = { uz: "Sozlamalar", ru: "Настройки", en: "Settings" };
@@ -91,6 +92,7 @@ export function Header() {
   }
   const navigation = [
     { label: copy.navigation.model, href: "/model" },
+    { label: plansCopy[locale].nav, href: "/plans" },
     { label: copy.support.nav, href: "/support" },
     { label: copy.navigation.faq, href: "/faq" },
   ];
