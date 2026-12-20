@@ -5,11 +5,12 @@ import { requestChatEvidence } from "../lib/server/chat-search.ts";
 import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
 import { preferredTopicDomains } from "../lib/server/search-topic-policy.ts";
 import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
-import { prefersUzbekSources, UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
+import { prefersUzbekSources, RU_EN_SOURCE_GUIDANCE, UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const KEY = "tvly-analysis-test-only-key";
 const UZBEK_DOMAINS = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"];
+const RU_EN_DOMAINS = [...UZBEK_DOMAINS, "un.org", "who.int", "worldbank.org", "reuters.com", "apnews.com", "bbc.com"];
 const globalSource = {
   title: "International source returned by search",
   url: "https://www.who.int/news-room/fact-sheets",
@@ -57,12 +58,13 @@ test("an Uzbek text, Latin or Cyrillic, prefers Uzbek sites in one search that s
   }
 });
 
-test("Russian and English texts keep the unrestricted analyzer search", async () => {
+test("Russian and English texts prefer the Uzbek and international sites and still search the wider web", async () => {
   for (const [text, locale] of [["Самарканд — столица Узбекистана.", "ru"], ["Samarkand is the capital of Uzbekistan.", "en"]]) {
     const { calls } = await captureSearch({ text, locale });
     assert.equal(calls.length, 1);
-    assert.equal("include_domains" in calls[0].body, false);
-    assert.equal("include_domains_mode" in calls[0].body, false);
+    assert.deepEqual(calls[0].body.include_domains, RU_EN_DOMAINS);
+    assert.equal(calls[0].body.include_domains_mode, "prefer", "Prefer, never restrict to these sites");
+    assert.deepEqual(calls[0].body.exclude_domains, [...EXCLUDED_SOURCE_DOMAINS]);
     assert.equal(calls[0].body.language, locale);
   }
 });
@@ -131,9 +133,9 @@ test("one analyzer check uses the text's language for both the search and the mo
     });
     const label = `${text} (${locale}, ${inputLanguage})`;
     assert.equal(searchBody.language, inputLanguage === "unknown" ? locale : inputLanguage, label);
-    assert.equal("include_domains" in searchBody, expected, label);
-    if (expected) assert.deepEqual(searchBody.include_domains, UZBEK_DOMAINS, label);
+    assert.deepEqual(searchBody.include_domains, expected ? UZBEK_DOMAINS : RU_EN_DOMAINS, label);
     assert.equal(instruction.includes(UZBEK_SOURCE_GUIDANCE), expected, label);
+    assert.equal(instruction.includes(RU_EN_SOURCE_GUIDANCE), !expected, label);
   }
 });
 

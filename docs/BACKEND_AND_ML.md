@@ -245,8 +245,10 @@ Telegram ───────POST /api/telegram/webhook▶
   favicon. Влияние параметра `language` на выдачу Tavily здесь **[не подтверждено]**.
 - Домены: `include_domains` с `include_domains_mode: "prefer"`, то есть ранжирование, а
   не фильтр. Широкий веб тоже ищется. Список собирается из
-  `UZBEK_PREFERRED_DOMAINS` (`lib/server/uzbek-sources.ts:5`: `president.uz`, `gov.uz`,
-  `lex.uz`, `kun.uz`, `daryo.uz`) и тематических доменов
+  `preferredSourceDomains` (`lib/server/uzbek-sources.ts`: для узбекского `president.uz`,
+  `gov.uz`, `lex.uz`, `kun.uz`, `daryo.uz`, `cbu.uz`, `stat.uz`; для русского и английского
+  те же сайты плюс `un.org`, `who.int`, `worldbank.org`, `reuters.com`, `apnews.com`,
+  `bbc.com`) и тематических доменов
   (`lib/server/search-topic-policy.ts:5-12`) без дублей (`:23-26`).
 - Страницы, которые никогда не считаются доказательством (`lib/server/excluded-sources.ts`):
   соцсети, видеохостинги и мессенджеры (в том числе весь `t.me`, включая официальные каналы),

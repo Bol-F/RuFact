@@ -6,6 +6,7 @@ import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
 
 const TEST_KEY = "tvly-chat-test-only-key";
 const preferredDomains = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"];
+const ruEnDomains = [...preferredDomains, "un.org", "who.int", "worldbank.org", "reuters.com", "apnews.com", "bbc.com"];
 const globalSource = {
   title: "International source returned by search",
   url: "https://www.who.int/news-room/fact-sheets",
@@ -58,7 +59,7 @@ test("Uzbek Latin and Cyrillic chat prefer local sources in one search without r
   }
 });
 
-test("RU and EN chat omit Uzbek ranking preferences and an unspecified locale uses the Uzbek default", async () => {
+test("RU and EN chat also prefer international sites and an unspecified locale uses the Uzbek default", async () => {
   for (const locale of ["ru", "en", undefined]) {
     let calls = 0;
     const result = await requestChatEvidence({
@@ -67,13 +68,8 @@ test("RU and EN chat omit Uzbek ranking preferences and an unspecified locale us
         calls++;
         const body = JSON.parse(init.body);
         assert.equal(body.language, locale ?? "uz");
-        if (locale) {
-          assert.equal("include_domains" in body, false);
-          assert.equal("include_domains_mode" in body, false);
-        } else {
-          assert.deepEqual(body.include_domains, preferredDomains);
-          assert.equal(body.include_domains_mode, "prefer");
-        }
+        assert.deepEqual(body.include_domains, locale ? ruEnDomains : preferredDomains);
+        assert.equal(body.include_domains_mode, "prefer");
         return Response.json({ query: body.query, results: [globalSource] });
       },
     });

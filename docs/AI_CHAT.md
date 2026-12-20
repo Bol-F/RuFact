@@ -14,21 +14,22 @@ No new provider key is needed. Both surfaces require server-only `GEMINI_API_KEY
 
 The installed AI SDK Google adapter uses the configured Gemini key directly; no extra paid service is introduced. Factual questions perform one basic Tavily search and one bounded Gemini generation. Whole-message greetings, introductions, thanks and basic app help are answered locally with no search, citations or provider charge. Chat shares the existing per-client/user limits and global daily provider budget: defaults are 5 internet requests per 5 minutes and 30 daily across website and bot. Provider free-tier quotas also apply independently. Continuing a conversation does not bypass those limits; quota failures keep the conversation available for later.
 
-## Uzbek source priority
+## Preferred sources
 
 Uzbek web chat and Telegram `/uz` chat prefer `president.uz`, `gov.uz`
 (government and ministry pages), `lex.uz`, `kun.uz` and `daryo.uz`.
 Both Latin and Cyrillic questions use this policy. The fixed server-owned list
 uses Tavily's `include_domains_mode: "prefer"`, so the same request also searches
 the wider web. It is not a restricted Uzbekistan-only search and does not add
-per-site requests, retries, keys or environment variables. RU/EN chat keeps the
-unrestricted search.
+per-site requests, retries, keys or environment variables. RU/EN chat prefers the
+same sites plus `un.org`, `who.int`, `worldbank.org`, `reuters.com`, `apnews.com`
+and `bbc.com`, in the same single search.
 
 The statement analyzer applies the same list (`lib/server/analysis-search.ts`)
 to texts detected as Uzbek, Latin or Cyrillic, whatever the interface language,
 and to text of undetermined language checked from the Uzbek interface. Russian
-and English texts keep the unrestricted search. When the preference is applied,
-Gemini is also told that the ranking is a retrieval preference, not proof.
+and English texts use the longer list. In both cases Gemini is also told that the
+ranking is a retrieval preference, not proof.
 
 The prompt still requires relevant, current evidence, prioritises primary
 documents over summaries and surfaces unresolved conflicts. Preferred sites

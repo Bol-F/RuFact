@@ -4,18 +4,18 @@ import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, type GeminiAssessment } from "./gemini-review-core.ts";
 import { requestTavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
 import { recordTelemetry, type TelemetrySink } from "./telemetry.ts";
-import { prefersUzbekSources, UZBEK_PREFERRED_DOMAINS } from "./uzbek-sources.ts";
+import { preferredSourceDomains, prefersUzbekSources } from "./uzbek-sources.ts";
 
 /**
  * Search for the text analyzer. `locale` is the language of the text (or of
  * the interface when the text's language is unknown): an Uzbek text, Latin or
- * Cyrillic, prefers Uzbek official and news sites in the same single search;
- * Russian and English texts keep the unrestricted search.
+ * Cyrillic, prefers Uzbek official and news sites; Russian and English texts
+ * prefer those and a few international ones. One search, the wider web included.
  */
 export function requestAnalysisEvidence(request: Omit<TavilyRequest, "preferredDomains">) {
   return requestTavilyEvidence({
     ...request,
-    preferredDomains: prefersUzbekSources(request.locale) ? UZBEK_PREFERRED_DOMAINS : undefined,
+    preferredDomains: preferredSourceDomains(request.locale),
   });
 }
 
@@ -88,6 +88,7 @@ export async function requestAnalysisAssessment({
     fetchImpl,
     timeoutMs: geminiTimeoutFor(performance.now() - searchStart),
     uzbekSources: prefersUzbekSources(searchLanguage),
+    internationalSources: !prefersUzbekSources(searchLanguage),
     wordingWarnings,
     checkYears: inputLanguage === "uz",
   });
