@@ -6,6 +6,7 @@ import {
   type GeminiAssessment,
 } from "./gemini-review-core";
 import { requestAnalysisAssessment } from "./analysis-search";
+import { requestUzbekWarnings } from "./uzbek-style-core";
 import type { AppLocale } from "../i18n";
 import { detectTextLanguage, type TextLanguage } from "../text-language";
 import type { SearchTopic } from "../search-topics";
@@ -27,6 +28,13 @@ function unavailable(
 
 function isEnabled() {
   return process.env.GEMINI_REVIEW_ENABLED?.trim().toLowerCase() === "true";
+}
+
+/** Off unless UZBEK_STYLE_CHECK=true: then Uzbek texts also go to our own model server. */
+function uzbekWordingCheck() {
+  const mlApiUrl = process.env.ML_API_URL?.trim();
+  if (process.env.UZBEK_STYLE_CHECK?.trim().toLowerCase() !== "true" || !mlApiUrl) return undefined;
+  return (text: string, signal?: AbortSignal) => requestUzbekWarnings({ text, mlApiUrl, signal });
 }
 
 export function configuredModel() {
@@ -66,5 +74,6 @@ export async function getGeminiAssessment(
     geminiApiKey: apiKey,
     model: configuredModel(),
     signal,
+    wordingCheck: uzbekWordingCheck(),
   });
 }

@@ -6,10 +6,16 @@ import json
 import time
 import uuid
 
+import joblib
 import pytest
+import sklearn
 from fastapi.testclient import TestClient
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
 
 from rufact_ml.main import app
+from rufact_ml.uzbek_check import load_style_model
 
 TEST_JWT_SECRET = "test-only-service-secret-with-at-least-32-bytes"
 
@@ -24,7 +30,9 @@ def _encode_json(value: dict[str, object]) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def _authorized_request(payload: dict[str, str], secret: str = TEST_JWT_SECRET):
+def _authorized_request(
+    payload: dict[str, str], secret: str = TEST_JWT_SECRET, subject: str = "/predict"
+):
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
     now = int(time.time())
     request_id = str(uuid.uuid4())
@@ -33,7 +41,7 @@ def _authorized_request(payload: dict[str, str], secret: str = TEST_JWT_SECRET):
         {
             "iss": "rufact-web",
             "aud": "rufact-ml",
-            "sub": "/predict",
+            "sub": subject,
             "iat": now,
             "exp": now + 30,
             "jti": request_id,
@@ -183,3 +191,62 @@ def test_explicit_language_mismatch_and_signed_body() -> None:
         body, headers = _authorized_request({"text": "This is an English claim.", "language": "uz"})
         assert client.post("/predict", content=body, headers=headers).status_code == 422
         assert client.get("/model-info?language=uz").status_code == 422
+
+
+def _post_uzbek(client: TestClient, text: str, subject: str = "/uz-check"):
+    body, headers = _authorized_request({"text": text}, subject=subject)
+    return client.post("/uz-check", content=body, headers=headers)
+
+
+def test_uzbek_check_warns_or_stays_silent_without_a_style_model(monkeypatch) -> None:
+    monkeypatch.delenv("RUFACT_UZ_MODEL_PATH", raising=False)
+    with TestClient(app) as client:
+        scam = _post_uzbek(client, "Табриклаймиз, сиз машина ютдингиз! SMS кодни юборинг")
+        assert scam.status_code == 200
+        assert scam.json() == {
+            "warns": True,
+            "signs": ["asks_for_card_or_code", "says_you_won"],
+            "modelSure": False,
+            "modelLoaded": False,
+        }
+        plain = _post_uzbek(client, "Kutubxona yakshanba kuni ishlamaydi.")
+        assert plain.json() == {
+            "warns": False,
+            "signs": [],
+            "modelSure": False,
+            "modelLoaded": False,
+        }
+
+
+def test_uzbek_check_needs_its_own_token() -> None:
+    with TestClient(app) as client:
+        assert client.post("/uz-check", json={"text": "Salom"}).status_code == 401
+        assert _post_uzbek(client, "Salom", subject="/predict").status_code == 401
+        english = {"text": "This is an English claim."}
+        body, headers = _authorized_request(english, subject="/uz-check")
+        assert client.post("/predict", content=body, headers=headers).status_code == 401
+        assert _post_uzbek(client, " ").status_code == 422
+        big = client.post("/uz-check", content=b"{}", headers={"Content-Length": "24001"})
+        assert big.status_code == 413
+
+
+def test_uzbek_check_uses_the_configured_style_model(monkeypatch, tmp_path) -> None:
+    model = Pipeline([("features", TfidfVectorizer()), ("classifier", LogisticRegression(C=1000))])
+    texts = ["sirli xabar tarqaldi bugun"] * 5 + ["majlis ertaga boladi zalda"] * 5
+    model.fit(texts, [1] * 5 + [0] * 5)
+    path = tmp_path / "uz.joblib"
+    artifact = {"language": "uz", "base_model": model, "sklearn_version": sklearn.__version__}
+    joblib.dump(artifact, path)
+    monkeypatch.setenv("RUFACT_UZ_MODEL_PATH", str(path))
+
+    with TestClient(app) as client:
+        found = _post_uzbek(client, "Sirli xabar tarqaldi bugun").json()
+
+    assert found == {"warns": True, "signs": [], "modelSure": True, "modelLoaded": True}
+
+
+def test_a_file_that_is_not_the_uzbek_model_is_refused(tmp_path) -> None:
+    path = tmp_path / "other.joblib"
+    joblib.dump({"language": "ru", "base_model": None}, path)
+    with pytest.raises(ValueError, match="not an Uzbek style model"):
+        load_style_model(str(path))

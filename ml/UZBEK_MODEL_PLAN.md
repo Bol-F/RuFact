@@ -1,8 +1,8 @@
 # Uzbek model: plan
 
 Status on 2026-12-20: a second draft warns about rumour and scam wording, or stays silent. It reads
-writing only, never truth, and has not met a real fact-checked rumour (results below). Nothing is
-connected to the site.
+writing only, never truth, and has not met a real fact-checked rumour (results below). It is wired to
+the analyzer behind `UZBEK_STYLE_CHECK`, which is off: tested on this computer, not deployed.
 
 ## What the owner asked for
 
@@ -37,7 +37,7 @@ verdict.
 | Invented rumours and casual posts | `data/synthetic/uzbek_examples*.txt`, written by the coding agent | 476 rumour-style, 271 ordinary | Invented; in git, so public once pushed |
 | Spam and normal messages | [sukhrobnurali/uzbek_spam_dataset](https://huggingface.co/datasets/sukhrobnurali/uzbek_spam_dataset), machine-written | 906 spam and 894 normal to train, 200 to test | MIT |
 | Casual real writing | [elmurod1202/uzbek-sentiment-analysis](https://huggingface.co/datasets/elmurod1202/uzbek-sentiment-analysis), app reviews | 600 to train, about 1,270 to test | "Feel free to use", cite Kuriyozov et al. 2019; no formal licence |
-| True and false claims | [UzFact](https://data.mendeley.com/datasets/39bgpckft3) | 1,500, not downloaded | CC BY 4.0 |
+| True and false claims | [UzFact](https://data.mendeley.com/datasets/39bgpckft3) | 1,500, test only, never trained on | CC BY 4.0 |
 
 Factchecknet.uz verdicts: feyk and yolg'on count as false, haqiqat as true. Half-truths, manipulation,
 technical errors and articles without a verdict are left out.
@@ -97,6 +97,7 @@ flagged at a score of 0.5.
 | Invented rumours, topic never seen | yes | 94% | 38% |
 | Invented ordinary posts, topic never seen | no | 20% | 1.5% |
 | 18 false and 22 true calm sentences from `data/eval` | it cannot know | 0 and 0 | 0 and 0 |
+| 1,499 UzFact claims: true, false and unproven | it cannot know | 23 | 0 |
 
 How far to trust these numbers:
 
@@ -107,9 +108,22 @@ How far to trust these numbers:
 - The new draft is much quieter. That is why it catches fewer rumours on new topics (38%).
 - It does not catch a calmly written false claim. Only sources can.
 
-Next test: UzFact was approved for download, but its direct link answered 403 and the page's button
-saved no file. Downloaded by hand into `data/raw/uzfact/`, it would test the check on 1,500 claims
-written by other people.
+UzFact (`data/raw/uzfact/`, downloaded by hand because Mendeley refuses a direct download) has one
+unreadable line out of 1,500. The check warned on none of the rest: it raises no false alarm on calm
+claims, and it cannot tell the false ones from the true ones.
+
+## Connection to the analyzer
+
+With `UZBEK_STYLE_CHECK=true` and `ML_API_URL` set, an Uzbek check asks our model server's
+`POST /uz-check` while Tavily searches. A warning reaches Gemini as fixed English phrases, marked as
+being about wording and not evidence. No warning, a failure or a 2.5 s timeout changes nothing. The
+server loads the style model only from `RUFACT_UZ_MODEL_PATH`; without it the named signs still work.
+The bot uses the same path. Details: `docs/BACKEND_AND_ML.md`.
+
+Tested on this computer on 2026-12-20 with the real model server and stand-ins for Tavily and Gemini:
+a scam message in Latin and in Cyrillic reached the Gemini prompt with its warning, an ordinary
+sentence did not, and a Russian one never reached the check. **Not tested:** what real Gemini does
+with the warning.
 
 ## Steps
 
@@ -119,7 +133,7 @@ written by other people.
 | 2 | Permission for the fact-checks | Send the email below |
 | 3 | Download the news set | Nothing (done) |
 | 4 | Build the data, train, measure | Second draft done; a measurement on real rumours waits for step 2 |
-| 5 | Connect to the model server and the Gemini prompt; update the model page, with credit for the news set | A separate yes: this changes the backend |
+| 5 | Connect to the model server and the Gemini prompt | Done on this computer, off by default. Next: compare real answers with and without the warning (uses free quota, needs a yes), then update the model page with credit for the data |
 | 6 | Publish | A separate yes to push |
 
 The model ships only if it beats always guessing the commoner answer on the held-out real claims, and

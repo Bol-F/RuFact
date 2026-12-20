@@ -27,6 +27,7 @@ _ACCENTS = str.maketrans("óÓõÕōŌŏŎǵǴḡḠ", "öÖöÖöÖöÖğĞğĞ
 _O_OR_G = re.compile(f"([oOgG])[{APOSTROPHES}]")
 _DIGRAPH = re.compile("[sScC][hH]")
 _TUTUQ_IN_WORD = re.compile(rf"(?<=[^\W\d_])[{APOSTROPHES}](?=[^\W\d_])")
+_QUOTES = re.compile('["«»“”„]')
 
 
 def _from_cyrillic(text: str) -> str:
@@ -76,3 +77,11 @@ def to_model_spelling(text: str) -> str:
     text = _O_OR_G.sub(lambda match: {"o": "ö", "O": "Ö", "g": "ğ", "G": "Ğ"}[match.group(1)], text)
     text = _DIGRAPH.sub(_digraph, text)
     return _TUTUQ_IN_WORD.sub(TUTUQ, text)
+
+
+def prepare(text: str) -> str:
+    """What the style model reads: one alphabet, without marks that only show a text's origin."""
+    text = to_model_spelling(text)
+    text = "".join(c for c in text if unicodedata.category(c) not in {"So", "Cf"} and c != "\ufe0f")
+    text = _QUOTES.sub("", text).replace("!", " ")  # loudness alone is not a sign
+    return re.sub(r"\s+", " ", text).strip().rstrip(".").rstrip()

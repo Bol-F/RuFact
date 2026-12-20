@@ -16,7 +16,6 @@ import argparse
 import json
 import random
 import re
-import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,7 +26,7 @@ import sklearn
 from sklearn.model_selection import StratifiedGroupKFold
 
 from rufact_ml.training import SEED, build_base_model
-from rufact_ml.uzbek_script import to_model_spelling
+from rufact_ml.uzbek_script import prepare
 from rufact_ml.uzbek_signs import check
 
 RUMOUR, PLAIN = 1, 0
@@ -36,7 +35,6 @@ EXAMPLES = sorted((ML_ROOT / "data" / "synthetic").glob("uzbek_examples*.txt"))
 RAW = ML_ROOT / "data" / "raw"
 CLAIMS = ML_ROOT.parent / "data" / "eval" / "claims.v1.jsonl"
 
-_QUOTES = re.compile('["«»“”„]')
 _PLACEHOLDERS = re.compile(
     r"\[link\]|(?:https?://)?\bexample\.(?:com|uz)\b\S*|@\w+|\+998[\d ()-]{7,}", re.I
 )
@@ -48,14 +46,6 @@ class Example:
     label: int
     group: str  # whole groups are held out together
     source: str  # "invented", "news", "spam", "chat" or "review"
-
-
-def prepare(text: str) -> str:
-    """One alphabet, without the marks that only show where a text came from."""
-    text = to_model_spelling(text)
-    text = "".join(c for c in text if unicodedata.category(c) not in {"So", "Cf"} and c != "\ufe0f")
-    text = _QUOTES.sub("", text).replace("!", " ")  # loudness alone is not a sign
-    return re.sub(r"\s+", " ", text).strip().rstrip(".").rstrip()
 
 
 def load_invented(path: Path) -> list[Example]:

@@ -33,6 +33,8 @@ export interface AnalysisAssessmentRequest {
   fetchImpl?: TavilyRequest["fetchImpl"];
   /** Text-free counters; defaults to Redis, tests inject their own. */
   record?: TelemetrySink;
+  /** Asked for Uzbek texts only: why the wording looks like a rumour or scam. */
+  wordingCheck?: (text: string, signal?: AbortSignal) => Promise<string[]>;
 }
 
 /** The route is cut at 30 s and the browser at 32 s: leave room for ML, parsing and the response. */
@@ -61,15 +63,19 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry,
+  wordingCheck,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   // Search in the text's own language; the interface language only stands in
   // when the text's language is unknown.
   const searchLanguage = inputLanguage === "unknown" ? locale : inputLanguage;
   const searchStart = performance.now();
+  // Beside the search, so it costs no extra time. It never fails a check.
+  const wording = inputLanguage === "uz" && wordingCheck ? wordingCheck(text, signal).catch(() => []) : undefined;
   const search = await requestAnalysisEvidence({ text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl });
   const searchMs = performance.now() - searchStart;
   note(record, "search", search.ok ? "ok" : search.reason, searchMs);
   if (!search.ok) return { status: "unavailable", provider: "gemini", reason: search.reason };
+  const wordingWarnings = await wording;
   const geminiStart = performance.now();
   const ask = () => requestGeminiAssessment({
     text,
@@ -82,6 +88,7 @@ export async function requestAnalysisAssessment({
     fetchImpl,
     timeoutMs: geminiTimeoutFor(performance.now() - searchStart),
     uzbekSources: prefersUzbekSources(searchLanguage),
+    wordingWarnings,
   });
   let assessment = await ask();
   // One more try for a broken or failed reply (not for quota or timeout), only while the budget still allows it.

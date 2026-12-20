@@ -13,6 +13,7 @@ from fastapi import HTTPException, Request, status
 JWT_ISSUER = "rufact-web"
 JWT_AUDIENCE = "rufact-ml"
 JWT_SUBJECT = "/predict"
+UZBEK_CHECK_SUBJECT = "/uz-check"
 MAX_TOKEN_LIFETIME_SECONDS = 60
 CLOCK_SKEW_SECONDS = 5
 MIN_SECRET_BYTES = 32
@@ -32,7 +33,7 @@ def _decode_segment(segment: str) -> Any:
     return json.loads(base64.urlsafe_b64decode(segment + padding))
 
 
-async def require_service_jwt(request: Request) -> None:
+async def _require_token(request: Request, subject: str) -> None:
     secret = os.getenv("ML_API_JWT_SECRET", "").strip()
     if len(secret.encode("utf-8")) < MIN_SECRET_BYTES:
         raise HTTPException(
@@ -85,7 +86,7 @@ async def require_service_jwt(request: Request) -> None:
     valid_identity = (
         claims.get("iss") == JWT_ISSUER
         and claims.get("aud") == JWT_AUDIENCE
-        and claims.get("sub") == JWT_SUBJECT
+        and claims.get("sub") == subject
         and isinstance(request_id, str)
         and 0 < len(request_id) <= 128
         and hmac.compare_digest(request.headers.get("x-request-id", ""), request_id)
@@ -114,3 +115,12 @@ async def require_service_jwt(request: Request) -> None:
         if request_id in replay_cache:
             raise _unauthorized()
         replay_cache[request_id] = expires_at + CLOCK_SKEW_SECONDS
+
+
+async def require_service_jwt(request: Request) -> None:
+    await _require_token(request, JWT_SUBJECT)
+
+
+async def require_uzbek_check_jwt(request: Request) -> None:
+    """A token signed for /predict does not open /uz-check, and the other way round."""
+    await _require_token(request, UZBEK_CHECK_SUBJECT)

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from rufact_ml.auth import require_service_jwt
+from rufact_ml.auth import require_service_jwt, require_uzbek_check_jwt
 from rufact_ml.model import ModelBundle, detect_language, load_model_bundle
 from rufact_ml.schemas import (
     HealthResponse,
@@ -20,7 +20,10 @@ from rufact_ml.schemas import (
     PredictionRequest,
     PredictionResponse,
     RequestedLanguage,
+    UzbekCheckRequest,
+    UzbekCheckResponse,
 )
+from rufact_ml.uzbek_check import check_wording, load_style_model
 
 load_dotenv(Path.cwd() / ".env.local", override=False)
 
@@ -39,6 +42,7 @@ def _positive_int(name: str, fallback: int) -> int:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.model = load_model_bundle()
     app.state.models = {"ru": app.state.model, "en": load_model_bundle(language="en")}
+    app.state.uzbek_model = load_style_model(os.getenv("RUFACT_UZ_MODEL_PATH"))
     app.state.predict_semaphore = asyncio.Semaphore(
         _positive_int("RUFACT_MAX_CONCURRENT_PREDICTIONS", 4)
     )
@@ -59,8 +63,8 @@ app = FastAPI(
     title="RuFact ML API",
     version="1.0.0",
     description=(
-        "Russian and English text-style classification API. Predictions are probabilistic "
-        "and do not constitute source-based fact-checking."
+        "Russian and English text-style classification and Uzbek wording warnings. Results "
+        "are probabilistic and do not constitute source-based fact-checking."
     ),
     lifespan=lifespan,
     docs_url="/docs" if docs_enabled else None,
@@ -78,7 +82,7 @@ if allowed_hosts:
 @app.middleware("http")
 async def security_boundary(request: Request, call_next):
     declared_length = request.headers.get("content-length")
-    if request.url.path == "/predict" and declared_length:
+    if request.url.path in {"/predict", "/uz-check"} and declared_length:
         try:
             if int(declared_length) > MAX_BODY_BYTES:
                 return JSONResponse(
@@ -133,6 +137,29 @@ async def predict(payload: PredictionRequest, request: Request) -> PredictionRes
             detail="Text language is unsupported, ambiguous or does not match the selected model.",
         )
     model = _model(request, language)
+    return await _with_capacity(request, model.predict, payload.text)
+
+
+@app.post(
+    "/uz-check",
+    response_model=UzbekCheckResponse,
+    tags=["model"],
+    dependencies=[Depends(require_uzbek_check_jwt)],
+)
+async def uzbek_check(payload: UzbekCheckRequest, request: Request) -> UzbekCheckResponse:
+    """For texts the web app has already identified as Uzbek; its detector decides that."""
+    model = request.app.state.uzbek_model
+    found = await _with_capacity(request, check_wording, payload.text, model)
+    return UzbekCheckResponse(
+        warns=found.warns,
+        signs=list(found.signs),
+        modelSure=found.model_is_sure,
+        modelLoaded=model is not None,
+    )
+
+
+async def _with_capacity(request: Request, work, *args):
+    """Run model work in the thread pool, within the shared concurrency limit."""
     semaphore = request.app.state.predict_semaphore
     try:
         await asyncio.wait_for(
@@ -147,6 +174,6 @@ async def predict(payload: PredictionRequest, request: Request) -> PredictionRes
         ) from error
 
     try:
-        return await run_in_threadpool(model.predict, payload.text)
+        return await run_in_threadpool(work, *args)
     finally:
         semaphore.release()

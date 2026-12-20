@@ -19,6 +19,19 @@ class PredictionRequest(BaseModel):
     language: RequestedLanguage = "auto"
 
 
+class UzbekCheckRequest(BaseModel):
+    text: AnalysisText
+
+
+class UzbekCheckResponse(BaseModel):
+    """A warning about wording, or none. There is deliberately no way to say a text is true."""
+
+    warns: bool
+    signs: list[str]
+    modelSure: bool
+    modelLoaded: bool
+
+
 class EvidenceSpan(BaseModel):
     id: str
     start: int = Field(ge=0)

@@ -25,7 +25,8 @@
    `uz`, если `locale` не передан (`app/api/analyze/route.ts:250`). Список локалей в
    `lib/i18n.ts:3` идёт в порядке `uz, ru, en`; меняя его, помните о приоритете.
 2. Маршрут проверки текста выбирается по **языку содержимого**, а не по языку интерфейса:
-   - узбекский (латиница и кириллица) → только Tavily → Gemini, без ML и без ML JWT;
+   - узбекский (латиница и кириллица) → только Tavily → Gemini, без ML и без ML JWT. Исключение —
+     выключенная по умолчанию проверка формулировок (раздел 12.6);
    - русский и английский → ML-классификатор, плюс источники, если клиент их запросил;
    - `unknown` (мало текста, другая письменность) → без ML, источники только по запросу;
    - целое арифметическое равенство → точное вычисление, никаких внешних вызовов.
@@ -143,7 +144,7 @@ Telegram ───────POST /api/telegram/webhook▶
 | Вход (язык содержимого) | ML (FastAPI) | Tavily → Gemini | Язык поиска | Предпочтение узбекских сайтов | `engineVersion` без ML |
 | --- | --- | --- | --- | --- | --- |
 | Целое равенство (`2+2=5`) | нет | нет | — | — | `arithmetic-v1` (`engine: calculation`) |
-| `uz` (латиница/кириллица) | **никогда**, JWT не создаётся | **всегда**, даже при `useGemini: false` | `uz` | да | `uzbek-source-only-v1` |
+| `uz` (латиница/кириллица) | RU/EN — **никогда**; `/uz-check` только при `UZBEK_STYLE_CHECK=true` | **всегда**, даже при `useGemini: false` | `uz` | да | `uzbek-source-only-v1` |
 | `ru`, `en` | да, если задан `ML_API_URL` | только при `useGemini: true` | язык текста | нет (только тематические) | `no-statistical-model` |
 | `unknown` | нет | только при `useGemini: true` | язык интерфейса | да, если интерфейс `uz` | `no-statistical-model` |
 
@@ -315,7 +316,8 @@ Telegram ───────POST /api/telegram/webhook▶
   его **не проверяет**.
 - JWT создаёт `createMlServiceAuthorization` (`lib/server/ml-service-auth.ts:39`):
   заголовок `{ alg: "HS256", typ: "JWT" }`; claims `iss: rufact-web`, `aud: rufact-ml`,
-  `sub: /predict`, `iat`, `exp = iat + 30`, `jti` (UUID, он же `X-Request-ID`),
+  `sub: /predict` (для проверки формулировок — `/uz-check`; токен одного эндпоинта не открывает
+  другой), `iat`, `exp = iat + 30`, `jti` (UUID, он же `X-Request-ID`),
   `bodySha256` (hex SHA-256 точного тела); подпись HMAC-SHA256 общим
   `ML_API_JWT_SECRET`. Секрет короче 32 байт вызывает исключение, и маршрут работает без ML
   (`route.ts:109-119`).
@@ -417,6 +419,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | --- | --- | --- |
 | `ML_API_URL` | `app/api/analyze/route.ts:279` | полный URL `/predict`; пусто → без ML |
 | `ML_API_JWT_SECRET` | `lib/server/ml-service-auth.ts:30` | общий с FastAPI, не меньше 32 байт |
+| `UZBEK_STYLE_CHECK` | `lib/server/gemini-review.ts` | только `true` включает проверку формулировок узбекского текста; по умолчанию выключена |
 | `GEMINI_REVIEW_ENABLED` | `lib/server/gemini-review.ts:29` | только `true` включает источники и чат |
 | `GEMINI_API_KEY`, `TAVILY_API_KEY` | `gemini-review.ts:42-43`, `ai-chat.ts:21-23` | ключи провайдеров |
 | `GEMINI_MODEL` | `gemini-review.ts:33` | allowlist, иначе модель по умолчанию |
@@ -448,6 +451,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | `PORT` | `ml/Dockerfile:29`, `:31` | порт Uvicorn, 8000 |
 | `RUFACT_MODEL_PATH`, `RUFACT_RU_MODEL_PATH`, `RUFACT_EN_MODEL_PATH` | `model.py:226-232` | пути к артефактам; Dockerfile задаёт два из них |
 | `RUFACT_MODEL_SHA256`, `RUFACT_RU_MODEL_SHA256`, `RUFACT_EN_MODEL_SHA256` | `model.py:235-243` | необязательная сверка с манифестом |
+| `RUFACT_UZ_MODEL_PATH` | `main.py` | черновая узбекская модель стиля; пусто → только именованные признаки. joblib исполняет код при загрузке: указывайте только файл, который собрали сами |
 
 FastAPI при старте читает `.env.local` из текущего каталога (`main.py:25`).
 Переменные `RUFACT_*_MODEL_PATH` и `RUFACT_*_SHA256` в `.env.example` не описаны.
@@ -577,11 +581,32 @@ npm run train:ml:en   # uv run --project ml rufact-train-en
 - Протоколы переобучения: `ml/RUSSIAN_RETRAINING_2026_10_17.md`,
   `ml/RETRAINING_EN_2026-10-16.md`; выбор данных: `ml/DATASET_RESEARCH.md`.
 
+### 12.6 Узбекская проверка формулировок (`/uz-check`)
+
+Выключена, пока не задано `UZBEK_STYLE_CHECK=true` и `ML_API_URL`. Это **не** проверка фактов и не
+модель RU/EN.
+
+- Next.js (`lib/server/uzbek-style-core.ts`) спрашивает сервис параллельно с поиском Tavily,
+  таймаут 2,5 с, только для `inputLanguage === "uz"`. Любая ошибка означает «без предупреждения»,
+  проверка по источникам идёт как обычно.
+- `POST /uz-check`: тело `{ "text": "…" }`, JWT с `sub: /uz-check`, те же лимиты тела и
+  мощности, что у `/predict`. Ответ `{ warns, signs, modelSure, modelLoaded }`. Ответа
+  «это правда» не существует. Язык сервис не определяет: это делает веб-приложение.
+- Признаки (`ml/src/rufact_ml/uzbek_signs.py`): просьба прислать карту или код, «вы выиграли»,
+  лёгкие деньги, угроза «не перешлёте — …» и другие. Модель стиля предупреждает сама только при
+  оценке от 0,8 на фразе от четырёх слов.
+- В промпт Gemini попадают только фиксированные фразы по именам признаков из
+  `UZBEK_SIGN_PHRASES`; тест сверяет их список с Python-файлом. В инструкции сказано, что это не
+  доказательство; метку по-прежнему вычисляет сервер по цитатам из источников.
+- Проверено локально с подменёнными Tavily и Gemini. Как настоящий Gemini использует
+  предупреждение, **[не подтверждено]**. Замеры: `ml/UZBEK_MODEL_PLAN.md`.
+
 ## 13. Инварианты: что нельзя ломать
 
-1. **Узбекский идёт только через источники.** Ни при каких условиях узбекский текст не
-   уходит в ML, не создаёт ML JWT и не тратит ML concurrency; `useGemini: false` не
-   отключает Tavily → Gemini. Тесты: `tests/analysis-routing.test.mjs:90`, `:121`.
+1. **Узбекский проверяется только по источникам.** Узбекский текст никогда не уходит в
+   модели RU/EN, а `useGemini: false` не отключает Tavily → Gemini. Единственный вызов ML для
+   него — `/uz-check` при `UZBEK_STYLE_CHECK=true` (раздел 12.6): он может добавить
+   предупреждение о формулировке, но не вердикт. Тесты: `tests/analysis-routing.test.mjs:90`, `:121`.
 2. **Честные состояния результата.** Нет результата → `UNSURE`, `confidence: 0`,
    `meta.engine: unavailable`. Сбой провайдера, исчерпанный лимит или пустой поиск — это
    «проверка недоступна», а не довод за или против. Клиент отклоняет `UNSURE` с

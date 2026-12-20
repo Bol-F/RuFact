@@ -57,12 +57,10 @@ def test_the_model_warns_alone_only_when_sure_about_a_whole_sentence():
     assert not check(sentence, 0.79).warns
     sure = check(sentence, np.float64(0.8))
     assert sure.warns is True and sure.model_is_sure is True
-    assert sure.warns and sure.signs == () and "style model" in sure.note
+    assert sure.signs == ()
     assert not check("Salom", 0.99).warns
 
 
-def test_the_note_names_the_reasons_and_is_absent_when_there_is_nothing_to_say():
-    assert check("Kutubxona yakshanba kuni ishlamaydi.").note is None
-    note = check("Hammaga tarqating, buni yashirishyapti!").note
-    assert "forward" in note and "hidden" in note and "not whether it is true" in note
+def test_a_text_without_signs_reports_none():
+    assert check("Kutubxona yakshanba kuni ishlamaydi.").signs == ()
     assert find_signs("") == ()

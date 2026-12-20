@@ -56,6 +56,8 @@ interface ReviewRequest {
   topic?: SearchTopic;
   /** The search preferred Uzbek sites; the model is told it is only a ranking. */
   uzbekSources?: boolean;
+  /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
+  wordingWarnings?: readonly string[];
 }
 
 const outputLanguage: Record<AppLocale, string> = {
@@ -64,7 +66,13 @@ const outputLanguage: Record<AppLocale, string> = {
   en: "English",
 };
 
-function systemInstruction(locale: AppLocale, topic: SearchTopic, uzbekSources: boolean) {
+function wordingInstruction(warnings: readonly string[]) {
+  return `A separate check of the wording, not of the facts, warns about the user text: it ${warnings.join("; ")}. ` +
+    "This is not evidence. Never use it to mark a claim SUPPORTED, CONTRADICTED or MIXED; judge claims only by the search results. " +
+    "You may add one short caution about the wording to the explanation.";
+}
+
+function systemInstruction(locale: AppLocale, topic: SearchTopic, uzbekSources: boolean, warnings: readonly string[]) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
     "Compare factual claims only with the supplied Tavily search results.",
@@ -72,6 +80,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, uzbekSources: 
     "Prefer primary, official, and editorially accountable sources; account for date and context.",
     ...(topic !== "general" ? [searchTopicInstruction(topic)] : []),
     ...(uzbekSources ? [UZBEK_SOURCE_GUIDANCE] : []),
+    ...(warnings.length ? [wordingInstruction(warnings)] : []),
     "Do not treat an absence of confirming evidence as proof that a claim is false.",
     "Extract up to six main claims as exact contiguous quotations from the user text.",
     "Quote COMPLETE propositions, not isolated names. Preserve subject, relation, object, negation, numbers, units, dates and qualifications. Never silently repair, reverse, translate or replace a user claim before assessing it.",
@@ -453,6 +462,7 @@ export async function requestGeminiAssessment({
   signal,
   topic = "general",
   uzbekSources = false,
+  wordingWarnings = [],
 }: ReviewRequest): Promise<GeminiAssessment> {
   const abortScope = createAbortScope(signal, timeoutMs);
 
@@ -467,7 +477,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources, wordingWarnings) }],
           },
           contents: [
             {

@@ -107,19 +107,6 @@ class Check:
     signs: tuple[str, ...]
     model_is_sure: bool = False
 
-    @property
-    def note(self) -> str | None:
-        """For the model that reads the sources. No signs means no note, never "looks fine"."""
-        if not self.warns:
-            return None
-        reasons = [_BY_NAME[name].meaning for name in self.signs]
-        if self.model_is_sure:
-            reasons.append("reads like the rumours and spam a style model learned from")
-        return (
-            f"The message has wording common in rumours and scams: it {'; '.join(reasons)}. "
-            "This describes the wording, not whether it is true."
-        )
-
 
 def find_signs(text: str) -> tuple[str, ...]:
     spelled = re.sub(r"\s+", " ", to_model_spelling(text)).lower()
