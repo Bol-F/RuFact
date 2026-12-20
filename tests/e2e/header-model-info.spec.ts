@@ -175,7 +175,7 @@ test("the menu opens the plans page, which says nothing is on sale", async ({ pa
   await changeLanguage(page, "en");
   const navigation = await openNavigation(page);
   await navigation.locator('a[href="/plans"]').click();
-  await expect(page).toHaveURL(/\/plans$/u);
+  await expect(page).toHaveURL(/\/plans$/u, { timeout: 30_000 }); // first visit compiles the page
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(plansCopy.en.title);
   await expect(page.getByText(plansCopy.en.notEnabled)).toBeVisible();
   await expect(page.getByRole("button", { name: /Stars/u })).toHaveCount(0);
