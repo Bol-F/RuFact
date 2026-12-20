@@ -1,0 +1,86 @@
+# Uzbek model: plan
+
+Status on 2026-12-20: only the spelling converter exists. It is not connected to the site.
+
+## What the owner asked for
+
+1. Tavily finds official sources.
+2. An Uzbek model gives its opinion about the text.
+3. Gemini weighs the sources and that opinion and decides.
+
+Alphabets: Cyrillic, today's Latin and the new Latin (ö ğ ş ç, law signed on 21 October 2026,
+[Daryo](https://daryo.uz/en/2026/10/22/mirziyoyev-signs-law-revising-uzbekistans-latin-alphabet-with-textbook-rollout-from-2027/)).
+No Arabic script.
+
+## Design
+
+| Step | What happens |
+| --- | --- |
+| Spelling | `rufact_ml/uzbek_script.py` turns all three alphabets into the new Latin one, so one model serves all three |
+| Model | Word and character TF-IDF with calibrated logistic regression, like the Russian and English ones. Trained on this computer, served by the same model server, free |
+| Opinion | Sent to Gemini as a weak note about writing style ("reads like a rumour" or "reads like news"), never as a verdict |
+| Decision | Unchanged rule: a claim is supported or contradicted only with an exact quote from a source. The note alone cannot change a verdict |
+
+A style note can still push Gemini the wrong way, for example on a true claim written casually. So the
+full check is measured with and without the note, and the note ships only if it does not add a wrong
+verdict.
+
+## Data
+
+| Side | Source | Size | Terms |
+| --- | --- | --- | --- |
+| False claims | [Factchecknet.uz](https://factchecknet.uz/) fact-checks | About 500 articles in the fact-check section (58 pages of 9), not all of them false | "All rights reserved": ask first |
+| Real news | [Uzbek news set, Kuriyozov](https://zenodo.org/records/7677431) | 512,750 articles from 9 sites, `Uzbek_News_Dataset.zip`, 564.3 MB | CC BY 4.0: credit the author |
+| Extra examples | Written by the coding agent | As needed | Marked as synthetic, used only for training |
+
+Factchecknet.uz verdicts: feyk and yolg'on count as false, haqiqat as true. Half-truths, manipulation,
+technical errors and articles without a verdict are left out.
+
+## Main risks
+
+- **The model learns style, not truth.** If real examples are long news articles and false ones are
+  short posts, it learns the difference between those. Real examples are therefore cut to claim
+  length, casual true posts are added, and testing uses only real fact-checked claims it never saw.
+- **Few real false examples.** A few hundred, against about 3,700 texts for the Russian model. It may
+  turn out too weak to use.
+- **Synthetic data flatters the score.** The Russian model scores 99.8% on data like its training set
+  and 81% on outside texts. Synthetic examples are never used for measuring.
+
+No user text from the site is used for training.
+
+## Steps
+
+| # | Step | Needs from the owner |
+| --- | --- | --- |
+| 1 | Spelling converter with tests | Nothing (done) |
+| 2 | Permission for the fact-checks | Send the email below |
+| 3 | Download the news set | A yes for the 564 MB download |
+| 4 | Build the data, train, measure | Nothing |
+| 5 | Connect to the model server and the Gemini prompt, update the model page | A separate yes: this changes the backend |
+| 6 | Publish | A separate yes to push |
+
+The model ships only if it beats always guessing the commoner answer on the held-out real claims, and
+step 5's measurement shows no new wrong verdicts.
+
+## Email to send to info@factchecknet.uz
+
+> **Mavzu:** Faktchek materiallaringizdan foydalanishga ruxsat so'rovi
+>
+> Assalomu alaykum!
+>
+> Men RuFact (https://rufact.vercel.app) loyihasini yuritaman: u matnni internetdagi manbalar bilan
+> solishtiradi. O'zbek tilidagi yolg'on xabarlarni aniqlash uchun kichik model o'qitmoqchiman.
+> Faktchek materiallaringizdan tekshirilgan da'vo, hukm, sana va havolani to'plashga ruxsat so'rayman.
+>
+> Ma'lumot faqat modelni o'qitish va sinash uchun ishlatiladi, qayta e'lon qilinmaydi va
+> Factchecknet.uz manba sifatida ko'rsatiladi. Saytda ixtiyoriy pullik tariflar bo'lishi mumkin.
+> Qulay bo'lsa, ma'lumotni fayl ko'rinishida o'zingiz yuborishingiz ham mumkin.
+>
+> Hurmat bilan,
+> [ismingiz]
+
+In English: I run RuFact, which compares a text with sources on the internet. I want to train a small
+model to spot false news in Uzbek and ask permission to collect each checked claim, verdict, date and
+link from your fact-checks. The data is used only to train and test the model, is not republished, and
+credits Factchecknet.uz. The site may have optional paid plans. You are welcome to send the data as a
+file instead.
