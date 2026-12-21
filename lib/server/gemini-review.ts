@@ -2,6 +2,7 @@ import "server-only";
 
 import type { GeminiReviewUnavailable } from "../gemini-review";
 import {
+  BACKUP_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL,
   type GeminiAssessment,
 } from "./gemini-review-core";
@@ -44,12 +45,13 @@ export function configuredModel() {
     : DEFAULT_GEMINI_MODEL;
 }
 
+/** Enough for the chat, which has no web search. */
+export function isGeminiConfigured() {
+  return isEnabled() && Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
 export function isGeminiReviewConfigured() {
-  return (
-    isEnabled() &&
-    Boolean(process.env.GEMINI_API_KEY?.trim()) &&
-    Boolean(process.env.TAVILY_API_KEY?.trim())
-  );
+  return isGeminiConfigured() && Boolean(process.env.TAVILY_API_KEY?.trim());
 }
 
 export async function getGeminiAssessment(
@@ -73,6 +75,7 @@ export async function getGeminiAssessment(
     tavilyApiKey,
     geminiApiKey: apiKey,
     model: configuredModel(),
+    backupModel: BACKUP_GEMINI_MODEL,
     signal,
     wordingCheck: uzbekWordingCheck(),
   });

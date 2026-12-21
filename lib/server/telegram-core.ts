@@ -2,8 +2,9 @@ import { timingSafeEqual } from "node:crypto";
 import type { AppLocale } from "../i18n";
 import type { GeminiAssessment } from "./gemini-review-core";
 import { escapeTelegramHtml, telegramButtonCommand, telegramNotice, telegramSupportCopy, telegramUi, isTelegramLoginRequest, telegramLoginCopy } from "./telegram-ui.ts";
-import { parseChatMessages, recentChatMessages, safeChatSources, type ChatMessage, type ChatReply } from "../chat.ts";
+import { CHAT_PAGES, parseChatMessages, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "../chat.ts";
 import { localChatReply } from "../chat-local.ts";
+import { chatPageLabel } from "../chat-pages.ts";
 import { claimCopy } from "../claim-copy.ts";
 import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "../claim-evidence.ts";
 import type { GeminiClaim } from "../gemini-review";
@@ -41,7 +42,7 @@ export const botCopy = {
   uz: {
     welcome: "RuFact — matn va manbalarni tekshirish.\n\nMatn yuboring yoki xabarni shu yerga forward qiling (5000 belgigacha). O‘zbek lotin va kirill, rus va ingliz tillari qo‘llanadi.\n\n/uz /ru /en — javob tili\n/help — yordam\n/privacy — maxfiylik\n\nTekshirish uchun matn Tavily va Google Gemini xizmatlariga yuboriladi. Shaxsiy yoki maxfiy ma’lumot yubormang.",
     selected: "Javob tili: O‘zbekcha. Matn yuboring (lotin yoki kirill).",
-    privacy: "Fakt savollari va qisqa kontekst Tavily va Google Gemini’ga yuboriladi. Salomlashish va tanishish uchun tashqi qidiruv ishlatilmaydi. Oxirgi 3 savol-javob Redis’da 30 daqiqa harakatsizlikdan keyin o‘chadi; /new yoki /stop ularni darhol o‘chiradi. Chat rejimi /stop, /check yoki /forget tanlamaguningizcha saqlanadi. Til 30 kun, yetkazish va takrorlar holati 48 soat saqlanadi. Qayta yetkazish uchun javob 24 soatgacha saqlanishi mumkin. /forget — barcha sozlamalar va kontekstni o‘chirish. Telegram xabarlarni o‘z qoidalariga ko‘ra saqlaydi. Maxfiy ma’lumot yubormang.",
+    privacy: "Tekshiriladigan matnlar Tavily va Google Gemini’ga yuboriladi. Chatdagi savollar va qisqa kontekst faqat Google Gemini’ga yuboriladi; salomlashish va tayyor javoblar uchun tashqi xizmat ishlatilmaydi. Oxirgi 3 savol-javob Redis’da 30 daqiqa harakatsizlikdan keyin o‘chadi; /new yoki /stop ularni darhol o‘chiradi. Chat rejimi /stop, /check yoki /forget tanlamaguningizcha saqlanadi. Til 30 kun, yetkazish va takrorlar holati 48 soat saqlanadi. Qayta yetkazish uchun javob 24 soatgacha saqlanishi mumkin. /forget — barcha sozlamalar va kontekstni o‘chirish. Telegram xabarlarni o‘z qoidalariga ko‘ra saqlaydi. Maxfiy ma’lumot yubormang.",
     forgotten: "Til, chat rejimi va suhbat konteksti o‘chirildi.",
     unsupported: "Matn yuboring yoki matnli xabarni forward qiling. Fayl yuklash uchun saytni oching.",
     tooLong: "Matn 5000 belgidan oshmasligi kerak. Uni qismlarga bo‘lib yuboring.",
@@ -54,7 +55,7 @@ export const botCopy = {
   ru: {
     welcome: "RuFact — проверка текста по источникам.\n\nПришлите текст или перешлите сообщение (до 5000 символов). Поддерживаются узбекский (латиница и кириллица), русский и английский.\n\n/uz /ru /en — язык ответа\n/help — помощь\n/privacy — конфиденциальность\n\nДля проверки текст отправляется Tavily и Google Gemini. Не отправляйте личные или секретные данные.",
     selected: "Язык ответа: Русский. Пришлите текст для проверки.",
-    privacy: "Фактические вопросы и краткий контекст отправляются Tavily и Google Gemini. Приветствия и знакомство не используют внешний поиск. Последние 3 пары сообщений удаляются из Redis через 30 минут бездействия; /new или /stop удаляет их сразу. Режим чата сохраняется до /stop, /check или /forget. Язык хранится 30 дней; доставка и повторы — 48 часов. Ответ для повторной доставки может храниться до 24 часов. /forget удаляет настройки и контекст. Telegram хранит сообщения по своим правилам. Не отправляйте секретные данные.",
+    privacy: "Тексты для проверки отправляются Tavily и Google Gemini. Вопросы в чате и краткий контекст отправляются только Google Gemini; для приветствий и готовых ответов внешние сервисы не используются. Последние 3 пары сообщений удаляются из Redis через 30 минут бездействия; /new или /stop удаляет их сразу. Режим чата сохраняется до /stop, /check или /forget. Язык хранится 30 дней; доставка и повторы — 48 часов. Ответ для повторной доставки может храниться до 24 часов. /forget удаляет настройки и контекст. Telegram хранит сообщения по своим правилам. Не отправляйте секретные данные.",
     forgotten: "Язык, режим чата и контекст разговора удалены.",
     unsupported: "Пришлите текст или перешлите текстовое сообщение. Для загрузки файла откройте сайт.",
     tooLong: "Максимум 5000 символов. Отправьте текст частями.",
@@ -67,7 +68,7 @@ export const botCopy = {
   en: {
     welcome: "RuFact — check text against sources.\n\nSend text or forward a message (up to 5000 characters). Uzbek (Latin and Cyrillic), Russian and English are supported.\n\n/uz /ru /en — response language\n/help — help\n/privacy — privacy\n\nChecks send text to Tavily and Google Gemini. Do not send personal or confidential information.",
     selected: "Response language: English. Send a text to check.",
-    privacy: "Factual questions and short context go to Tavily and Google Gemini. Greetings and introductions use no external search. The last 3 exchanges expire from Redis after 30 minutes of inactivity; /new or /stop clears them immediately. Chat mode remains until /stop, /check or /forget. Language expires after 30 days; duplicate and delivery state after 48 hours. Replies awaiting delivery can be stored for up to 24 hours. /forget removes settings and context. Telegram retains messages under its own policies. Don’t send confidential data.",
+    privacy: "Texts you check go to Tavily and Google Gemini. Chat questions and a short context go only to Google Gemini; greetings and ready answers use no outside service. The last 3 exchanges expire from Redis after 30 minutes of inactivity; /new or /stop clears them immediately. Chat mode remains until /stop, /check or /forget. Language expires after 30 days; duplicate and delivery state after 48 hours. Replies awaiting delivery can be stored for up to 24 hours. /forget removes settings and context. Telegram retains messages under its own policies. Don’t send confidential data.",
     forgotten: "Your language, chat mode and conversation context were removed.",
     unsupported: "Send text or forward a text message. Open the website to upload a file.",
     tooLong: "Maximum 5000 characters. Send the text in smaller parts.",
@@ -353,6 +354,8 @@ export interface TelegramDependencies {
     createInvoice: (input: { amount: number; locale: AppLocale; telegramUserId: number }) => Promise<{ url: string }>;
   };
   send: (message: TelegramMessage, text: string, locale: AppLocale, chatMode?: boolean) => Promise<void>;
+  /** Address of the website, for the pages the helper points to. */
+  webUrl?: string;
   /** The website has Telegram sign-in switched on. */
   login?: boolean;
 }
@@ -391,11 +394,14 @@ async function donationReply(message: TelegramMessage, locale: AppLocale, argume
   }
 }
 
-export function formatTelegramChat(reply: ChatReply, locale: AppLocale) {
-  if (reply.status !== "complete") return botCopy[locale].unavailable;
+export function formatTelegramChat(reply: ChatReply, locale: AppLocale, webUrl = "https://rufact.vercel.app") {
+  if (reply.status !== "complete") return telegramUi[locale].chatUnavailable;
   const body = escapeTelegramHtml(shorten(reply.text, 1500));
   const sources = safeChatSources(reply.sources).map((source, index) => `<a href="${escapeTelegramHtml(source.url)}">[${index + 1}] ${escapeTelegramHtml(shorten(source.title, 60))}</a>`);
   const sections = [`<b>💬 ${telegramUi[locale].chatTitle}</b>`, body];
+  // In the bot a check is a command, not a page.
+  const pages = safeChatPages(reply.pages).filter(page => page !== "check")
+    .map(page => `<a href="${escapeTelegramHtml(new URL(CHAT_PAGES[page], webUrl).href)}">${escapeTelegramHtml(chatPageLabel(page, locale))}</a>`);
   if ([...sections, ...sources].join("\n\n").length > 3600) sections[1] = escapeTelegramHtml(shorten(reply.text, 300));
   const disclaimer = `<i>${botCopy[locale].disclaimer}</i>`;
   const links: string[] = [];
@@ -403,6 +409,7 @@ export function formatTelegramChat(reply: ChatReply, locale: AppLocale) {
     if ([...sections, ...links, source, disclaimer].join("\n\n").length < 3900) links.push(source);
   }
   if (links.length) sections.push(`<b>🔗 ${botCopy[locale].sources}</b>\n${links.join("\n")}`);
+  if (pages.length) sections.push(`↗ ${pages.join(" · ")}`);
   return (links.length ? [...sections, disclaimer] : sections).join("\n\n");
 }
 
@@ -498,7 +505,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           if (!text) reply = botCopy[locale].unsupported;
           else if (text.length > (asChat ? 2000 : 5000)) reply = asChat ? (locale === "ru" ? "Максимум 2000 символов в AI-чате." : locale === "en" ? "Maximum 2000 characters in AI chat." : "AI chatda ko‘pi bilan 2000 belgi.") : botCopy[locale].tooLong;
           else {
-            const local = asChat ? localChatReply([{ role: "user", content: text }], locale) : null;
+            const local = asChat ? localChatReply([{ role: "user", content: text }], locale, "telegram") : null;
             const calculation = !asChat ? evaluateArithmeticClaim(text) : null;
             const verifyClaim = !asChat && deps.verify;
             const limit = local || calculation || verifyClaim ? { allowed: true, configured: true } : await deps.limit(identifier, true);
@@ -517,7 +524,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
                 } catch { /* Expired or malformed context starts a fresh conversation. */ }
                 const messages = recentChatMessages([...history, { role: "user", content: text }]);
                 const result = local ?? await deps.chat?.(messages, locale) ?? { status: "unavailable", reason: "not-configured" };
-                reply = formatTelegramChat(result, locale);
+                reply = formatTelegramChat(result, locale, deps.webUrl);
                 if (result.status === "complete") {
                   await deps.store.set(historyKey, JSON.stringify([...messages, { role: "assistant", content: result.text.slice(0, 2000) }].slice(-6)), 1800);
                 }

@@ -64,16 +64,16 @@ test("profile keeps advanced controls off the home screen and saves independent 
   expect(errors).toEqual([]);
 });
 
-test("profile topic guides checker and chat requests without losing active drafts or results", async ({ page }) => {
+test("profile topic guides checks, never the chat, without losing active drafts or results", async ({ page }) => {
   const checks: { text: string; topic?: string }[] = [];
-  const chats: { topic?: string }[] = [];
+  const chats: Record<string, unknown>[] = [];
   await page.route("**/api/analyze", route => {
     checks.push(route.request().postDataJSON());
     return route.fulfill({ json: analysisFixture() });
   });
   await page.route("**/api/chat", route => {
     chats.push(route.request().postDataJSON());
-    return route.fulfill({ json: { status: "complete", text: "A mocked source-grounded reply.", sources: [] } });
+    return route.fulfill({ json: { status: "complete", text: "A mocked helper reply.", sources: [] } });
   });
   await page.goto("/");
   let profile = await openProfile(page);
@@ -101,18 +101,18 @@ test("profile topic guides checker and chat requests without losing active draft
   await expect(page.locator('.analysis-result section[data-verdict-label="REAL"]')).toBeVisible();
   expect(checks).toHaveLength(2);
   await page.goto("/chat");
-  const chatInput = page.getByRole("textbox", { name: "Question for AI chat" });
+  const chatInput = page.getByRole("textbox", { name: "Question for the helper" });
   await chatInput.fill("A follow-up draft stays while settings are open.");
   profile = await openProfile(page);
   await chooseProfileOption(page, "topic", "science");
   await page.keyboard.press("Escape");
   await expect(profile).not.toBeVisible();
   await expect(chatInput).toHaveValue("A follow-up draft stays while settings are open.");
-  await expect(page.locator(".chat-workspace [data-topic-control]")).toHaveValue("science");
-  await page.locator(".chat-workspace [data-topic-control]").selectOption("health");
+  await expect(page.locator(".chat-workspace [data-topic-control]")).toHaveCount(0);
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("A mocked source-grounded reply.", { exact: true })).toBeVisible();
-  expect(chats).toEqual([expect.objectContaining({ topic: "health" })]);
+  await expect(page.getByText("A mocked helper reply.", { exact: true })).toBeVisible();
+  expect(chats).toHaveLength(1);
+  expect(Object.keys(chats[0]).sort()).toEqual(["locale", "messages"]);
 });
 
 test("profile history is opt-in and supports individual deletion, cancelled clearing and disabling", async ({ page }) => {
@@ -187,7 +187,7 @@ test("standalone profile and blocked browser storage remain usable on narrow pho
   expect(errors).toEqual([]);
 });
 
-test("API topics are validated before source-free math and greeting replies", async ({ request }, testInfo) => {
+test("API topics are validated before source-free math, and the chat ignores them", async ({ request }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "Server contract once; no provider calls");
   // The local inputs are deliberate: even a validation regression cannot spend
   // Gemini/Tavily quota while this smoke test checks server request handling.
@@ -195,11 +195,10 @@ test("API topics are validated before source-free math and greeting replies", as
   const analyze = { text: "2+2=4", locale: "en" };
   const chat = { messages: [{ role: "user", content: "who are you?" }], locale: "en" };
   expect((await request.post("/api/analyze", { data: { ...analyze, topic: invalid } })).status()).toBe(400);
-  expect((await request.post("/api/chat", { data: { ...chat, topic: invalid } })).status()).toBe(400);
   const math = await request.post("/api/analyze", { data: { ...analyze, topic: "science" } });
   expect(math.status()).toBe(200);
   expect((await math.json()).calculation?.correct).toBe(true);
-  const greeting = await request.post("/api/chat", { data: { ...chat, topic: "health" } });
+  const greeting = await request.post("/api/chat", { data: { ...chat, topic: invalid } });
   expect(greeting.status()).toBe(200);
   expect((await greeting.json()).sources).toEqual([]);
 });

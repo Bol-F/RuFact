@@ -161,10 +161,8 @@ Telegram ───────POST /api/telegram/webhook▶
 - **Telegram не вызывает ML совсем.** Проверка в боте — это только
   `getGeminiAssessment(text, locale, …)` (`lib/server/telegram.ts:87`), язык текста
   определяется внутри (`lib/server/gemini-review.ts:51`).
-- **AI-чат не вызывает ML.** Предпочтение узбекских сайтов в чате зависит от языка
-  интерфейса чата, а не от языка текста (`lib/server/chat-search.ts:4-11`). В
-  анализаторе оно зависит от языка текста. Так задумано (см. комментарий в
-  `chat-search.ts`), но эту асимметрию легко сломать при рефакторинге.
+- **AI-чат не вызывает ML и не ищет в интернете.** Это помощник по RuFact: факты он не
+  проверяет, а отправляет в проверку ([`AI_CHAT.md`](AI_CHAT.md)).
 - В анализаторе `locale` задаёт язык объяснений Gemini
   (`lib/server/gemini-review-core.ts:61-65`), а язык поиска — только для `unknown`
   (`lib/server/analysis-search.ts:45`).
@@ -272,6 +270,12 @@ Telegram ───────POST /api/telegram/webhook▶
 - Модель из allowlist: по умолчанию `gemini-3.5-flash-lite`, также `gemini-3.8-flash`
   (`lib/server/gemini-review.ts:13-16`, `gemini-review-core.ts:20`). Любое другое значение
   `GEMINI_MODEL` молча заменяется на значение по умолчанию (`gemini-review.ts:32-37`).
+- Запасная модель `gemini-3.1-flash-lite` (`BACKUP_GEMINI_MODEL`, `lib/server/analysis-search.ts`)
+  отвечает один раз, если основная вернула 429 (лимит) или ошибку сервера и осталось
+  не меньше 8 с. Её бесплатный дневной лимит отдельный. Неразборчивый ответ повторяет
+  основная модель, как раньше. Больше двух запросов на одну проверку не бывает. Поле
+  `model` в ответе называет модель, которая ответила; счётчик получает исход
+  `backup-ok` или `backup-<причина>`.
   Доступность этих моделей у провайдера здесь **[не подтверждена]**.
 - Запрос: REST `…/v1beta/models/{model}:generateContent`, ключ в `x-goog-api-key`
   (`gemini-review-core.ts:456-463`). Системная инструкция (`:67-92`) требует сопоставлять
@@ -452,18 +456,19 @@ Telegram ───────POST /api/telegram/webhook▶
   (`:26-41`).
 - Сообщения (`parseChatMessages`, `lib/chat.ts:9`): нечётное число до 7, чередование
   `user/assistant` с `user` первым, каждое до 2000 символов, всего до 10 000. `locale`
-  обязателен, `topic` из enum (`route.ts:44-46`).
-- Приветствия, помощь и целые равенства отвечаются локально без провайдеров
-  (`localChatReply`, `lib/chat-local.ts:20`; `route.ts:47-48`).
-- Не настроено → 503 `not-configured` (`route.ts:49`); интернет-лимит (`:50-52`).
-- `getAiChatReply` (`lib/server/ai-chat.ts:14`) → `requestAiChat`
-  (`lib/server/ai-chat-core.ts:32`): запрос в Tavily — последний вопрос, для коротких
-  уточнений с добавкой двух прошлых вопросов (`:40-42`); источники через
-  `safeChatSources` (до 4, HTTPS, URL до 450 символов, `lib/chat.ts:23`); генерация через
-  `generateText` из AI SDK (`@ai-sdk/google`) с `maxOutputTokens: 1500`, `maxRetries: 0`,
-  общий таймаут 25 с (`ai-chat.ts:19-25`); текст обрезается до 2000 символов.
-- Ответ: `{ status: "complete", text, sources }` (200) или
-  `{ status: "unavailable", reason }` (503). ML не участвует.
+  обязателен. Поле `topic` старых страниц не читается.
+- Локально, без провайдеров (`localChatReply`, `lib/chat-local.ts`): приветствия, помощь,
+  вопросы, точно совпавшие с `lib/chat-guide.ts` или FAQ, и целые равенства (они
+  отправляются в проверку).
+- Не настроен Gemini → 503 `not-configured` (Tavily чату не нужен); интернет-лимит.
+- `getAiChatReply` (`lib/server/ai-chat.ts`) → `requestAiChat`
+  (`lib/server/ai-chat-core.ts`): один запрос к `gemini-3.1-flash-lite`, при ошибке
+  или после 12 с — один к основной модели, всего не дольше 25 с. Tavily не вызывается.
+- Модель отвечает `CHECK` на любой вопрос о факте и `OTHER` на просьбы не о RuFact. В обоих
+  случаях человек видит готовый текст из кода, а не слова модели (`readChatAnswer`).
+  Страницы в ответе — только id из `CHAT_PAGES`.
+- Ответ: `{ status: "complete", text, sources: [], pages?, toCheck? }` (200) или
+  `{ status: "unavailable", reason }` (503). Текст обрезается до 2000 символов.
 
 ### `POST /api/extract` (`app/api/extract/route.ts`)
 
@@ -497,7 +502,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 - Сообщения: `handleTelegramMessage` (`lib/server/telegram-core.ts:331`): дедупликация и
   блокировки в Redis (90 с), кэш ответа на 24 ч (маркер доставки без текста на 48 ч), HMAC-идентификатор пользователя,
   общий лимит 10 в 60 с, интернет-лимит. Режим проверки: равенство или
-  `getGeminiAssessment` (`telegram-core.ts:439-440`). Режим чата: `getAiChatReply`.
+  `getGeminiAssessment` (`telegram-core.ts:439-440`). Режим чата: `getAiChatReply` (помощник; факты отправляет в `/check`).
   `busy` даёт 503, чтобы Telegram повторил доставку (`route.ts:55`).
 
 ## 10. Безопасность

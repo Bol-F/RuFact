@@ -3,32 +3,40 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changeLanguage } from "./helpers/language";
 
-test("localized chat works on phone and desktop with follow-ups and clearing", async ({ page }, testInfo) => {
+test("the helper answers about the site, opens pages, follows up and clears", async ({ page }, testInfo) => {
   const errors: string[] = [];
   const requests: { messages: { role: string; content: string }[]; locale: string }[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.route("**/api/chat", async route => {
     requests.push(route.request().postDataJSON());
-    await route.fulfill({ json: { status: "complete", text: "Manba tasdiqlaydi [1]. <script>alert(1)</script>", sources: [{ id: "s1", title: "Official source", url: "https://example.org/source" }] } });
+    await route.fulfill({ json: { status: "complete", text: "Sozlamalarni oching. <script>alert(1)</script>", sources: [], pages: ["settings", "https://evil.example", "constructor"] } });
   });
   await page.goto("/chat");
   await expect(page).toHaveTitle(/AI chat/);
-  await expect(page.getByRole("heading", { name: "Birgalikda aniqlaymiz." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Qanday yordam kerak?" })).toBeVisible();
   // A visible SSR heading is not hydration proof. Screenshot caret hiding can
   // otherwise mutate the still-unhydrated feedback textarea and cause a false warning.
   await changeLanguage(page, "en");
   await changeLanguage(page, "uz");
-  await expect(page.getByText("Kun.uz, Daryo va rasmiy saytlar ustuvor", { exact: false })).toBeVisible();
+  await expect(page.locator("[data-topic-control]")).toHaveCount(0);
   await page.screenshot({ path: join(tmpdir(), `rufact-chat-empty-${testInfo.project.name}.png`) });
-  await page.getByRole("button", { name: "O‘zbekiston poytaxti Toshkentmi?" }).click();
-  const input = page.getByRole("textbox", { name: "AI chat uchun savol" });
-  await expect(input).toHaveValue("O‘zbekiston poytaxti Toshkentmi?");
+  await page.getByRole("button", { name: "Matnni qanday tekshiraman?" }).click();
+  const input = page.getByRole("textbox", { name: "Yordamchi uchun savol" });
+  await expect(input).toHaveValue("Matnni qanday tekshiraman?");
   expect(await input.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
   await page.getByRole("button", { name: "Yuborish", exact: true }).click();
-  await expect(page.getByText("Manba tasdiqlaydi [1]. <script>alert(1)</script>", { exact: true })).toBeVisible();
-  await page.getByText("Topilgan manbalar", { exact: false }).click();
-  await expect(page.locator("article details").getByRole("link", { name: "[1] Official source" })).toHaveAttribute("href", "https://example.org/source");
+  await expect(page.getByText("Sozlamalarni oching. <script>alert(1)</script>", { exact: true })).toBeVisible();
+  const links = page.locator(".chat-pages a");
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveText("Sozlamalar");
+  await expect(links).toHaveAttribute("href", "/profile");
+  expect((await links.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // The send button stays on the right on every width.
+  const box = (await page.locator(".composer-box").boundingBox())!;
+  const send = (await page.locator(".send-message").boundingBox())!;
+  expect(box.x + box.width - (send.x + send.width)).toBeLessThan(40);
+  await expect(page.getByText("Topilgan manbalar")).toHaveCount(0);
   await input.fill("Nega?"); await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   await expect.poll(() => requests.length).toBe(2);
   expect(requests[1].messages.length).toBe(3); expect(requests[1].locale).toBe("uz");
@@ -36,11 +44,39 @@ test("localized chat works on phone and desktop with follow-ups and clearing", a
   await page.screenshot({ path: join(tmpdir(), `rufact-chat-result-${testInfo.project.name}.png`), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Yangi suhbat", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Nimani aniqlamoqchisiz?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "RuFact haqida so‘rang" })).toBeVisible();
   await changeLanguage(page, "en");
-  await expect(page.getByRole("heading", { name: "Let’s make sense of it." })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Question for AI chat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How can I help?" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Question for the helper" })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("a fact is not answered in the chat: its text goes to the check, which the person starts", async ({ page }) => {
+  // The real server answers: an equation is recognised as a claim without any provider.
+  const checks: unknown[] = [];
+  page.on("request", request => { if (request.url().endsWith("/api/analyze")) checks.push(request.url()); });
+  await page.goto("/chat");
+  await changeLanguage(page, "en");
+  await page.getByRole("textbox", { name: "Question for the helper" }).fill("2+2=5");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("I can’t say whether this is true or false", { exact: false })).toBeVisible();
+  // The conversation, with its button, survives a refresh.
+  await page.reload();
+  await page.getByRole("link", { name: "Check this text", exact: true }).click();
+  await expect(page).toHaveURL(/\/#analyzer$/);
+  await expect(page.locator("#analysis-text")).toHaveValue("2+2=5");
+  expect(checks).toEqual([]);
+  expect(await page.evaluate(() => sessionStorage.getItem("rufact.check.draft"))).toBeNull();
+  await page.reload();
+  await expect(page.locator("#analysis-text")).toHaveValue("");
+});
+
+test("every suggested question is answered by the server without a model", async ({ page }) => {
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Natijalar nimani anglatadi?" }).click();
+  await page.getByRole("button", { name: "Yuborish", exact: true }).click();
+  await expect(page.locator(".chat-answer")).toContainText("Xulosa uchun dalillar yetarli emas");
+  await expect(page.locator(".chat-pages a")).toHaveAttribute("href", "/model");
 });
 
 test("quota failure offers retry without duplicating a question", async ({ page }) => {
@@ -51,7 +87,7 @@ test("quota failure offers retry without duplicating a question", async ({ page 
     else await route.fulfill({ json: { status: "complete", text: "Javob [1].", sources: [{ id: "s1", title: "Source", url: "https://example.org" }] } });
   });
   await page.goto("/chat");
-  await page.getByRole("textbox", { name: "AI chat uchun savol" }).fill("Savol");
+  await page.getByRole("textbox", { name: "Yordamchi uchun savol" }).fill("Savol");
   await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("limiti");
   await page.getByRole("button", { name: "Qayta urinish" }).click();
@@ -62,7 +98,7 @@ test("quota failure offers retry without duplicating a question", async ({ page 
 test("long answers open at the beginning instead of jumping to the source footer", async ({ page }) => {
   await page.route("**/api/chat", route => route.fulfill({ json: { status: "complete", text: "Birinchi jumla.\n\n" + "Manbalarni diqqat bilan tekshiring.\n".repeat(45), sources: [{ id: "s1", title: "Source", url: "https://example.org" }] } }));
   await page.goto("/chat");
-  await page.getByRole("textbox", { name: "AI chat uchun savol" }).fill("Savol");
+  await page.getByRole("textbox", { name: "Yordamchi uchun savol" }).fill("Savol");
   await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   await expect(page.getByRole("button", { name: "Yangi suhbat", exact: true })).toBeEnabled();
   await expect.poll(() => page.locator("article").evaluate(element => {
@@ -86,12 +122,12 @@ test("cancelling restores the draft without leaving a duplicate unfinished turn"
     await route.fulfill({ json: { status: "complete", text: "Late answer", sources: [] } }).catch(() => {});
   });
   await page.goto("/chat");
-  const input = page.getByRole("textbox", { name: "AI chat uchun savol" });
+  const input = page.getByRole("textbox", { name: "Yordamchi uchun savol" });
   await input.fill("Savol"); await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   await page.getByRole("button", { name: "To‘xtatish", exact: true }).click();
   release();
   await expect(input).toHaveValue("Savol"); await expect(input).toBeEnabled();
-  await expect(page.getByRole("heading", { name: "Nimani aniqlamoqchisiz?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "RuFact haqida so‘rang" })).toBeVisible();
   expect(calls).toBe(1);
 });
 
@@ -112,7 +148,7 @@ test("conversation survives refresh and language changes until explicitly ended"
     await route.fulfill({ json: { status: "complete", text: "Saved answer.", sources: [] } });
   });
   await page.goto("/chat");
-  await page.getByRole("textbox", { name: "AI chat uchun savol" }).fill("First question");
+  await page.getByRole("textbox", { name: "Yordamchi uchun savol" }).fill("First question");
   await page.getByRole("button", { name: "Yuborish", exact: true }).click();
   await expect(page.getByText("Saved answer.", { exact: true })).toBeVisible();
   await expect(page.getByText("Topilgan manbalar")).toHaveCount(0);
@@ -120,7 +156,7 @@ test("conversation survives refresh and language changes until explicitly ended"
   await expect(page.getByText("Saved answer.", { exact: true })).toBeVisible();
   await changeLanguage(page, "en");
   await expect(page.getByText("Saved answer.", { exact: true })).toBeVisible();
-  const input = page.getByRole("textbox", { name: "Question for AI chat" });
+  const input = page.getByRole("textbox", { name: "Question for the helper" });
   await input.fill("Follow-up");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect.poll(() => requests.length).toBe(2);
@@ -130,14 +166,14 @@ test("conversation survives refresh and language changes until explicitly ended"
   await expect(page).toHaveURL(/#analyzer$/);
   expect(await page.evaluate(() => sessionStorage.getItem("rufact.chat.v2"))).toBeNull();
   await page.goto("/chat");
-  await expect(page.getByRole("heading", { name: "What would you like to understand?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ask about RuFact" })).toBeVisible();
 });
 
 test("chat is discoverable on home and the composer stays in the viewport", async ({ page }, testInfo) => {
   await page.goto("/");
   await page.getByRole("link", { name: "AI chat sahifasini ochish", exact: false }).first().click();
   await expect(page).toHaveURL(/\/chat$/);
-  const input = page.getByRole("textbox", { name: "AI chat uchun savol" });
+  const input = page.getByRole("textbox", { name: "Yordamchi uchun savol" });
   if (testInfo.project.name.startsWith("mobile")) await page.setViewportSize({ width: 360, height: 600 });
   await expect(input).toBeVisible();
   expect(await input.evaluate(element => {
@@ -157,7 +193,7 @@ test("desktop Enter sends, Shift+Enter adds a line, and follow-up shortcuts fill
   test.skip(!testInfo.project.name.startsWith("desktop"), "Hardware keyboard behavior");
   await page.route("**/api/chat", route => route.fulfill({ json: { status: "complete", text: "Answer", sources: [] } }));
   await page.goto("/chat");
-  const input = page.getByRole("textbox", { name: "AI chat uchun savol" });
+  const input = page.getByRole("textbox", { name: "Yordamchi uchun savol" });
   await input.fill("Question"); await input.press("Shift+Enter");
   await expect(input).toHaveValue("Question\n");
   await input.press("Enter");
@@ -182,7 +218,7 @@ test("focus mode preserves the draft and Escape restores navigation after copyin
   }));
   await page.goto("/chat");
   await changeLanguage(page, "en");
-  const input = page.getByRole("textbox", { name: "Question for AI chat" });
+  const input = page.getByRole("textbox", { name: "Question for the helper" });
   const header = page.locator(".site-header");
   await input.fill("A new question");
   await page.getByRole("button", { name: "Full screen", exact: true }).click();

@@ -3,7 +3,7 @@ import { Header } from "@/components/Header";
 import { AiChat } from "@/components/AiChat";
 import "./chat.css";
 
-export const metadata: Metadata = { title: "RuFact · AI chat", description: "Ask questions about news, claims and sources in Uzbek, Russian or English." };
+export const metadata: Metadata = { title: "RuFact · AI chat", description: "Ask how to use RuFact: checking a text, reading a result, settings, history and privacy." };
 // Supporting Android browsers resize the layout when the software keyboard opens.
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 export default function ChatPage() {

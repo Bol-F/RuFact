@@ -1,7 +1,13 @@
 import type { GeminiSource } from "./gemini-review";
 
 export interface ChatMessage { role: "user" | "assistant"; content: string }
-export type ChatReply = { status: "complete"; text: string; sources: GeminiSource[] } | { status: "unavailable"; reason: "not-configured" | "limited" | "search-unavailable" | "provider-unavailable" };
+/** Pages the helper may point to. The model names an id; the address always comes from this list. */
+export const CHAT_PAGES = {
+  check: "/#analyzer", how: "/model", faq: "/faq", plans: "/plans", support: "/support", settings: "/profile", account: "/account", api: "/api-docs",
+} as const;
+export type ChatPage = keyof typeof CHAT_PAGES;
+/** `toCheck` marks a question about a fact: the helper does not answer it, the check does. */
+export type ChatReply = { status: "complete"; text: string; sources: GeminiSource[]; pages?: ChatPage[]; toCheck?: true } | { status: "unavailable"; reason: "not-configured" | "limited" | "provider-unavailable" };
 export const CHAT_MESSAGE_LIMIT = 2000;
 export const CHAT_HISTORY_LIMIT = 7;
 
@@ -24,6 +30,11 @@ export function safeChatSources(sources: GeminiSource[]) {
   return sources.filter(source => {
     try { const url = new URL(source.url); return url.protocol === "https:" && !url.username && !url.password && url.href.length <= 450; } catch { return false; }
   }).slice(0, 4).map(({ id, title, url }) => ({ id, title: title.slice(0, 100), url }));
+}
+
+export function safeChatPages(value: unknown): ChatPage[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value)].filter((page): page is ChatPage => typeof page === "string" && Object.hasOwn(CHAT_PAGES, page)).slice(0, 3);
 }
 
 export function recentChatMessages(messages: ChatMessage[]) {

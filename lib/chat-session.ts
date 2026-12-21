@@ -1,4 +1,4 @@
-import { CHAT_MESSAGE_LIMIT, safeChatSources, type ChatReply } from "./chat.ts";
+import { CHAT_MESSAGE_LIMIT, safeChatPages, safeChatSources, type ChatReply } from "./chat.ts";
 
 export type ChatTurn = { question: string; reply?: Extract<ChatReply, { status: "complete" }> };
 export const CHAT_SESSION_KEY = "rufact.chat.v2";
@@ -15,7 +15,11 @@ export function parseChatSession(raw: string | null): ChatTurn[] {
     return value.turns.flatMap((turn: ChatTurn) => {
       if (!turn || typeof turn.question !== "string" || !turn.question.trim() || turn.question.length > CHAT_MESSAGE_LIMIT || turn.reply?.status !== "complete" || typeof turn.reply.text !== "string" || turn.reply.text.length > CHAT_MESSAGE_LIMIT || !turn.reply.text.trim() || !Array.isArray(turn.reply.sources)) return [];
       const sources = turn.reply.sources.filter(source => source && typeof source.id === "string" && typeof source.title === "string" && typeof source.url === "string");
-      return [{ question: turn.question, reply: { status: "complete" as const, text: turn.reply.text, sources: safeChatSources(sources) } }];
+      const pages = safeChatPages(turn.reply.pages);
+      return [{ question: turn.question, reply: {
+        status: "complete" as const, text: turn.reply.text, sources: safeChatSources(sources),
+        ...(pages.length ? { pages } : {}), ...(turn.reply.toCheck === true ? { toCheck: true as const } : {}),
+      } }];
     });
   } catch { return []; }
 }

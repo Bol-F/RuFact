@@ -129,7 +129,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
         authorizeInternet: () => rateLimitTelegramSearch(identifier), signal: AbortSignal.timeout(25_000), spend });
       return projectVerification(checked, text, locale);
     },
-    chat: (messages, locale) => getAiChatReply(messages, locale),
+    chat: (messages, locale) => getAiChatReply(messages, locale, undefined, "telegram"),
+    webUrl: process.env.TELEGRAM_WEB_APP_URL?.trim() || undefined,
     support: {
       ...getSupportAvailability(),
       limit: rateLimitTelegramSupport,

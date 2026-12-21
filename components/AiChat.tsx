@@ -1,20 +1,19 @@
 "use client";
 
 import {
-  ArrowUp, ArrowDown, ArrowLeft, ArrowUpLeft, Check, Copy, ExternalLink, Globe2,
+  ArrowUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUpLeft, Check, Copy, ExternalLink, Globe2,
   LogOut, Maximize2, Minimize2, ShieldCheck, Square, SquarePen,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLanguage } from "./LanguageProvider";
-import { usePreferences } from "./PreferencesProvider";
-import { TopicControl } from "./TopicControl";
-import type { SearchTopic } from "@/lib/search-topics";
 import { chatCopy } from "@/lib/chat-copy";
-import { CHAT_MESSAGE_LIMIT, recentChatMessages, safeChatSources, type ChatMessage, type ChatReply } from "@/lib/chat";
+import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "@/lib/chat";
+import { chatPageLabel } from "@/lib/chat-pages";
+import { saveCheckDraft } from "@/lib/check-draft";
 import { accountCopy } from "@/lib/account-copy";
-import { cloudHistoryOn, fitChatTurns, saveToAccount } from "@/lib/history-cloud";
+import { cloudHistoryOn, fitChatTurns, forgetTabChat, saveToAccount } from "@/lib/history-cloud";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "@/lib/chat-session";
 
 function Answer({ reply }: { reply: Extract<ChatReply, { status: "complete" }> }) {
@@ -68,9 +67,6 @@ function conversationId() {
 
 export function AiChat() {
   const { locale } = useLanguage();
-  const { preferences } = usePreferences();
-  const [topicOverride, setTopicOverride] = useState<{ base: SearchTopic; value: SearchTopic } | null>(null);
-  const topic = topicOverride?.base === preferences.topic ? topicOverride.value : preferences.topic;
   const router = useRouter();
   const copy = chatCopy[locale];
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -128,20 +124,25 @@ export function AiChat() {
   async function ask(question: string, retry = false) {
     if (!ready || controller.current || !question.trim() || question.trim().length > CHAT_MESSAGE_LIMIT) return;
     const completed = retry ? turns.slice(0, -1) : turns;
-    const history: ChatMessage[] = completed.flatMap(turn => turn.reply ? [{ role: "user", content: turn.question }, { role: "assistant", content: turn.reply.text }] : []);
+    // Answers from before the chat became a helper have sources; they are not context for it.
+    const history: ChatMessage[] = completed.flatMap(turn => turn.reply && !turn.reply.sources.length ? [{ role: "user", content: turn.question }, { role: "assistant", content: turn.reply.text }] : []);
     const messages = recentChatMessages([...history, { role: "user", content: question.trim() }]);
     const abort = new AbortController();
     controller.current = abort;
     setBusy(true); setError(""); setDraft(""); setRestored(false);
     setTurns([...completed.filter(turn => turn.reply), { question: question.trim() }].slice(-VISIBLE_TURN_LIMIT));
     try {
-      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, locale, ...(topic !== "general" ? { topic } : {}) }), signal: AbortSignal.any([abort.signal, AbortSignal.timeout(35_000)]) });
+      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, locale }), signal: AbortSignal.any([abort.signal, AbortSignal.timeout(35_000)]) });
       const reply = await response.json() as ChatReply;
       if (controller.current !== abort) return;
       if (!response.ok || reply.status !== "complete") {
         setError(reply.status === "unavailable" && reply.reason === "limited" ? copy.limited : reply.status === "unavailable" && reply.reason === "not-configured" ? copy.notConfigured : copy.unavailable);
       } else if (typeof reply.text === "string" && Array.isArray(reply.sources)) {
-        const answered = { ...reply, text: reply.text.slice(0, CHAT_MESSAGE_LIMIT), sources: safeChatSources(reply.sources) };
+        const pages = safeChatPages(reply.pages);
+        const answered: typeof reply = {
+          status: "complete", text: reply.text.slice(0, CHAT_MESSAGE_LIMIT), sources: safeChatSources(reply.sources),
+          ...(pages.length ? { pages } : {}), ...(reply.toCheck === true ? { toCheck: true as const } : {}),
+        };
         setTurns(current => current.map((turn, index) => index === current.length - 1 ? { ...turn, reply: answered } : turn));
         saveToAccount("chat", conversationId(), fitChatTurns([...completed.filter(turn => turn.reply), { question: question.trim(), reply: answered }]));
       } else setError(copy.unavailable);
@@ -168,7 +169,7 @@ export function AiChat() {
     const active = controller.current;
     controller.current = null; active?.abort();
     setShowLatest(false); setTurns([]); setError(""); setDraft(""); setBusy(false); setRestored(false);
-    try { sessionStorage.removeItem(CHAT_SESSION_KEY); sessionStorage.removeItem(CHAT_ID_KEY); } catch { /* Optional storage. */ }
+    forgetTabChat();
     if (end) router.push("/#analyzer"); else input.current?.focus();
   }
   const retryQuestion = turns.at(-1)?.reply ? null : turns.at(-1)?.question;
@@ -220,6 +221,20 @@ export function AiChat() {
                         {copy.assistant}
                       </p>
                       <Answer reply={turn.reply} />
+                      {turn.reply.pages?.length ? (
+                        <div className="chat-pages">
+                          {turn.reply.pages.map(page => (
+                            <Link key={page} href={CHAT_PAGES[page]} className="focus-ring"
+                              onClick={event => {
+                                // A new tab would not see the text, and it would wait here instead.
+                                if (page === "check" && turn.reply?.toCheck && !event.ctrlKey && !event.metaKey && !event.shiftKey) saveCheckDraft(turn.question);
+                              }}>
+                              {page === "check" && turn.reply?.toCheck ? copy.checkThis : chatPageLabel(page, locale)}
+                              <ArrowRight size={16} aria-hidden="true" />
+                            </Link>
+                          ))}
+                        </div>
+                      ) : null}
                       {turn.reply.sources.length ? (
                         <details className="mt-4 border-t border-line pt-1">
                           <summary className="focus-ring min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-brand">
@@ -270,7 +285,7 @@ export function AiChat() {
               <ArrowDown size={16} aria-hidden="true" />
             </button>
           ) : null}
-          {lastReply && !busy ? (
+          {lastReply && !lastReply.toCheck && !busy ? (
             <div className="chat-followups mb-2 flex flex-wrap gap-2">
               {[[copy.more, copy.moreQuestion], [copy.explain, copy.explainQuestion]].map(([label, question]) => (
                 <button key={label} type="button" onClick={() => { setDraft(question); input.current?.focus(); }}
@@ -292,7 +307,6 @@ export function AiChat() {
               className="block min-h-11 w-full resize-none px-1 py-2 text-base leading-relaxed outline-none placeholder:text-muted"
             />
             <div className="composer-actions">
-              <TopicControl value={topic} onChange={value => setTopicOverride({ base: preferences.topic, value })} disabled={busy} />
               <span className="ml-auto hidden text-xs text-muted tabular-nums sm:block">{draft.length} / {CHAT_MESSAGE_LIMIT}</span>
               {busy ? (
                 <button key="stop" type="button" aria-label={copy.stop} title={copy.stop} onClick={cancel}

@@ -75,6 +75,10 @@ test("invalid items are refused and long chats are trimmed from the oldest turn"
   assert.equal(kept.at(-1).question, "q29");
   const short = Array.from({ length: 31 }, (_, index) => ({ question: `s${index}`, reply: { status: "complete", text: "ok", sources: [] } }));
   assert.equal(fitChatTurns(short).length, 30);
+  // A reopened conversation still has the button its text speaks about.
+  const helper = [{ question: "2+2=5", reply: { status: "complete", text: "Press the button below.", sources: [], pages: ["check"], toCheck: true } }];
+  assert.deepEqual(fitChatTurns(helper), helper);
+  assert.deepEqual(JSON.parse(historyPayload("chat", helper)).turns, helper);
   assert.ok(historyPayload("chat", fitChatTurns(short)));
   assert.deepEqual(kept.at(-1).reply.sources, []);
   assert.ok(historyPayload("chat", kept).length <= HISTORY_MAX_CHAT_CHARS);

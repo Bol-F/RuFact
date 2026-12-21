@@ -2,12 +2,13 @@
 
 import { ShieldCheck } from "lucide-react";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { accountCopy } from "@/lib/account-copy";
 import { cloudHistoryOn, saveToAccount } from "@/lib/history-cloud";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
+import { takeCheckDraft } from "@/lib/check-draft";
 import { extractDocumentText } from "@/lib/document-upload";
 import { localeTags, type AppLocale } from "@/lib/i18n";
 import { resultStateCopy } from "@/lib/result-state-copy";
@@ -135,6 +136,11 @@ function AnalyzerWorkspaceSession({
   const submissionInFlight = useRef(false);
   const requestController = useRef<AbortController | null>(null);
 
+  // A text handed over from the chat waits in the box; the person starts the check.
+  useEffect(() => {
+    const draft = takeCheckDraft();
+    if (draft) startTransition(() => setText(draft));
+  }, []);
   // Leaving the page aborts a pending check instead of letting it finish unseen.
   useEffect(() => () => requestController.current?.abort(), []);
   // Fetch the language detector once the page is up, so a check does not wait

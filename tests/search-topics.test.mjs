@@ -4,8 +4,7 @@ import { SEARCH_TOPICS, isSearchTopic, normalizeSearchTopic } from "../lib/searc
 import { preferredTopicDomains, searchTopicInstruction } from "../lib/server/search-topic-policy.ts";
 import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
 import { requestTavilyEvidence } from "../lib/server/tavily-search.ts";
-import { requestChatEvidence } from "../lib/server/chat-search.ts";
-import { requestAiChat, chatInstructions } from "../lib/server/ai-chat-core.ts";
+import { requestAnalysisEvidence } from "../lib/server/analysis-search.ts";
 import { requestGeminiAssessment, DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
 import { resolveAnalysis } from "../lib/server/analysis-routing.ts";
 import { analyzeText, getCalculationAnalysis } from "../lib/api.ts";
@@ -59,7 +58,7 @@ test("topic preferences retain the exact search question, general Tavily endpoin
 
 test("Uzbek local-source preferences combine with the selected topic without duplicate domains or lost scripts", async () => {
   for (const question of ["Бу тиббий даъво тўғрими?", "Bu tibbiy da’vo to‘g‘rimi?"]) {
-    await requestChatEvidence({ text: question, locale: "uz", topic: "health", apiKey: "topic-test-key", fetchImpl: async (_url, init) => {
+    await requestAnalysisEvidence({ text: question, locale: "uz", topic: "health", apiKey: "topic-test-key", fetchImpl: async (_url, init) => {
       const body = JSON.parse(init.body);
       assert.equal(body.query, question);
       assert.equal(body.include_domains_mode, "prefer");
@@ -95,32 +94,6 @@ test("topic hints never displace original claims or evidence requirements in the
     assert.equal(result.label, "UNSURE");
     assert.equal(result.claims[0].quote, text);
   }
-});
-
-test("chat carries the chosen topic separately from conversation context and still ignores it for local arithmetic", async () => {
-  for (const topic of SEARCH_TOPICS) {
-    const result = await requestAiChat([{ role: "user", content: text }], "en", {
-      search: async (query, locale, receivedTopic) => {
-        assert.equal(query, text); assert.equal(locale, "en"); assert.equal(receivedTopic, topic);
-        return { ok: true, evidence };
-      },
-      generate: async instructions => {
-        assert.match(instructions, /Factual assertions must be supported/);
-        if (topic === "general") assert.doesNotMatch(instructions, /Optional research preference/);
-        else assert.ok(instructions.includes(`Optional research preference: ${topic}.`));
-        return "There is insufficient evidence [1].";
-      },
-    }, topic);
-    assert.equal(result.status, "complete");
-    const local = await requestAiChat([{ role: "user", content: "2+2=5" }], "uz", {
-      search: async () => assert.fail("Math must not consume a search"),
-      generate: async () => assert.fail("Math must not consume Gemini"),
-    }, topic);
-    assert.equal(local.status, "complete");
-    assert.deepEqual(local.sources, []);
-  }
-  assert.match(chatInstructions("en", evidence, "health"), /Do not diagnose or prescribe treatment/);
-  assert.match(chatInstructions("en", evidence, "politics"), /official position or allegation from independently established fact/);
 });
 
 test("analysis routing forwards topic to sources without rewriting text, changing model selection or bypassing local math", async () => {

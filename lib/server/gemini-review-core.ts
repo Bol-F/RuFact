@@ -21,6 +21,8 @@ import { searchTopicInstruction } from "./search-topic-policy.ts";
 import { RU_EN_SOURCE_GUIDANCE, UZBEK_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+/** Has its own free daily limit, as large as the main model's. */
+export const BACKUP_GEMINI_MODEL = "gemini-3.1-flash-lite";
 export const GEMINI_PROMPT_VERSION = "misinfo-tavily-v4" as const;
 
 const GEMINI_API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models";

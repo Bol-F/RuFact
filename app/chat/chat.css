@@ -121,6 +121,21 @@
 .chat-turn:last-child :is(.chat-question, .chat-answer) { animation: reveal-chat .2s ease-out; }
 .chat-answer-label { color: var(--ink); font-size: .95rem; }
 .copy-answer { margin: .5rem 0 0 -.6rem; font-size: .8rem; }
+.chat-pages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; }
+.chat-pages a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 16px;
+  border: 1px solid var(--field);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--brand);
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.chat-pages a:hover { border-color: var(--brand); }
 .chat-composer { flex: none; position: relative; }
 .chat-panel:not(.chat-welcome) .chat-composer { margin-inline: var(--edge); }
 .composer-box {
@@ -136,8 +151,7 @@
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
 .composer-box textarea { max-height: min(128px, 24dvh); }
-.composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.composer-actions select { background: var(--sunken); border: none; border-radius: 8px; font-weight: 550; }
+.composer-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .send-message {
   display: inline-flex;
   min-height: 44px;
@@ -189,7 +203,6 @@
   .chat-prompts { margin-top: 1rem; }
   .chat-prompts button { font-size: .875rem; }
   .composer-box { padding: 8px 10px; }
-  .composer-actions select { padding-inline: 6px; }
   .send-message { padding-inline: 8px; }
   .chat-followups { gap: 2px; margin-bottom: 2px; }
   .followup { font-size: .8125rem; }

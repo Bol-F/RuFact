@@ -128,7 +128,7 @@ test("arithmetic delivery retries reuse the cached result without charging a sec
   assert.equal(await handleTelegramMessage(incoming, deps), "duplicate");
 });
 
-test("Telegram AI chat answers arithmetic locally and keeps its normal conversation lifecycle", async () => {
+test("Telegram chat sends an equation to the check, and keeps its normal conversation lifecycle", async () => {
   const { deps, values, sent, assessed, limits, ttls } = harness();
   let calls = 0;
   deps.chat = async () => { calls++; return { status: "complete", text: "Factual answer", sources: assessment.sources }; };
@@ -140,7 +140,8 @@ test("Telegram AI chat answers arithmetic locally and keeps its normal conversat
   assert.equal(values.get("mode:hashed-123"), "chat");
   assert.equal(JSON.parse(values.get("chat:hashed-123")).length, 4);
   assert.equal(ttls.get("chat:hashed-123"), 1800);
-  assert.ok(sent[0].text.includes("2+2 = 4"));
+  assert.match(sent[0].text, /\/check/u);
+  assert.ok(!sent[0].text.includes("2+2 = 4"), "The chat never judges a claim, an equation included");
   assert.doesNotMatch(sent[0].text, /%|<a |Sources/u);
   await handleTelegramMessage({ ...message, updateId: 3, text: "Tashkent is the capital of Uzbekistan?", language: "en" }, deps);
   assert.equal(calls, 1);

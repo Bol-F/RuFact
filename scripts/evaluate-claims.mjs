@@ -222,11 +222,11 @@ function rowOf(item, result) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false } = {}) {
+async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false } = {}) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { requestReferencePages, referencePause } = await import("../lib/server/wikipedia-search.ts");
   if (freshReference && !(judge && reference)) throw new Error("--fresh-reference needs --judge and --reference.");
-  const { DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
+  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
   // Without --judge nothing is called, so no key is even read.
   const geminiApiKey = judge ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
   if (!geminiApiKey) throw new Error("GEMINI_API_KEY must be set in the environment for --judge.");
@@ -249,6 +249,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey: "replay-no-key", geminiApiKey, model, record: () => {}, fetchImpl,
       ...(reference ? { referenceLookup: requestReferencePages } : {}),
+      ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
     });
     const row = rowOf(item, result);
     if (state.exhausted) row.exhausted = true;
@@ -270,10 +271,10 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
   }
 }
 
-async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false) {
+async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false, backup = false) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { requestReferencePages } = await import("../lib/server/wikipedia-search.ts");
-  const { DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
+  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
   if (!tavilyApiKey || !geminiApiKey) throw new Error("TAVILY_API_KEY and GEMINI_API_KEY must be set in the environment.");
@@ -301,6 +302,7 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey, geminiApiKey, model, record: () => {},
       fetchImpl: tapePath ? recordingFetch(counted, tape) : counted,
       ...(reference ? { referenceLookup: requestReferencePages } : {}),
+      ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
     });
     const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started) };
     // The search credit is spent, so the row is kept, but marked: its lookup must be replayed with --fresh-reference.
@@ -325,15 +327,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"))));
   } else if (mode === "record" && path) {
     if (!hasLimit) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
-    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims, rest.includes("--reference"));
+    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims, rest.includes("--reference"), rest.includes("--backup"));
   } else if (mode === "replay" && path && rest[0] && !rest[0].startsWith("--")) {
     const judge = rest.includes("--judge");
     if (judge && !hasLimit) { console.error("replay --judge needs --limit N (each claim costs up to two Gemini calls)."); process.exit(1); }
-    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference") });
+    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference"), backup: rest.includes("--backup") });
   } else {
     console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F]\n"
       + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F] [--reference]\n"
       + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N [--tape <new-tape.jsonl>]] [--claims F] [--reference [--fresh-reference]]\n"
+      + "--backup asks the backup model when the main one refuses or is down, as the site does (record and replay).\n"
       + "--reference also asks Uzbek Wikipedia for Uzbek claims (free, no key).\n"
       + "--fresh-reference sets the tape's Wikipedia answers aside and asks again (with --judge).");
     process.exit(1);

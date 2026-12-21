@@ -39,7 +39,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 ## Use
 
 - `/start` or `/help`: instructions and data processing notice.
-- `/chat` or **AI chat**: start a conversation, then send questions and follow-ups normally without repeating the command. Follow-ups use the last three exchanges. Greetings and introductions do not search the web. Chat questions are limited to 2000 characters.
+- `/chat` or **AI chat**: open the helper, which explains how to use RuFact, then send questions and follow-ups normally without repeating the command. It does not check facts: it sends such questions to `/check`. Follow-ups use the last three exchanges. Chat questions are limited to 2000 characters. See [AI_CHAT.md](AI_CHAT.md).
 - `/new` or **New conversation**: clear context and keep chat active.
 - `/stop` or **End chat**: clear context and return to fact-check mode. `/check`, with or without text, also exits chat mode.
 - `/uz`, `/ru`, `/en`: save the response language for 30 days. Initially the bot uses Telegram's supported language or Uzbek.

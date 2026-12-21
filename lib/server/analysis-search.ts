@@ -31,6 +31,8 @@ export interface AnalysisAssessmentRequest {
   tavilyApiKey: string;
   geminiApiKey: string;
   model: string;
+  /** Asked once when the main model refuses for a used-up limit or is down. It has its own free limit. */
+  backupModel?: string;
   signal?: AbortSignal;
   fetchImpl?: TavilyRequest["fetchImpl"];
   /** Text-free counters; defaults to Redis, tests inject their own. */
@@ -93,7 +95,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry,
-  wordingCheck, referenceLookup,
+  wordingCheck, referenceLookup, backupModel,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   // Search in the text's own language; the interface language only stands in
   // when the text's language is unknown.
@@ -110,10 +112,10 @@ export async function requestAnalysisAssessment({
   const wordingWarnings = await wording;
   const evidence = withReferencePages(search.evidence, (await reference) ?? []);
   const geminiStart = performance.now();
-  const ask = (last = false) => requestGeminiAssessment({
+  const ask = (last = false, askedModel = model) => requestGeminiAssessment({
     text,
     apiKey: geminiApiKey,
-    model,
+    model: askedModel,
     evidence,
     locale,
     signal,
@@ -128,11 +130,18 @@ export async function requestAnalysisAssessment({
     acceptUnquoted: last,
   });
   let assessment = await ask();
-  // One more try for a broken or failed reply (not for quota or timeout), only while the budget still allows it.
-  if (assessment.status === "unavailable" && (assessment.reason === "invalid-response" || assessment.reason === "upstream-error") &&
-      !signal?.aborted && TOTAL_BUDGET_MS - (performance.now() - searchStart) >= GEMINI_MIN_MS) {
-    assessment = await ask(true);
+  // One more try, only while the budget still allows it. A broken reply is asked again. A model that is down or has
+  // used up its limit is not: another model has its own limit, so the backup is asked, where there is one.
+  let backup = "";
+  if (assessment.status === "unavailable" && !signal?.aborted && TOTAL_BUDGET_MS - (performance.now() - searchStart) >= GEMINI_MIN_MS) {
+    const refused = assessment.reason === "rate-limited" || assessment.reason === "upstream-error";
+    if (refused && backupModel && backupModel !== model) {
+      backup = "backup-";
+      assessment = await ask(true, backupModel);
+    } else if (assessment.reason === "invalid-response" || assessment.reason === "upstream-error") {
+      assessment = await ask(true);
+    }
   }
-  note(record, "gemini", assessment.status === "unavailable" ? assessment.reason : "ok", performance.now() - geminiStart);
+  note(record, "gemini", `${backup}${assessment.status === "unavailable" ? assessment.reason : "ok"}`, performance.now() - geminiStart);
   return assessment;
 }

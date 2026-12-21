@@ -192,9 +192,9 @@ test("a chosen theme persists through model and chat navigation and reload", asy
   await navigateFromHeader(page, "/chat");
   await expect(page.locator("html")).toHaveAttribute("data-locale", "en");
   await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.dark.ink);
-  await expect(page.getByRole("textbox", { name: "Question for AI chat" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Question for the helper" })).toBeVisible();
   await changeLanguage(page, "uz");
-  await expect(page.getByRole("textbox", { name: "AI chat uchun savol" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Yordamchi uchun savol" })).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("color", THEME_COLORS.dark.ink);
   await toggleTheme(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

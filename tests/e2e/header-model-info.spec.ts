@@ -202,7 +202,7 @@ test("chat call to action is keyboard accessible and has an active state", async
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/chat$/u);
   await expect(chat).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("textbox", { name: "Question for AI chat" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Question for the helper" })).toBeVisible();
   expect(apiCalls).toEqual([]);
   expect(issues).toEqual([]);
 });

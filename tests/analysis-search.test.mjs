@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment, requestAnalysisEvidence } from "../lib/server/analysis-search.ts";
-import { requestChatEvidence } from "../lib/server/chat-search.ts";
-import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
+import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
 import { preferredTopicDomains } from "../lib/server/search-topic-policy.ts";
 import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
 import { prefersUzbekSources, RU_EN_SOURCE_GUIDANCE, UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
@@ -33,7 +32,7 @@ async function captureSearch(request) {
   return { calls, result };
 }
 
-test("the analyzer and the chat share one list of preferred Uzbek sites", () => {
+test("the analyzer has one list of preferred Uzbek sites", () => {
   assert.deepEqual([...UZBEK_PREFERRED_DOMAINS], UZBEK_DOMAINS);
 });
 
@@ -77,17 +76,11 @@ test("Uzbek preferences combine with a search topic without duplicate sites", as
   assert.deepEqual(domains, preferredTopicDomains("politics", UZBEK_DOMAINS));
 });
 
-test("the search language decides the preference; an unspecified one falls back to Uzbek like the chat", async () => {
+test("the search language decides the preference; an unspecified one falls back to Uzbek", async () => {
   assert.equal(prefersUzbekSources("uz"), true);
   assert.equal(prefersUzbekSources(undefined), true);
   assert.equal(prefersUzbekSources("ru"), false);
   assert.equal(prefersUzbekSources("en"), false);
-  const chatCalls = [];
-  await requestChatEvidence({ text: "Savol?", locale: "uz", apiKey: KEY, fetchImpl: async (_url, init) => {
-    chatCalls.push(JSON.parse(init.body));
-    return Response.json({ query: "Savol?", results: [globalSource] });
-  } });
-  assert.deepEqual(chatCalls[0].include_domains, UZBEK_DOMAINS);
 });
 
 test("the fact-checking model is told the ranking is a preference, never proof, only when it was applied", async () => {
@@ -217,4 +210,47 @@ test("a quota refusal is not retried", async () => {
     },
   });
   assert.equal(calls, 1);
+});
+
+/** One check whose main and backup models answer with the given HTTP statuses; returns which models were asked. */
+async function askedModels({ main, backup = 200, backupModel = BACKUP_GEMINI_MODEL, mainBody = "{}" }) {
+  const asked = [];
+  const seen = [];
+  const quote = "Water boils at 100 degrees";
+  const answer = Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({
+    label: "UNSURE", certainty: "low", coverage: "complete", explanation: "The evidence does not establish the claim.", warningSigns: [],
+    claims: [{ quote, kind: "FACTUAL", assessment: "UNVERIFIED", explanation: "The source does not resolve it.", evidence: [], correction: null }],
+  }) }] } }] });
+  const reply = await requestAnalysisAssessment({
+    text: quote, locale: "en", inputLanguage: "en", tavilyApiKey: KEY, geminiApiKey: "gemini-test-only-key", model: DEFAULT_GEMINI_MODEL,
+    ...(backupModel ? { backupModel } : {}), record: (stage, outcome) => seen.push(`${stage}:${outcome}`),
+    fetchImpl: async url => {
+      if (String(url).includes("tavily")) return Response.json({ query: "q", results: [globalSource] });
+      const model = /models\/([^:]+):/u.exec(String(url))[1];
+      asked.push(model);
+      if (model === BACKUP_GEMINI_MODEL) return backup === 200 ? answer.clone() : new Response("{}", { status: backup });
+      return new Response(mainBody, { status: main });
+    },
+  });
+  return { asked, reply, gemini: seen.at(-1) };
+}
+
+test("a used-up limit or a model that is down is answered once by the backup model, and the counter says so", async () => {
+  for (const main of [429, 503]) {
+    const { asked, reply, gemini } = await askedModels({ main });
+    assert.deepEqual(asked, [DEFAULT_GEMINI_MODEL, BACKUP_GEMINI_MODEL]);
+    assert.equal(reply.status, "complete");
+    assert.equal(reply.model, BACKUP_GEMINI_MODEL, "The result names the model that really answered");
+    assert.equal(gemini, "gemini:backup-ok");
+  }
+  const both = await askedModels({ main: 429, backup: 429 });
+  assert.equal(both.asked.length, 2, "Never more than two model requests for one check");
+  assert.equal(both.reply.reason, "rate-limited");
+  assert.equal(both.gemini, "gemini:backup-rate-limited");
+});
+
+test("a broken reply stays with the main model, and a model is never its own backup", async () => {
+  assert.deepEqual((await askedModels({ main: 200, mainBody: "not json" })).asked, [DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_MODEL]);
+  assert.deepEqual((await askedModels({ main: 429, backupModel: DEFAULT_GEMINI_MODEL })).asked, [DEFAULT_GEMINI_MODEL]);
+  assert.deepEqual((await askedModels({ main: 429, backupModel: null })).asked, [DEFAULT_GEMINI_MODEL]);
 });

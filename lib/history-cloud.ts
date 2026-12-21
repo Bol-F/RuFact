@@ -1,5 +1,6 @@
-import { safeChatSources } from "./chat.ts";
+import { safeChatPages, safeChatSources } from "./chat.ts";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, parseChatSession, serializeChatSession, VISIBLE_TURN_LIMIT, type ChatTurn } from "./chat-session.ts";
+import { CHECK_DRAFT_KEY } from "./check-draft.ts";
 
 /** Account history: the shapes and limits shared by the browser and the server. */
 export const HISTORY_RETENTION_SECONDS = 30 * 24 * 60 * 60;
@@ -38,17 +39,20 @@ export function historyPayload(kind: HistoryKind, data: unknown): string | null 
 
 /** The newest turns of a conversation that fit the size limit. */
 export function fitChatTurns(turns: ChatTurn[]): ChatTurn[] {
-  let kept = turns.filter(turn => turn.reply).map(turn => ({
-    question: turn.question,
-    reply: { status: "complete" as const, text: turn.reply!.text, sources: safeChatSources(turn.reply!.sources) },
-  })).slice(-VISIBLE_TURN_LIMIT);
+  let kept: ChatTurn[] = turns.filter(turn => turn.reply).map(({ question, reply }) => {
+    const pages = safeChatPages(reply!.pages);
+    return { question, reply: {
+      status: "complete" as const, text: reply!.text, sources: safeChatSources(reply!.sources),
+      ...(pages.length ? { pages } : {}), ...(reply!.toCheck ? { toCheck: true as const } : {}),
+    } };
+  }).slice(-VISIBLE_TURN_LIMIT);
   while (kept.length && serializeChatSession(kept).length > HISTORY_MAX_CHAT_CHARS) kept = kept.slice(1);
   return kept;
 }
 
 /** Drops the tab's conversation, so earlier turns are never uploaded after a change of account or consent. */
 export function forgetTabChat() {
-  try { sessionStorage.removeItem(CHAT_SESSION_KEY); sessionStorage.removeItem(CHAT_ID_KEY); } catch { /* Nothing was stored. */ }
+  try { for (const key of [CHAT_SESSION_KEY, CHAT_ID_KEY, CHECK_DRAFT_KEY]) sessionStorage.removeItem(key); } catch { /* Nothing was stored. */ }
 }
 
 // The browser remembers only whether to send anything. The server still decides what it stores.

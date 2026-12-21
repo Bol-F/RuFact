@@ -4,27 +4,36 @@ import { createGoogle } from "@ai-sdk/google";
 import type { AppLocale } from "../i18n";
 import type { ChatMessage, ChatReply } from "../chat";
 import { requestAiChat } from "./ai-chat-core";
-import { requestChatEvidence } from "./chat-search";
-import { configuredModel, isGeminiReviewConfigured } from "./gemini-review";
+import { BACKUP_GEMINI_MODEL } from "./gemini-review-core";
+import { configuredModel, isGeminiConfigured } from "./gemini-review";
 import { createAbortScope } from "./abort-scope";
-import { localChatReply } from "../chat-local";
+import { localChatReply, type ChatSurface } from "../chat-local";
 import { parseChatMessages } from "../chat";
-import type { SearchTopic } from "../search-topics";
 
-export async function getAiChatReply(messages: ChatMessage[], locale: AppLocale, signal?: AbortSignal, topic: SearchTopic = "general"): Promise<ChatReply> {
+const TOTAL_MS = 25_000;
+/** Leaves time for the second model when the first one hangs. */
+const FIRST_MODEL_MS = 12_000;
+
+export async function getAiChatReply(messages: ChatMessage[], locale: AppLocale, signal?: AbortSignal, surface: ChatSurface = "web"): Promise<ChatReply> {
   if (!parseChatMessages(messages)) return { status: "unavailable", reason: "provider-unavailable" };
-  const local = localChatReply(messages, locale);
+  const local = localChatReply(messages, locale, surface);
   if (local) return local;
-  if (!isGeminiReviewConfigured()) return { status: "unavailable", reason: "not-configured" };
-  const scope = createAbortScope(signal, 25_000);
+  if (!isGeminiConfigured()) return { status: "unavailable", reason: "not-configured" };
+  const scope = createAbortScope(signal, TOTAL_MS);
   try {
     const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY!.trim() });
+    const ask = async (model: string, instructions: string, history: ChatMessage[], abortSignal: AbortSignal) =>
+      (await generateText({ model: google(model), instructions, messages: history, maxOutputTokens: 1200, maxRetries: 0, abortSignal })).text;
     return await requestAiChat(messages, locale, {
-      search: (text, language, topic) => requestChatEvidence({ text, locale: language, topic, apiKey: process.env.TAVILY_API_KEY!.trim(), signal: scope.signal }),
+      // The backup model goes first here, so that chatting does not use up the main model's daily requests for checks.
       generate: async (instructions, history) => {
-        const result = await generateText({ model: google(configuredModel()), instructions, messages: history, maxOutputTokens: 1500, maxRetries: 0, abortSignal: scope.signal });
-        return result.text;
+        try {
+          return await ask(BACKUP_GEMINI_MODEL, instructions, history, AbortSignal.any([scope.signal, AbortSignal.timeout(FIRST_MODEL_MS)]));
+        } catch (error) {
+          if (scope.signal.aborted) throw error;
+          return ask(configuredModel(), instructions, history, scope.signal);
+        }
       },
-    }, topic);
+    }, surface);
   } finally { scope.cleanup(); }
 }

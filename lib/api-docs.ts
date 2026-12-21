@@ -47,15 +47,14 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   },
   {
     path: "/api/chat", method: "post", contentType: "application/json",
-    summary: { uz: "AI chatga savol", ru: "Вопрос в AI-чат", en: "Ask the AI chat" },
+    summary: { uz: "RuFact’dan foydalanish bo‘yicha yordamchi (faktlarni tekshirmaydi)", ru: "Помощник по использованию RuFact (не проверяет факты)", en: "Helper for using RuFact (does not check facts)" },
     fields: [
       { name: "messages", type: "{ role, content }[]", required: true, note: { uz: "1, 3, 5 yoki 7 ta xabar, user bilan boshlanib user bilan tugaydi", ru: "1, 3, 5 или 7 сообщений, начиная и заканчивая user", en: "1, 3, 5 or 7 messages, starting and ending with user" }, schema: { type: "array", minItems: 1, maxItems: 7, items: { type: "object", required: ["role", "content"], properties: { role: { type: "string", enum: ["user", "assistant"] }, content: { type: "string", minLength: 1, maxLength: 2000 } } } } },
       { ...locale, required: true },
-      topic,
     ],
-    example: "{\"messages\": [{\"role\": \"user\", \"content\": \"How can I identify a reliable source?\"}], \"locale\": \"en\"}",
+    example: "{\"messages\": [{\"role\": \"user\", \"content\": \"What do the results mean?\"}], \"locale\": \"en\"}",
     responses: [
-      { status: 200, note: { uz: "status: complete, text va sources", ru: "status: complete, text и sources", en: "status: complete, text and sources" } },
+      { status: 200, note: { uz: "status: complete, text, bo‘sh sources va ixtiyoriy pages; fakt haqidagi savolda toCheck: true", ru: "status: complete, text, пустой sources и, если есть, pages; на вопрос о факте toCheck: true", en: "status: complete, text, an empty sources list and optional pages; toCheck: true for a question about a fact" } },
       invalid, rejected, tooLarge, wrongType, limited, unprotected,
     ],
   },
