@@ -66,6 +66,11 @@ interface ReviewRequest {
   wordingWarnings?: readonly string[];
   /** A claim stays SUPPORTED only if every year in it is in a quoted passage. */
   checkYears?: boolean;
+  /**
+   * The last answer that will be asked for. A verdict with no passage behind it is then kept as
+   * "not confirmed" instead of losing the whole answer.
+   */
+  acceptUnquoted?: boolean;
 }
 
 // Years 1000-2099 written in digits.
@@ -83,6 +88,12 @@ const oppositeWords: Record<AppLocale, (claim: string, source: string) => string
   uz: (claim, source) => `Da’voda «${claim}» deyilgan, keltirilgan manba parchasida esa «${source}». Bu qarama-qarshi ma’no, shuning uchun da’vo tasdiqlanmadi.`,
   ru: (claim, source) => `В утверждении сказано «${claim}», а в цитате из источника — «${source}». Это противоположный смысл, поэтому утверждение не подтверждено.`,
   en: (claim, source) => `The claim says "${claim}", but the quoted source passage says "${source}". That is the opposite meaning, so the claim is not confirmed.`,
+};
+
+const nothingQuoted: Record<AppLocale, string> = {
+  uz: "Tekshiruvda manbalardan bu da’voni tasdiqlaydigan yoki rad etadigan aniq parcha keltirilmadi. Shuning uchun da’vo tasdiqlanmadi.",
+  ru: "Проверка не привела из источников точной цитаты, которая подтверждает или опровергает это утверждение. Поэтому оно не подтверждено.",
+  en: "The check quoted no exact passage from the sources that confirms or refutes this claim. So the claim is not confirmed.",
 };
 
 const moreExactDate: Record<AppLocale, (date: string) => string> = {
@@ -315,6 +326,7 @@ function parseAssessment(
   evidence: TavilyEvidence,
   locale: AppLocale,
   checkYears: boolean,
+  acceptUnquoted = false,
 ): GeminiAssessmentComplete | null {
   if (!isRecord(value)) {
     return null;
@@ -400,8 +412,13 @@ function parseAssessment(
 
     // One passage that is not in its source is left out; the claim keeps the passages that are.
     const passages = readClaimEvidence(item.evidence, evidence.sources, true);
-    if (!passages || ((item.assessment === "SUPPORTED" || item.assessment === "CONTRADICTED") && passages.length === 0) ||
-      (item.kind === "OPINION" && passages.length !== 0)) return null;
+    if (!passages || (item.kind === "OPINION" && passages.length !== 0)) return null;
+    // The model knows that Uzbekistan's money is not the tenge, but no source it was given says so, and it
+    // answers "false" with nothing quoted. A verdict needs a passage. The first such answer is refused, so
+    // the model is asked once more; in the last answer the claim becomes "not confirmed", which is true,
+    // where the user used to get no answer at all.
+    const unquoted = (item.assessment === "SUPPORTED" || item.assessment === "CONTRADICTED") && passages.length === 0;
+    if (unquoted && !acceptUnquoted) return null;
     let correction: GeminiClaim["correction"] = null;
     if (item.correction !== null) {
       if (item.kind !== "FACTUAL" || item.assessment !== "CONTRADICTED") return null;
@@ -430,7 +447,9 @@ function parseAssessment(
       ? [...stating, ...passages].filter((passage, at, all) =>
         all.findIndex(other => other.sourceId === passage.sourceId && other.quote === passage.quote) === at).slice(0, MAX_CLAIM_EVIDENCE)
       : passages;
-    const judged: GeminiClaimAssessment = exactDate ? "SUPPORTED" : item.assessment;
+    // A more exact date quoted for the replacement is a passage of its own, so that claim is not unquoted.
+    const bare = unquoted && !exactDate;
+    const judged: GeminiClaimAssessment = exactDate ? "SUPPORTED" : bare ? "UNVERIFIED" : item.assessment;
     reversed ||= exactDate !== null;
 
     // Gemini has called a claim supported although its year was wrong, so the year must be in the
@@ -445,7 +464,7 @@ function parseAssessment(
       ? oppositeWord(quote, cited.map(passage => passage.quote))
       : null;
     const assessment: GeminiClaimAssessment = missing.length || opposite ? "UNVERIFIED" : judged;
-    downgraded ||= missing.length > 0 || opposite !== null;
+    downgraded ||= missing.length > 0 || opposite !== null || bare;
 
     claims.push({
       id: `claim-${index + 1}`,
@@ -454,9 +473,9 @@ function parseAssessment(
       assessment,
       explanation: missing.length ? yearNotQuoted[locale](missing.join(", "))
         : opposite ? oppositeWords[locale](opposite.claim, opposite.source)
-        : exactDate ? moreExactDate[locale](exactDate) : claimExplanation,
+        : exactDate ? moreExactDate[locale](exactDate) : bare ? nothingQuoted[locale] : claimExplanation,
       evidence: cited,
-      correction: exactDate ? null : correction,
+      correction: exactDate || bare ? null : correction,
       needsExternalVerification:
         item.kind === "FACTUAL" &&
         (assessment === "MIXED" || assessment === "UNVERIFIED"),
@@ -577,6 +596,7 @@ export async function requestGeminiAssessment({
   referencePages = false,
   wordingWarnings = [],
   checkYears = false,
+  acceptUnquoted = false,
 }: ReviewRequest): Promise<GeminiAssessment> {
   const abortScope = createAbortScope(signal, timeoutMs);
 
@@ -662,7 +682,7 @@ export async function requestGeminiAssessment({
       return unavailable("invalid-response");
     }
 
-    return parseAssessment(parsed, model, text, evidence, locale, checkYears) ?? unavailable("invalid-response");
+    return parseAssessment(parsed, model, text, evidence, locale, checkYears, acceptUnquoted) ?? unavailable("invalid-response");
   } catch {
     return unavailable(abortScope.signal.aborted ? "timeout" : "upstream-error");
   } finally {

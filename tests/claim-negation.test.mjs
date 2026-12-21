@@ -60,3 +60,48 @@ test("a claim the model confirmed from a passage that says the opposite is not c
   assert.equal((await check(SOURCE)).label, "REAL");
   assert.equal((await check(DENIED, { inputLanguage: "en" })).label, "REAL");
 });
+
+// A verdict with nothing quoted.
+const MONEY = "Oʻzbekistonning pul birligi tenge deb ataladi.";
+function unquotedChecker(replies) {
+  let asked = 0;
+  const fetchImpl = async (input) => {
+    if (String(input).startsWith("https://api.tavily.com/")) return Response.json({ query: "q", results: [{ title: "Pul oʻtkazmalari", url: "https://kun.uz/news/1", content: "Oʻzbekistonga yuborilayotgan pul oʻtkazmalari hajmi oshdi." }] });
+    const reply = replies[Math.min(asked, replies.length - 1)];
+    asked += 1;
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(reply) }] } }] });
+  };
+  return { fetchImpl, count: () => asked };
+}
+const verdict = (evidence, correction = null) => ({
+  label: "FAKE", certainty: "high", coverage: "complete", explanation: "Oʻzbekistonning pul birligi soʻm, tenge esa Qozogʻiston valyutasi.", warningSigns: ["x"],
+  claims: [{ quote: MONEY, kind: "FACTUAL", assessment: "CONTRADICTED", explanation: "Oʻzbekistonning pul birligi soʻm, tenge esa Qozogʻiston valyutasi.", evidence, correction }],
+});
+const ask = (fetchImpl) => requestAnalysisAssessment({
+  text: MONEY, locale: "uz", inputLanguage: "uz", tavilyApiKey: "tvly-test-only-key", geminiApiKey: "gemini-test-only-key",
+  model: DEFAULT_GEMINI_MODEL, record: () => {}, fetchImpl,
+});
+
+test("a verdict with no passage is asked for again, and then kept as not confirmed instead of no answer", async () => {
+  const twice = unquotedChecker([verdict([], { text: "Oʻzbekistonning pul birligi soʻm deb ataladi.", evidence: [] })]);
+  const result = await ask(twice.fetchImpl);
+  assert.equal(twice.count(), 2);
+  assert.equal(result.status, "complete");
+  assert.equal(result.label, "UNSURE");
+  assert.equal(result.certainty, "low");
+  assert.equal(result.claims[0].assessment, "UNVERIFIED");
+  assert.equal(result.claims[0].correction, null);
+  assert.deepEqual(result.claims[0].evidence, []);
+  assert.match(result.claims[0].explanation, /aniq parcha keltirilmadi/u);
+  // The model's own "it is the so'm" is not shown as a fact: nothing was quoted for it.
+  assert.doesNotMatch(JSON.stringify(result), /Qozogʻiston valyutasi/u);
+});
+
+test("when the second answer quotes a passage, that answer is used", async () => {
+  const passage = [{ sourceId: "source-1", quote: "Oʻzbekistonga yuborilayotgan pul oʻtkazmalari hajmi oshdi." }];
+  const fixed = unquotedChecker([verdict([]), verdict(passage)]);
+  const result = await ask(fixed.fetchImpl);
+  assert.equal(fixed.count(), 2);
+  assert.equal(result.label, "FAKE");
+  assert.deepEqual(result.claims[0].evidence, passage);
+});

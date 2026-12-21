@@ -102,7 +102,7 @@ test("a tape replays a check with no provider call and gives the same result", a
   const again = await run(fetchImpl);
   assert.deepEqual(again, first);
   assert.deepEqual(calls, { search: 1, judge: 1 });
-  assert.deepEqual(state, { exhausted: false, liveCalls: 0 });
+  assert.deepEqual(state, { exhausted: false, liveCalls: 0, referenceCalls: 0, referenceRefused: false });
 });
 
 test("a failed attempt is on the tape too, and a missing answer is reported, never invented", async () => {
@@ -128,7 +128,7 @@ test("with a live judge only the search comes from the tape", async () => {
   const { fetchImpl, state } = replayFetch({ ...tape, judge: [] }, base);
   assert.equal((await run(fetchImpl)).label, "REAL");
   assert.deepEqual(calls, { search: 1, judge: 2 });
-  assert.deepEqual(state, { exhausted: false, liveCalls: 1 });
+  assert.deepEqual(state, { exhausted: false, liveCalls: 1, referenceCalls: 0, referenceRefused: false });
 });
 
 test("a run stops after two claims in a row are refused for a used-up limit", () => {
@@ -139,4 +139,40 @@ test("a run stops after two claims in a row are refused for a used-up limit", ()
   assert.equal(reached({ outcome: "UNAVAILABLE", reason: "invalid-response" }), false);
   assert.equal(reached({ outcome: "UNAVAILABLE", reason: "rate-limited" }), false);
   assert.equal(reached({ outcome: "UNAVAILABLE", reason: "rate-limited" }), true);
+});
+
+test("each encyclopedia answer is kept under a fingerprint of its address and replayed for that address only", async () => {
+  const tape = newTape({ id: "x", text: "t" });
+  const first = "https://uz.wikipedia.org/w/api.php?gsrsearch=Udoytepa";
+  const second = "https://uz.wikipedia.org/w/api.php?titles=Udoytepa&exintro=1";
+  const record = recordingFetch(async (input) => Response.json({ from: String(input).includes("gsrsearch") ? "search" : "named" }), tape);
+  await record(first);
+  await record(second);
+  assert.deepEqual(Object.keys(tape.reference).sort(), [fingerprint(first), fingerprint(second)].sort());
+  // The address holds the words of the claim, so it is not on the tape.
+  assert.doesNotMatch(JSON.stringify(tape), /Udoytepa/u);
+
+  const { fetchImpl, state } = replayFetch(tape);
+  assert.deepEqual(await (await fetchImpl(first)).json(), { from: "search" });
+  assert.deepEqual(await (await fetchImpl(second)).json(), { from: "named" });
+  assert.equal((await fetchImpl("https://uz.wikipedia.org/w/api.php?titles=Other")).status, 503);
+  assert.equal(state.referenceCalls, 0);
+
+  // A tape of the first kind kept one answer: it is the answer to the word search.
+  const old = { ...newTape({ id: "y", text: "t" }), reference: { status: 200, body: "{\"old\":true}" } };
+  const legacy = replayFetch(old);
+  assert.deepEqual(await (await legacy.fetchImpl(first)).json(), { old: true });
+  assert.equal((await legacy.fetchImpl(second)).status, 503);
+});
+
+test("with a fresh lookup the tape's encyclopedia answers are set aside and a refusal is noticed", async () => {
+  const tape = { ...newTape({ id: "x", text: "t" }), reference: { status: 200, body: "{\"old\":true}" } };
+  const address = "https://uz.wikipedia.org/w/api.php?gsrsearch=Udoytepa";
+  const fresh = replayFetch(tape, null, async () => Response.json({ fresh: true }), true);
+  assert.deepEqual(await (await fresh.fetchImpl(address)).json(), { fresh: true });
+  assert.equal(fresh.state.referenceCalls, 1);
+  assert.equal(fresh.state.referenceRefused, false);
+  const refused = replayFetch(tape, null, async () => new Response("slow down", { status: 429 }), true);
+  await refused.fetchImpl(address);
+  assert.equal(refused.state.referenceRefused, true);
 });

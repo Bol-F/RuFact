@@ -2,11 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment, withReferencePages } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL, REFERENCE_PAGES_RULE } from "../lib/server/gemini-review-core.ts";
-import { referenceQuery, requestReferencePages } from "../lib/server/wikipedia-search.ts";
+import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, requestReferencePages } from "../lib/server/wikipedia-search.ts";
 
 // Deterministic fixtures only: fetch is replaced, so neither Wikipedia nor any provider is contacted.
-const EXTRACT = "Udoytepa, Odeytepa — qad. shahar xarobasi. Amudaryo boʻyidagi Forob temir yoʻl stansiyasidan 30 km shimolida joylashgan.";
-const wiki = (pages) => Response.json({ query: { pages } });
+const EXTRACT = "Udoytepa, Odeytepa — qad. shahar xarobasi. Amudaryo boʻyidagi Forob temir yoʻl stansiyasidan 30 km shimolida joylashgan. " +
+  "Maydoni 20 gektarga yaqin. Xarobada arxeologik qazishmalar oʻtkazilgan, sopol idishlar va tangalar topilgan. Shahar XII asrgacha mavjud boʻlgan. " +
+  "Udoytepa atrofida qadimgi sugʻorish tarmoqlarining izlari saqlanib qolgan.";
+// Longer than a page's "short opening", so that only the test about short openings reads a page from its start.
+assert.ok(EXTRACT.length > 300);
+const LONG = "Forob — Toshkentning shimoli-gʻarbidagi qadimiy voha va shahar. ".repeat(40);
+const json = (query) => Response.json({ query });
+
+/** A stand-in for the encyclopedia: one answer for the word search, one for pages opened by name, one for a whole page. */
+function encyclopedia({ search = [], named = {}, whole = {} } = {}) {
+  const asked = [];
+  const fetchImpl = async (input, init) => {
+    const url = new URL(String(input));
+    const kind = url.searchParams.has("gsrsearch") ? "search" : url.searchParams.has("exintro") ? "named" : "whole";
+    asked.push({ kind, url, init });
+    if (kind === "search") return json({ pages: search });
+    if (kind === "named") return json(named);
+    return json({ pages: [whole[url.searchParams.get("titles")] ?? { title: url.searchParams.get("titles"), missing: true }] });
+  };
+  return { fetchImpl, asked };
+}
 
 test("the search words are the longer words and the years, in Latin, joined with OR", () => {
   assert.equal(referenceQuery("Udoytepa — Forob temir yo'l stansiyasidan 30 km shimolida joylashgan."),
@@ -18,43 +37,126 @@ test("the search words are the longer words and the years, in Latin, joined with
   assert.equal(referenceQuery("so'z ".repeat(40) + Array.from({ length: 30 }, (_, i) => `uzunsoz${i}`).join(" ")).split(" OR ").length, 12);
 });
 
-test("pages come back in rank order, cut to size, with an address built from the title", async () => {
-  let asked;
-  const pages = await requestReferencePages({
-    text: "Udoytepa Forob stansiyasidan 30 km shimolida joylashgan.",
-    fetchImpl: async (input, init) => {
-      asked = { url: new URL(String(input)), init };
-      return wiki([
-        { index: 2, title: "Forob", extract: "Forob — Toshkentning shimoli-gʻarbidagi qadimiy voha va shahar. ".repeat(40) },
-        { index: 1, title: "Udoytepa", extract: EXTRACT, fullurl: "https://evil.example/x" },
-        { index: 3, title: "Uchinchi", extract: EXTRACT },
-        { index: 4, title: "Qisqa", extract: "Juda qisqa." },
-      ]);
-    },
-  });
-  assert.equal(asked.url.origin + asked.url.pathname, "https://uz.wikipedia.org/w/api.php");
-  assert.equal(asked.url.searchParams.get("gsrsearch"), "Udoytepa OR Forob OR stansiyasidan OR shimolida OR joylashgan");
-  assert.equal(asked.init.credentials, "omit");
-  assert.equal(asked.init.redirect, "error");
-  assert.deepEqual(pages.map(page => page.title), ["Udoytepa — Vikipediya", "Forob — Vikipediya"]);
-  assert.equal(pages[0].url, "https://uz.wikipedia.org/wiki/Udoytepa");
-  assert.equal(pages[0].content, EXTRACT);
-  assert.equal(pages[1].content.length, 1500);
+test("the names of a text are opened as pages, without their case endings, in the order they stand", () => {
+  assert.deepEqual(referenceTitles("Oʻzbekistonning poytaxti Samarqand shahridir."), ["Oʻzbekiston", "Oʻzbekistonning", "Samarqand"]);
+  // Names side by side are tried together and each alone.
+  assert.deepEqual(referenceTitles("O'zbekiston Xitoy va Eron bilan quruqlik chegarasiga ega."), ["Oʻzbekiston Xitoy", "Oʻzbekiston", "Xitoy", "Eron"]);
+  assert.deepEqual(referenceTitles("Amir Temurning qabri Samarqandda joylashgan."),
+    ["Amir Temurning", "Amir Temur", "Amir", "Temur", "Temurning", "Samarqand", "Samarqandda"]);
+  // The first word of a sentence is a name as far as this goes: "Suv" opens the page about water.
+  assert.deepEqual(referenceTitles("Suv 100 darajada qaynaydi."), ["Suv"]);
+  assert.deepEqual(referenceTitles("BMTga 1992-yilda a'zo bo'lgan."), ["BMT", "BMTga"]);
+  assert.match(referenceTitles("Ўзбекистоннинг пойтахти Самарқанд шаҳридир.").join("|"), /^O.zbekiston\|O.zbekistonning\|Samarqand$/u);
+  assert.deepEqual(referenceTitles("hech qanday nom yoʻq, 1336 ham."), []);
+  assert.equal(referenceTitles(Array.from({ length: 30 }, (_, i) => `Shahar${String.fromCharCode(97 + i % 26)}x`).join(", ")).length, 8);
 });
 
-test("any failure gives no pages and never throws", async () => {
+test("the best search result comes first, then the first name that has a page; no page comes twice", async () => {
+  referencePause.until = 0;
+  const { fetchImpl, asked } = encyclopedia({
+    search: [
+      { index: 2, title: "Forob", extract: LONG },
+      { index: 1, title: "Termiz", extract: `${EXTRACT} Termiz haqida.` },
+      { index: 3, title: "Roʻyxat", extract: LONG, pageprops: { disambiguation: "" } },
+    ],
+    named: {
+      normalized: [{ from: "oʻzbekiston Xitoy", to: "Oʻzbekiston Xitoy" }],
+      redirects: [{ from: "Xitoy", to: "Xitoy Xalq Respublikasi" }],
+      pages: [
+        { title: "Xitoy Xalq Respublikasi", extract: `${EXTRACT} Xitoy haqida.` },
+        { title: "Oʻzbekiston Xitoy", missing: true },
+        { title: "Eron", extract: LONG },
+        { title: "Oʻzbekiston", extract: `${EXTRACT} Oʻzbekiston haqida.`, fullurl: "https://evil.example/x" },
+      ],
+    },
+  });
+  const pages = await requestReferencePages({ text: "Oʻzbekiston Xitoy va Eron bilan quruqlik chegarasiga ega.", fetchImpl });
+  assert.deepEqual(pages.map(page => page.title), ["Termiz — Vikipediya", "Oʻzbekiston — Vikipediya"]);
+  // The address is built from the title; none from the answer is used.
+  assert.equal(pages[1].url, "https://uz.wikipedia.org/wiki/O%CA%BBzbekiston");
+  assert.deepEqual(asked.map(request => request.kind).sort(), ["named", "search"]);
+  const search = asked.find(request => request.kind === "search");
+  assert.equal(search.url.origin + search.url.pathname, "https://uz.wikipedia.org/w/api.php");
+  assert.equal(search.url.searchParams.get("gsrsearch"), "Oʻzbekiston OR Xitoy OR Eron OR bilan OR quruqlik OR chegarasiga");
+  assert.equal(asked.find(request => request.kind === "named").url.searchParams.get("titles"), "Oʻzbekiston Xitoy|Oʻzbekiston|Xitoy|Eron");
+  assert.equal(search.init.credentials, "omit");
+  assert.equal(search.init.redirect, "error");
+  assert.equal(search.init.headers["User-Agent"], "reference-lookup-bot/1.0");
+
+  // The same page found both ways is given once, and the next one takes its place.
+  const twice = encyclopedia({
+    search: [{ index: 1, title: "Udoytepa", extract: EXTRACT }, { index: 2, title: "Forob", extract: LONG }],
+    named: { pages: [{ title: "Udoytepa", extract: EXTRACT }] },
+  });
+  const both = await requestReferencePages({ text: "Udoytepa Forob stansiyasidan shimolida joylashgan.", fetchImpl: twice.fetchImpl });
+  assert.deepEqual(both.map(page => page.title), ["Udoytepa — Vikipediya", "Forob — Vikipediya"]);
+  assert.equal(both[1].content.length, 1500);
+});
+
+test("a page that opens with one line or with nothing is read from its start", async () => {
+  referencePause.until = 0;
+  const { fetchImpl, asked } = encyclopedia({
+    search: [{ index: 1, title: "Rabinjon", extract: "" }, { index: 2, title: "Qisqa", extract: "Bir qator." }],
+    whole: { Rabinjon: { title: "Rabinjon", extract: `== Tarixi ==\n${EXTRACT}` } },
+  });
+  const pages = await requestReferencePages({ text: "rabinjon shahri samarqanddan gʻarbda joylashgan.", fetchImpl });
+  // The second page stays one line long, which is too little to be a source.
+  assert.deepEqual(pages.map(page => page.title), ["Rabinjon — Vikipediya"]);
+  assert.equal(pages[0].content, `== Tarixi == ${EXTRACT}`);
+  assert.deepEqual(asked.filter(request => request.kind === "whole").map(request => request.url.searchParams.get("titles")).sort(), ["Qisqa", "Rabinjon"]);
+});
+
+test("any failure gives fewer pages or none and never throws", async () => {
   const text = "Udoytepa Forob stansiyasidan shimolida joylashgan.";
   for (const fetchImpl of [
     async () => new Response("no", { status: 500 }),
     async () => new Response("not json"),
     async () => Response.json({ query: { pages: "x" } }),
     async () => Response.json({ batchcomplete: true }),
-    async () => new Response("x".repeat(70_000)),
+    async () => new Response("x".repeat(100_000)),
     async () => { throw new Error("network"); },
-  ]) assert.deepEqual(await requestReferencePages({ text, fetchImpl }), []);
+  ]) {
+    referencePause.until = 0;
+    assert.deepEqual(await requestReferencePages({ text, fetchImpl }), []);
+  }
+  // One of the two questions failing leaves the other's pages.
+  const half = async (input) => new URL(String(input)).searchParams.has("gsrsearch")
+    ? new Response("no", { status: 500 }) : json({ pages: [{ title: "Udoytepa", extract: EXTRACT }] });
+  assert.deepEqual((await requestReferencePages({ text, fetchImpl: half })).map(page => page.title), ["Udoytepa — Vikipediya"]);
   let called = false;
-  assert.deepEqual(await requestReferencePages({ text: "!!", fetchImpl: async () => { called = true; return wiki([]); } }), []);
+  assert.deepEqual(await requestReferencePages({ text: "!!", fetchImpl: async () => { called = true; return json({ pages: [] }); } }), []);
   assert.equal(called, false);
+});
+
+test("after 'too many requests' the encyclopedia is left alone for the time it named", async () => {
+  referencePause.until = 0;
+  let calls = 0;
+  const refused = async () => { calls += 1; return new Response("slow down", { status: 429, headers: { "retry-after": "30" } }); };
+  const text = "Udoytepa Forob stansiyasidan shimolida joylashgan.";
+  assert.deepEqual(await requestReferencePages({ text, fetchImpl: refused, now: () => 1_000 }), []);
+  assert.equal(calls, 2);
+  assert.equal(referencePause.until, 31_000);
+  assert.deepEqual(await requestReferencePages({ text, fetchImpl: refused, now: () => 20_000 }), []);
+  assert.equal(calls, 2);
+  const open = encyclopedia({ search: [{ index: 1, title: "Udoytepa", extract: EXTRACT }] });
+  assert.equal((await requestReferencePages({ text, fetchImpl: open.fetchImpl, now: () => 31_000 })).length, 1);
+  // A wait that is missing or absurd is replaced by a sane one.
+  referencePause.until = 0;
+  await requestReferencePages({ text, fetchImpl: async () => new Response("", { status: 429, headers: { "retry-after": "86400" } }), now: () => 0 });
+  assert.equal(referencePause.until, 300_000);
+  referencePause.until = 0;
+  await requestReferencePages({ text, fetchImpl: async () => new Response("", { status: 429 }), now: () => 0 });
+  assert.equal(referencePause.until, 60_000);
+  referencePause.until = 0;
+});
+
+test("the lookup names the service only when the owner gave a contact address", () => {
+  assert.equal(referenceUserAgent(undefined), "reference-lookup-bot/1.0");
+  assert.equal(referenceUserAgent(""), "reference-lookup-bot/1.0");
+  assert.equal(referenceUserAgent(" https://example.org/about "), "RuFactBot/1.0 (https://example.org/about)");
+  assert.equal(referenceUserAgent("owner@example.org"), "RuFactBot/1.0 (owner@example.org)");
+  for (const bad of ["x", "http://example.org", "example.org", "https://example.org/a b", "https://example.org/) (x", "owner@example.org\r\nX-Evil: 1",
+    `https://example.org/${"a".repeat(200)}`]) assert.equal(referenceUserAgent(bad), "reference-lookup-bot/1.0", bad);
 });
 
 test("reference pages follow the search results, at most two, and never repeat a result", () => {
@@ -77,15 +179,17 @@ const reply = (sourceId) => ({
   claims: [{ quote: TEXT, kind: "FACTUAL", assessment: "SUPPORTED", explanation: "Ensiklopediya maqolasi buni tasdiqlaydi.",
     evidence: [{ sourceId, quote: "Amudaryo boʻyidagi Forob temir yoʻl stansiyasidan 30 km shimolida joylashgan." }], correction: null }],
 });
-async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2", pages = [{ index: 1, title: "Udoytepa", extract: EXTRACT }] } = {}) {
+async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2", search = [{ index: 1, title: "Udoytepa", extract: EXTRACT }] } = {}) {
+  referencePause.until = 0;
   const seen = { wikipedia: 0, instruction: "", sources: "" };
+  const wiki = encyclopedia({ search });
   const result = await requestAnalysisAssessment({
     text: TEXT, locale: "uz", inputLanguage, tavilyApiKey: "tvly-test-only-key", geminiApiKey: "gemini-test-only-key",
     model: DEFAULT_GEMINI_MODEL, record: () => {}, ...(lookup ? { referenceLookup: requestReferencePages } : {}),
     fetchImpl: async (input, init) => {
       const url = String(input);
       if (url.startsWith("https://api.tavily.com/")) return Response.json({ query: "q", results: [{ title: "Yangilik", url: "https://kun.uz/news/1", content: "Bu xabar boshqa mavzu haqida yozilgan." }] });
-      if (url.startsWith("https://uz.wikipedia.org/")) { seen.wikipedia++; return wiki(pages); }
+      if (url.startsWith("https://uz.wikipedia.org/")) { seen.wikipedia++; return wiki.fetchImpl(input, init); }
       const body = JSON.parse(init.body);
       seen.instruction = body.systemInstruction.parts[0].text;
       seen.sources = JSON.stringify(body.contents);
@@ -97,7 +201,7 @@ async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2
 
 test("an Uzbek claim the web search missed is confirmed from the encyclopedia page, which is listed as a source", async () => {
   const { result, seen } = await check();
-  assert.equal(seen.wikipedia, 1);
+  assert.equal(seen.wikipedia, 2);
   assert.ok(seen.instruction.includes(REFERENCE_PAGES_RULE));
   assert.ok(seen.sources.includes("Udoytepa — Vikipediya"));
   assert.equal(result.label, "REAL");
@@ -110,11 +214,11 @@ test("the encyclopedia is asked only for Uzbek text, only when the lookup is giv
     const { result, seen } = await check({ ...options, sourceId: "source-1" });
     assert.equal(seen.wikipedia, 0);
     assert.ok(!seen.instruction.includes(REFERENCE_PAGES_RULE));
-    // The model's quotation is not in the only source, so nothing is confirmed.
-    assert.equal(result.status, "unavailable");
+    // The model's quotation is not in the only source. Asked twice, it is kept as "not confirmed".
+    assert.equal(result.label, "UNSURE");
   }
-  const none = await check({ pages: [], sourceId: "source-1" });
-  assert.equal(none.seen.wikipedia, 1);
+  const none = await check({ search: [], sourceId: "source-1" });
+  assert.equal(none.seen.wikipedia, 2);
   assert.ok(!none.seen.instruction.includes(REFERENCE_PAGES_RULE));
-  assert.equal(none.result.status, "unavailable");
+  assert.equal(none.result.label, "UNSURE");
 });

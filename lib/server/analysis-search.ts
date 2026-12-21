@@ -99,7 +99,7 @@ export async function requestAnalysisAssessment({
   const wordingWarnings = await wording;
   const evidence = withReferencePages(search.evidence, (await reference) ?? []);
   const geminiStart = performance.now();
-  const ask = () => requestGeminiAssessment({
+  const ask = (last = false) => requestGeminiAssessment({
     text,
     apiKey: geminiApiKey,
     model,
@@ -114,12 +114,13 @@ export async function requestAnalysisAssessment({
     wordingWarnings,
     referencePages: evidence.sources.length > search.evidence.sources.length,
     checkYears: inputLanguage === "uz",
+    acceptUnquoted: last,
   });
   let assessment = await ask();
   // One more try for a broken or failed reply (not for quota or timeout), only while the budget still allows it.
   if (assessment.status === "unavailable" && (assessment.reason === "invalid-response" || assessment.reason === "upstream-error") &&
       !signal?.aborted && TOTAL_BUDGET_MS - (performance.now() - searchStart) >= GEMINI_MIN_MS) {
-    assessment = await ask();
+    assessment = await ask(true);
   }
   note(record, "gemini", assessment.status === "unavailable" ? assessment.reason : "ok", performance.now() - geminiStart);
   return assessment;
