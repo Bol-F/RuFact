@@ -5,6 +5,10 @@ export interface ApiEndpoint {
   path: string;
   method: "post";
   summary: Text;
+  /** What the address is for, in plain words. */
+  about: Text;
+  /** A shortened example of a 200 answer. */
+  answer: string;
   contentType: "application/json" | "multipart/form-data";
   fields: { name: string; type: string; required: boolean; note: Text; schema: Record<string, unknown> }[];
   example: string;
@@ -22,7 +26,7 @@ const topic = {
   schema: { type: "string", default: "general" },
 };
 
-const limited = { status: 429, note: { uz: "So‘rovlar limiti tugadi; Retry-After sarlavhasiga qarang", ru: "Лимит запросов; смотрите заголовок Retry-After", en: "Rate limited; see the Retry-After header" } };
+const limited = { status: 429, note: { uz: "Juda ko‘p so‘rov: Retry-After sarlavhasida ko‘rsatilgan soniya kuting", ru: "Слишком много запросов: подождите число секунд из заголовка Retry-After", en: "Too many requests: wait the number of seconds in the Retry-After header" } };
 const rejected = { status: 403, note: { uz: "Boshqa saytdan yuborilgan brauzer so‘rovi", ru: "Браузерный запрос с другого сайта", en: "Browser request from another site" } };
 const wrongType = { status: 415, note: { uz: "Noto‘g‘ri Content-Type", ru: "Неверный Content-Type", en: "Wrong Content-Type" } };
 const tooLarge = { status: 413, note: { uz: "So‘rov juda katta", ru: "Слишком большой запрос", en: "Request too large" } };
@@ -33,6 +37,8 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   {
     path: "/api/analyze", method: "post", contentType: "application/json",
     summary: { uz: "Matnni tekshirish", ru: "Проверка текста", en: "Check a text" },
+    about: { uz: "Matn yuboring: javobda manbalar bo‘yicha tekshiruv qaytadi — topilgan da’volar, manbalarda nima deyilgani va xulosa. Tekshiruv 25 soniyagacha davom etishi mumkin.", ru: "Отправьте текст: в ответ придёт проверка по источникам — найденные утверждения, что о них пишут источники и вывод. Проверка может занять до 25 секунд.", en: "Send a text and get back a source check: the claims found, what the sources say about them, and a verdict. A check can take up to about 25 seconds." },
+    answer: "{\n  \"label\": \"UNSURE\",\n  \"meta\": { \"inputLanguage\": \"en\", \"externalSourcesChecked\": true },\n  \"geminiReview\": {\n    \"status\": \"complete\",\n    \"label\": \"REAL\",\n    \"certainty\": \"medium\",\n    \"explanation\": \"The sources confirm the claim.\",\n    \"claims\": [{ \"quote\": \"Toshkent is the capital of Uzbekistan.\", \"assessment\": \"SUPPORTED\", \"explanation\": \"…\", \"evidence\": [{ \"sourceId\": \"s1\", \"quote\": \"…\" }] }],\n    \"sources\": [{ \"id\": \"s1\", \"title\": \"…\", \"url\": \"https://…\" }]\n  }\n}",
     fields: [
       { name: "text", type: "string", required: true, note: { uz: "1–5000 belgi", ru: "1–5000 символов", en: "1–5000 characters" }, schema: { type: "string", minLength: 1, maxLength: 5000 } },
       { ...locale, required: false },
@@ -41,32 +47,36 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     ],
     example: "{\"text\": \"Toshkent is the capital of Uzbekistan.\", \"locale\": \"en\"}",
     responses: [
-      { status: 200, note: { uz: "label (REAL, FAKE, UNSURE), meta va mavjud bo‘lsa manbalar tekshiruvi", ru: "label (REAL, FAKE, UNSURE), meta и, если есть, проверка по источникам", en: "label (REAL, FAKE, UNSURE), meta and, when available, the source check" } },
+      { status: 200, note: { uz: "Tayyor. Manbalar tekshiruvi geminiReview ichida; yuqoridagi label va meta esa matn uslubini tekshirishdan keladi.", ru: "Готово. Проверка по источникам — в geminiReview; label и meta верхнего уровня относятся к проверке стиля текста.", en: "Done. The source check is in geminiReview; the top-level label and meta come from the wording check." } },
       invalid, rejected, tooLarge, wrongType, limited, unprotected,
     ],
   },
   {
     path: "/api/chat", method: "post", contentType: "application/json",
     summary: { uz: "RuFact’dan foydalanish bo‘yicha yordamchi (faktlarni tekshirmaydi)", ru: "Помощник по использованию RuFact (не проверяет факты)", en: "Helper for using RuFact (does not check facts)" },
+    about: { uz: "Savol bering: yordamchi RuFact qanday ishlashini va nima qayerda ekanini tushuntiradi. U faktni «rost» yoki «yolg‘on» demaydi: fakt haqidagi savolga toCheck: true qaytaradi.", ru: "Задайте вопрос: помощник объяснит, как работает RuFact и где что находится. Он не говорит «правда» или «ложь»: на вопрос о факте возвращается toCheck: true.", en: "Ask a question: the helper explains how RuFact works and where things are. It never says true or false; for a question about a fact it returns toCheck: true, meaning “send this to /api/analyze”." },
+    answer: "{ \"status\": \"complete\", \"text\": \"Open the model page: it explains what the verdicts mean.\", \"sources\": [], \"pages\": [\"how\"] }",
     fields: [
       { name: "messages", type: "{ role, content }[]", required: true, note: { uz: "1, 3, 5 yoki 7 ta xabar, user bilan boshlanib user bilan tugaydi", ru: "1, 3, 5 или 7 сообщений, начиная и заканчивая user", en: "1, 3, 5 or 7 messages, starting and ending with user" }, schema: { type: "array", minItems: 1, maxItems: 7, items: { type: "object", required: ["role", "content"], properties: { role: { type: "string", enum: ["user", "assistant"] }, content: { type: "string", minLength: 1, maxLength: 2000 } } } } },
       { ...locale, required: true },
     ],
     example: "{\"messages\": [{\"role\": \"user\", \"content\": \"What do the results mean?\"}], \"locale\": \"en\"}",
     responses: [
-      { status: 200, note: { uz: "status: complete, text, bo‘sh sources va ixtiyoriy pages; fakt haqidagi savolda toCheck: true", ru: "status: complete, text, пустой sources и, если есть, pages; на вопрос о факте toCheck: true", en: "status: complete, text, an empty sources list and optional pages; toCheck: true for a question about a fact" } },
+      { status: 200, note: { uz: "Tayyor. text — yordamchi javobi; pages — tegishli sahifalar; toCheck: true — savolni tekshiruvga yuboring.", ru: "Готово. text — ответ помощника; pages — подходящие страницы; toCheck: true — отправьте вопрос на проверку.", en: "Done. text is the helper’s answer, pages lists useful pages, and toCheck: true means send the question to the check." } },
       invalid, rejected, tooLarge, wrongType, limited, unprotected,
     ],
   },
   {
     path: "/api/extract", method: "post", contentType: "multipart/form-data",
     summary: { uz: "Fayldan matn ajratish", ru: "Извлечение текста из файла", en: "Extract text from a file" },
+    about: { uz: "Hujjatni yuklang va undan matnni oling, so‘ng uni /api/analyze’ga yuborishingiz mumkin. Fayl serverda saqlanmaydi.", ru: "Загрузите документ и получите из него текст, который затем можно отправить в /api/analyze. Файл на сервере не сохраняется.", en: "Upload a document and get its text back, which you can then send to /api/analyze. The file is not stored on the server." },
+    answer: "{ \"text\": \"…the text of the file…\", \"fileName\": \"article.pdf\", \"format\": \"pdf\", \"originalCharacters\": 5231 }",
     fields: [
       { name: "file", type: "file", required: true, note: { uz: "TXT, MD, CSV, JSON, PDF yoki DOCX, 3 MB gacha", ru: "TXT, MD, CSV, JSON, PDF или DOCX, до 3 МБ", en: "TXT, MD, CSV, JSON, PDF or DOCX, up to 3 MB" }, schema: { type: "string", format: "binary" } },
     ],
     example: "file=@article.pdf",
     responses: [
-      { status: 200, note: { uz: "Ajratilgan matn, fileName va format", ru: "Извлечённый текст, fileName и format", en: "Extracted text, fileName and format" } },
+      { status: 200, note: { uz: "Tayyor. Ajratilgan text, fileName va format.", ru: "Готово. Извлечённый text, fileName и format.", en: "Done. The extracted text, fileName and format." } },
       invalid, rejected, tooLarge, wrongType,
       { status: 422, note: { uz: "Faylni o‘qib bo‘lmadi yoki unda matn yo‘q", ru: "Файл не читается или в нём нет текста", en: "Unreadable file or no text in it" } },
       limited, unprotected,
@@ -86,12 +96,13 @@ export function openApiDocument() {
     info: {
       title: "RuFact HTTP API",
       version: "1.0.0",
-      description: "Endpoints used by the RuFact website. Rate limited, without API keys or a stability guarantee. A REAL, FAKE or UNSURE label is not proof of truth; read the sources.",
+      description: "The three endpoints the RuFact website uses. No API key, rate limited, and the format may change without notice. Browser calls from other websites are refused. A REAL, FAKE or UNSURE label is not proof of truth; read the sources.",
     },
     servers: [{ url: "https://rufact.vercel.app" }],
     paths: Object.fromEntries(API_ENDPOINTS.map(endpoint => [endpoint.path, {
       [endpoint.method]: {
         summary: endpoint.summary.en,
+        description: endpoint.about.en,
         requestBody: {
           required: true,
           content: { [endpoint.contentType]: { schema: {

@@ -879,6 +879,11 @@ Do not tune rules or prompts on claims from this set and then report the same cl
 
 All modes take `--claims <file>` for another claim file in the same format.
 
+The model page (`/model`) quotes the measured accuracy of the whole check (26 of 49 Uzbek, 44 of 49 Russian,
+45 of 49 English, measured on 2026-12-21) in `components/ModelTransparency.tsx` and `components/ModelUzbek.tsx`, and
+the e2e tests read it. These figures are typed in by hand: when a later measurement replaces them, change both
+components and `tests/e2e/rufact.spec.ts` together.
+
 The live path is the Uzbek production path. Russian and English checks also pass through the ML classifier in production;
 the script does not call it. The set measures the check on common facts, so it shows failures but cannot show that a
 language is good on real news.

@@ -136,7 +136,7 @@ for (const locale of locales) {
     await expect(corrections).toContainText({ uz: "Toshkent", ru: "Ташкент", en: "Tashkent" }[locale]);
     await expect(corrections).toContainText({ uz: "Samarqand", ru: "Самарканд", en: "Samarkand" }[locale]);
     await expect(page.getByTestId("model-system-accuracy-note")).toContainText({
-      uz: "hali o‘lchanmagan", ru: "пока не измерена", en: "has not been measured",
+      uz: "26 / 49", ru: "26 из 49", en: "26 of 49",
     }[locale]);
     const russian = page.getByTestId("ru-model-quality");
     await expect(russian).toContainText("tfidf-word-char-logreg-ru-v2");

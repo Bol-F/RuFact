@@ -13,7 +13,7 @@ const translations = {
     evaluation: "157 matnda tashqi ichma-ich 5-fold OOF baholash", interval: "95% accuracy oralig‘i",
     metrics: ["To‘g‘ri tasniflangan matnlar ulushi", "REAL va FAKE sinflari bo‘yicha o‘rtacha F1", "FAKE deb belgilanganlarning qanchasi FAKE", "FAKE misollarning qanchasi topilgan"],
     caveat: "Kichik, Qozog‘iston mavzusidagi va manba bilan sinf bog‘langan ushbu benchmark ilgari ham ishlatilgan. Bu yangi ko‘r-ko‘rona test yoki boshqa matnlarga kafolat emas.",
-    system: "Tavily + Gemini + ML tizimining umumiy fakt tekshirish aniqligi alohida mustaqil to‘plamda hali o‘lchanmagan. Quyidagi raqamlar faqat tegishli statistik model baholaridir.",
+    system: "Butun tekshiruvning (Tavily + Gemini + qoidalar) aniqligi birinchi marta 2026-yil 21-dekabrda o‘lchandi: uch tilning har birida 49 ta da’vo. To‘g‘ri javoblar: o‘zbekcha 26 / 49 (53%), ruscha 44 / 49 (90%), inglizcha 45 / 49 (92%). «Ishonchsiz» va «javob yo‘q» noto‘g‘ri hisoblanadi; 147 javobdan bittasi xato bo‘ldi. Qoidalar shu da’volarda sozlangani uchun yangi sinov hali kerak. Quyidagi raqamlar faqat statistik modelga tegishli.",
   },
   ru: {
     eyebrow: "Русская статистическая модель", title: "Уверенность модели ≠ точность сервиса",
@@ -22,7 +22,7 @@ const translations = {
     evaluation: "157 текстов · внешняя вложенная 5-кратная OOF-оценка", interval: "95% интервал accuracy",
     metrics: ["Доля правильно классифицированных текстов", "Среднее F1 по классам REAL и FAKE", "Какая доля ответов FAKE действительно FAKE", "Какую долю примеров FAKE удалось найти"],
     caveat: "Этот небольшой benchmark по казахстанским текстам уже использовался ранее; источник связан с классом. Это не новый слепой тест и не гарантия качества на других текстах.",
-    system: "Общая точность проверки фактов связкой Tavily + Gemini + ML пока не измерена на отдельном независимом наборе. Цифры ниже относятся только к соответствующим статистическим моделям.",
+    system: "Точность всей проверки (Tavily + Gemini + правила) впервые измерена 21 декабря 2026: по 49 утверждений на каждом из трёх языков. Верных ответов: узбекский 26 из 49 (53%), русский 44 из 49 (90%), английский 45 из 49 (92%). «Не уверен» и «нет ответа» считаются неверными; из 147 ответов один был ошибочным. Правила настраивались на этих же утверждениях, поэтому нужен новый тест. Цифры ниже относятся только к статистической модели.",
   },
   en: {
     eyebrow: "Russian statistical model", title: "Model confidence ≠ service accuracy",
@@ -31,7 +31,7 @@ const translations = {
     evaluation: "157 texts · external nested 5-fold OOF evaluation", interval: "95% accuracy interval",
     metrics: ["Share of texts classified correctly", "Mean F1 across REAL and FAKE", "Share of FAKE predictions labelled FAKE", "Share of labelled FAKE examples detected"],
     caveat: "This small Kazakhstan-focused benchmark has been used before, and its labels are confounded with source. It is not a new blind test or a guarantee for other texts.",
-    system: "The combined factual accuracy of Tavily + Gemini + ML has not been measured on a separate independent dataset. The figures below describe only the corresponding statistical models.",
+    system: "The accuracy of the whole check (Tavily + Gemini + rules) was first measured on 21 December 2026: 49 claims in each of three languages. Right answers: Uzbek 26 of 49 (53%), Russian 44 of 49 (90%), English 45 of 49 (92%). “Unsure” and “no answer” count as not right; one of the 147 answers was wrong. The rules were tuned on these same claims, so a fresh test is still needed. The figures below describe only the statistical model.",
   },
 } as const;
 

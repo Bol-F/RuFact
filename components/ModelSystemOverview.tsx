@@ -10,13 +10,13 @@ const translations = {
     lead: "Tekshiruv faqat «Matnni tekshirish» bosilganda boshlanadi. Yo‘l interfeys tiliga emas, yuborilgan matnga qarab tanlanadi.",
     routes: [
       { title: "Aniq arifmetika", badge: "Avval tenglik tekshiriladi", description: "2 + 2 = 5 kabi to‘liq tengliklar mahalliy aniq hisob-kitob bilan tekshiriladi. Qo‘shish, ayirish, ko‘paytirish, bo‘lish, qavs va o‘nli sonlar qo‘llanadi.", detail: "AI va internet qidiruvisiz · ehtimollik foizisiz" },
-      { title: "Tavily → Gemini", badge: "O‘zbek · rus · ingliz", description: "Sozlangan internet tekshiruvi Tavily’dan 6 tagacha HTTPS manba topadi. Gemini topilgan parchalarni matndagi 6 tagacha asosiy da’vo bilan solishtiradi. O‘zbekcha (lotin/kirill) matn statistik modeldan o‘tmaydi.", detail: "Bitta Basic qidiruv · butun internet yoki barcha faktlar qamrovi emas" },
+      { title: "Tavily → Gemini", badge: "O‘zbek · rus · ingliz", description: "Sozlangan internet tekshiruvi Tavily’dan 6 tagacha HTTPS manba topadi. Gemini topilgan parchalarni matndagi 6 tagacha asosiy da’vo bilan solishtiradi va aniq iqtibos keltirishi shart; iqtibos sahifada borligini dastur o‘zi tekshiradi. Asosiy Gemini modeli kunlik limitga yetsa, xuddi shu ishni ikkinchi Gemini modeli bajaradi. O‘zbekcha (lotin/kirill) matn statistik modeldan o‘tmaydi.", detail: "Bitta Basic qidiruv · butun internet yoki barcha faktlar qamrovi emas" },
       { title: "Qo‘shimcha ML signali", badge: "Faqat rus va ingliz", description: "Har bir tilning alohida TF-IDF + logistik regressiya modeli matnning so‘z va belgi naqshlarini baholaydi. Bu faktning rostligini isbotlamaydi. Mavjud bo‘lsa, ML va manbalar tekshiruvi parallel ishlaydi.", detail: "Manbalar xulosasi ustun · ML faqat uslub belgisi sifatida ko‘rsatiladi" },
     ],
     verdictTitle: "Manbalarga asoslangan xulosa qanday tanlanadi?",
     verdicts: [
       { label: "REAL", title: "Manbalar da’volarni tasdiqlaydi", text: "Ajratilgan faktik da’volarning barchasi topilgan manbalar bilan tasdiqlangan va qamrov to‘liq deb belgilangan." },
-      { label: "FAKE", title: "Manbalarga zid", text: "Kamida bitta faktik da’vo topilgan manbalarga zid. Bu butun matndagi har bir jumla yolg‘on degani emas." },
+      { label: "FAKE", title: "Manbalarga zid", text: "Kamida bitta faktik da’vo topilgan manbalarga zid. Bu butun matndagi har bir jumla yolg‘on degani emas. «Zid» deb ko‘rsatishdan oldin alohida baholash modeli manbalar aynan shu da’vo haqida ekanini tekshiradi; manbalar o‘xshash, lekin boshqa voqea haqida bo‘lsa, da’vo tasdiqlanmagan holda qoladi." },
       { label: "UNSURE", title: "Umumiy xulosa yo‘q", text: "Rad etilgan faktik da’vo yo‘q, lekin dalil yetarli emas, natija aralash, qamrov qisman yoki matn faqat fikrdan iborat. Manba topilmasligi yolg‘onlik isboti emas." },
     ],
     correctionTitle: "Faqat hukm emas: sabab va tuzatish",
@@ -29,13 +29,13 @@ const translations = {
     lead: "Проверка начинается только после «Проверить текст». Путь выбирается по содержимому текста, а не по языку интерфейса.",
     routes: [
       { title: "Точная арифметика", badge: "Сначала проверяем равенство", description: "Полные равенства вроде 2 + 2 = 5 проверяются точным локальным расчётом. Поддерживаются сложение, вычитание, умножение, деление, скобки и десятичные числа.", detail: "Без AI и интернет-поиска · без процента вероятности" },
-      { title: "Tavily → Gemini", badge: "Узбекский · русский · английский", description: "При настроенной интернет-проверке Tavily находит до 6 HTTPS-источников. Gemini сопоставляет найденные фрагменты с максимум 6 основными утверждениями. Узбекский текст (латиница/кириллица) не проходит через статистическую модель.", detail: "Один Basic-поиск · не весь интернет и не все факты" },
+      { title: "Tavily → Gemini", badge: "Узбекский · русский · английский", description: "Tavily находит до 6 HTTPS-источников. Gemini сопоставляет найденные фрагменты с максимум 6 основными утверждениями и обязан привести точную цитату; есть ли цитата на странице, проверяет сама программа. Если основная модель Gemini исчерпала дневной лимит, то же делает вторая модель Gemini. Узбекский текст (латиница/кириллица) не проходит через статистическую модель.", detail: "Один Basic-поиск · не весь интернет и не все факты" },
       { title: "Дополнительный ML-сигнал", badge: "Только русский и английский", description: "Отдельная для каждого языка модель TF-IDF + логистическая регрессия оценивает сочетания слов и символов. Это не доказательство истинности факта. При доступности ML и проверка источников выполняются параллельно.", detail: "Вывод по источникам имеет приоритет · ML показан только как сигнал стиля" },
     ],
     verdictTitle: "Как выбирается вывод по источникам?",
     verdicts: [
       { label: "REAL", title: "Источники подтверждают утверждения", text: "Все выделенные фактические утверждения поддержаны найденными источниками, а охват отмечен как полный." },
-      { label: "FAKE", title: "Противоречит источникам", text: "Хотя бы одно фактическое утверждение противоречит найденным источникам. Это не означает, что каждое предложение в тексте ложно." },
+      { label: "FAKE", title: "Противоречит источникам", text: "Хотя бы одно фактическое утверждение противоречит найденным источникам. Это не означает, что каждое предложение в тексте ложно. Перед показом «противоречит» отдельная оценочная модель проверяет, что источники говорят именно об этом утверждении; если они о похожем, но другом событии, утверждение остаётся неподтверждённым." },
       { label: "UNSURE", title: "Без общего вывода", text: "Нет опровергнутых фактических утверждений, но данных недостаточно, вывод неоднозначен, охват частичный или текст содержит только мнение. Отсутствие источника не доказывает ложность." },
     ],
     correctionTitle: "Не только вердикт: причина и исправление",
@@ -48,13 +48,13 @@ const translations = {
     lead: "Checking starts only when you press “Check text”. The route follows the submitted text, not the interface language.",
     routes: [
       { title: "Exact arithmetic", badge: "Equations are checked first", description: "Complete equations such as 2 + 2 = 5 use exact local calculation. Addition, subtraction, multiplication, division, parentheses and decimal numbers are supported.", detail: "No AI or internet search · no probability percentage" },
-      { title: "Tavily → Gemini", badge: "Uzbek · Russian · English", description: "When online verification is configured, Tavily retrieves up to 6 HTTPS sources. Gemini compares their passages with up to 6 main claims. Uzbek text (Latin/Cyrillic) bypasses statistical models.", detail: "One Basic search · not the whole internet or every fact" },
+      { title: "Tavily → Gemini", badge: "Uzbek · Russian · English", description: "Tavily finds up to 6 HTTPS sources. Gemini compares their passages with up to 6 main claims and must give an exact quotation; the program itself checks that the quotation is on the page. If the main Gemini model has used up its daily limit, a second Gemini model does the same job. Uzbek text (Latin/Cyrillic) bypasses statistical models.", detail: "One Basic search · not the whole internet or every fact" },
       { title: "Additional ML signal", badge: "Russian and English only", description: "A separate TF-IDF + logistic regression model for each language scores word and character patterns. This does not establish factual truth. When available, ML and source checking run in parallel.", detail: "Source review takes precedence · ML appears only as a writing-style note" },
     ],
     verdictTitle: "How are source-based verdicts chosen?",
     verdicts: [
       { label: "REAL", title: "Sources support the claims", text: "All extracted factual claims are supported by retrieved sources and coverage is marked complete." },
-      { label: "FAKE", title: "Contradicted by sources", text: "At least one factual claim contradicts retrieved sources. This does not mean that every sentence in the text is false." },
+      { label: "FAKE", title: "Contradicted by sources", text: "At least one factual claim contradicts retrieved sources. This does not mean that every sentence in the text is false. Before “contradicted” is shown, a separate scoring model checks that the sources are about this very claim; if they describe a similar but different event, the claim stays unconfirmed." },
       { label: "UNSURE", title: "No overall conclusion", text: "No factual claim is contradicted, but evidence is insufficient or mixed, coverage is partial, or the text contains only opinion. Not finding a source is not proof of falsehood." },
     ],
     correctionTitle: "Beyond a verdict: reasons and corrections",

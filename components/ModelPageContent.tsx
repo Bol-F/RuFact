@@ -6,26 +6,27 @@ import { EnglishModelQuality } from "./EnglishModelQuality";
 import { ModelEvaluationDetails } from "./ModelEvaluationDetails";
 import { ModelSystemOverview } from "./ModelSystemOverview";
 import { ModelTransparency } from "./ModelTransparency";
+import { ModelUzbek } from "./ModelUzbek";
 import { useLanguage } from "./LanguageProvider";
 
 const translations = {
   uz: {
-    sections: ["Tekshiruv usullari", "Rus tili modeli", "Ingliz tili modeli"],
+    sections: ["Tekshiruv usullari", "O‘zbek tili", "Rus tili modeli", "Ingliz tili modeli"],
     back: "Matn tekshiruviga qaytish",
     title: "RuFact tekshiruv tizimi haqida",
-    intro: "RuFact da’volarni internet manbalari bilan solishtiradi va aniqlangan ziddiyatlarni tushuntiradi. Rus va ingliz tillarida alohida statistik modellar qo‘shimcha signal beradi; o‘zbekcha matn bevosita Tavily va Gemini orqali tekshiriladi.",
+    intro: "RuFact da’volarni internet manbalari bilan solishtiradi va aniqlangan ziddiyatlarni tushuntiradi. Rus va ingliz tillarida alohida statistik modellar qo‘shimcha signal beradi; o‘zbekcha matn faqat Tavily va Gemini orqali tekshiriladi. AI chat faqat RuFact’dan foydalanishga yordam beradi, faktlarni tekshirmaydi.",
   },
   ru: {
-    sections: ["Способы проверки", "Русская модель", "Английская модель"],
+    sections: ["Способы проверки", "Узбекский язык", "Русская модель", "Английская модель"],
     back: "К проверке текста",
     title: "О системе проверки RuFact",
-    intro: "RuFact сопоставляет утверждения с интернет-источниками и объясняет найденные противоречия. Отдельные русская и английская статистические модели дают дополнительный сигнал; узбекский текст проверяется напрямую через Tavily и Gemini.",
+    intro: "RuFact сопоставляет утверждения с интернет-источниками и объясняет найденные противоречия. Отдельные русская и английская статистические модели дают дополнительный сигнал; узбекский текст проверяется только через Tavily и Gemini. AI-чат лишь помогает пользоваться RuFact и не проверяет факты.",
   },
   en: {
-    sections: ["Verification methods", "Russian model", "English model"],
+    sections: ["Verification methods", "Uzbek language", "Russian model", "English model"],
     back: "Back to text checking",
     title: "About the RuFact verification system",
-    intro: "RuFact compares claims with internet sources and explains detected contradictions. Separate Russian and English statistical models provide an additional signal; Uzbek text is checked directly through Tavily and Gemini.",
+    intro: "RuFact compares claims with internet sources and explains detected contradictions. Separate Russian and English statistical models give an extra signal; Uzbek text is checked only through Tavily and Gemini. The AI chat only helps you use RuFact; it does not check facts.",
   },
 } as const;
 
@@ -45,7 +46,7 @@ export function ModelPageContent() {
           <p className="mt-4 max-w-[670px] text-base leading-relaxed text-pretty text-muted">{copy.intro}</p>
         </div>
         <nav aria-labelledby="model-page-heading" className="model-tabs">
-          {["verification", "model-quality", "english-quality"].map((id, index) => (
+          {["verification", "uzbek-check", "model-quality", "english-quality"].map((id, index) => (
             <a key={id} href={`#${id}`} className="focus-ring">
               {copy.sections[index]}
             </a>
@@ -54,6 +55,7 @@ export function ModelPageContent() {
         </nav>
       </section>
       <ModelSystemOverview />
+      <ModelUzbek />
       <ModelTransparency />
       <EnglishModelQuality />
       <ModelEvaluationDetails />

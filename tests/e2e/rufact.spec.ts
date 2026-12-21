@@ -245,7 +245,9 @@ test("model page exposes measured errors and limitations", async ({ page }, test
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Почему нужна осторожность" })).toBeVisible();
   await expect(page.getByTestId("model-limitations")).toBeVisible();
-  await expect(page.getByTestId("model-system-accuracy-note")).toContainText("пока не измерена");
+  await expect(page.getByTestId("model-system-accuracy-note")).toContainText("26 из 49");
+  await expect(page.getByTestId("uz-model-info")).toContainText("26 из 49");
+  await expect(page.locator('.model-tabs a[href="#uzbek-check"]')).toBeVisible();
 
   if (process.env.CAPTURE_QA === "1") {
     await page.screenshot({
