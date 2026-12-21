@@ -67,7 +67,8 @@ Russian searches were already saved):
 Limits of this estimate: the Russian wording was mine, not a translation made by the site; the second judge was
 the backup model; six claims were asked twice because Google's server was overloaded; and part 1 was used to
 find the idea. About half of the Uzbek claims (23 of 49) needed the second search, and each one is a search
-credit. The free plan has 1,000 a month and the site may already use about 930. Not built: it needs the
+credit. The free plan has 1,000 a month and the site alone may use up to 930
+(30 source checks a day). Not built: it needs the
 owner's decision.
 
 ## 3. What limits us (checked in the code)
