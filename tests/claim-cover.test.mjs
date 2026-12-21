@@ -41,6 +41,22 @@ test("any other word outside the quoted claims still leaves the text partly chec
   assert.equal(claimsCoverShortText(["-5 degrees", "10 maximum"], "-5 degrees; 10 maximum."), true);
 });
 
+test("a long run of marks beside a forgiven word is read in one pass", () => {
+  // Each shape made the first version rescan the run for every mark in it.
+  for (const [quote, text, want] of [
+    ["Narxlar oshdi", `Narxlar oshdi tarqating${"!".repeat(200_000)}x`, "partial"],
+    ["Narxlar oshdi", `Narxlar oshdi tarqating${",".repeat(200_000)}`, "filler"],
+    ["Narxlar oshdi", `${"( ".repeat(100_000)}tarqating Narxlar oshdi`, "filler"],
+    ["Narxlar oshdi", `Narxlar oshdi${"!".repeat(200_000)} x`, "partial"],
+    ["Narxlar oshdi", `Narxlar oshdi ${"tarqating! ".repeat(20_000)}`, "filler"],
+  ]) {
+    const started = performance.now();
+    assert.equal(claimReach([quote], text), want);
+    // One pass takes a few milliseconds here; the rescan took minutes. The bound is far from both.
+    assert.ok(performance.now() - started < 5_000, `${Math.round(performance.now() - started)} ms`);
+  }
+});
+
 const SOURCE = "Amir Temur 1336-yil 9-aprelda Kesh yaqinidagi Xoja Ilgʻor qishlogʻida tugʻilgan.";
 async function check(text, { quote, coverage = "partial", label = "UNSURE", assessment = "SUPPORTED" }) {
   let instruction = "";

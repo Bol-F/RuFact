@@ -145,29 +145,41 @@ export function claimReach(quotes: readonly string[], sourceText: string): "whol
   for (const pattern of FILLERS) {
     for (const match of original.matchAll(pattern)) filler.fill(1, match.index, match.index + match[0].length);
   }
-  const separates = (index: number) => SEPARATOR.test(original[index]) ||
-    (original[index] === "-" && (index === 0 || GAP.test(original[index - 1])) &&
-      (index === original.length - 1 || GAP.test(original[index + 1])));
-  // Does the first thing beside this mark, past spaces and other separating marks, belong to a forgiven word?
-  const besideFiller = (index: number, step: 1 | -1) => {
-    for (let at = index + step; at >= 0 && at < original.length; at += step) {
-      if (filler[at] && !covered[at]) return true;
-      if (covered[at] || !(GAP.test(original[at]) || separates(at))) return false;
+  // Every character is classed once and the two neighbour questions are answered in one pass each, so a
+  // long run of marks costs the same as any other text of its length.
+  const size = original.length;
+  const gap = new Uint8Array(size);
+  const stop = new Uint8Array(size);
+  for (let index = 0; index < size; index += 1) {
+    if (GAP.test(original[index])) gap[index] = 1;
+    else if (SENTENCE_END.test(original[index])) stop[index] = 1;
+  }
+  // A mark that only separates: listed punctuation, or a dash that stands alone between spaces.
+  const mark = new Uint8Array(size);
+  for (let index = 0; index < size; index += 1) {
+    if (SEPARATOR.test(original[index]) || (original[index] === "-" && (index === 0 || gap[index - 1]) &&
+      (index === size - 1 || gap[index + 1]))) mark[index] = 1;
+  }
+  // Is the first thing beside this place, past spaces and separating marks, a forgiven word? Bit 1: on the
+  // left, bit 2: on the right.
+  const beside = new Uint8Array(size);
+  for (const [from, step, bit] of [[0, 1, 1], [size - 1, -1, 2]] as const) {
+    let forgiven = false;
+    for (let index = from; index >= 0 && index < size; index += step) {
+      if (filler[index] && !covered[index]) forgiven = true;
+      else if (covered[index] || !(gap[index] || mark[index])) forgiven = false;
+      else if (forgiven) beside[index] |= bit;
     }
-    return false;
-  };
-  for (let index = 0; index < original.length; index += 1) {
+  }
+  // "tugadi." and "tugadi!!!": marks that end a sentence, up to the next gap or the end of the text.
+  const closes = new Uint8Array(size);
+  for (let index = size - 1; index >= 0; index -= 1) {
+    if (stop[index] && !covered[index] && (index === size - 1 || gap[index + 1] || closes[index + 1])) closes[index] = 1;
+  }
+  for (let index = 0; index < size; index += 1) {
     if (covered[index]) continue;
     if (filler[index]) { forgave = true; continue; }
-    const character = original[index];
-    if (GAP.test(character)) continue;
-    if (SENTENCE_END.test(character)) {
-      // "tugadi." and "tugadi!!!": the marks that end a sentence, up to the next gap.
-      let end = index;
-      while (end + 1 < original.length && SENTENCE_END.test(original[end + 1]) && !covered[end + 1]) end += 1;
-      if (end === original.length - 1 || GAP.test(original[end + 1])) { index = end; continue; }
-    }
-    if (separates(index) && (besideFiller(index, -1) || besideFiller(index, 1))) continue;
+    if (gap[index] || closes[index] || (mark[index] && beside[index])) continue;
     // Signs, decimal points and apostrophes are meaningful, not formatting gaps.
     return "partial";
   }
