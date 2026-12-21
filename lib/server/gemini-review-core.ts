@@ -13,6 +13,7 @@ import { readBoundedText } from "./bounded-text.ts";
 import type { AppLocale } from "../i18n";
 import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDENCE_QUOTE_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
 import { claimsCoverText, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
+import { agreeingDate } from "./claim-dates.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
 import { RU_EN_SOURCE_GUIDANCE, UZBEK_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
@@ -66,11 +67,19 @@ interface ReviewRequest {
 
 // Years 1000-2099 written in digits.
 const yearsIn = (text: string) => new Set(text.match(/(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/g) ?? []);
+// A source may group digits: "1 500" or "1,500" is the "1500" of a claim.
+const ungrouped = (text: string) => text.replace(/(?<=\d)[ \u00a0\u202f.,](?=\d{3}(?!\d))/gu, "");
 
 const yearNotQuoted: Record<AppLocale, (years: string) => string> = {
   uz: years => `Keltirilgan manba parchalarida matndagi yil topilmadi: ${years}. Shuning uchun da’vo tasdiqlanmadi.`,
   ru: years => `В цитатах из источников нет года из текста: ${years}. Поэтому утверждение не подтверждено.`,
   en: years => `The quoted source passages do not contain the year from the text: ${years}. So the claim is not confirmed.`,
+};
+
+const moreExactDate: Record<AppLocale, (date: string) => string> = {
+  uz: date => `Manbada aniqroq sana keltirilgan: ${date}. U da’vodagi sanaga mos keladi, shuning uchun da’vo tasdiqlanadi.`,
+  ru: date => `Источник называет более точную дату: ${date}. Она согласуется с датой в утверждении, поэтому утверждение подтверждается.`,
+  en: date => `The source gives a more exact date: ${date}. It agrees with the date in the claim, so the claim is supported.`,
 };
 
 const outputLanguage: Record<AppLocale, string> = {
@@ -308,6 +317,7 @@ function parseAssessment(
 
   const claims: GeminiClaim[] = [];
   let downgraded = false;
+  let reversed = false;
   for (const [index, item] of value.claims.entries()) {
     if (!isRecord(item)) {
       return null;
@@ -365,13 +375,28 @@ function parseAssessment(
       }
     }
 
+    // Gemini still calls "in April 2023" false when a source says "30 April 2023", although it is told
+    // not to. Its own replacement gives it away: the claim again, with only a more exact date. A quoted
+    // passage must state that date; then the claim is supported and the replacement is not published.
+    const stating = correction
+      ? [...correction.evidence, ...passages].filter(passage => agreeingDate(quote, correction.text, [passage.quote]))
+      : [];
+    const exactDate = correction && stating.length ? agreeingDate(quote, correction.text, [stating[0].quote]) : null;
+    const cited = exactDate
+      ? [...stating, ...passages].filter((passage, at, all) =>
+        all.findIndex(other => other.sourceId === passage.sourceId && other.quote === passage.quote) === at).slice(0, MAX_CLAIM_EVIDENCE)
+      : passages;
+    const judged: GeminiClaimAssessment = exactDate ? "SUPPORTED" : item.assessment;
+    reversed ||= exactDate !== null;
+
     // Gemini has called a claim supported although its year was wrong, so the year must be in the
     // words it quoted. This only ever takes a confirmation away.
-    const quoted = yearsIn(passages.map(passage => passage.quote).join(" "));
-    const missing = checkYears && item.assessment === "SUPPORTED"
+    const words = cited.map(passage => passage.quote).join(" ");
+    const quoted = yearsIn(`${words} ${ungrouped(words)}`);
+    const missing = checkYears && judged === "SUPPORTED"
       ? [...yearsIn(quote)].filter(year => !quoted.has(year))
       : [];
-    const assessment: GeminiClaimAssessment = missing.length ? "UNVERIFIED" : item.assessment;
+    const assessment: GeminiClaimAssessment = missing.length ? "UNVERIFIED" : judged;
     downgraded ||= missing.length > 0;
 
     claims.push({
@@ -379,9 +404,10 @@ function parseAssessment(
       quote,
       kind: item.kind,
       assessment,
-      explanation: missing.length ? yearNotQuoted[locale](missing.join(", ")) : claimExplanation,
-      evidence: passages,
-      correction,
+      explanation: missing.length ? yearNotQuoted[locale](missing.join(", "))
+        : exactDate ? moreExactDate[locale](exactDate) : claimExplanation,
+      evidence: cited,
+      correction: exactDate ? null : correction,
       needsExternalVerification:
         item.kind === "FACTUAL" &&
         (assessment === "MIXED" || assessment === "UNVERIFIED"),
@@ -405,10 +431,11 @@ function parseAssessment(
     model,
     promptVersion: GEMINI_PROMPT_VERSION,
     label,
-    certainty: omitted || downgraded ? "low" : value.certainty,
-    explanation: !omitted && !downgraded && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
+    // A verdict that code changed is never shown as the model's most certain one.
+    certainty: omitted || downgraded ? "low" : reversed && value.certainty === "high" ? "medium" : value.certainty,
+    explanation: !omitted && !downgraded && !reversed && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
     // The model wrote its signs believing what it has just been refused.
-    warningSigns: downgraded ? [] : warningSigns,
+    warningSigns: downgraded || reversed ? [] : warningSigns,
     claims,
     coverage,
     externalSourcesChecked: true,
