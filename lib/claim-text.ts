@@ -3,6 +3,18 @@ function canonicalText(text: string) {
   return text.normalize("NFC").replace(/\s+/gu, " ").trim();
 }
 
+// How a mark was typed, not what it means: any apostrophe for any apostrophe (o' oʻ o‘), any double quote
+// for any, any dash for any. Always one character for one character and never a deletion, so "-5" cannot
+// match "5" and "o't" cannot match "ot". Commas and points, letters and digits are never folded.
+const LOOKALIKES: readonly [RegExp, string][] = [
+  [/[’‘ʻʼ`´ʹ′]/gu, "'"],
+  [/[“”„‟«»]/gu, "\""],
+  [/[‐‑‒–—―−]/gu, "-"],
+];
+function folded(text: string) {
+  return LOOKALIKES.reduce((value, [marks, plain]) => value.replace(marks, plain), text);
+}
+
 /** Map normalized characters back to the actual contiguous original passage. */
 function canonicalSpan(text: string, needle: string): string | null {
   const characters: string[] = [];
@@ -16,17 +28,18 @@ function canonicalSpan(text: string, needle: string): string | null {
       else { characters.push(" "); starts.push(index); ends.push(end); }
       continue;
     }
-    const normalized = segment.normalize("NFC");
+    const normalized = folded(segment.normalize("NFC"));
     for (let offset = 0; offset < normalized.length; offset += 1) {
       characters.push(normalized[offset]); starts.push(index); ends.push(end);
     }
   }
-  const index = characters.join("").indexOf(needle);
+  const wanted = folded(needle);
+  const index = characters.join("").indexOf(wanted);
   if (index < 0) return null;
-  const restored = text.slice(starts[index], ends[index + needle.length - 1]);
+  const restored = text.slice(starts[index], ends[index + wanted.length - 1]);
   // A normalized substring must not cut through a grapheme and silently restore
   // extra combining marks or joined characters outside the requested passage.
-  return canonicalText(restored) === needle ? restored : null;
+  return folded(canonicalText(restored)) === wanted ? restored : null;
 }
 
 function withoutTerminalPunctuation(text: string) {
@@ -35,13 +48,13 @@ function withoutTerminalPunctuation(text: string) {
   return /[^.!?。！？][.!?。！？]$/u.test(text) ? text.slice(0, -1).trimEnd() : text;
 }
 
-/** Restore the literal submitted claim after benign whitespace/NFC differences. */
+/** Restore the literal submitted claim after benign whitespace, NFC and look-alike mark differences. */
 export function restoreClaimQuote(quote: string, sourceText: string, whole = false): string | null {
-  const requested = canonicalText(quote);
+  const requested = folded(canonicalText(quote));
   if (!requested) return null;
   if (whole) {
     const original = sourceText.trim();
-    const canonical = canonicalText(original);
+    const canonical = folded(canonicalText(original));
     return canonical === requested || withoutTerminalPunctuation(canonical) === requested ||
       canonical === withoutTerminalPunctuation(requested)
       ? original : null;

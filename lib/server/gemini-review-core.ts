@@ -94,6 +94,12 @@ function wordingInstruction(warnings: readonly string[]) {
     "You may add one short caution about the wording to the explanation.";
 }
 
+/** The model was never told the lengths it is checked against, and one long field loses the whole answer. */
+export const LENGTH_LIMITS_RULE =
+  `Keep within these lengths, or the whole answer is discarded: the overall explanation up to ${MAX_EXPLANATION_LENGTH} characters, ` +
+  `each claim explanation up to ${MAX_CLAIM_EXPLANATION_LENGTH}, each warning sign up to ${MAX_WARNING_SIGN_LENGTH}, ` +
+  `each claim quotation up to ${MAX_CLAIM_QUOTE_LENGTH}, each evidence passage 10 to ${MAX_EVIDENCE_QUOTE_LENGTH}.`;
+
 /** Without this the model sometimes called "in April" false because its sources said "on 30 April". */
 export const AGREEING_DETAIL_RULE =
   "A source that is more exact than the claim and agrees with it, such as a full date inside the month or year the claim names, supports the claim: it is not a contradiction and needs no correction. " +
@@ -124,6 +130,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "For opinions use kind OPINION and assessment NOT_APPLICABLE.",
     "Choose UNSURE when evidence is insufficient, conflicting, or context-dependent.",
     "Choose FAKE if a material factual claim is CONTRADICTED; REAL only for complete coverage with all factual claims SUPPORTED; otherwise UNSURE, including opinion-only text. Do not label a partly checked text REAL.",
+    LENGTH_LIMITS_RULE,
     `Write explanations calmly, specifically, and concisely in ${outputLanguage[locale]}.`,
   ].join(" ");
 }
@@ -309,10 +316,8 @@ function parseAssessment(
       return null;
     }
     const normalized = item.trim();
-    if (!normalized || normalized.length > MAX_WARNING_SIGN_LENGTH) {
-      return null;
-    }
-    warningSigns.push(normalized);
+    // A sign is a side note. One that is empty or too long is left out; it does not cost the whole check.
+    if (normalized && normalized.length <= MAX_WARNING_SIGN_LENGTH) warningSigns.push(normalized);
   }
 
   const claims: GeminiClaim[] = [];

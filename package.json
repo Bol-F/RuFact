@@ -21,7 +21,7 @@
     "test:routing": "node --test --experimental-strip-types tests/analysis-routing.test.mjs",
     "test:body": "node --test --experimental-strip-types tests/bounded-text.test.mjs",
     "test:artwork": "node --test --experimental-strip-types tests/artwork-assets.test.mjs",
-    "test:claims": "node --test --experimental-strip-types tests/claim-corrections.test.mjs",
+    "test:claims": "node --test --experimental-strip-types tests/claim-corrections.test.mjs tests/claim-marks.test.mjs",
     "test:arithmetic": "node --test --experimental-strip-types tests/arithmetic.test.mjs",
     "test:history": "node --test --experimental-strip-types tests/analysis-history.test.mjs",
     "test:preferences": "node --test --experimental-strip-types tests/preferences.test.mjs",
