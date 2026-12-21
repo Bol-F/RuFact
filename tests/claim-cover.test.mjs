@@ -45,10 +45,17 @@ test("a long run of marks beside a forgiven word is read in one pass", () => {
   // Each shape made the first version rescan the run for every mark in it.
   for (const [quote, text, want] of [
     ["Narxlar oshdi", `Narxlar oshdi tarqating${"!".repeat(200_000)}x`, "partial"],
-    ["Narxlar oshdi", `Narxlar oshdi tarqating${",".repeat(200_000)}`, "filler"],
-    ["Narxlar oshdi", `${"( ".repeat(100_000)}tarqating Narxlar oshdi`, "filler"],
+    ["Narxlar oshdi", `Narxlar oshdi, tarqating${",".repeat(200_000)}`, "filler"],
+    ["Narxlar oshdi", `${"( ".repeat(100_000)}tarqating: Narxlar oshdi`, "filler"],
     ["Narxlar oshdi", `Narxlar oshdi${"!".repeat(200_000)} x`, "partial"],
-    ["Narxlar oshdi", `Narxlar oshdi ${"tarqating! ".repeat(20_000)}`, "filler"],
+    ["Narxlar oshdi", `Narxlar oshdi! ${"tarqating! ".repeat(20_000)}`, "filler"],
+    // Label words in a row with no mark between them, and long gaps: each side is still decided in one pass.
+    ["Narxlar oshdi", `Narxlar oshdi. ${"tarqating ".repeat(20_000)}`, "filler"],
+    ["Narxlar oshdi", `Narxlar oshdi ${"tarqating ".repeat(20_000)}`, "partial"],
+    ["Narxlar oshdi", `Narxlar oshdi.${" ".repeat(200_000)}tarqating${" ".repeat(200_000)}`, "filler"],
+    ["Narxlar oshdi", `Narxlar oshdi. ${"\u{1F525}5 ".repeat(40_000)}`, "partial"],
+    ["Narxlar oshdi", `Narxlar oshdi. https://t.me/${"a/".repeat(100_000)}`, "filler"],
+    ["Narxlar oshdi", `Narxlar oshdi. ${"@a_b_".repeat(40_000)}`, "partial"],
   ]) {
     const started = performance.now();
     assert.equal(claimReach([quote], text), want);
@@ -108,4 +115,78 @@ test("a second fact the model left out, or an unconfirmed one, still stops a con
   const plain = await check("Amir Temur 1336-yilda tug'ilgan.", { quote: "Amir Temur 1336-yilda tug'ilgan." });
   assert.equal(plain.result.coverage, "partial");
   assert.equal(plain.result.label, "UNSURE");
+});
+
+test("a mark that changes a number is never forgiven beside a label", () => {
+  for (const text of [
+    "TEZKOR: \u20135 daraja sovuq kutilmoqda", "TEZKOR: \u20145 daraja sovuq kutilmoqda", "TEZKOR: -5 daraja sovuq kutilmoqda",
+    "TEZKOR: \u22125 daraja sovuq kutilmoqda", "TEZKOR: \u2014 5 daraja sovuq kutilmoqda", "TEZKOR: - 5 daraja sovuq kutilmoqda",
+    "TEZKOR: .5 daraja sovuq kutilmoqda", "TEZKOR: ,5 daraja sovuq kutilmoqda", "TEZKOR: *5 daraja sovuq kutilmoqda",
+  ]) assert.equal(claimReach(["5 daraja sovuq kutilmoqda"], text), "partial", text);
+  // A dash between words, and a mark that is not glued to the number, only separate.
+  for (const text of ["TEZKOR \u2014 Toshkentda 5 daraja sovuq", "TEZKOR - Toshkentda 5 daraja sovuq", "TEZKOR, Toshkentda 5 daraja sovuq", "TEZKOR. Toshkentda 5 daraja sovuq"]) {
+    assert.equal(claimReach(["Toshkentda 5 daraja sovuq"], text), "filler", text);
+  }
+  assert.equal(claimReach(["5 kishi halok bo'ldi"], "TEZKOR: 5 kishi halok bo'ldi"), "filler");
+});
+
+test("a pictograph that says something about the claim is not decoration", () => {
+  for (const text of [
+    "\u27965 daraja sovuq", "\u2795 5 daraja sovuq", "\u274C 5 daraja sovuq", "\u{1F6AB} 5 daraja sovuq", "\u{1F4C9} 5 daraja sovuq",
+    "\u{1F53B} 5 daraja sovuq", "\u{1F4AF} 5 daraja sovuq", "\u{1F44E} 5 daraja sovuq", "\u2B07\uFE0F 5 daraja sovuq",
+    // An ordinary one, but glued to the number.
+    "\u{1F525}5 daraja sovuq",
+    // A joiner or a variation mark standing alone is no pictograph and forgives nothing.
+    "\u200D\u2014 5 daraja sovuq", "\uFE0F 5 daraja sovuq", "\u200D 5 daraja sovuq",
+  ]) assert.equal(claimReach(["5 daraja sovuq"], text), "partial", JSON.stringify(text));
+  for (const text of ["\u{1F525} 5 daraja sovuq", "\u26A1\uFE0F 5 daraja sovuq \u{1F449}", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467} 5 daraja sovuq", "\u2705 5 daraja sovuq", "5 daraja sovuq \u{1F44D}\u{1F3FD}"]) {
+    assert.equal(claimReach(["5 daraja sovuq"], text), "filler", JSON.stringify(text));
+  }
+});
+
+test("a link ends where its address ends, and an account name is one or two words", () => {
+  const quote = "Toshkent O'zbekiston poytaxti.";
+  for (const tail of [
+    // Blanks that are not spaces glued a second sentence to the link.
+    "https://t.me/x\u2800Prezident\u2800iste'foga\u2800chiqdi", "https://t.me/x\u3164Prezident\u3164chiqdi", "https://t.me/x\u200BPrezident\u200Bchiqdi",
+    "t.me/x\u2800Prezident\u2800chiqdi", "www.kun.uz\u2800Prezident\u2800chiqdi", "https://kun.uz/a\u00ADPrezident chiqdi",
+    "@Prezident_istefoga_chiqdi", "@prezident_istefoga_chiqdi_bugun",
+  ]) assert.equal(claimReach([quote], `${quote} ${tail}`), "partial", JSON.stringify(tail));
+  for (const tail of ["https://t.me/kanal/123", "https://kun.uz/news/2026/12/21/yangilik?utm_source=tg#top", "t.me/kunuz", "www.gov.uz.", "@kunuz", "@uza_uz", "\u{1F449} @rufact_bot"]) {
+    assert.equal(claimReach([quote], `${quote} ${tail}`), "filler", tail);
+  }
+});
+
+test("a label word inside a sentence is a word of the claim", () => {
+  for (const [quote, text] of [
+    ["prices fell 5% today.", "Share prices fell 5% today."],
+    ["госпитализирован министр.", "Срочно госпитализирован министр."],
+    ["убила трёх человек.", "Молния убила трёх человек."],
+    ["Toshkentda zilzila bo'ldi", "TEZKOR Toshkentda zilzila bo'ldi"],
+    ["Narxlar oshdi", "Narxlar oshdi tarqating"],
+    ["Narxlar oshdi", "Narxlar oshdi muhim tarqating!"],
+  ]) assert.equal(claimReach([quote], text), "partial", text);
+  for (const [quote, text] of [
+    ["Госпитализирован министр.", "Срочно! Госпитализирован министр."],
+    ["Toshkentda zilzila bo'ldi", "\u26A1\uFE0FTEZKOR\u26A1\uFE0F Toshkentda zilzila bo'ldi"],
+    ["Toshkentda zilzila bo'ldi", "Diqqat, diqqat! Toshkentda zilzila bo'ldi"],
+    ["Toshkentda zilzila bo'ldi", "#tezkor Toshkentda zilzila bo'ldi"],
+    ["Toshkentda zilzila bo'ldi.", "Toshkentda zilzila bo'ldi. Muhim, tarqating"],
+    ["Toshkentda zilzila bo'ldi", "Tezkor xabar\nToshkentda zilzila bo'ldi\nHammaga yuboring"],
+    ["Toshkentda zilzila bo'ldi", "Breaking news urgent: Toshkentda zilzila bo'ldi"],
+  ]) assert.equal(claimReach([quote], text), "filler", text);
+});
+
+test("an answer that code had to mend is not shown as the most certain kind", async () => {
+  // The label was left out of the quotation and put back by code.
+  const relabelled = await check("TEZKOR: Amir Temur 1336-yilda tug'ilgan", { quote: "Amir Temur 1336-yilda tug'ilgan", coverage: "complete", label: "REAL" });
+  assert.equal(relabelled.result.label, "REAL");
+  assert.equal(relabelled.result.certainty, "medium");
+  // Nothing mended: the model's own certainty stands.
+  const plain = await check("Amir Temur 1336-yilda tug'ilgan.", { quote: "Amir Temur 1336-yilda tug'ilgan.", coverage: "complete", label: "REAL" });
+  assert.equal(plain.result.label, "REAL");
+  assert.equal(plain.result.certainty, "high");
+  // A minus the model dropped is not mended: the answer is refused.
+  const signed = await check("TEZKOR: \u20135 daraja sovuq kutilmoqda", { quote: "5 daraja sovuq kutilmoqda", coverage: "complete", label: "REAL" });
+  assert.equal(signed.result.status, "unavailable");
 });

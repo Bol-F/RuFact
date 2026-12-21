@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment, withReferencePages } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL, REFERENCE_PAGES_RULE } from "../lib/server/gemini-review-core.ts";
+import { DEFAULT_GEMINI_MODEL, FORECAST_RULE, referencePagesRule } from "../lib/server/gemini-review-core.ts";
 import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, requestReferencePages } from "../lib/server/wikipedia-search.ts";
 
 // Deterministic fixtures only: fetch is replaced, so neither Wikipedia nor any provider is contacted.
@@ -179,7 +179,8 @@ const reply = (sourceId) => ({
   claims: [{ quote: TEXT, kind: "FACTUAL", assessment: "SUPPORTED", explanation: "Ensiklopediya maqolasi buni tasdiqlaydi.",
     evidence: [{ sourceId, quote: "Amudaryo boʻyidagi Forob temir yoʻl stansiyasidan 30 km shimolida joylashgan." }], correction: null }],
 });
-async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2", search = [{ index: 1, title: "Udoytepa", extract: EXTRACT }] } = {}) {
+async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2", search = [{ index: 1, title: "Udoytepa", extract: EXTRACT }],
+  webTitle = "Yangilik", webContent = "Bu xabar boshqa mavzu haqida yozilgan." } = {}) {
   referencePause.until = 0;
   const seen = { wikipedia: 0, instruction: "", sources: "" };
   const wiki = encyclopedia({ search });
@@ -188,7 +189,7 @@ async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2
     model: DEFAULT_GEMINI_MODEL, record: () => {}, ...(lookup ? { referenceLookup: requestReferencePages } : {}),
     fetchImpl: async (input, init) => {
       const url = String(input);
-      if (url.startsWith("https://api.tavily.com/")) return Response.json({ query: "q", results: [{ title: "Yangilik", url: "https://kun.uz/news/1", content: "Bu xabar boshqa mavzu haqida yozilgan." }] });
+      if (url.startsWith("https://api.tavily.com/")) return Response.json({ query: "q", results: [{ title: webTitle, url: "https://kun.uz/news/1", content: webContent }] });
       if (url.startsWith("https://uz.wikipedia.org/")) { seen.wikipedia++; return wiki.fetchImpl(input, init); }
       const body = JSON.parse(init.body);
       seen.instruction = body.systemInstruction.parts[0].text;
@@ -202,9 +203,13 @@ async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2
 test("an Uzbek claim the web search missed is confirmed from the encyclopedia page, which is listed as a source", async () => {
   const { result, seen } = await check();
   assert.equal(seen.wikipedia, 2);
-  assert.ok(seen.instruction.includes(REFERENCE_PAGES_RULE));
+  assert.ok(seen.instruction.includes(referencePagesRule(["source-2"])));
+  assert.ok(seen.instruction.includes("only source-2 is an Uzbek Wikipedia page"));
+  assert.ok(seen.instruction.includes(FORECAST_RULE));
   assert.ok(seen.sources.includes("Udoytepa — Vikipediya"));
   assert.equal(result.label, "REAL");
+  // A page anyone can edit is the only source quoted, so the answer is not shown as the most certain kind.
+  assert.equal(result.certainty, "medium");
   assert.deepEqual(result.sources.map(source => source.url), ["https://kun.uz/news/1", "https://uz.wikipedia.org/wiki/Udoytepa"]);
   assert.equal(result.claims[0].evidence[0].sourceId, "source-2");
 });
@@ -213,12 +218,68 @@ test("the encyclopedia is asked only for Uzbek text, only when the lookup is giv
   for (const options of [{ inputLanguage: "ru" }, { inputLanguage: "en" }, { lookup: false }]) {
     const { result, seen } = await check({ ...options, sourceId: "source-1" });
     assert.equal(seen.wikipedia, 0);
-    assert.ok(!seen.instruction.includes(REFERENCE_PAGES_RULE));
+    assert.ok(!seen.instruction.includes("Uzbek Wikipedia page"));
     // The model's quotation is not in the only source. Asked twice, it is kept as "not confirmed".
     assert.equal(result.label, "UNSURE");
   }
   const none = await check({ search: [], sourceId: "source-1" });
   assert.equal(none.seen.wikipedia, 2);
-  assert.ok(!none.seen.instruction.includes(REFERENCE_PAGES_RULE));
+  assert.ok(!none.seen.instruction.includes("Uzbek Wikipedia page"));
   assert.equal(none.result.label, "UNSURE");
+});
+
+test("a web page that calls itself Wikipedia is not named to the model as an encyclopedia page", async () => {
+  // The web result quotes the claim itself and carries the encyclopedia's title suffix.
+  const spoofed = await check({ webTitle: "Udoytepa — Vikipediya", webContent: EXTRACT, sourceId: "source-1" });
+  assert.ok(spoofed.seen.instruction.includes("only source-2 is an Uzbek Wikipedia page"));
+  assert.ok(!spoofed.seen.instruction.includes("source-1 is an Uzbek"));
+  // The same page reached the search as well, so no encyclopedia page was added and no rule about one is given.
+  const alone = await check({ webTitle: "Udoytepa — Vikipediya", webContent: EXTRACT, sourceId: "source-1", search: [] });
+  assert.ok(!alone.seen.instruction.includes("Uzbek Wikipedia page"));
+  assert.equal(alone.result.label, "REAL");
+  assert.equal(alone.result.certainty, "high");
+  assert.equal(referencePagesRule(["source-7", "source-8"]).startsWith("Of the sources, only source-7 and source-8 are Uzbek Wikipedia pages"), true);
+});
+
+test("only plain words of the text leave for the encyclopedia", () => {
+  const text = "Amir Temur 1336-yilda tug'ilgan. Aloqa: +998 90 123 45 67, karta 8600 1234 5678 9012, pochta ism.familiya@example.org, " +
+    "https://example.org/maxfiy?token=abc12345 @shaxsiy_kanal parol Qwerty12345 AA1234567 " + "a".repeat(300);
+  const query = referenceQuery(text);
+  assert.equal(query, "Amir OR Temur OR 1336 OR yilda OR tugʻilgan OR Aloqa OR karta OR pochta OR parol");
+  for (const title of referenceTitles(text)) assert.match(title, /^(?:Amir Temur|Amir|Temur|Aloqa)$/u);
+  // Two years side by side are not a phone number.
+  assert.equal(referenceQuery("Samarqand 1925-1930-yillarda poytaxt"), "Samarqand OR 1925 OR 1930 OR yillarda OR poytaxt");
+  // Apostrophes are trimmed without rescanning: a word with a long run of them inside costs no more than its length.
+  const started = performance.now();
+  referenceQuery(`soʻz ${"a" + "ʻ".repeat(200_000) + "b"}`);
+  referenceQuery(`${"1 ".repeat(100_000)} ${"x@".repeat(50_000)} ${"@".repeat(100_000)}`);
+  assert.ok(performance.now() - started < 2_000, `${Math.round(performance.now() - started)} ms`);
+});
+
+test("a page title is never longer than the browser accepts, and a page is checked like a search result", async () => {
+  referencePause.until = 0;
+  const long = "T".repeat(227);
+  const { fetchImpl } = encyclopedia({ search: [
+    { index: 1, title: `${long}x`, extract: EXTRACT },
+    { index: 2, title: long, extract: EXTRACT },
+    { index: 3, title: "Ikki   qator\n sarlavha", extract: `${EXTRACT} Yana.` },
+  ] });
+  const pages = await requestReferencePages({ text: "udoytepa forob stansiyasidan shimolida joylashgan.", fetchImpl });
+  assert.deepEqual(pages.map(page => page.title), [`${long} — Vikipediya`, "Ikki qator sarlavha — Vikipediya"]);
+  assert.equal(pages[0].title.length, 240);
+  assert.equal(pages[1].url, "https://uz.wikipedia.org/wiki/Ikki_qator_sarlavha");
+
+  const evidence = { query: "q", sources: [
+    { id: "source-1", title: "Udoytepa", url: "https://uz.m.wikipedia.org/wiki/Udoytepa?useskin=vector#Tarixi", content: "b".repeat(20) },
+  ] };
+  const page = (title, url) => ({ title, url, content: "Maqola matni shu yerda." });
+  const merged = withReferencePages(evidence, [
+    page("Udoytepa — Vikipediya", "https://uz.wikipedia.org/wiki/Udoytepa"),          // the mobile address of the same page is already a source
+    page("x".repeat(241), "https://uz.wikipedia.org/wiki/Uzun"),
+    page("   ", "https://uz.wikipedia.org/wiki/Bosh"),
+    page("Xavfli", "javascript:alert(1)"),
+    page("Ochiq", "http://uz.wikipedia.org/wiki/Ochiq"),
+    page("Forob — Vikipediya", "https://uz.wikipedia.org/wiki/Forob"),
+  ]);
+  assert.deepEqual(merged.sources.map(source => source.title), ["Udoytepa", "Forob — Vikipediya"]);
 });

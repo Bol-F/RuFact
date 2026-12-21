@@ -13,6 +13,9 @@ export function safeSourceHref(source: GeminiSource): string | null {
   } catch { return null; }
 }
 
+// The model is told to copy one passage and now and then joins two with "[...]". Each part is a passage.
+const JOINED = /\[\s{0,3}(?:\.{3}|…)\s{0,3}\]|\(\s{0,3}(?:\.{3}|…)\s{0,3}\)/u;
+
 /** Provenance validation, not a proof that a passage logically entails a claim. */
 export function readClaimEvidence(
   value: unknown,
@@ -31,17 +34,26 @@ export function readClaimEvidence(
     if (keys.length !== 2 || !keys.every(key => key === "sourceId" || key === "quote") ||
       typeof item.sourceId !== "string" || typeof item.quote !== "string") return null;
     const source = indexed.get(item.sourceId);
-    const quote = source?.content === undefined ? item.quote.trim()
-      : restoreClaimQuote(item.quote, source.content);
-    const identity = `${item.sourceId}\n${quote}`;
-    if (!source || !safeSourceHref(source) || quote === null || quote.length < 10 ||
-      quote.length > MAX_EVIDENCE_QUOTE_LENGTH || seen.has(identity) ||
-      !item.quote.trim()) {
-      if (skipUnusable) continue;
-      return null;
+    const restored = (text: string) => source?.content === undefined ? text.trim() : restoreClaimQuote(text, source.content);
+    let quotes: (string | null)[] = [restored(item.quote)];
+    if (skipUnusable && quotes[0] === null && source?.content !== undefined && item.quote.length <= MAX_EVIDENCE_QUOTE_LENGTH * 2 &&
+      JOINED.test(item.quote)) {
+      // Every part has to be a passage of that source in its own right. One part alone may state nothing.
+      const parts = (item.quote as string).split(JOINED).filter(part => part.trim()).map(restored);
+      if (parts.length > 0 && parts.every(part => part !== null && part.length >= 10 && part.length <= MAX_EVIDENCE_QUOTE_LENGTH)) quotes = parts;
     }
-    seen.add(identity);
-    result.push({ sourceId: item.sourceId, quote });
+    for (const quote of quotes) {
+      const identity = `${item.sourceId}\n${quote}`;
+      if (!source || !safeSourceHref(source) || quote === null || quote.length < 10 ||
+        quote.length > MAX_EVIDENCE_QUOTE_LENGTH || seen.has(identity) ||
+        !item.quote.trim()) {
+        if (skipUnusable) continue;
+        return null;
+      }
+      if (result.length === MAX_CLAIM_EVIDENCE) break;
+      seen.add(identity);
+      result.push({ sourceId: item.sourceId, quote });
+    }
   }
   return result;
 }

@@ -108,19 +108,36 @@ const WORD_START = "(?<![\\p{L}\\p{N}_])";
 const WORD_END = "(?![\\p{L}\\p{N}_])";
 const phrasePattern = (phrase: string) => phrase
   .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replace(/'/gu, "['’‘ʻʼ`´]").replace(/ /gu, "\\s+");
+// A link ends where its address ends. A blank that is no space (U+2800, U+3164, U+200B) glued a second
+// sentence to a link, and that sentence was forgiven with it.
+const LINK_TAIL = "(?:(?!\\p{Default_Ignorable_Code_Point})[\\p{L}\\p{N}\\-._~:/?#\\[\\]@!$&'()*+,;=%])+";
+// Forgiven wherever they stand.
 const FILLERS: readonly RegExp[] = [
-  /(?:https?:\/\/|www\.)[^\s<>"]+/giu,
-  /(?<![\p{L}\p{N}_@.\/])t\.me\/[^\s<>"]+/giu,
-  /(?<![\p{L}\p{N}_.@])@[a-z][a-z0-9_]{3,31}(?![\p{L}\p{N}_])/giu,
+  new RegExp(`(?:https?:\\/\\/|www\\.)${LINK_TAIL}`, "giu"),
+  new RegExp(`(?<![\\p{L}\\p{N}_@.\\/])t\\.me\\/${LINK_TAIL}`, "giu"),
+  // The name of an account is one word, or two joined by an underscore. More words than that read as a sentence.
+  /(?<![\p{L}\p{N}_.@])@[a-z][a-z0-9]{2,30}(?:_[a-z0-9]{1,24})?(?![\p{L}\p{N}_])/giu,
   new RegExp(`#(?:${FILLER_TAGS.join("|")})${WORD_END}`, "giu"),
-  new RegExp(`${WORD_START}(?:${[...FILLER_PHRASES].sort((a, b) => b.length - a.length).map(phrasePattern).join("|")})${WORD_END}`, "giu"),
-  /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F3FB}-\u{1F3FF}]+/gu,
 ];
-// Marks that only separate a forgiven word from the rest. A minus, a decimal point inside a number and an
-// apostrophe are never among them: they touch what they change.
-const SEPARATOR = /[,:!?.…"«»“”„()[\]—–|•·*]/u;
+// A pictograph that says something about the claim is not decoration: plus, minus, a cross, a ban, a number,
+// an arrow or a chart that points up or down, a thumb down.
+const TELLING = "[\\u{2795}-\\u{2797}\\u{2716}\\u{274C}\\u{274E}\\u{26D4}\\u{1F6AB}\\u{1F6AD}\\u{1F6AF}\\u{1F6B1}\\u{1F6B3}\\u{1F6B7}" +
+  "\\u{1F4F5}\\u{1F51E}\\u{1F51F}\\u{1F4AF}\\u{1F4C8}\\u{1F4C9}\\u{1F53A}-\\u{1F53D}\\u{2B06}\\u{2B07}\\u{2196}-\\u{2199}\\u{23EB}\\u{23EC}\\u{1F44E}]";
+// A run starts with a pictograph. A joiner or a variation mark standing alone is not one.
+const EMOJI = new RegExp(`(?:(?!${TELLING})\\p{Extended_Pictographic}[\\u{FE0F}\\u{200D}\\u{20E3}\\u{1F3FB}-\\u{1F3FF}]*)+`, "gu");
+// A word such as "urgent" or "share" is a label only where it stands apart from the sentences. Inside one it
+// is a word of the claim: "Share prices fell", "Срочно госпитализирован министр".
+const FILLER_WORDS = new RegExp(`${WORD_START}(?:${[...FILLER_PHRASES].sort((a, b) => b.length - a.length).map(phrasePattern).join("|")})${WORD_END}`, "giu");
+// Marks that only separate a forgiven word from the rest. A minus, a decimal point and an apostrophe are
+// never among them: they touch what they change. So a dash separates only when it stands alone between
+// spaces and no number follows, and a point, comma or star does not when a digit comes right after it.
+const SEPARATOR = /[,:!?.…"«»“”„()[\]|•·*]/u;
+const BEFORE_NUMBER = /[.,·*]/u;
+const DASH = /[-‐‑‒–—―−]/u;
 const SENTENCE_END = /[.!?。！？…]/u;
 const GAP = /[\s;；]/u;
+const LINE_BREAK = /[\n\r;；]/u;
+const DIGIT = /\p{N}/u;
 
 /** Check the submitted text independently of the provider's coverage estimate. */
 export function claimsCoverText(quotes: readonly string[], sourceText: string): boolean {
@@ -141,24 +158,56 @@ export function claimReach(quotes: readonly string[], sourceText: string): "whol
     covered.fill(1, start, start + span.length);
   }
   let forgave = false;
-  const filler = new Uint8Array(original.length);
+  const size = original.length;
+  const digitAt = (index: number) => index >= 0 && index < size && DIGIT.test(original[index]);
+  // 1: forgiven. 2: a label word, forgiven only if it turns out to stand apart.
+  const filler = new Uint8Array(size);
   for (const pattern of FILLERS) {
     for (const match of original.matchAll(pattern)) filler.fill(1, match.index, match.index + match[0].length);
   }
-  // Every character is classed once and the two neighbour questions are answered in one pass each, so a
-  // long run of marks costs the same as any other text of its length.
-  const size = original.length;
+  for (const match of original.matchAll(EMOJI)) {
+    // "➖5" and "5🔻" are read with the number.
+    if (!digitAt(match.index - 1) && !digitAt(match.index + match[0].length)) filler.fill(1, match.index, match.index + match[0].length);
+  }
+  for (const match of original.matchAll(FILLER_WORDS)) {
+    for (let index = match.index; index < match.index + match[0].length; index += 1) if (!filler[index]) filler[index] = 2;
+  }
+  // Every character is classed once and each neighbour question is answered in one pass, so a long run of
+  // marks costs the same as any other text of its length.
   const gap = new Uint8Array(size);
   const stop = new Uint8Array(size);
+  const edge = new Uint8Array(size);
   for (let index = 0; index < size; index += 1) {
-    if (GAP.test(original[index])) gap[index] = 1;
-    else if (SENTENCE_END.test(original[index])) stop[index] = 1;
+    const character = original[index];
+    if (GAP.test(character)) gap[index] = 1;
+    else if (SENTENCE_END.test(character)) stop[index] = 1;
+    if (LINE_BREAK.test(character) || SEPARATOR.test(character) || SENTENCE_END.test(character) || DASH.test(character)) edge[index] = 1;
   }
+  // A label word stands apart when on each side, past spaces, there is the edge of the text, a line break,
+  // a mark, something forgiven, or another label word that stands apart on that side.
+  const apart = new Uint8Array(size);
+  for (const [from, step, bit] of [[0, 1, 1], [size - 1, -1, 2]] as const) {
+    let open = true;
+    for (let index = from; index >= 0 && index < size; index += step) {
+      if (filler[index] === 2) {
+        const before = index - step;
+        if (before >= 0 && before < size && filler[before] === 2) open = (apart[before] & bit) !== 0;
+        if (open) apart[index] |= bit;
+      } else if (filler[index] === 1 || edge[index]) open = true;
+      else if (!gap[index]) open = false;
+    }
+  }
+  for (let index = 0; index < size; index += 1) if (filler[index] === 2) filler[index] = apart[index] === 3 ? 1 : 0;
+  // Is the next thing after this place, past spaces, a digit?
+  const numberNext = new Uint8Array(size + 1);
+  for (let index = size - 1; index >= 0; index -= 1) numberNext[index] = gap[index] ? numberNext[index + 1] : digitAt(index) ? 1 : 0;
   // A mark that only separates: listed punctuation, or a dash that stands alone between spaces.
   const mark = new Uint8Array(size);
   for (let index = 0; index < size; index += 1) {
-    if (SEPARATOR.test(original[index]) || (original[index] === "-" && (index === 0 || gap[index - 1]) &&
-      (index === size - 1 || gap[index + 1]))) mark[index] = 1;
+    const character = original[index];
+    if (DASH.test(character)) {
+      if ((index === 0 || gap[index - 1]) && (index === size - 1 || gap[index + 1]) && !numberNext[index + 1]) mark[index] = 1;
+    } else if (SEPARATOR.test(character) && !(BEFORE_NUMBER.test(character) && digitAt(index + 1))) mark[index] = 1;
   }
   // Is the first thing beside this place, past spaces and separating marks, a forgiven word? Bit 1: on the
   // left, bit 2: on the right.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { requestTavilyEvidence } from "../lib/server/tavily-search.ts";
+import { plainSourceText, requestTavilyEvidence } from "../lib/server/tavily-search.ts";
 
 const TEST_KEY = "tvly-test-only-key";
 const TEST_TEXT =
@@ -174,4 +174,26 @@ test("aborts a slow Tavily request", async () => {
 
   assert.equal(sawAbort, true);
   assert.deepEqual(result, { ok: false, reason: "search-error" });
+});
+
+test("Markdown escapes and footnote links are not words of the page", async () => {
+  assert.equal(plainSourceText("we use virtually every part of the brain, and that \\[most of] the brain is active"),
+    "we use virtually every part of the brain, and that [most of] the brain is active");
+  assert.equal(plainSourceText("mamluklardan kelib chiqqan edi[\\[12\\]](#cite_note-14)[\\[13\\]](#cite_note-15). Xorazmiylar"), "mamluklardan kelib chiqqan edi. Xorazmiylar");
+  assert.equal(plainSourceText("yil[[3]](#cite_note-3) va[4](#fn4) oxiri"), "yil va oxiri");
+  assert.equal(plainSourceText("5\\.5 foiz, \\-5 daraja, 2\\*3, a\\_b, \\#1"), "5.5 foiz, -5 daraja, 2*3, a_b, #1");
+  // A backslash that escapes nothing, an ordinary link and plain brackets stay as they are.
+  assert.equal(plainSourceText("C:\\Users [1] [manba](https://gov.uz/a) [qarang](#bolim-nomi-juda-uzun)"), "C:\\Users [1] [manba](https://gov.uz/a) [qarang](#bolim-nomi-juda-uzun)");
+  const started = performance.now();
+  plainSourceText(`${"[\\[".repeat(50_000)}${"\\".repeat(100_000)}`);
+  assert.ok(performance.now() - started < 2_000);
+
+  const result = await requestTavilyEvidence({
+    text: TEST_TEXT, locale: "uz", apiKey: TEST_KEY,
+    fetchImpl: async () => Response.json({ query: TEST_TEXT, results: [{ title: "Manba", url: "https://example.org/a",
+      content: `  and that \\[most of] the brain is active[\\[7\\]](#cite_note-7). ${"x".repeat(3_000)}` }] }),
+  });
+  assert.equal(result.ok, true);
+  assert.ok(result.evidence.sources[0].content.startsWith("and that [most of] the brain is active. xxx"));
+  assert.equal(result.evidence.sources[0].content.length, 1_500);
 });

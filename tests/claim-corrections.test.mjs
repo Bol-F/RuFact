@@ -261,3 +261,38 @@ test("provenance helpers validate exact passages while presentation resolves bou
   assert.deepEqual(resolveClaimEvidence(undefined, [SOURCE]), []);
   assert.equal(resolveClaimEvidence(PASSAGES, [SOURCE])[0].source.id, SOURCE.id);
 });
+
+test("two passages joined with '[...]' are kept as two passages when each is in the source", async () => {
+  const joined = payload();
+  joined.claims[0].evidence = [{ sourceId: SOURCE.id, quote: "Article 6. The capital [...] shall be the city of Tashkent." }];
+  joined.claims[0].correction = null;
+  const result = await assess(joined);
+  assert.equal(result.label, "FAKE");
+  assert.deepEqual(result.claims[0].evidence.map(item => item.quote), ["Article 6. The capital", "shall be the city of Tashkent."]);
+  // The model did not copy as it was told, so the answer is not its most certain kind.
+  assert.equal(result.certainty, "medium");
+  // A part that is not in the source, or is too short to state anything, loses the whole passage.
+  for (const quote of ["Article 6. The capital [...] shall be the city of Samarkand.", "Article 6. The capital (...) Tashkent.", "[...] shall be the city of Tashkent. [...]"]) {
+    const value = payload();
+    value.claims[0].evidence = [{ sourceId: SOURCE.id, quote }];
+    value.claims[0].correction = null;
+    const answer = await assess(value);
+    if (quote.startsWith("[...]")) assert.deepEqual(answer.claims[0].evidence.map(item => item.quote), ["shall be the city of Tashkent."]);
+    else assert.equal(answer.reason, "invalid-response", quote);
+  }
+  // The browser stays exact: what it receives was already checked.
+  assert.equal(readClaimEvidence([{ sourceId: SOURCE.id, quote: "Article 6. The capital [...] shall be the city of Tashkent." }], [SOURCE]), null);
+  assert.equal(readClaimEvidence([{ sourceId: SOURCE.id, quote: "Article 6. The capital [...] shall be the city of Tashkent." }], [SOURCE], true).length, 2);
+  // Never more passages than a claim may carry.
+  assert.equal(readClaimEvidence([{ sourceId: SOURCE.id, quote: "Article 6. The capital [...] shall be the city of Tashkent." }, { sourceId: SOURCE.id, quote: "of the Republic of Uzbekistan" }], [SOURCE], true).length, 2);
+});
+
+test("a dropped passage lowers the certainty of the answer it leaves standing", async () => {
+  const value = payload();
+  value.claims[0].evidence = [...PASSAGES, { sourceId: SOURCE.id, quote: "A fabricated passage which never occurred in these sources." }];
+  const result = await assess(value);
+  assert.equal(result.label, "FAKE");
+  assert.equal(result.claims[0].evidence.length, 1);
+  assert.equal(result.certainty, "medium");
+  assert.equal((await assess()).certainty, "high");
+});

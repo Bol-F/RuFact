@@ -15,7 +15,10 @@ const MAX_PAGES = 2;
 const MAX_FOUND = 3;
 const MAX_WORDS = 12;
 const MAX_TITLES = 8;
-const MAX_TITLE_LENGTH = 240;
+const TITLE_SUFFIX = " — Vikipediya";
+// The browser refuses a source title over 240 characters, and the suffix is part of the title.
+const MAX_TITLE_LENGTH = 240 - TITLE_SUFFIX.length;
+const MAX_WORD_LENGTH = 40;
 const MAX_CONTENT_LENGTH = 1_500;
 const MIN_CONTENT_LENGTH = 40;
 // A first section shorter than this is often one line, or empty: the page is then read from its start.
@@ -53,10 +56,27 @@ export interface ReferenceRequest {
   now?: () => number;
 }
 
+// Only words of a claim leave for the encyclopedia. A link, an account name, an e-mail address and a long
+// number (a phone, a card) are not such words, and neither is a "word" of hundreds of letters.
+// A long number is nine digits or more, however they are grouped: two years ("1925-1930") stay.
+const NOT_WORDS = /(?:https?:\/\/|www\.)\S{1,2000}|[^\s@]{1,64}@[^\s@]{1,255}|@\w{1,64}|(?:\d[\s().-]{0,2}){8,20}\d/giu;
+
 /** The text as the encyclopedia writes it: Latin letters and one kind of apostrophe. */
 function written(text: string): string {
-  return cyrillicToLatin1995(text).replace(/[’‘ʼ`´']/gu, "ʻ");
+  return cyrillicToLatin1995(text.replace(NOT_WORDS, " ")).replace(/[’‘ʼ`´']/gu, "ʻ");
 }
+
+function withoutApostrophesAround(word: string): string {
+  let start = 0;
+  let end = word.length;
+  while (start < end && word[start] === "ʻ") start += 1;
+  while (end > start && word[end - 1] === "ʻ") end -= 1;
+  return word.slice(start, end);
+}
+
+const digitsIn = (word: string) => word.replace(/\D/gu, "").length;
+/** A word of a claim: not longer than a word is, and a number only as long as a year. */
+const plainWord = (word: string) => word.length <= MAX_WORD_LENGTH && digitsIn(word) <= 4;
 
 /**
  * The search words: the distinct longer words and the years of the text, joined with OR, so that the page
@@ -64,8 +84,8 @@ function written(text: string): string {
  */
 export function referenceQuery(text: string): string {
   const words = (written(text).match(/[\p{L}\p{N}ʻ]+/gu) ?? [])
-    .map(word => word.replace(/^ʻ+|ʻ+$/gu, ""))
-    .filter(word => word.length >= 4 || /^\d{3,4}$/u.test(word));
+    .map(withoutApostrophesAround)
+    .filter(word => plainWord(word) && (word.length >= 4 || /^\d{3,4}$/u.test(word)));
   return [...new Set(words)].slice(0, MAX_WORDS).join(" OR ");
 }
 
@@ -90,6 +110,7 @@ export function referenceTitles(text: string): string[] {
   const runs = written(text).match(/\p{Lu}[\p{L}\p{N}ʻ-]*(?: \p{Lu}[\p{L}\p{N}ʻ-]*){0,3}/gu) ?? [];
   for (const run of runs) {
     const words = run.split(" ");
+    if (!words.every(plainWord)) continue;
     if (words.length > 1) {
       // "Amir Temur", then "Amir Temurning" without its ending.
       add(run);
@@ -98,7 +119,7 @@ export function referenceTitles(text: string): string[] {
     }
   }
   // Then each name alone: "Oʻzbekiston Xitoy va Eron" is three names, not one.
-  for (const run of runs) for (const word of run.split(" ")) { add(withoutEnding(word)); add(word); }
+  for (const run of runs) for (const word of run.split(" ")) if (plainWord(word)) { add(withoutEnding(word)); add(word); }
   return titles.slice(0, MAX_TITLES);
 }
 
@@ -113,7 +134,7 @@ const clean = (text: unknown) => (typeof text === "string" ? text.replace(/\s+/g
 function pagesOf(payload: unknown): Record<string, unknown>[] {
   const pages = isRecord(payload) && isRecord(payload.query) && Array.isArray(payload.query.pages) ? payload.query.pages : [];
   return pages.filter((page): page is Record<string, unknown> =>
-    isRecord(page) && typeof page.title === "string" && page.title.trim().length > 0 && page.title.length <= MAX_TITLE_LENGTH &&
+    isRecord(page) && typeof page.title === "string" && clean(page.title).length > 0 && page.title.length <= MAX_TITLE_LENGTH &&
     page.missing !== true && page.invalid !== true &&
     // A list of pages that share a name states nothing.
     !(isRecord(page.pageprops) && "disambiguation" in page.pageprops));
@@ -122,7 +143,7 @@ function pagesOf(payload: unknown): Record<string, unknown>[] {
 /** Search results, in the order the encyclopedia ranked them. */
 function searched(payload: unknown): Found[] {
   return pagesOf(payload)
-    .map(page => ({ title: (page.title as string).trim(), content: clean(page.extract), rank: typeof page.index === "number" ? page.index : 99 }))
+    .map(page => ({ title: clean(page.title), content: clean(page.extract), rank: typeof page.index === "number" ? page.index : 99 }))
     .sort((a, b) => a.rank - b.rank);
 }
 
@@ -143,7 +164,7 @@ function named(payload: unknown, asked: readonly string[]): Found[] {
   const order = new Map<string, number>();
   asked.forEach((title, at) => { const final = resolved(title); if (!order.has(final)) order.set(final, at); });
   return pagesOf(payload)
-    .map(page => ({ title: (page.title as string).trim(), content: clean(page.extract), rank: order.get(page.title as string) ?? 99 }))
+    .map(page => ({ title: clean(page.title), content: clean(page.extract), rank: order.get(page.title as string) ?? 99 }))
     .sort((a, b) => a.rank - b.rank);
 }
 
@@ -198,7 +219,7 @@ export async function requestReferencePages({
       if (content.length > page.content.length) page.content = content;
     }));
     return chosen.filter(page => page.content.length >= MIN_CONTENT_LENGTH).map(page => ({
-      title: `${page.title} — Vikipediya`,
+      title: `${page.title}${TITLE_SUFFIX}`,
       // Built here from the title: no address from the answer is ever used.
       url: PAGE_URL + encodeURIComponent(page.title.replace(/ /gu, "_")),
       content: page.content.slice(0, MAX_CONTENT_LENGTH),

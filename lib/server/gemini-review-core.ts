@@ -61,7 +61,8 @@ interface ReviewRequest {
   /** The same for the Russian and English list. */
   internationalSources?: boolean;
   /** Some of the sources are Uzbek Wikipedia pages found by its own search. */
-  referencePages?: boolean;
+  /** The sources that are encyclopedia pages, by id. */
+  referenceIds?: readonly string[];
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
   /** A claim stays SUPPORTED only if every year in it is in a quoted passage. */
@@ -144,13 +145,22 @@ export const EVERY_DETAIL_RULE =
   "If the sources say nothing about one of the details, the claim is UNVERIFIED. " +
   "MIXED is only for reliable sources that disagree with each other about the same fact. A sentence in which the sources confirm one part and state something different for another part is false as written, so it is CONTRADICTED, not MIXED.";
 
-/** Without this the model set the encyclopedia page aside as "not official" and called its facts unconfirmed. */
-export const REFERENCE_PAGES_RULE =
-  "The sources titled '... — Vikipediya' are Uzbek Wikipedia pages found by a direct search of the encyclopedia. " +
+/** "AI will replace every job within ten years" was called false because experts expect 120 years. */
+export const FORECAST_RULE =
+  "A forecast of what will happen later (a prediction, a hope or a fear about the future) cannot be confirmed or refuted by sources today: use kind OPINION and assessment NOT_APPLICABLE for it. " +
+  "That experts or officials expect something else does not contradict a forecast: their expectation is one more forecast. " +
+  "This is not about a statement that something was decided, announced, scheduled or officially denied: that is a fact about today and is assessed as one.";
+
+/**
+ * Without this the model set the encyclopedia page aside as "not official" and called its facts unconfirmed.
+ * The pages are named by their ids: a web page may call itself anything in its title.
+ */
+export const referencePagesRule = (ids: readonly string[]) =>
+  `Of the sources, only ${ids.join(" and ")} ${ids.length > 1 ? "are Uzbek Wikipedia pages" : "is an Uzbek Wikipedia page"} found by a direct search of the encyclopedia. ` +
   "For who a person was, where a place is, a date of birth, a title or another reference fact, the page about that same person, place or thing is valid evidence: quote it like any other source. " +
   "A page about a different person, place or thing with a similar name is not evidence. Where an official source and the encyclopedia state different things, the claim is MIXED.";
 
-function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referencePages = false) {
+function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = []) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
     "Compare factual claims only with the supplied Tavily search results.",
@@ -158,7 +168,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Prefer primary, official, and editorially accountable sources; account for date and context.",
     ...(topic !== "general" ? [searchTopicInstruction(topic)] : []),
     ...(rankingNote ? [rankingNote] : []),
-    ...(referencePages ? [REFERENCE_PAGES_RULE] : []),
+    ...(referenceIds.length ? [referencePagesRule(referenceIds)] : []),
     ...(warnings.length ? [wordingInstruction(warnings)] : []),
     "Do not treat an absence of confirming evidence as proof that a claim is false.",
     "Extract up to six main claims as exact contiguous quotations from the user text.",
@@ -176,6 +186,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Corrections are allowed only for CONTRADICTED factual claims. For other assessments and opinions use correction null; for opinions use an empty evidence array.",
     "Example: input 'Uzbekistan is capital of Tashkent' states the REVERSED relationship. A source saying 'Tashkent is the capital of Uzbekistan' contradicts that input; it does NOT support it. Quote the original and show the correct direction only in a separate correction.",
     "For opinions use kind OPINION and assessment NOT_APPLICABLE.",
+    FORECAST_RULE,
     "Choose UNSURE when evidence is insufficient, conflicting, or context-dependent.",
     "Choose FAKE if a material factual claim is CONTRADICTED; REAL only for complete coverage with all factual claims SUPPORTED; otherwise UNSURE, including opinion-only text. Do not label a partly checked text REAL.",
     LENGTH_LIMITS_RULE,
@@ -327,6 +338,7 @@ function parseAssessment(
   locale: AppLocale,
   checkYears: boolean,
   acceptUnquoted = false,
+  referenceIds: readonly string[] = [],
 ): GeminiAssessmentComplete | null {
   if (!isRecord(value)) {
     return null;
@@ -372,6 +384,9 @@ function parseAssessment(
   const claims: GeminiClaim[] = [];
   let downgraded = false;
   let reversed = false;
+  // The answer stands, but code had to mend it: a label left out of the quotation, a passage that is not in
+  // its source, two passages joined into one. Such an answer is not shown as the most certain kind.
+  let mended = false;
   for (const [index, item] of value.claims.entries()) {
     if (!isRecord(item)) {
       return null;
@@ -393,7 +408,9 @@ function parseAssessment(
 
     const whole = isSingleShortStatement(sourceText);
     // "TEZKOR: ..." in one sentence: a quotation that leaves out only the label is the same statement.
-    const quote = restoreClaimQuote(item.quote, sourceText, whole) ?? (whole ? withoutFiller(item.quote, sourceText) : null);
+    const asQuoted = restoreClaimQuote(item.quote, sourceText, whole);
+    const quote = asQuoted ?? (whole ? withoutFiller(item.quote, sourceText) : null);
+    mended ||= asQuoted === null && quote !== null;
     const claimExplanation = item.explanation.trim();
     const validPair =
       item.kind === "OPINION"
@@ -413,6 +430,7 @@ function parseAssessment(
     // One passage that is not in its source is left out; the claim keeps the passages that are.
     const passages = readClaimEvidence(item.evidence, evidence.sources, true);
     if (!passages || (item.kind === "OPINION" && passages.length !== 0)) return null;
+    mended ||= readClaimEvidence(item.evidence, evidence.sources) === null;
     // The model knows that Uzbekistan's money is not the tenge, but no source it was given says so, and it
     // answers "false" with nothing quoted. A verdict needs a passage. The first such answer is refused, so
     // the model is asked once more; in the last answer the claim becomes "not confirmed", which is true,
@@ -429,6 +447,7 @@ function parseAssessment(
         typeof item.correction.text === "string") {
         const text = item.correction.text.trim();
         const correctionEvidence = readClaimEvidence(item.correction.evidence, evidence.sources, true);
+        mended ||= correctionEvidence !== null && readClaimEvidence(item.correction.evidence, evidence.sources) === null;
         if (text.length >= 4 && text.length <= MAX_CORRECTION_LENGTH &&
           !restoreClaimQuote(text, quote, true) && correctionEvidence?.length) {
           correction = { text, evidence: correctionEvidence };
@@ -496,6 +515,9 @@ function parseAssessment(
   const widened = value.coverage === "partial" && reach === "filler";
   const coverage = omitted ? "partial" : widened ? "complete" : value.coverage;
   const label = deriveClaimLabel(claims, coverage);
+  // A page anyone can edit, with no other source beside it, does not carry the most certain kind of verdict.
+  const onlyReference = claims.some(claim => (claim.assessment === "SUPPORTED" || claim.assessment === "CONTRADICTED") &&
+    !!claim.evidence?.length && claim.evidence.every(passage => referenceIds.includes(passage.sourceId)));
 
   return {
     status: "complete",
@@ -504,7 +526,7 @@ function parseAssessment(
     promptVersion: GEMINI_PROMPT_VERSION,
     label,
     // A verdict that code changed is never shown as the model's most certain one.
-    certainty: omitted || downgraded ? "low" : (reversed || widened) && value.certainty === "high" ? "medium" : value.certainty,
+    certainty: omitted || downgraded ? "low" : (reversed || widened || mended || onlyReference) && value.certainty === "high" ? "medium" : value.certainty,
     explanation: !omitted && !downgraded && !reversed && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
     // The model wrote its signs believing what it has just been refused.
     warningSigns: downgraded || reversed ? [] : warningSigns,
@@ -593,7 +615,7 @@ export async function requestGeminiAssessment({
   topic = "general",
   uzbekSources = false,
   internationalSources = false,
-  referencePages = false,
+  referenceIds = [],
   wordingWarnings = [],
   checkYears = false,
   acceptUnquoted = false,
@@ -611,7 +633,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings, referencePages) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds) }],
           },
           contents: [
             {
@@ -682,7 +704,7 @@ export async function requestGeminiAssessment({
       return unavailable("invalid-response");
     }
 
-    return parseAssessment(parsed, model, text, evidence, locale, checkYears, acceptUnquoted) ?? unavailable("invalid-response");
+    return parseAssessment(parsed, model, text, evidence, locale, checkYears, acceptUnquoted, referenceIds) ?? unavailable("invalid-response");
   } catch {
     return unavailable(abortScope.signal.aborted ? "timeout" : "upstream-error");
   } finally {

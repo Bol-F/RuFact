@@ -4,6 +4,7 @@ import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, type GeminiAssessment } from "./gemini-review-core.ts";
 import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
 import type { ReferencePage, ReferenceRequest } from "./wikipedia-search.ts";
+import { safeSourceHref } from "../claim-evidence.ts";
 import { recordTelemetry, type TelemetrySink } from "./telemetry.ts";
 import { preferredSourceDomains, prefersUzbekSources } from "./uzbek-sources.ts";
 
@@ -42,13 +43,23 @@ export interface AnalysisAssessmentRequest {
 
 /** The client accepts at most eight sources: six from the web search and two reference pages. */
 const MAX_REFERENCE_PAGES = 2;
+/** The browser refuses a source whose title is longer. */
+const MAX_SOURCE_TITLE_LENGTH = 240;
 
 /** Adds reference pages after the search results. A page the search already returned is not added twice. */
 export function withReferencePages(evidence: TavilyEvidence, pages: readonly ReferencePage[]): TavilyEvidence {
-  const address = (url: string) => { try { return decodeURIComponent(url).toLowerCase().replace(/\/$/u, ""); } catch { return url.toLowerCase(); } };
+  // The same page under its mobile address, or with a query or a fragment, is the same page.
+  const address = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      return `${parsed.hostname.replace(/\.m\.(?=wikipedia\.org$)/u, ".")}${decodeURIComponent(parsed.pathname)}`.toLowerCase().replace(/\/$/u, "");
+    } catch { return url.toLowerCase(); }
+  };
   const known = new Set(evidence.sources.map(source => address(source.url)));
   const sources = [...evidence.sources];
   for (const page of pages) {
+    // What holds for a search result holds for a page: a title the browser accepts and a safe address.
+    if (!page.title.trim() || page.title.length > MAX_SOURCE_TITLE_LENGTH || !safeSourceHref({ id: "candidate", title: page.title, url: page.url })) continue;
     if (sources.length - evidence.sources.length === MAX_REFERENCE_PAGES || known.has(address(page.url))) continue;
     known.add(address(page.url));
     sources.push({ id: `source-${sources.length + 1}`, title: page.title, url: page.url, content: page.content });
@@ -112,7 +123,7 @@ export async function requestAnalysisAssessment({
     uzbekSources: prefersUzbekSources(searchLanguage),
     internationalSources: !prefersUzbekSources(searchLanguage),
     wordingWarnings,
-    referencePages: evidence.sources.length > search.evidence.sources.length,
+    referenceIds: evidence.sources.slice(search.evidence.sources.length).map(source => source.id),
     checkYears: inputLanguage === "uz",
     acceptUnquoted: last,
   });

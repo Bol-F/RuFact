@@ -69,6 +69,16 @@ function buildQuery(text: string) {
   return candidate.slice(0, boundary >= 450 ? boundary + 1 : 600).trim();
 }
 
+// Search results arrive as Markdown. A backslash before a mark and a footnote link are not words of the page:
+// "\\[most of]" is "[most of]" and "edi[\\[12\\]](#cite_note-14)" is "edi". Left in, they made a faithful
+// quotation differ from its source by one character, and the quotation was thrown away with its verdict.
+const FOOTNOTE_LINK = /\[(?:\\?\[[^[\]\\\s]{1,12}\\?\]|\d{1,4})\]\(#[^()\s]{1,80}\)/gu;
+const MARKDOWN_ESCAPE = /\\([!-/:-@[-`{-~])/gu;
+
+export function plainSourceText(text: string): string {
+  return text.replace(FOOTNOTE_LINK, "").replace(MARKDOWN_ESCAPE, "$1");
+}
+
 function parseEvidence(value: unknown): TavilyEvidence | null {
   if (!isRecord(value) || !Array.isArray(value.results)) return null;
 
@@ -81,7 +91,7 @@ function parseEvidence(value: unknown): TavilyEvidence | null {
     if (!isRecord(item)) continue;
     const title = typeof item.title === "string" ? item.title.trim() : "";
     const url = typeof item.url === "string" ? item.url.trim() : "";
-    const content = typeof item.content === "string" ? item.content.trim() : "";
+    const content = typeof item.content === "string" ? plainSourceText(item.content.trim().slice(0, MAX_CONTENT_LENGTH * 4)).trim() : "";
     if (
       !title ||
       !content ||
