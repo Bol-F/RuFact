@@ -31,7 +31,8 @@ test("the helper answers about the site, opens pages, follows up and clears", as
   await expect(links).toHaveCount(1);
   await expect(links).toHaveText("Sozlamalar");
   await expect(links).toHaveAttribute("href", "/profile");
-  expect((await links.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // The browser may report 43.99997 for a 44px button.
+  expect(Math.round((await links.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   // The send button stays on the right on every width.
   const box = (await page.locator(".composer-box").boundingBox())!;
   const send = (await page.locator(".send-message").boundingBox())!;
