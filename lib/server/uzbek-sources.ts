@@ -1,16 +1,7 @@
-// Official government and ministry pages and local news for Uzbekistan. These
-// are ranking preferences (Tavily "prefer" mode, which still searches the wider
-// web), never a list of trusted or true sources. Do not add all of t.me: a
-// channel name alone does not establish official ownership.
-export const UZBEK_PREFERRED_DOMAINS = [
-  "president.uz",
-  "gov.uz",
-  "lex.uz",
-  "kun.uz",
-  "daryo.uz",
-  "cbu.uz",
-  "stat.uz",
-] as const;
+import { UZBEK_PREFERRED_DOMAINS } from "../uzbek-domains.ts";
+
+// The list lives in lib/uzbek-domains.ts so the model page can show it without importing server code.
+export { UZBEK_PREFERRED_DOMAINS };
 
 /** Uzbek searches (Latin or Cyrillic text, or the Uzbek interface) prefer local sites. */
 export function prefersUzbekSources(searchLanguage: string | undefined) {

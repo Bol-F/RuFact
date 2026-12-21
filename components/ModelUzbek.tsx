@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { UZBEK_PREFERRED_DOMAINS } from "@/lib/server/uzbek-sources";
+import { UZBEK_PREFERRED_DOMAINS } from "@/lib/uzbek-domains";
 import { useLanguage } from "./LanguageProvider";
 
 const translations = {
