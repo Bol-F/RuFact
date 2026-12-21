@@ -57,7 +57,8 @@ Speed
 
 Measurement
 - 95 test claims, all single sentences of at most 97 characters. Nothing tests posts, filler or long text.
-- A test recording keeps no search results and no raw answers, so every re-test pays for search again.
+- No test run has kept the search results or the raw answers yet, so there is nothing to replay. The tool
+  for it now exists (section 4); the first recording still costs one search credit per claim.
 - Counters are written without waiting, so some can be lost. They hold no verdict, language or reason.
 
 ## 4. Done on 2026-12-21
