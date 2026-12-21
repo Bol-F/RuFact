@@ -8,7 +8,7 @@ import { redisCredentials } from "./rate-limit.ts";
  * quotes, URLs, tokens or addresses. Writes are best effort and must never
  * change or delay an answer, so callers do not await them.
  */
-export type TelemetryStage = "search" | "gemini";
+export type TelemetryStage = "search" | "gemini" | "second-judge";
 
 const OUTCOME = /^[a-z][a-z0-9-]{0,31}$/u;
 const WRITE_TIMEOUT_MS = 1_500;

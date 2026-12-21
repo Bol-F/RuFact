@@ -28,6 +28,8 @@ const GOLD = new Set(["REAL", "FAKE", "UNSURE"]);
 const PACE_MS = 5_000;
 // Wikipedia allows a client that names no contact 10 requests a minute. A check asks it 2 to 4 times.
 const REFERENCE_PACE_MS = 6_500;
+// The scoring model's free limit is 50,000 tokens a minute and one question is about 2,000.
+const SECOND_PACE_MS = 3_000;
 const OUTCOMES = new Set(["REAL", "FAKE", "UNSURE", "UNAVAILABLE"]);
 
 export function parseJsonl(text, what) {
@@ -138,6 +140,7 @@ export function format(result) {
 
 const isSearch = (input) => String(input).startsWith("https://api.tavily.com/");
 const isReference = (input) => /^https:\/\/[a-z-]+\.wikipedia\.org\//u.test(String(input));
+const isSecond = (input) => String(input).startsWith("https://generativelanguage.googleapis.com/v1beta/decisions");
 /** A tape made for one wording of a claim is not replayed for another. */
 export const fingerprint = (text) => createHash("sha256").update(text).digest("hex").slice(0, 16);
 export const newTape = (item) => ({ id: item.id, text: fingerprint(item.text), search: null, reference: null, judge: [] });
@@ -153,6 +156,7 @@ export function recordingFetch(base, tape) {
     // address, so the address itself (the words of the claim) is not on the tape.
     if (isSearch(input)) tape.search = saved;
     else if (isReference(input)) (tape.reference ??= {})[fingerprint(String(input))] = saved;
+    else if (isSecond(input)) (tape.second ??= []).push(saved);
     else tape.judge.push(saved);
     return response;
   };
@@ -176,8 +180,8 @@ function saidAgain(saved) {
  * answer the tape does not hold (today's code retried where the recorded run did not) is reported as
  * `exhausted` and as a provider error: it is never invented.
  */
-export function replayFetch(tape, live = null, liveReference = null, freshReference = false) {
-  const state = { exhausted: false, liveCalls: 0, referenceCalls: 0, referenceRefused: false };
+export function replayFetch(tape, live = null, liveReference = null, freshReference = false, liveSecond = null) {
+  const state = { exhausted: false, secondCalls: 0, secondRefused: false, liveCalls: 0, referenceCalls: 0, referenceRefused: false };
   let next = 0;
   const fetchImpl = async (input, init) => {
     if (isSearch(input)) return saidAgain(tape.search);
@@ -190,6 +194,14 @@ export function replayFetch(tape, live = null, liveReference = null, freshRefere
       state.referenceCalls++;
       const response = await liveReference(input, init);
       if (response.status === 429) state.referenceRefused = true;
+      return response;
+    }
+    // The scoring model is asked now when the run asks for it; otherwise it gave no answer, which keeps the judge's.
+    if (isSecond(input)) {
+      if (!liveSecond) return new Response("{}", { status: 503 });
+      state.secondCalls++;
+      const response = await liveSecond(input, init);
+      if (response.status === 429) state.secondRefused = true;
       return response;
     }
     if (live) { state.liveCalls++; return live(input, init); }
@@ -222,14 +234,14 @@ function rowOf(item, result) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false } = {}) {
+async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false, second = false } = {}) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { requestReferencePages, referencePause } = await import("../lib/server/wikipedia-search.ts");
   if (freshReference && !(judge && reference)) throw new Error("--fresh-reference needs --judge and --reference.");
   const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
   // Without --judge nothing is called, so no key is even read.
-  const geminiApiKey = judge ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
-  if (!geminiApiKey) throw new Error("GEMINI_API_KEY must be set in the environment for --judge.");
+  const geminiApiKey = judge || second ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
+  if (!geminiApiKey) throw new Error("GEMINI_API_KEY must be set in the environment for --judge and --second.");
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const tapes = new Map(parseJsonl(readFileSync(tapePath, "utf8"), "tape").map((tape) => [tape.id, tape]));
   const done = new Set(existsSync(outPath) ? parseJsonl(readFileSync(outPath, "utf8"), "recording").map((r) => r.id) : []);
@@ -245,11 +257,12 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     const kept = judge && saveTape ? { ...tapes.get(item.id), judge: [], ...(freshReference ? { reference: null } : {}) } : null;
     const asked = kept ? recordingFetch(fetch, kept) : fetch;
     // The encyclopedia is free and needs no key, so with --judge a tape that lacks its answer may ask it now.
-    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? asked : null, judge && reference ? asked : null, freshReference);
+    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? asked : null, judge && reference ? asked : null, freshReference, second ? asked : null);
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey: "replay-no-key", geminiApiKey, model, record: () => {}, fetchImpl,
       ...(reference ? { referenceLookup: requestReferencePages } : {}),
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
+      secondJudge: second,
     });
     const row = rowOf(item, result);
     if (state.exhausted) row.exhausted = true;
@@ -261,17 +274,24 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
       at -= 1;
       continue;
     }
+    // A refused second look leaves the judge's verdict as it was, which is not the answer being measured.
+    if (state.secondRefused) {
+      if (++refusals > 5) { console.log("Stopped: the scoring model keeps refusing. Run the same command later; it resumes."); return; }
+      await sleep(SECOND_PACE_MS * 7);
+      at -= 1;
+      continue;
+    }
     // A refusal is not an answer: it is not written, so the claim is asked again when the run resumes.
     if (judge && limitReached(row)) { console.log(STOPPED); return; }
     if (judge && row.reason === "rate-limited") { await sleep(PACE_MS * 6); continue; }
     if (kept) appendFileSync(saveTape, `${JSON.stringify(kept)}\n`);
     appendFileSync(outPath, `${JSON.stringify(row)}\n`);
     console.log(`${item.id} gold=${item.gold} got=${row.outcome}${row.exhausted ? " (tape had no further answer)" : ""}`);
-    await sleep(Math.max(judge ? PACE_MS : 0, state.referenceCalls * REFERENCE_PACE_MS));
+    await sleep(Math.max(judge ? PACE_MS : 0, state.referenceCalls * REFERENCE_PACE_MS, state.secondCalls * SECOND_PACE_MS));
   }
 }
 
-async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false, backup = false) {
+async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false, backup = false, second = false) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { requestReferencePages } = await import("../lib/server/wikipedia-search.ts");
   const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
@@ -303,6 +323,7 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
       fetchImpl: tapePath ? recordingFetch(counted, tape) : counted,
       ...(reference ? { referenceLookup: requestReferencePages } : {}),
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
+      secondJudge: second,
     });
     const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started) };
     // The search credit is spent, so the row is kept, but marked: its lookup must be replayed with --fresh-reference.
@@ -327,16 +348,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"))));
   } else if (mode === "record" && path) {
     if (!hasLimit) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
-    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims, rest.includes("--reference"), rest.includes("--backup"));
+    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims, rest.includes("--reference"), rest.includes("--backup"), rest.includes("--second"));
   } else if (mode === "replay" && path && rest[0] && !rest[0].startsWith("--")) {
     const judge = rest.includes("--judge");
     if (judge && !hasLimit) { console.error("replay --judge needs --limit N (each claim costs up to two Gemini calls)."); process.exit(1); }
-    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference"), backup: rest.includes("--backup") });
+    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference"), backup: rest.includes("--backup"), second: rest.includes("--second") });
   } else {
     console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F]\n"
       + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F] [--reference]\n"
       + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N [--tape <new-tape.jsonl>]] [--claims F] [--reference [--fresh-reference]]\n"
       + "--backup asks the backup model when the main one refuses or is down, as the site does (record and replay).\n"
+      + "--second asks the scoring model about each \"false\" answer, as the site does (one free Gemini request each).\n"
       + "--reference also asks Uzbek Wikipedia for Uzbek claims (free, no key).\n"
       + "--fresh-reference sets the tape's Wikipedia answers aside and asks again (with --judge).");
     process.exit(1);

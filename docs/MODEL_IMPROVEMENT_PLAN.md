@@ -31,6 +31,45 @@ outside service below is marked "not rechecked" and must be read on the official
 The main Uzbek problem is "unsure", not "wrong". These sets are too small to show a 5-point change:
 that needs about 190 to 470 claims compared in pairs.
 
+### The new test set, part 1 (2026-12-21)
+
+`data/eval/claims.v2.jsonl` has 250 facts in each language (50 general, 150 about Uzbekistan, 50 recent
+news). The same facts are asked in Uzbek, Russian and English. Part 1 is 50 per language, asked with the real
+services. Right answers out of all claims tried; "unsure" and "no answer" count as not right.
+
+| Part 1 | Uzbek | Russian | English |
+| --- | --- | --- | --- |
+| Right | 28 of 50 (56%) | 46 of 50 (92%) | 45 of 50 (90%) |
+| Wrong | 4 | 2 | 3 |
+
+At 50 claims the Uzbek figure can be anywhere from 42% to 69%. Part 1 was then used to choose the rules below,
+so it is not a fair test of them. The other 200 claims per language are.
+
+| Way of judging the same 147 saved searches | Right | Wrong |
+| --- | --- | --- |
+| Main model (Gemini 3.5 Flash Lite) | 118 | 8 |
+| Backup model alone (Gemini 3.1 Flash Lite) | 117 | 12 |
+| Main model with a second look at "false" (Gemini Decision 2) | 115 | 1 |
+
+(147, not 150: one claim was worded badly and will be asked again in all three languages.)
+
+All 8 wrong answers were true claims called false: the judge took a similar but different event as proof.
+
+Uzbek claims with a second search in Russian (49 claims, second look included, no new search credits: the
+Russian searches were already saved):
+
+| Uzbek, part 1 | Right | Wrong |
+| --- | --- | --- |
+| Uzbek search only (the code today) | 26 of 49 (53%) | 0 |
+| Uzbek and Russian results together, always | 35 of 49 (71%) | 1 |
+| Russian search only when the first check ends unsure or unanswered | 37 of 49 (76%) | 1 |
+
+Limits of this estimate: the Russian wording was mine, not a translation made by the site; the second judge was
+the backup model; six claims were asked twice because Google's server was overloaded; and part 1 was used to
+find the idea. About half of the Uzbek claims (23 of 49) needed the second search, and each one is a search
+credit. The free plan has 1,000 a month and the site may already use about 930. Not built: it needs the
+owner's decision.
+
 ## 3. What limits us (checked in the code)
 
 Search
@@ -73,6 +112,16 @@ Measurement
 | Record and replay in the test script | Every re-test paid for search again | 3 new tests |
 
 All 518 unit tests pass. Not yet tested with the real services, and not pushed.
+
+Later the same day:
+
+| Change | Why | Proof |
+| --- | --- | --- |
+| Backup model for a check | The main model allows 500 requests a day; the backup has its own 500 | Same number of right answers on 147 saved searches; unit tests |
+| Second look at "false" | See the table in section 2 | 8 wrong answers became 1; 3 right ones became "unsure" |
+| The chat only explains RuFact | Owner's decision; facts belong to the check | `docs/AI_CHAT.md` |
+
+Uzbek Wikipedia search was measured and left off: 29 of 49 right with it, 28 of 49 without.
 
 ## 5. Next steps, in order
 
@@ -149,8 +198,8 @@ lower the daily cap for that month, because production alone may use about 930.
 | Gemini calls | 1, or 2 after a bad answer | 3 |
 | Time | 26 s budget inside a 30 s route | unchanged |
 
-No second vote after a retry. A fallback model only after a 429, never after a timeout: there is no time
-left.
+A fallback model only after a 429 or a server error, never after a timeout: there is no time left. The second
+look at "false" is one short request to a scoring model per false claim, within the same 26 s.
 
 ## 7. Not doing
 

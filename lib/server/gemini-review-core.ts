@@ -100,6 +100,25 @@ const nothingQuoted: Record<AppLocale, string> = {
   en: "The check quoted no exact passage from the sources that confirms or refutes this claim. So the claim is not confirmed.",
 };
 
+const otherEvent: Record<AppLocale, string> = {
+  uz: "Topilgan parchalar aynan shu da’vo haqida ekani aniq emas: ular o‘xshash, lekin boshqa voqea haqida bo‘lishi mumkin. Shuning uchun da’vo yolg‘on deb belgilanmadi va tasdiqlanmadi ham.",
+  ru: "Не ясно, что найденные фрагменты говорят именно об этом утверждении: они могут быть о похожем, но другом событии. Поэтому утверждение не названо ложным, но и не подтверждено.",
+  en: "It is not clear that the passages found are about this very claim: they may describe a similar but different event. So the claim is not called false, and it is not confirmed either.",
+};
+
+/** Turns the named "false" claims into "not confirmed". The passages stay, so the person can read them. */
+export function withdrawContradictions(assessment: GeminiAssessmentComplete, ids: readonly string[], locale: AppLocale): GeminiAssessmentComplete {
+  const coverage = assessment.coverage ?? "partial";
+  const withdrawn = (claim: GeminiClaim) => claim.assessment === "CONTRADICTED" && ids.includes(claim.id);
+  if (!assessment.claims.some(withdrawn)) return assessment;
+  const claims = assessment.claims.map(claim => withdrawn(claim)
+    ? { ...claim, assessment: "UNVERIFIED" as const, explanation: otherEvent[locale], correction: null, needsExternalVerification: true } : claim);
+  return {
+    ...assessment, claims, label: deriveClaimLabel(claims, coverage), certainty: "low", warningSigns: [],
+    explanation: summarizeValidatedClaims(claims, coverage, locale),
+  };
+}
+
 const moreExactDate: Record<AppLocale, (date: string) => string> = {
   uz: date => `Manbada aniqroq sana keltirilgan: ${date}. U da’vodagi sanaga mos keladi, shuning uchun da’vo tasdiqlanadi.`,
   ru: date => `Источник называет более точную дату: ${date}. Она согласуется с датой в утверждении, поэтому утверждение подтверждается.`,

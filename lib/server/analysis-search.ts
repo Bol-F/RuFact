@@ -1,7 +1,8 @@
 import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
-import { requestGeminiAssessment, type GeminiAssessment } from "./gemini-review-core.ts";
+import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "./gemini-review-core.ts";
+import { doubtfulContradictions } from "./second-judge.ts";
 import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
 import type { ReferencePage, ReferenceRequest } from "./wikipedia-search.ts";
 import { safeSourceHref } from "../claim-evidence.ts";
@@ -33,6 +34,8 @@ export interface AnalysisAssessmentRequest {
   model: string;
   /** Asked once when the main model refuses for a used-up limit or is down. It has its own free limit. */
   backupModel?: string;
+  /** Asks a scoring model whether the sources really contradict a claim the judge called false. */
+  secondJudge?: boolean;
   signal?: AbortSignal;
   fetchImpl?: TavilyRequest["fetchImpl"];
   /** Text-free counters; defaults to Redis, tests inject their own. */
@@ -95,7 +98,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry,
-  wordingCheck, referenceLookup, backupModel,
+  wordingCheck, referenceLookup, backupModel, secondJudge = false,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   // Search in the text's own language; the interface language only stands in
   // when the text's language is unknown.
@@ -143,5 +146,15 @@ export async function requestAnalysisAssessment({
     }
   }
   note(record, "gemini", `${backup}${assessment.status === "unavailable" ? assessment.reason : "ok"}`, performance.now() - geminiStart);
+  // Only a "false" is looked at again, and only while there is time. No answer keeps the judge's verdict.
+  const left = TOTAL_BUDGET_MS - (performance.now() - searchStart);
+  if (secondJudge && assessment.status === "complete" && assessment.label === "FAKE" && left > 1_000 && !signal?.aborted) {
+    const started = performance.now();
+    const { doubtful, asked, answered } = await doubtfulContradictions(assessment, {
+      evidence, apiKey: geminiApiKey, today: new Date().toISOString().slice(0, 10), timeoutMs: left, signal, fetchImpl,
+    });
+    note(record, "second-judge", answered < asked ? "unavailable" : doubtful.length ? "withdrawn" : "kept", performance.now() - started);
+    return withdrawContradictions(assessment, doubtful, locale);
+  }
   return assessment;
 }

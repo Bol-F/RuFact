@@ -76,6 +76,7 @@ export async function getGeminiAssessment(
     geminiApiKey: apiKey,
     model: configuredModel(),
     backupModel: BACKUP_GEMINI_MODEL,
+    secondJudge: true,
     signal,
     wordingCheck: uzbekWordingCheck(),
   });

@@ -31,7 +31,7 @@
     "test:support-store": "node --test --experimental-strip-types tests/support-store-diagnostic.test.mjs",
     "test:chat": "node --test --experimental-strip-types tests/chat.test.mjs tests/search-topics.test.mjs",
     "test:proof": "node --test --experimental-strip-types tests/proof-text.test.mjs",
-    "test:analysis-search": "node --test --experimental-strip-types tests/analysis-search.test.mjs tests/uzbek-style.test.mjs tests/claim-years.test.mjs tests/claim-dates.test.mjs tests/claim-figures.test.mjs tests/claim-negation.test.mjs tests/wikipedia-search.test.mjs",
+    "test:analysis-search": "node --test --experimental-strip-types tests/analysis-search.test.mjs tests/second-judge.test.mjs tests/uzbek-style.test.mjs tests/claim-years.test.mjs tests/claim-dates.test.mjs tests/claim-figures.test.mjs tests/claim-negation.test.mjs tests/wikipedia-search.test.mjs",
     "test:language": "node --test --experimental-strip-types tests/text-language.test.mjs",
     "build:language-model": "node --experimental-strip-types scripts/language-model.mjs",
     "build:registry": "node --experimental-strip-types scripts/build-registry.mjs",

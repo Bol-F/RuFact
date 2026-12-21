@@ -119,7 +119,7 @@ test("a tape replays a check with no provider call and gives the same result", a
   const again = await run(fetchImpl);
   assert.deepEqual(again, first);
   assert.deepEqual(calls, { search: 1, judge: 1 });
-  assert.deepEqual(state, { exhausted: false, liveCalls: 0, referenceCalls: 0, referenceRefused: false });
+  assert.deepEqual(state, { exhausted: false, secondCalls: 0, secondRefused: false, liveCalls: 0, referenceCalls: 0, referenceRefused: false });
 });
 
 test("a failed attempt is on the tape too, and a missing answer is reported, never invented", async () => {
@@ -145,7 +145,7 @@ test("with a live judge only the search comes from the tape", async () => {
   const { fetchImpl, state } = replayFetch({ ...tape, judge: [] }, base);
   assert.equal((await run(fetchImpl)).label, "REAL");
   assert.deepEqual(calls, { search: 1, judge: 2 });
-  assert.deepEqual(state, { exhausted: false, liveCalls: 1, referenceCalls: 0, referenceRefused: false });
+  assert.deepEqual(state, { exhausted: false, secondCalls: 0, secondRefused: false, liveCalls: 1, referenceCalls: 0, referenceRefused: false });
 });
 
 test("a run stops after two claims in a row are refused for a used-up limit", () => {
