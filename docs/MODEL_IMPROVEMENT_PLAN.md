@@ -64,14 +64,14 @@ Measurement
 
 | Change | Why | Proof |
 | --- | --- | --- |
-| A more exact date is not a contradiction, checked in code | The live site called "in April 2023" false because the source said "30 April 2023". The prompt rule alone did not hold | 10 new tests |
+| A more exact date is not a contradiction, checked in code | The live site called "in April 2023" false because the source said "30 April 2023". The prompt rule alone did not hold | 12 new tests |
 | Look-alike apostrophes, quote marks and dashes match | Uzbek text is typed with `o'`, sources print `o‘`, the model answers `oʻ`; one mark could lose the whole check | 4 new tests |
 | The year rule accepts grouped digits | "1 500" in a source is the "1500" of a claim | 1 new test |
 | The model is told its length limits; a bad warning sign is skipped | One long field lost the whole answer | 1 new test |
 | The claim-file test runs with the unit tests | It existed but no script ran it | 4 tests now run |
 | Record and replay in the test script | Every re-test paid for search again | 3 new tests |
 
-All 516 unit tests pass. Not yet tested with the real services, and not pushed.
+All 518 unit tests pass. Not yet tested with the real services, and not pushed.
 
 ## 5. Next steps, in order
 

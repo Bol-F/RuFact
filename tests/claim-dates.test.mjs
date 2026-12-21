@@ -65,6 +65,24 @@ test("a different date, a changed word or an unquoted date is still a contradict
   no("В апреле в Узбекистане приняли Конституцию.", "30 апреля 2023 года в Узбекистане приняли Конституцию.");
 });
 
+test("the date may move in the sentence, but the other words keep their order", () => {
+  assert.equal(agreeingDate("Uzbekistan defeated Qatar in 2023.", "On 30 April 2023 Uzbekistan defeated Qatar.", [EN_SOURCE]), "30 April 2023");
+  assert.equal(agreeingDate("In 2023 Uzbekistan defeated Qatar.", "On 30 April 2023 Qatar defeated Uzbekistan.", [EN_SOURCE]), null);
+});
+
+test("a date that sets a limit is never treated as only more exact", () => {
+  for (const [claim, replacement] of [
+    ["The law has been in force since 2023.", "The law has been in force since 30 April 2023."],
+    ["The law was adopted before 2023.", "The law was adopted before 30 April 2023."],
+    ["Закон действует с 2023 года.", "Закон действует с 30 апреля 2023 года."],
+    ["Закон приняли до апреля 2023 года.", "Закон приняли до 30 апреля 2023 года."],
+    ["Qonun 2023-yildan kuchga kirgan.", "Qonun 2023-yil 30-apreldan kuchga kirgan."],
+    ["Qonun 2023-yilgacha amal qilgan.", "Qonun 2023-yil 30-aprelgacha amal qilgan."],
+    ["Qonun 2023-yil aprel oyidan keyin qabul qilingan.", "Qonun 2023-yil 30-apreldan keyin qabul qilingan."],
+    ["Қонун 2023 йилдан кучга кирган.", "Қонун 2023 йил 30 апрелдан кучга кирган."],
+  ]) assert.equal(agreeingDate(claim, replacement, [EN_SOURCE, "30.04.2023"]), null, claim);
+});
+
 /** One claim that a stand-in for Gemini calls false, offering a replacement. */
 async function check({ text, replacement, inputLanguage, locale = "uz", source = EN_SOURCE, quote = source, replacementQuote = quote }) {
   const reply = {

@@ -104,8 +104,30 @@ function wordsOutsideDates(text: string, mentions: readonly DateMention[]) {
     from = mention.end;
   }
   rest += text.slice(from);
-  const words = rest.toLowerCase().replace(/[’‘ʻʼ`´]/gu, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
-  return words.map(word => word.replace(/^'+|'+$/gu, "")).filter(word => word && !DATE_GLUE.has(word)).sort();
+  // In their order: "A defeated B" and "B defeated A" are the same words and different claims.
+  return wordsOf(rest).filter(word => !DATE_GLUE.has(word));
+}
+
+function wordsOf(text: string) {
+  const words = text.toLowerCase().replace(/[’‘ʻʼ`´]/gu, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
+  return words.map(word => word.replace(/^'+|'+$/gu, "")).filter(Boolean);
+}
+
+// "Since 2023" and "before 2023" set a limit, they do not say when. "Before 30 April 2023" does not make
+// "before 2023" true, so a date used as a limit is never treated as only more exact.
+const LIMIT_BEFORE = new Set([
+  "before", "after", "since", "until", "till", "by", "from", "to", "through", "around", "about", "circa",
+  "до", "после", "с", "со", "к", "от", "по", "около", "начиная", "примерно", "taxminan", "тахминан",
+]);
+const LIMIT_AFTER = new Set([
+  "keyin", "beri", "oldin", "qadar", "boshlab", "so'ng", "song", "avval", "buyon", "ilgari", "gacha",
+  "кейин", "бери", "олдин", "қадар", "бошлаб", "сўнг", "аввал", "буён", "илгари", "гача", "ago", "onwards", "onward", "назад",
+]);
+function isLimit(text: string, mention: DateMention) {
+  const before = wordsOf(text.slice(0, mention.start)).at(-1);
+  const after = wordsOf(text.slice(mention.end))[0];
+  return (before !== undefined && LIMIT_BEFORE.has(before)) || (after !== undefined && LIMIT_AFTER.has(after)) ||
+    /(?:dan|gacha|дан|гача)$/iu.test(text.slice(mention.start, mention.end).trim());
 }
 
 /**
@@ -119,11 +141,12 @@ export function agreeingDate(claim: string, replacement: string, passages: reado
   if (inClaim.length !== 1 || inReplacement.length !== 1) return null;
   const [coarse] = inClaim;
   const [exact] = inReplacement;
+  if (isLimit(claim, coarse) || isLimit(replacement, exact)) return null;
   const moreExact = (coarse.month === undefined && exact.month !== undefined) || (coarse.day === undefined && exact.day !== undefined);
   if (!moreExact || exact.year !== coarse.year ||
     (coarse.month !== undefined && exact.month !== coarse.month) ||
     (coarse.day !== undefined && exact.day !== coarse.day)) return null;
-  // Any other changed word, a dropped "not" included, is a real difference.
+  // Any other changed or moved word, a dropped "not" included, is a real difference.
   const claimWords = wordsOutsideDates(claim, inClaim);
   const replacementWords = wordsOutsideDates(replacement, inReplacement);
   if (claimWords.length === 0 || claimWords.join(" ") !== replacementWords.join(" ")) return null;
