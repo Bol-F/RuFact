@@ -14,6 +14,7 @@ import type { AppLocale } from "../i18n";
 import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDENCE_QUOTE_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
 import { claimReach, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
 import { agreeingDate } from "./claim-dates.ts";
+import { oppositeWord } from "./claim-negation.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
 import { RU_EN_SOURCE_GUIDANCE, UZBEK_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
@@ -76,6 +77,12 @@ const yearNotQuoted: Record<AppLocale, (years: string) => string> = {
   uz: years => `Keltirilgan manba parchalarida matndagi yil topilmadi: ${years}. Shuning uchun da’vo tasdiqlanmadi.`,
   ru: years => `В цитатах из источников нет года из текста: ${years}. Поэтому утверждение не подтверждено.`,
   en: years => `The quoted source passages do not contain the year from the text: ${years}. So the claim is not confirmed.`,
+};
+
+const oppositeWords: Record<AppLocale, (claim: string, source: string) => string> = {
+  uz: (claim, source) => `Da’voda «${claim}» deyilgan, keltirilgan manba parchasida esa «${source}». Bu qarama-qarshi ma’no, shuning uchun da’vo tasdiqlanmadi.`,
+  ru: (claim, source) => `В утверждении сказано «${claim}», а в цитате из источника — «${source}». Это противоположный смысл, поэтому утверждение не подтверждено.`,
+  en: (claim, source) => `The claim says "${claim}", but the quoted source passage says "${source}". That is the opposite meaning, so the claim is not confirmed.`,
 };
 
 const moreExactDate: Record<AppLocale, (date: string) => string> = {
@@ -433,8 +440,12 @@ function parseAssessment(
     const missing = checkYears && judged === "SUPPORTED"
       ? [...yearsIn(quote)].filter(year => !quoted.has(year))
       : [];
-    const assessment: GeminiClaimAssessment = missing.length ? "UNVERIFIED" : judged;
-    downgraded ||= missing.length > 0;
+    // The same for a negation: "joylashmagan" is not confirmed by a passage that says "joylashgan".
+    const opposite = checkYears && judged === "SUPPORTED" && !missing.length
+      ? oppositeWord(quote, cited.map(passage => passage.quote))
+      : null;
+    const assessment: GeminiClaimAssessment = missing.length || opposite ? "UNVERIFIED" : judged;
+    downgraded ||= missing.length > 0 || opposite !== null;
 
     claims.push({
       id: `claim-${index + 1}`,
@@ -442,6 +453,7 @@ function parseAssessment(
       kind: item.kind,
       assessment,
       explanation: missing.length ? yearNotQuoted[locale](missing.join(", "))
+        : opposite ? oppositeWords[locale](opposite.claim, opposite.source)
         : exactDate ? moreExactDate[locale](exactDate) : claimExplanation,
       evidence: cited,
       correction: exactDate ? null : correction,
