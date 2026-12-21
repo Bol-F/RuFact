@@ -4,10 +4,21 @@
 //   node --env-file=.env.local --experimental-strip-types scripts/evaluate-claims.mjs record <out.jsonl> --limit N
 //                                                                   live: one Tavily search + one Gemini call per claim
 //
+//   ... record <out.jsonl> --limit N --tape <tape.jsonl>             live, and keeps what the providers answered
+//   node --experimental-strip-types scripts/evaluate-claims.mjs replay <tape.jsonl> <out.jsonl>
+//                                                                   offline: the saved search results and the saved
+//                                                                   Gemini answers go through today's code
+//   node --env-file=.env.local --experimental-strip-types scripts/evaluate-claims.mjs replay <tape.jsonl> <out.jsonl> --judge --limit N
+//                                                                   saved search results, Gemini really called:
+//                                                                   no Tavily credit
+//
 // A recording holds only {id, outcome, certainty, claims, ms, reason}: no claim text, no sources, no keys.
+// A tape holds what the providers answered (other sites' text, raw model answers), never a request, so never a
+// key. Keep tapes in data/eval/tapes/, which git ignores: they are not ours to publish.
 // `record` is resumable (ids already in <out.jsonl> are skipped) and refuses to run without --limit.
 // The live path is the Uzbek production path (search, then Gemini). Russian and English checks in production
 // also pass through the ML classifier, which this script does not call.
+import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -123,7 +134,80 @@ export function format(result) {
   return rows.join("\n");
 }
 
-async function record(outPath, limit, perStratum = Infinity) {
+const isSearch = (input) => String(input).startsWith("https://api.tavily.com/");
+/** A tape made for one wording of a claim is not replayed for another. */
+export const fingerprint = (text) => createHash("sha256").update(text).digest("hex").slice(0, 16);
+export const newTape = (item) => ({ id: item.id, text: fingerprint(item.text), search: null, judge: [] });
+
+/** Keeps what each provider answered. The request is never kept, so no key and no prompt is. */
+export function recordingFetch(base, tape) {
+  return async (input, init) => {
+    const response = await base(input, init);
+    const saved = { status: response.status, body: await response.clone().text() };
+    const wait = response.headers.get("retry-after");
+    if (wait) saved.retryAfter = wait;
+    if (isSearch(input)) tape.search = saved; else tape.judge.push(saved);
+    return response;
+  };
+}
+
+function saidAgain(saved) {
+  const headers = { "content-type": "application/json", ...(saved.retryAfter ? { "retry-after": saved.retryAfter } : {}) };
+  return new Response([204, 205, 304].includes(saved.status) ? null : saved.body, { status: saved.status, headers });
+}
+
+/**
+ * Answers from a tape. With `live` only the search is replayed and Gemini is really called. Without it, an
+ * answer the tape does not hold (today's code retried where the recorded run did not) is reported as
+ * `exhausted` and as a provider error: it is never invented.
+ */
+export function replayFetch(tape, live = null) {
+  const state = { exhausted: false, liveCalls: 0 };
+  let next = 0;
+  const fetchImpl = async (input, init) => {
+    if (isSearch(input)) return saidAgain(tape.search);
+    if (live) { state.liveCalls++; return live(input, init); }
+    const saved = tape.judge[next++];
+    if (saved) return saidAgain(saved);
+    state.exhausted = true;
+    return new Response("{}", { status: 503, headers: { "content-type": "application/json" } });
+  };
+  return { fetchImpl, state };
+}
+
+function rowOf(item, result) {
+  return result.status === "complete"
+    ? { id: item.id, outcome: result.label, certainty: result.certainty, claims: result.claims.length }
+    : { id: item.id, outcome: "UNAVAILABLE", reason: result.reason };
+}
+
+async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims() } = {}) {
+  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
+  const { DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
+  // Without --judge nothing is called, so no key is even read.
+  const geminiApiKey = judge ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
+  if (!geminiApiKey) throw new Error("GEMINI_API_KEY must be set in the environment for --judge.");
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const tapes = new Map(parseJsonl(readFileSync(tapePath, "utf8"), "tape").map((tape) => [tape.id, tape]));
+  const done = new Set(existsSync(outPath) ? parseJsonl(readFileSync(outPath, "utf8"), "recording").map((r) => r.id) : []);
+  const usable = claims.filter((item) => tapes.get(item.id)?.search && tapes.get(item.id).text === fingerprint(item.text));
+  const todo = usable.filter((item) => !done.has(item.id)).slice(0, limit);
+  console.log(`Replaying ${todo.length} claims (${claims.length - usable.length} have no usable tape, ${done.size} already done): `
+    + `0 Tavily credits, ${judge ? `up to ${todo.length * 2} Gemini calls, model ${model}` : "0 Gemini calls"}.`);
+  for (const item of todo) {
+    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? fetch : null);
+    const result = await requestAnalysisAssessment({
+      text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey: "replay-no-key", geminiApiKey, model, record: () => {}, fetchImpl,
+    });
+    const row = rowOf(item, result);
+    if (state.exhausted) row.exhausted = true;
+    appendFileSync(outPath, `${JSON.stringify(row)}\n`);
+    if (judge) await new Promise((resolve) => setTimeout(resolve, PACE_MS));
+    console.log(`${item.id} gold=${item.gold} got=${row.outcome}${row.exhausted ? " (tape had no further answer)" : ""}`);
+  }
+}
+
+async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims()) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
@@ -132,7 +216,7 @@ async function record(outPath, limit, perStratum = Infinity) {
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const done = new Set(existsSync(outPath) ? parseJsonl(readFileSync(outPath, "utf8"), "recording").map((r) => r.id) : []);
   const taken = new Map();
-  const todo = loadClaims().filter((item) => {
+  const todo = claims.filter((item) => {
     if (done.has(item.id)) return false;
     const key = stratumOf(item);
     taken.set(key, (taken.get(key) ?? 0) + 1);
@@ -141,12 +225,14 @@ async function record(outPath, limit, perStratum = Infinity) {
   console.log(`Recording ${todo.length} claims (${done.size} already recorded): ${todo.length} Tavily credits, ${todo.length} Gemini calls, model ${model}.`);
   for (const item of todo) {
     const started = performance.now();
+    const tape = newTape(item);
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey, geminiApiKey, model, record: () => {},
+      ...(tapePath ? { fetchImpl: recordingFetch(fetch, tape) } : {}),
     });
-    const row = { id: item.id, ms: Math.round(performance.now() - started) };
-    if (result.status === "complete") Object.assign(row, { outcome: result.label, certainty: result.certainty, claims: result.claims.length });
-    else Object.assign(row, { outcome: "UNAVAILABLE", reason: result.reason });
+    const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started) };
+    // The tape first: an answer row without its tape would be skipped on resume and never be replayable.
+    if (tapePath) appendFileSync(tapePath, `${JSON.stringify(tape)}\n`);
     appendFileSync(outPath, `${JSON.stringify(row)}\n`);
     await new Promise((resolve) => setTimeout(resolve, PACE_MS));
     console.log(`${item.id} gold=${item.gold} got=${row.outcome} ${row.ms} ms`);
@@ -155,16 +241,24 @@ async function record(outPath, limit, perStratum = Infinity) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [mode, path, ...rest] = process.argv.slice(2);
+  const option = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
+  // Another claim file (a larger Uzbek set, post-shaped rows) is scored the same way.
+  const claims = option("--claims") ? loadClaims(readFileSync(option("--claims"), "utf8")) : loadClaims();
+  const limit = option("--limit") === undefined ? NaN : Number(option("--limit"));
+  const hasLimit = Number.isInteger(limit) && limit >= 1;
   if (mode === "score" && path) {
-    console.log(format(score(loadClaims(), parseJsonl(readFileSync(path, "utf8"), "recording"))));
+    console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"))));
   } else if (mode === "record" && path) {
-    const at = rest.indexOf("--limit");
-    const limit = at >= 0 ? Number(rest[at + 1]) : NaN;
-    if (!Number.isInteger(limit) || limit < 1) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
-    const per = rest.indexOf("--per-stratum");
-    await record(path, limit, per >= 0 ? Number(rest[per + 1]) : Infinity);
+    if (!hasLimit) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
+    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims);
+  } else if (mode === "replay" && path && rest[0] && !rest[0].startsWith("--")) {
+    const judge = rest.includes("--judge");
+    if (judge && !hasLimit) { console.error("replay --judge needs --limit N (each claim costs up to two Gemini calls)."); process.exit(1); }
+    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims });
   } else {
-    console.error("usage: evaluate-claims.mjs score <recording.jsonl> | record <out.jsonl> --limit N [--per-stratum K]");
+    console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F]\n"
+      + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F]\n"
+      + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N] [--claims F]");
     process.exit(1);
   }
 }

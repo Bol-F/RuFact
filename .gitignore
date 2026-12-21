@@ -35,6 +35,9 @@ pnpm-debug.log*
 /ml/data/raw/
 /ml/artifacts/*.tmp
 
+# evaluation tapes: other sites' text and raw model answers, kept local
+/data/eval/tapes/
+
 # typescript
 *.tsbuildinfo
 

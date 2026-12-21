@@ -69,8 +69,9 @@ Measurement
 | The year rule accepts grouped digits | "1 500" in a source is the "1500" of a claim | 1 new test |
 | The model is told its length limits; a bad warning sign is skipped | One long field lost the whole answer | 1 new test |
 | The claim-file test runs with the unit tests | It existed but no script ran it | 4 tests now run |
+| Record and replay in the test script | Every re-test paid for search again | 3 new tests |
 
-All 513 unit tests pass. Not yet tested with the real services, and not pushed.
+All 516 unit tests pass. Not yet tested with the real services, and not pushed.
 
 ## 5. Next steps, in order
 
@@ -78,12 +79,13 @@ All 513 unit tests pass. Not yet tested with the real services, and not pushed.
 
 1. **Read the Gemini free limits** per minute and per day in AI Studio (owner). Every test below spends
    Gemini requests.
-2. **Recorder with three modes** in `scripts/evaluate-claims.mjs`:
-   - `search`: save the raw search results and each raw Gemini answer (failed attempts too);
-   - `judge`: replay saved search results into Gemini, 0 search credits;
-   - `parse`: replay saved Gemini answers through the code rules, 0 calls of any kind.
-   Save from the first day what later steps need: source dates, scores, three chunks. Keep the files out of
-   git and add a hash list to git.
+2. **Recorder with three modes** in `scripts/evaluate-claims.mjs` — built on 2026-12-21, not yet used with
+   the real services:
+   - `record --tape`: save the raw search results and each raw Gemini answer (failed attempts too);
+   - `replay --judge`: replay saved search results into Gemini, 0 search credits;
+   - `replay`: replay saved Gemini answers through the code rules, 0 calls of any kind.
+   Still to do: save what later steps need (source dates, three chunks), which changes the search request;
+   and a hash list in git. Tapes stay out of git (`data/eval/tapes/`).
 3. **Reason codes** inside the parser (never sent to the browser): why an answer was rejected, why a text
    is "unsure". Count them per attempt.
 4. **Uzbek test set v2**, about 300 claims: about 200 from UzFact by a fixed seed, about 100 dated news

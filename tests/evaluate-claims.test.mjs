@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadClaims, score, stratumOf, wilson, parseJsonl } from "../scripts/evaluate-claims.mjs";
+import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
+import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
+import { fingerprint, loadClaims, newTape, parseJsonl, recordingFetch, replayFetch, score, stratumOf, wilson } from "../scripts/evaluate-claims.mjs";
 
 test("the claim set is well formed and balanced per language", () => {
   const items = loadClaims();
@@ -57,4 +59,74 @@ test("wilson interval is sane", () => {
   const w = wilson(20, 25);
   assert.ok(w.low < 0.8 && w.high > 0.8 && w.low > 0.6 && w.high < 0.93);
   assert.equal(wilson(25, 25).high, 1);
+});
+
+// Deterministic fixtures only: the "providers" below are stand-ins, so nothing is contacted.
+const ITEM = { id: "t1", lang: "uz", script: "latin", gold: "REAL", text: "Toshkent O'zbekiston poytaxti." };
+const SOURCE = "Toshkent — O‘zbekiston Respublikasining poytaxti.";
+const GOOD = {
+  label: "REAL", certainty: "high", coverage: "complete", explanation: "Manbalar buni to‘liq tasdiqlaydi.", warningSigns: [],
+  claims: [{ quote: ITEM.text, kind: "FACTUAL", assessment: "SUPPORTED", explanation: "Manbalar buni to‘liq tasdiqlaydi.",
+    evidence: [{ sourceId: "source-1", quote: SOURCE }], correction: null }],
+};
+const gemini = (reply) => Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(reply) }] } }] });
+function providers(replies) {
+  const calls = { search: 0, judge: 0 };
+  const base = async (input) => {
+    if (String(input).startsWith("https://api.tavily.com/")) {
+      calls.search++;
+      return Response.json({ query: "q", results: [{ title: "Toshkent", url: "https://gov.uz/uz/pages/toshkent", content: SOURCE }] });
+    }
+    return gemini(replies[Math.min(calls.judge++, replies.length - 1)]);
+  };
+  return { base, calls };
+}
+const run = (fetchImpl) => requestAnalysisAssessment({
+  text: ITEM.text, locale: "uz", inputLanguage: "uz", tavilyApiKey: "tvly-test-only-key", geminiApiKey: "gemini-test-only-key",
+  model: DEFAULT_GEMINI_MODEL, record: () => {}, fetchImpl,
+});
+
+test("a tape replays a check with no provider call and gives the same result", async () => {
+  const { base, calls } = providers([GOOD]);
+  const tape = newTape(ITEM);
+  const first = await run(recordingFetch(base, tape));
+  assert.equal(first.label, "REAL");
+  assert.deepEqual(calls, { search: 1, judge: 1 });
+  // Only answers are kept: no key and no request.
+  const written = JSON.stringify(tape);
+  assert.ok(!written.includes("test-only-key"));
+  assert.equal(tape.text, fingerprint(ITEM.text));
+  assert.equal(tape.judge.length, 1);
+
+  const { fetchImpl, state } = replayFetch(JSON.parse(written));
+  const again = await run(fetchImpl);
+  assert.deepEqual(again, first);
+  assert.deepEqual(calls, { search: 1, judge: 1 });
+  assert.deepEqual(state, { exhausted: false, liveCalls: 0 });
+});
+
+test("a failed attempt is on the tape too, and a missing answer is reported, never invented", async () => {
+  const bad = { ...GOOD, claims: [{ ...GOOD.claims[0], quote: "Samarqand poytaxt." }] };
+  const { base } = providers([bad, GOOD]);
+  const tape = newTape(ITEM);
+  assert.equal((await run(recordingFetch(base, tape))).label, "REAL");
+  assert.equal(tape.judge.length, 2);
+  assert.equal((await run(replayFetch(tape).fetchImpl)).label, "REAL");
+
+  // The tape of a run that stopped after one bad answer cannot say what a retry would have returned.
+  const short = { ...tape, judge: tape.judge.slice(0, 1) };
+  const { fetchImpl, state } = replayFetch(short);
+  const result = await run(fetchImpl);
+  assert.equal(result.status, "unavailable");
+  assert.equal(state.exhausted, true);
+});
+
+test("with a live judge only the search comes from the tape", async () => {
+  const { base, calls } = providers([GOOD]);
+  const tape = newTape(ITEM);
+  await run(recordingFetch(base, tape));
+  const { fetchImpl, state } = replayFetch({ ...tape, judge: [] }, base);
+  assert.equal((await run(fetchImpl)).label, "REAL");
+  assert.deepEqual(calls, { search: 1, judge: 2 });
+  assert.deepEqual(state, { exhausted: false, liveCalls: 1 });
 });

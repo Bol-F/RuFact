@@ -742,7 +742,7 @@ the search left of a 26 s budget (8 to 24 s) instead of a fixed 15 s (`geminiTim
 
 `data/eval/claims.v1.jsonl` holds 95 short claims written for testing (not real posts), each with a known answer
 (`REAL`, `FAKE` or `UNSURE` for opinions and predictions): Uzbek Latin 25, Uzbek Cyrillic 20, Russian 25, English 25.
-Only stable facts are used, so the answers do not expire. `scripts/evaluate-claims.mjs` has two modes:
+Only stable facts are used, so the answers do not expire. `scripts/evaluate-claims.mjs` has three modes:
 
 - `score <recording.jsonl>` works offline and prints, per language, how many claims were answered correctly, hedged
   (`UNSURE` on a claim with an answer), flipped (`REAL` for a false claim or `FAKE` for a true one) or unavailable, with
@@ -750,6 +750,17 @@ Only stable facts are used, so the answers do not expire. `scripts/evaluate-clai
 - `record <out.jsonl> --limit N` runs the Tavily + Gemini path live and appends one row per claim (id, outcome,
   certainty, claim count, milliseconds). Each claim costs one Tavily credit and one Gemini call, so it needs
   `--limit` and a keyed environment, and it resumes where the file ends. A recording holds no claim text or sources.
+  With `--tape <tape.jsonl>` it also keeps what Tavily and Gemini answered for each claim (every attempt, failed
+  ones too). A tape never holds a request, so it holds no key. It does hold other sites' text and raw model answers,
+  so tapes live in `data/eval/tapes/`, which git ignores.
+- `replay <tape.jsonl> <out.jsonl>` sends the saved search results and the saved Gemini answers through today's
+  code: no provider call and no key. It shows what a change to the code rules (quote matching, the date and year
+  rules, coverage) does to the same answers. If today's code asks for an answer the tape does not hold (it retries
+  where the recorded run did not), the row is `UNAVAILABLE` with `exhausted: true`; nothing is invented.
+  `replay ... --judge --limit N` replays only the search and really calls Gemini (up to two calls a claim, no Tavily
+  credit): this is how a prompt or model change is compared on the same sources.
+
+All modes take `--claims <file>` for another claim file in the same format.
 
 The live path is the Uzbek production path. Russian and English checks also pass through the ML classifier in production;
 the script does not call it. The set measures the check on common facts, so it shows failures but cannot show that a
