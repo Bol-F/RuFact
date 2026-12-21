@@ -2,7 +2,8 @@ import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, type GeminiAssessment } from "./gemini-review-core.ts";
-import { requestTavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
+import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
+import type { ReferencePage, ReferenceRequest } from "./wikipedia-search.ts";
 import { recordTelemetry, type TelemetrySink } from "./telemetry.ts";
 import { preferredSourceDomains, prefersUzbekSources } from "./uzbek-sources.ts";
 
@@ -35,6 +36,24 @@ export interface AnalysisAssessmentRequest {
   record?: TelemetrySink;
   /** Asked for Uzbek texts only: why the wording looks like a rumour or scam. */
   wordingCheck?: (text: string, signal?: AbortSignal) => Promise<string[]>;
+  /** Asked for Uzbek texts only: encyclopedia pages the web search may have missed. */
+  referenceLookup?: (request: ReferenceRequest) => Promise<ReferencePage[]>;
+}
+
+/** The client accepts at most eight sources: six from the web search and two reference pages. */
+const MAX_REFERENCE_PAGES = 2;
+
+/** Adds reference pages after the search results. A page the search already returned is not added twice. */
+export function withReferencePages(evidence: TavilyEvidence, pages: readonly ReferencePage[]): TavilyEvidence {
+  const address = (url: string) => { try { return decodeURIComponent(url).toLowerCase().replace(/\/$/u, ""); } catch { return url.toLowerCase(); } };
+  const known = new Set(evidence.sources.map(source => address(source.url)));
+  const sources = [...evidence.sources];
+  for (const page of pages) {
+    if (sources.length - evidence.sources.length === MAX_REFERENCE_PAGES || known.has(address(page.url))) continue;
+    known.add(address(page.url));
+    sources.push({ id: `source-${sources.length + 1}`, title: page.title, url: page.url, content: page.content });
+  }
+  return { query: evidence.query, sources };
 }
 
 /** The route is cut at 30 s and the browser at 32 s: leave room for ML, parsing and the response. */
@@ -63,7 +82,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry,
-  wordingCheck,
+  wordingCheck, referenceLookup,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   // Search in the text's own language; the interface language only stands in
   // when the text's language is unknown.
@@ -71,17 +90,20 @@ export async function requestAnalysisAssessment({
   const searchStart = performance.now();
   // Beside the search, so it costs no extra time. It never fails a check.
   const wording = inputLanguage === "uz" && wordingCheck ? wordingCheck(text, signal).catch(() => []) : undefined;
+  // Also beside the search. It has its own short time limit and gives nothing rather than fail.
+  const reference = inputLanguage === "uz" && referenceLookup ? referenceLookup({ text, signal, fetchImpl }).catch(() => []) : undefined;
   const search = await requestAnalysisEvidence({ text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl });
   const searchMs = performance.now() - searchStart;
   note(record, "search", search.ok ? "ok" : search.reason, searchMs);
   if (!search.ok) return { status: "unavailable", provider: "gemini", reason: search.reason };
   const wordingWarnings = await wording;
+  const evidence = withReferencePages(search.evidence, (await reference) ?? []);
   const geminiStart = performance.now();
   const ask = () => requestGeminiAssessment({
     text,
     apiKey: geminiApiKey,
     model,
-    evidence: search.evidence,
+    evidence,
     locale,
     signal,
     topic,
@@ -90,6 +112,7 @@ export async function requestAnalysisAssessment({
     uzbekSources: prefersUzbekSources(searchLanguage),
     internationalSources: !prefersUzbekSources(searchLanguage),
     wordingWarnings,
+    referencePages: evidence.sources.length > search.evidence.sources.length,
     checkYears: inputLanguage === "uz",
   });
   let assessment = await ask();

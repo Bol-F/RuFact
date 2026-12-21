@@ -17,6 +17,9 @@ export function safeSourceHref(source: GeminiSource): string | null {
 export function readClaimEvidence(
   value: unknown,
   sources: readonly (GeminiSource & { content?: string })[],
+  // The server reading a model's answer: a passage that is not in its source is left out, and the
+  // passages that are there are kept. The browser never passes this: what it receives must be exact.
+  skipUnusable = false,
 ): GeminiClaimEvidence[] | null {
   if (!Array.isArray(value) || value.length > MAX_CLAIM_EVIDENCE) return null;
   const indexed = new Map(sources.map(source => [source.id, source]));
@@ -33,7 +36,10 @@ export function readClaimEvidence(
     const identity = `${item.sourceId}\n${quote}`;
     if (!source || !safeSourceHref(source) || quote === null || quote.length < 10 ||
       quote.length > MAX_EVIDENCE_QUOTE_LENGTH || seen.has(identity) ||
-      !item.quote.trim()) return null;
+      !item.quote.trim()) {
+      if (skipUnusable) continue;
+      return null;
+    }
     seen.add(identity);
     result.push({ sourceId: item.sourceId, quote });
   }

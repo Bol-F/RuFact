@@ -298,11 +298,40 @@ Telegram ───────POST /api/telegram/webhook▶
   - доказательства: до двух цитат длиной 10–360 символов, ID источника из этой же
     выдачи, цитата реально есть во фрагменте (`readClaimEvidence`,
     `lib/claim-evidence.ts:17`); `SUPPORTED` и `CONTRADICTED` без доказательств
-    отклоняются;
+    отклоняются. Сервер, читая ответ модели, пропускает одну негодную цитату (её нет в
+    источнике, она слишком длинная, повтор, чужой ID) и оставляет годные; если годных не
+    осталось, ответ отклоняется, как раньше. Раньше одна испорченная цитата (строка таблицы)
+    теряла весь ответ. Браузер по-прежнему требует, чтобы все цитаты были точными;
   - исправление допустимо только для `FACTUAL/CONTRADICTED` со своими доказательствами;
     неверное исправление становится `null` и не стирает доказанное опровержение
     (`:322-336`);
   - `coverage: complete` должно покрывать короткий текст (`:356`);
+  - (для всех языков, код, `claimReach`, `lib/claim-text.ts`): призыв переслать, пометка
+    срочности («SHOSHILINCH», «СРОЧНО», «BREAKING»), ссылка, @имя, эмодзи и несколько
+    общих хэштегов (`FILLER_PHRASES`, `FILLER_TAGS`) не являются утверждением. Если вне
+    цитат остались только такие слова и знаки рядом с ними, а модель назвала проверку
+    `partial`, сервер ставит `complete` и снижает уверенность `high` до `medium`. Любое
+    другое слово вне цитат оставляет `partial`. Минус, точка внутри числа и апостроф
+    никогда не прощаются. Раньше верный факт в посте «SHOSHILINCH!!! … hammaga yuboring!»
+    всегда получал «не уверен». Для одного предложения с пометкой («TEZKOR: …») цитата без
+    пометки принимается как всё предложение;
+  - (для всех языков, в инструкции модели): `FILLER_RULE` (такие слова не утверждение) и
+    `EVERY_DETAIL_RULE` (перед `SUPPORTED` сверить каждое число, дату, имя и место с
+    цитатами; другое значение в источнике — `CONTRADICTED`, а не `MIXED`; источники молчат —
+    `UNVERIFIED`). Модель называла предложение с одним неверным размером `MIXED`, а с
+    изменённым годом — `SUPPORTED`;
+  - (только узбекский, пока выключено на сайте, `lib/server/wikipedia-search.ts`): поиск по
+    узбекской Википедии как дополнительный источник. Веб-поиск не находит страницы
+    малоизвестных людей, мест и терминов. Запрос — до 12 длинных слов и годов текста через
+    `OR`, кириллица переводится в латиницу; берутся до двух страниц (вступление, до 1 500
+    символов), адрес страницы строится из названия. Любая ошибка даёт пустой список и не
+    ломает проверку. Страницы добавляются после результатов поиска (`withReferencePages`,
+    всего не больше восьми источников), и модель получает `REFERENCE_PAGES_RULE`. Это
+    работает, только если вызывающий код передал `referenceLookup`. `lib/server/gemini-review.ts`
+    его не передаёт: слова запроса ушли бы новому получателю (Wikimedia), а тексты сайта о
+    приватности называют только Tavily и Google Gemini. Включить на сайте — решение владельца
+    (нужны правки этих текстов и `docs/SECURITY.md`). Сейчас его вызывает только
+    `scripts/evaluate-claims.mjs` с `--reference`;
   - (для всех языков, в инструкции модели, `AGREEING_DETAIL_RULE`): источник точнее
     утверждения и согласен с ним («30 апреля» при «в апреле») означает `SUPPORTED`, а не
     противоречие; другой год, месяц или день остаются противоречием. Это просьба к модели,
@@ -762,7 +791,11 @@ Only stable facts are used, so the answers do not expire. `scripts/evaluate-clai
   rules, coverage) does to the same answers. If today's code asks for an answer the tape does not hold (it retries
   where the recorded run did not), the row is `UNAVAILABLE` with `exhausted: true`; nothing is invented.
   `replay ... --judge --limit N` replays only the search and really calls Gemini (up to two calls a claim, no Tavily
-  credit): this is how a prompt or model change is compared on the same sources.
+  credit): this is how a prompt or model change is compared on the same sources. With `--tape <new-tape.jsonl>` it
+  keeps the new Gemini answers beside the same search results.
+- `--reference` (for `record` and `replay`) also asks Uzbek Wikipedia for Uzbek claims. It is free and needs no key.
+  A tape keeps its answer too. A tape without one replays as "the encyclopedia gave nothing", unless `--judge` is set,
+  in which case it is asked now. The site does not use this lookup yet (see the validation list above).
 
 All modes take `--claims <file>` for another claim file in the same format.
 

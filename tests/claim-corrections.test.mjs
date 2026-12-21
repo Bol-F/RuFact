@@ -213,9 +213,23 @@ test("caps evidence/correction sizes, rejects duplicates and missing v4 fields",
   for (const mutate of [
     value => { delete value.coverage; }, value => { delete value.claims[0].correction; },
     value => { delete value.claims[0].evidence; },
-    value => { value.claims[0].evidence = [...PASSAGES, ...PASSAGES]; },
+    value => { value.claims[0].evidence = [...PASSAGES, ...PASSAGES, ...PASSAGES]; },
     value => { value.claims[0].evidence = [{ sourceId: SOURCE.id, quote: "x".repeat(361) }]; },
+    value => { value.claims[0].evidence = [{ sourceId: SOURCE.id, quote: "This sentence is not in the source at all." }]; },
+    value => { value.claims[0].evidence = [{ sourceId: SOURCE.id, quote: PASSAGES[0].quote, note: "extra" }]; },
   ]) { const value = payload(); mutate(value); assert.equal((await assess(value)).reason, "invalid-response"); }
+});
+
+test("one passage that is not in its source is left out, and the claim keeps the passage that is", async () => {
+  for (const extra of [PASSAGES[0], { sourceId: SOURCE.id, quote: "This sentence is not in the source at all." },
+    { sourceId: "source-99", quote: PASSAGES[0].quote }, { sourceId: SOURCE.id, quote: "x".repeat(361) }]) {
+    const value = payload();
+    value.claims[0].evidence = [PASSAGES[0], extra];
+    const result = await assess(value);
+    assert.equal(result.status, "complete");
+    assert.equal(result.label, "FAKE");
+    assert.deepEqual(result.claims[0].evidence, [PASSAGES[0]]);
+  }
 });
 
 test("client preserves v4 corrections and evidence, but rejects malformed provenance and inconsistent labels", async () => {

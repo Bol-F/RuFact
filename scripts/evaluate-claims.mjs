@@ -135,9 +135,10 @@ export function format(result) {
 }
 
 const isSearch = (input) => String(input).startsWith("https://api.tavily.com/");
+const isReference = (input) => /^https:\/\/[a-z-]+\.wikipedia\.org\//u.test(String(input));
 /** A tape made for one wording of a claim is not replayed for another. */
 export const fingerprint = (text) => createHash("sha256").update(text).digest("hex").slice(0, 16);
-export const newTape = (item) => ({ id: item.id, text: fingerprint(item.text), search: null, judge: [] });
+export const newTape = (item) => ({ id: item.id, text: fingerprint(item.text), search: null, reference: null, judge: [] });
 
 /** Keeps what each provider answered. The request is never kept, so no key and no prompt is. */
 export function recordingFetch(base, tape) {
@@ -146,7 +147,7 @@ export function recordingFetch(base, tape) {
     const saved = { status: response.status, body: await response.clone().text() };
     const wait = response.headers.get("retry-after");
     if (wait) saved.retryAfter = wait;
-    if (isSearch(input)) tape.search = saved; else tape.judge.push(saved);
+    if (isSearch(input)) tape.search = saved; else if (isReference(input)) tape.reference = saved; else tape.judge.push(saved);
     return response;
   };
 }
@@ -161,11 +162,16 @@ function saidAgain(saved) {
  * answer the tape does not hold (today's code retried where the recorded run did not) is reported as
  * `exhausted` and as a provider error: it is never invented.
  */
-export function replayFetch(tape, live = null) {
+export function replayFetch(tape, live = null, liveReference = null) {
   const state = { exhausted: false, liveCalls: 0 };
   let next = 0;
   const fetchImpl = async (input, init) => {
     if (isSearch(input)) return saidAgain(tape.search);
+    // A tape without an encyclopedia answer replays as "the encyclopedia gave nothing", unless it may be asked now.
+    if (isReference(input)) {
+      if (tape.reference) return saidAgain(tape.reference);
+      return liveReference ? liveReference(input, init) : new Response("{}", { status: 503 });
+    }
     if (live) { state.liveCalls++; return live(input, init); }
     const saved = tape.judge[next++];
     if (saved) return saidAgain(saved);
@@ -181,8 +187,9 @@ function rowOf(item, result) {
     : { id: item.id, outcome: "UNAVAILABLE", reason: result.reason };
 }
 
-async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims() } = {}) {
+async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false } = {}) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
+  const { requestReferencePages } = await import("../lib/server/wikipedia-search.ts");
   const { DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
   // Without --judge nothing is called, so no key is even read.
   const geminiApiKey = judge ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
@@ -195,20 +202,27 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
   console.log(`Replaying ${todo.length} claims (${claims.length - usable.length} have no usable tape, ${done.size} already done): `
     + `0 Tavily credits, ${judge ? `up to ${todo.length * 2} Gemini calls, model ${model}` : "0 Gemini calls"}.`);
   for (const item of todo) {
-    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? fetch : null);
+    // With --judge the new answers can be kept too: the same search results, today's Gemini answers.
+    const kept = judge && saveTape ? { ...tapes.get(item.id), judge: [] } : null;
+    const asked = kept ? recordingFetch(fetch, kept) : fetch;
+    // The encyclopedia is free and needs no key, so with --judge a tape that lacks its answer may ask it now.
+    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? asked : null, judge && reference ? asked : null);
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey: "replay-no-key", geminiApiKey, model, record: () => {}, fetchImpl,
+      ...(reference ? { referenceLookup: requestReferencePages } : {}),
     });
     const row = rowOf(item, result);
     if (state.exhausted) row.exhausted = true;
+    if (kept) appendFileSync(saveTape, `${JSON.stringify(kept)}\n`);
     appendFileSync(outPath, `${JSON.stringify(row)}\n`);
     if (judge) await new Promise((resolve) => setTimeout(resolve, PACE_MS));
     console.log(`${item.id} gold=${item.gold} got=${row.outcome}${row.exhausted ? " (tape had no further answer)" : ""}`);
   }
 }
 
-async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims()) {
+async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
+  const { requestReferencePages } = await import("../lib/server/wikipedia-search.ts");
   const { DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
@@ -229,6 +243,7 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey, geminiApiKey, model, record: () => {},
       ...(tapePath ? { fetchImpl: recordingFetch(fetch, tape) } : {}),
+      ...(reference ? { referenceLookup: requestReferencePages } : {}),
     });
     const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started) };
     // The tape first: an answer row without its tape would be skipped on resume and never be replayable.
@@ -250,15 +265,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"))));
   } else if (mode === "record" && path) {
     if (!hasLimit) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
-    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims);
+    await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims, rest.includes("--reference"));
   } else if (mode === "replay" && path && rest[0] && !rest[0].startsWith("--")) {
     const judge = rest.includes("--judge");
     if (judge && !hasLimit) { console.error("replay --judge needs --limit N (each claim costs up to two Gemini calls)."); process.exit(1); }
-    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims });
+    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference") });
   } else {
     console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F]\n"
-      + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F]\n"
-      + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N] [--claims F]");
+      + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F] [--reference]\n"
+      + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N [--tape <new-tape.jsonl>]] [--claims F] [--reference]\n"
+      + "--reference also asks Uzbek Wikipedia for Uzbek claims (free, no key).");
     process.exit(1);
   }
 }

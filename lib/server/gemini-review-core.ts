@@ -12,7 +12,7 @@ import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
 import type { AppLocale } from "../i18n";
 import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDENCE_QUOTE_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
-import { claimsCoverText, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
+import { claimReach, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
 import { agreeingDate } from "./claim-dates.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
@@ -59,6 +59,8 @@ interface ReviewRequest {
   uzbekSources?: boolean;
   /** The same for the Russian and English list. */
   internationalSources?: boolean;
+  /** Some of the sources are Uzbek Wikipedia pages found by its own search. */
+  referencePages?: boolean;
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
   /** A claim stays SUPPORTED only if every year in it is in a quoted passage. */
@@ -105,7 +107,32 @@ export const AGREEING_DETAIL_RULE =
   "A source that is more exact than the claim and agrees with it, such as a full date inside the month or year the claim names, supports the claim: it is not a contradiction and needs no correction. " +
   "Use CONTRADICTED only when a source states something that cannot be true together with the claim; a different year, month or day still is one.";
 
-function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[]) {
+/** The whole statement, when the quotation leaves out nothing of it but forgiven words such as "TEZKOR:". */
+function withoutFiller(quote: string, sourceText: string): string | null {
+  const span = restoreClaimQuote(quote, sourceText);
+  return span && claimReach([span], sourceText) === "filler" ? sourceText.trim() : null;
+}
+
+/** Real posts wrap one fact in "URGENT!!! ... send this to everyone": the wrapping is not a claim. */
+export const FILLER_RULE =
+  "A call to share or forward, an urgency label (SHOSHILINCH, TEZKOR, СРОЧНО, BREAKING), a greeting, a hashtag, a link, an @name or an emoji that stands outside the sentence of a claim is not a claim: " +
+  "leave it out of the quotation. It never makes coverage partial. " +
+  "A single statement under 320 characters is still quoted whole, with such a word in it.";
+
+/** The model called a sentence with one wrong number MIXED, and one with a changed year SUPPORTED. */
+export const EVERY_DETAIL_RULE =
+  "Before you call a claim SUPPORTED, compare each number, date, year, size, name and place in it with the passages you quote, one by one. SUPPORTED needs every one of them stated by a quoted passage. " +
+  "If a source states a different value for the same fact, the claim is CONTRADICTED: quote that passage, name the wrong detail and give the corrected sentence. " +
+  "If the sources say nothing about one of the details, the claim is UNVERIFIED. " +
+  "MIXED is only for reliable sources that disagree with each other about the same fact. A sentence in which the sources confirm one part and state something different for another part is false as written, so it is CONTRADICTED, not MIXED.";
+
+/** Without this the model set the encyclopedia page aside as "not official" and called its facts unconfirmed. */
+export const REFERENCE_PAGES_RULE =
+  "The sources titled '... — Vikipediya' are Uzbek Wikipedia pages found by a direct search of the encyclopedia. " +
+  "For who a person was, where a place is, a date of birth, a title or another reference fact, the page about that same person, place or thing is valid evidence: quote it like any other source. " +
+  "A page about a different person, place or thing with a similar name is not evidence. Where an official source and the encyclopedia state different things, the claim is MIXED.";
+
+function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referencePages = false) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
     "Compare factual claims only with the supplied Tavily search results.",
@@ -113,15 +140,18 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Prefer primary, official, and editorially accountable sources; account for date and context.",
     ...(topic !== "general" ? [searchTopicInstruction(topic)] : []),
     ...(rankingNote ? [rankingNote] : []),
+    ...(referencePages ? [REFERENCE_PAGES_RULE] : []),
     ...(warnings.length ? [wordingInstruction(warnings)] : []),
     "Do not treat an absence of confirming evidence as proof that a claim is false.",
     "Extract up to six main claims as exact contiguous quotations from the user text.",
     "Quote COMPLETE propositions, not isolated names. Preserve subject, relation, object, negation, numbers, units, dates and qualifications. Never silently repair, reverse, translate or replace a user claim before assessing it.",
     "For a single statement under 320 characters, quote the whole submitted statement unchanged, including its punctuation.",
+    FILLER_RULE,
     "Mark coverage partial if any material factual claim is omitted, truncated, outside the retrieved evidence, or cannot fit the six-claim limit; otherwise mark complete.",
     "Assess factual claims as SUPPORTED, CONTRADICTED, MIXED, or UNVERIFIED using the supplied sources.",
     "SUPPORTED and CONTRADICTED require at least one exact contiguous evidence passage from the supplied source content and its sourceId. The passage must address the exact claim, not just mention the same entities.",
     AGREEING_DETAIL_RULE,
+    EVERY_DETAIL_RULE,
     "COPY evidence characters verbatim. Never insert '[...]', '...', or ellipses, join distant parts, or remove parenthetical text. If a source sentence is too long, copy a shorter contiguous relevant passage exactly as supplied, without editing it.",
     "Explain specifically WHY each contradicted claim is wrong in one or two sentences. If evidence establishes a replacement fact, provide it separately as correction.text and cite exact supporting passages in correction.evidence. Otherwise correction must be null; never invent a replacement.",
     "Keep the correction to ONE short sentence with the minimum change needed to fix the original claim. Do not add unrelated facts, rankings, population figures or new claims. Keep the reason focused on the specific error too.",
@@ -343,7 +373,8 @@ function parseAssessment(
     }
 
     const whole = isSingleShortStatement(sourceText);
-    const quote = restoreClaimQuote(item.quote, sourceText, whole);
+    // "TEZKOR: ..." in one sentence: a quotation that leaves out only the label is the same statement.
+    const quote = restoreClaimQuote(item.quote, sourceText, whole) ?? (whole ? withoutFiller(item.quote, sourceText) : null);
     const claimExplanation = item.explanation.trim();
     const validPair =
       item.kind === "OPINION"
@@ -360,7 +391,8 @@ function parseAssessment(
       return null;
     }
 
-    const passages = readClaimEvidence(item.evidence, evidence.sources);
+    // One passage that is not in its source is left out; the claim keeps the passages that are.
+    const passages = readClaimEvidence(item.evidence, evidence.sources, true);
     if (!passages || ((item.assessment === "SUPPORTED" || item.assessment === "CONTRADICTED") && passages.length === 0) ||
       (item.kind === "OPINION" && passages.length !== 0)) return null;
     let correction: GeminiClaim["correction"] = null;
@@ -372,7 +404,7 @@ function parseAssessment(
         Object.keys(item.correction).every(key => key === "text" || key === "evidence") &&
         typeof item.correction.text === "string") {
         const text = item.correction.text.trim();
-        const correctionEvidence = readClaimEvidence(item.correction.evidence, evidence.sources);
+        const correctionEvidence = readClaimEvidence(item.correction.evidence, evidence.sources, true);
         if (text.length >= 4 && text.length <= MAX_CORRECTION_LENGTH &&
           !restoreClaimQuote(text, quote, true) && correctionEvidence?.length) {
           correction = { text, evidence: correctionEvidence };
@@ -423,11 +455,15 @@ function parseAssessment(
   const original = sourceText.trim();
   if (isSingleShortStatement(original) &&
     (claims.length !== 1 || claims[0].quote !== original)) return null;
-  const omitted = value.coverage === "complete" && !claimsCoverText(claims.map(claim => claim.quote), original);
+  const reach = claimReach(claims.map(claim => claim.quote), original);
+  const omitted = value.coverage === "complete" && reach === "partial";
   // Keep strict short-clause validation. Longer posts may contain extra context,
   // so preserve validated evidence but limit the verdict to the quoted portions.
   if (omitted && isShortClauseInput(original)) return null;
-  const coverage = omitted ? "partial" : value.coverage;
+  // The model calls a post partly checked because "URGENT!!! ... send this to everyone" stayed outside its
+  // quotations. When the quotations hold every word but such forgiven ones, nothing was left unchecked.
+  const widened = value.coverage === "partial" && reach === "filler";
+  const coverage = omitted ? "partial" : widened ? "complete" : value.coverage;
   const label = deriveClaimLabel(claims, coverage);
 
   return {
@@ -437,7 +473,7 @@ function parseAssessment(
     promptVersion: GEMINI_PROMPT_VERSION,
     label,
     // A verdict that code changed is never shown as the model's most certain one.
-    certainty: omitted || downgraded ? "low" : reversed && value.certainty === "high" ? "medium" : value.certainty,
+    certainty: omitted || downgraded ? "low" : (reversed || widened) && value.certainty === "high" ? "medium" : value.certainty,
     explanation: !omitted && !downgraded && !reversed && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
     // The model wrote its signs believing what it has just been refused.
     warningSigns: downgraded || reversed ? [] : warningSigns,
@@ -526,6 +562,7 @@ export async function requestGeminiAssessment({
   topic = "general",
   uzbekSources = false,
   internationalSources = false,
+  referencePages = false,
   wordingWarnings = [],
   checkYears = false,
 }: ReviewRequest): Promise<GeminiAssessment> {
@@ -542,7 +579,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings, referencePages) }],
           },
           contents: [
             {

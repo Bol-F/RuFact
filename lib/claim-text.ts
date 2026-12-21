@@ -80,24 +80,96 @@ export function claimsCoverShortText(quotes: readonly string[], sourceText: stri
   return !isShortClauseInput(original) || claimsCoverText(quotes, original);
 }
 
+// A call to share, an urgency label, a link, an @name or an emoji says nothing that can be true or false.
+// Only these exact words are forgiven when no claim quotes them. Any other word left outside the quoted
+// claims still makes the coverage partial, so a forgiven word can never hide an unchecked statement.
+const FILLER_PHRASES = [
+  // Uzbek, Latin
+  "shoshilinch xabar", "shoshilinch", "tezkor xabar", "tezkor", "diqqat", "muhim xabar", "muhim",
+  "buni hammaga yuboring", "hammaga yuboring", "hammaga tarqating", "tezda tarqating", "tarqating",
+  "do'stlaringizga ulashing", "ulashing", "kanalimizga obuna bo'ling", "kanalga obuna bo'ling", "obuna bo'ling",
+  // Uzbek, Cyrillic
+  "шошилинч хабар", "шошилинч", "тезкор хабар", "тезкор", "диққат", "муҳим хабар", "муҳим",
+  "буни ҳаммага юборинг", "ҳаммага юборинг", "ҳаммага тарқатинг", "тезда тарқатинг", "тарқатинг",
+  "дўстларингизга улашинг", "улашинг", "каналимизга обуна бўлинг", "каналга обуна бўлинг", "обуна бўлинг",
+  // Russian
+  "срочная новость", "срочно", "внимание", "важно", "молния", "перешлите всем", "отправьте всем", "расскажите всем",
+  "поделитесь с друзьями", "поделитесь", "максимальный репост", "репост",
+  "подписывайтесь на наш канал", "подписывайтесь на канал", "подписывайтесь",
+  // English
+  "breaking news", "breaking", "urgent", "attention", "important", "please share", "share this with everyone",
+  "share with everyone", "share this", "share", "send this to everyone", "forward this to everyone",
+  "subscribe to our channel", "subscribe", "follow us",
+];
+// A tag that names a place or a person can carry part of a claim, so only tags that name nothing are forgiven.
+const FILLER_TAGS = ["tezkor", "shoshilinch", "muhim", "yangiliklar", "yangilik", "xabar", "тезкор", "шошилинч", "муҳим",
+  "янгиликлар", "янгилик", "хабар", "новости", "новость", "срочно", "важно", "breaking", "news"];
+const WORD_START = "(?<![\\p{L}\\p{N}_])";
+const WORD_END = "(?![\\p{L}\\p{N}_])";
+const phrasePattern = (phrase: string) => phrase
+  .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replace(/'/gu, "['’‘ʻʼ`´]").replace(/ /gu, "\\s+");
+const FILLERS: readonly RegExp[] = [
+  /(?:https?:\/\/|www\.)[^\s<>"]+/giu,
+  /(?<![\p{L}\p{N}_@.\/])t\.me\/[^\s<>"]+/giu,
+  /(?<![\p{L}\p{N}_.@])@[a-z][a-z0-9_]{3,31}(?![\p{L}\p{N}_])/giu,
+  new RegExp(`#(?:${FILLER_TAGS.join("|")})${WORD_END}`, "giu"),
+  new RegExp(`${WORD_START}(?:${[...FILLER_PHRASES].sort((a, b) => b.length - a.length).map(phrasePattern).join("|")})${WORD_END}`, "giu"),
+  /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F3FB}-\u{1F3FF}]+/gu,
+];
+// Marks that only separate a forgiven word from the rest. A minus, a decimal point inside a number and an
+// apostrophe are never among them: they touch what they change.
+const SEPARATOR = /[,:!?.…"«»“”„()[\]—–|•·*]/u;
+const SENTENCE_END = /[.!?。！？…]/u;
+const GAP = /[\s;；]/u;
+
 /** Check the submitted text independently of the provider's coverage estimate. */
 export function claimsCoverText(quotes: readonly string[], sourceText: string): boolean {
+  return claimReach(quotes, sourceText) !== "partial";
+}
+
+/**
+ * How much of the text the quoted claims hold: all of it ("whole"), all but forgiven words such as a call
+ * to share ("filler"), or less ("partial").
+ */
+export function claimReach(quotes: readonly string[], sourceText: string): "whole" | "filler" | "partial" {
   const original = sourceText.trim();
   const covered = new Uint8Array(original.length);
   for (const quote of quotes) {
     const span = restoreClaimQuote(quote, original);
-    if (!span) return false;
+    if (!span) return "partial";
     const start = original.indexOf(span);
     covered.fill(1, start, start + span.length);
   }
+  let forgave = false;
+  const filler = new Uint8Array(original.length);
+  for (const pattern of FILLERS) {
+    for (const match of original.matchAll(pattern)) filler.fill(1, match.index, match.index + match[0].length);
+  }
+  const separates = (index: number) => SEPARATOR.test(original[index]) ||
+    (original[index] === "-" && (index === 0 || GAP.test(original[index - 1])) &&
+      (index === original.length - 1 || GAP.test(original[index + 1])));
+  // Does the first thing beside this mark, past spaces and other separating marks, belong to a forgiven word?
+  const besideFiller = (index: number, step: 1 | -1) => {
+    for (let at = index + step; at >= 0 && at < original.length; at += step) {
+      if (filler[at] && !covered[at]) return true;
+      if (covered[at] || !(GAP.test(original[at]) || separates(at))) return false;
+    }
+    return false;
+  };
   for (let index = 0; index < original.length; index += 1) {
     if (covered[index]) continue;
+    if (filler[index]) { forgave = true; continue; }
     const character = original[index];
-    if (/[\s;；]/u.test(character)) continue;
-    const terminator = /[.!?。！？]/u.test(character);
-    if (terminator && (index === original.length - 1 || /[\s;；]/u.test(original[index + 1]))) continue;
+    if (GAP.test(character)) continue;
+    if (SENTENCE_END.test(character)) {
+      // "tugadi." and "tugadi!!!": the marks that end a sentence, up to the next gap.
+      let end = index;
+      while (end + 1 < original.length && SENTENCE_END.test(original[end + 1]) && !covered[end + 1]) end += 1;
+      if (end === original.length - 1 || GAP.test(original[end + 1])) { index = end; continue; }
+    }
+    if (separates(index) && (besideFiller(index, -1) || besideFiller(index, 1))) continue;
     // Signs, decimal points and apostrophes are meaningful, not formatting gaps.
-    return false;
+    return "partial";
   }
-  return true;
+  return forgave ? "filler" : "whole";
 }
