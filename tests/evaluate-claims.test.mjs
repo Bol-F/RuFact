@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { fingerprint, loadClaims, newTape, parseJsonl, recordingFetch, replayFetch, score, stratumOf, wilson } from "../scripts/evaluate-claims.mjs";
+import { fingerprint, limitWatch, loadClaims, newTape, parseJsonl, recordingFetch, replayFetch, score, stratumOf, wilson } from "../scripts/evaluate-claims.mjs";
 
 test("the claim set is well formed and balanced per language", () => {
   const items = loadClaims();
@@ -129,4 +129,14 @@ test("with a live judge only the search comes from the tape", async () => {
   assert.equal((await run(fetchImpl)).label, "REAL");
   assert.deepEqual(calls, { search: 1, judge: 2 });
   assert.deepEqual(state, { exhausted: false, liveCalls: 1 });
+});
+
+test("a run stops after two claims in a row are refused for a used-up limit", () => {
+  const reached = limitWatch();
+  assert.equal(reached({ outcome: "UNAVAILABLE", reason: "rate-limited" }), false);
+  assert.equal(reached({ outcome: "REAL" }), false);
+  assert.equal(reached({ outcome: "UNAVAILABLE", reason: "search-rate-limited" }), false);
+  assert.equal(reached({ outcome: "UNAVAILABLE", reason: "invalid-response" }), false);
+  assert.equal(reached({ outcome: "UNAVAILABLE", reason: "rate-limited" }), false);
+  assert.equal(reached({ outcome: "UNAVAILABLE", reason: "rate-limited" }), true);
 });

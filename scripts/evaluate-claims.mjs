@@ -181,6 +181,19 @@ export function replayFetch(tape, live = null, liveReference = null) {
   return { fetchImpl, state };
 }
 
+/**
+ * A run shares its keys with the site. Two claims in a row refused for a used-up limit mean the next ones
+ * would be refused too, and each try takes the site's own allowance: stop instead.
+ */
+export function limitWatch() {
+  let refused = 0;
+  return (row) => {
+    refused = row.reason === "rate-limited" || row.reason === "search-rate-limited" ? refused + 1 : 0;
+    return refused >= 2;
+  };
+}
+const STOPPED = "Stopped: the provider refused two claims in a row for a used-up limit. Run the same command later; it resumes.";
+
 function rowOf(item, result) {
   return result.status === "complete"
     ? { id: item.id, outcome: result.label, certainty: result.certainty, claims: result.claims.length }
@@ -201,6 +214,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
   const todo = usable.filter((item) => !done.has(item.id)).slice(0, limit);
   console.log(`Replaying ${todo.length} claims (${claims.length - usable.length} have no usable tape, ${done.size} already done): `
     + `0 Tavily credits, ${judge ? `up to ${todo.length * 2} Gemini calls, model ${model}` : "0 Gemini calls"}.`);
+  const limitReached = limitWatch();
   for (const item of todo) {
     // With --judge the new answers can be kept too: the same search results, today's Gemini answers.
     const kept = judge && saveTape ? { ...tapes.get(item.id), judge: [] } : null;
@@ -213,6 +227,9 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     });
     const row = rowOf(item, result);
     if (state.exhausted) row.exhausted = true;
+    // A refusal is not an answer: it is not written, so the claim is asked again when the run resumes.
+    if (judge && limitReached(row)) { console.log(STOPPED); return; }
+    if (judge && row.reason === "rate-limited") { await new Promise((resolve) => setTimeout(resolve, PACE_MS * 6)); continue; }
     if (kept) appendFileSync(saveTape, `${JSON.stringify(kept)}\n`);
     appendFileSync(outPath, `${JSON.stringify(row)}\n`);
     if (judge) await new Promise((resolve) => setTimeout(resolve, PACE_MS));
@@ -237,6 +254,7 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
     return taken.get(key) <= perStratum;
   }).slice(0, limit);
   console.log(`Recording ${todo.length} claims (${done.size} already recorded): ${todo.length} Tavily credits, ${todo.length} Gemini calls, model ${model}.`);
+  const limitReached = limitWatch();
   for (const item of todo) {
     const started = performance.now();
     const tape = newTape(item);
@@ -246,6 +264,7 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
       ...(reference ? { referenceLookup: requestReferencePages } : {}),
     });
     const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started) };
+    if (limitReached(row)) { console.log(STOPPED); return; }
     // The tape first: an answer row without its tape would be skipped on resume and never be replayable.
     if (tapePath) appendFileSync(tapePath, `${JSON.stringify(tape)}\n`);
     appendFileSync(outPath, `${JSON.stringify(row)}\n`);
