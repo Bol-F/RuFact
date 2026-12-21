@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
@@ -19,6 +20,22 @@ test("the claim set is well formed and balanced per language", () => {
   for (const item of items.filter((i) => i.lang === "uz")) {
     assert.equal(/[Ѐ-ӿ]/.test(item.text), item.script === "cyrillic", item.id);
   }
+});
+
+test("the 250-fact set has the same facts and answers in all three languages", () => {
+  const items = loadClaims(readFileSync(new URL("../data/eval/claims.v2.jsonl", import.meta.url), "utf8"));
+  assert.equal(items.length, 750);
+  const facts = Map.groupBy(items, (item) => item.id.slice(0, -3));
+  assert.equal(facts.size, 250);
+  for (const [fact, versions] of facts) {
+    assert.deepEqual(versions.map((item) => item.lang), ["uz", "ru", "en"], fact);
+    assert.equal(new Set(versions.map((item) => `${item.gold} ${item.topic} ${item.source}`)).size, 1, fact);
+    assert.match(versions[0].source, /^https:\/\//u, fact);
+  }
+  const first = [...facts.values()].map((versions) => versions[0]);
+  const count = (topic) => first.filter((item) => item.topic === topic).length;
+  assert.deepEqual([count("general"), count("uzbekistan"), count("news")], [50, 150, 50]);
+  assert.equal(first.filter((item) => item.gold === "REAL").length, 134);
 });
 
 test("loadClaims rejects duplicates and bad labels", () => {

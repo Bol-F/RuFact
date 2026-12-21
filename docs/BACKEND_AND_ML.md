@@ -826,7 +826,17 @@ the search left of a 26 s budget (8 to 24 s) instead of a fixed 15 s (`geminiTim
 
 `data/eval/claims.v1.jsonl` holds 95 short claims written for testing (not real posts), each with a known answer
 (`REAL`, `FAKE` or `UNSURE` for opinions and predictions): Uzbek Latin 25, Uzbek Cyrillic 20, Russian 25, English 25.
-Only stable facts are used, so the answers do not expire. `scripts/evaluate-claims.mjs` has three modes:
+Only stable facts are used, so the answers do not expire.
+
+`data/eval/claims.v2.jsonl` is the larger set, made on 2026-12-21: 250 facts, each in Uzbek, Russian and English
+(750 claims), 134 true and 116 false on purpose. Per language: 50 general facts, 150 about Uzbekistan (rules, changes,
+politics, economy, history) and 50 news items from December 2026 (field `topic`). 53 of the Uzbek claims are in
+Cyrillic. `source` is the page the answer was checked against. A second reader who did not see the answers agreed on
+all 250. Every five facts in file order hold one general fact, three about Uzbekistan and one news item, so any first
+part of the file has the same mix. The news items will age: do not compare a run made months later with one made now.
+Do not tune rules or prompts on claims from this set and then report the same claims as the result.
+
+`scripts/evaluate-claims.mjs` has three modes:
 
 - `score <recording.jsonl>` works offline and prints, per language, how many claims were answered correctly, hedged
   (`UNSURE` on a claim with an answer), flipped (`REAL` for a false claim or `FAKE` for a true one) or unavailable, with
