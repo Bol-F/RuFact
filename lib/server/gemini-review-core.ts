@@ -14,6 +14,7 @@ import type { AppLocale } from "../i18n";
 import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDENCE_QUOTE_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
 import { claimReach, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
 import { agreeingDate } from "./claim-dates.ts";
+import { agreeingFigure } from "./claim-figures.ts";
 import { oppositeWord } from "./claim-negation.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
@@ -101,6 +102,18 @@ const moreExactDate: Record<AppLocale, (date: string) => string> = {
   uz: date => `Manbada aniqroq sana keltirilgan: ${date}. U da’vodagi sanaga mos keladi, shuning uchun da’vo tasdiqlanadi.`,
   ru: date => `Источник называет более точную дату: ${date}. Она согласуется с датой в утверждении, поэтому утверждение подтверждается.`,
   en: date => `The source gives a more exact date: ${date}. It agrees with the date in the claim, so the claim is supported.`,
+};
+
+const sameFigure: Record<AppLocale, (figure: string) => string> = {
+  uz: figure => `Manbada aniqroq raqam keltirilgan: ${figure}. Da’vodagi raqam shu raqamning yaxlitlangani, shuning uchun da’vo tasdiqlanadi.`,
+  ru: figure => `Источник называет более точное число: ${figure}. В утверждении оно округлено, поэтому утверждение подтверждается.`,
+  en: figure => `The source gives a more exact number: ${figure}. The claim rounds it, so the claim is supported.`,
+};
+
+const roundedFigure: Record<AppLocale, (figure: string) => string> = {
+  uz: figure => `Manbada bu raqam yaxlitlab berilgan: ${figure}. U da’voga zid emas, lekin aniq raqamni tasdiqlamaydi.`,
+  ru: figure => `Источник даёт это число округлённо: ${figure}. Оно не противоречит утверждению, но точное число не подтверждает.`,
+  en: figure => `The source gives this number rounded: ${figure}. It does not contradict the claim, but it does not confirm the exact number.`,
 };
 
 const outputLanguage: Record<AppLocale, string> = {
@@ -468,8 +481,11 @@ function parseAssessment(
       : passages;
     // A more exact date quoted for the replacement is a passage of its own, so that claim is not unquoted.
     const bare = unquoted && !exactDate;
-    const judged: GeminiClaimAssessment = exactDate ? "SUPPORTED" : bare ? "UNVERIFIED" : item.assessment;
-    reversed ||= exactDate !== null;
+    // The same with a figure: "448,978" is not false because the source rounds it to "448.9 thousand".
+    const figure = correction && !exactDate && !bare
+      ? agreeingFigure(quote, correction.text, passages.map(passage => passage.quote)) : null;
+    const judged: GeminiClaimAssessment = exactDate || figure?.confirms ? "SUPPORTED" : bare || figure ? "UNVERIFIED" : item.assessment;
+    reversed ||= exactDate !== null || figure !== null;
 
     // Gemini has called a claim supported although its year was wrong, so the year must be in the
     // words it quoted. This only ever takes a confirmation away.
@@ -492,9 +508,10 @@ function parseAssessment(
       assessment,
       explanation: missing.length ? yearNotQuoted[locale](missing.join(", "))
         : opposite ? oppositeWords[locale](opposite.claim, opposite.source)
-        : exactDate ? moreExactDate[locale](exactDate) : bare ? nothingQuoted[locale] : claimExplanation,
+        : exactDate ? moreExactDate[locale](exactDate)
+        : figure ? (figure.confirms ? sameFigure : roundedFigure)[locale](figure.figure) : bare ? nothingQuoted[locale] : claimExplanation,
       evidence: cited,
-      correction: exactDate || bare ? null : correction,
+      correction: exactDate || figure || bare ? null : correction,
       needsExternalVerification:
         item.kind === "FACTUAL" &&
         (assessment === "MIXED" || assessment === "UNVERIFIED"),

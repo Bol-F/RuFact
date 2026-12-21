@@ -108,7 +108,7 @@ function wordsOutsideDates(text: string, mentions: readonly DateMention[]) {
   return wordsOf(rest).filter(word => !DATE_GLUE.has(word));
 }
 
-function wordsOf(text: string) {
+export function wordsOf(text: string) {
   const words = text.toLowerCase().replace(/[’‘ʻʼ`´]/gu, "'").match(/[\p{L}\p{N}']+/gu) ?? [];
   return words.map(word => word.replace(/^'+|'+$/gu, "")).filter(Boolean);
 }
