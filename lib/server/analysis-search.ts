@@ -3,27 +3,23 @@ import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "./gemini-review-core.ts";
-import type { requestOfficialPages } from "./official-figures.ts";
+import { askProviders, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
+import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
+import { tashkentDate } from "../verify/temporal.ts";
 import { searchQuery } from "./search-query.ts";
 import { doubtfulContradictions } from "./second-judge.ts";
 import { mergeEvidence, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "./second-search.ts";
 import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
-import type { ReferencePage, ReferenceRequest } from "./wikipedia-search.ts";
 import { safeSourceHref } from "../claim-evidence.ts";
 import { languageLabel, recordTelemetry, type AmountSink, type TelemetrySink } from "./telemetry.ts";
-import { preferredSourceDomains, prefersUzbekSources } from "./uzbek-sources.ts";
 
 /**
- * Search for the text analyzer. `locale` is the language of the text (or of
- * the interface when the text's language is unknown): an Uzbek text, Latin or
- * Cyrillic, prefers Uzbek official and news sites; Russian and English texts
- * prefer those and a few international ones. One search, the wider web included.
+ * Search for the text analyzer. `locale` is the language of the text (or of the interface when the text's language is
+ * unknown). Which sites rank higher depends on what the text is about, not on its language: Uzbek official and news
+ * sites for Uzbekistan, those and a few international ones for the rest. One search, the wider web included.
  */
-export function requestAnalysisEvidence(request: Omit<TavilyRequest, "preferredDomains">) {
-  return requestTavilyEvidence({
-    ...request,
-    preferredDomains: preferredSourceDomains(request.locale),
-  });
+export function requestAnalysisEvidence(request: Omit<TavilyRequest, "preferredDomains">, route: EvidenceRoute = evidenceRoute(request.text, tashkentDate(Date.now()))) {
+  return requestTavilyEvidence({ ...request, preferredDomains: route.preferredDomains });
 }
 
 export interface AnalysisAssessmentRequest {
@@ -48,10 +44,10 @@ export interface AnalysisAssessmentRequest {
   count?: AmountSink;
   /** Asked for Uzbek texts only: why the wording looks like a rumour or scam. */
   wordingCheck?: (text: string, signal?: AbortSignal) => Promise<string[]>;
-  /** Asked for Uzbek texts only: encyclopedia pages the web search may have missed. */
-  referenceLookup?: (request: ReferenceRequest) => Promise<ReferencePage[]>;
-  /** Official tables about a figure in the text (exchange rate, population), read beside the web search. No credit. */
-  officialLookup?: typeof requestOfficialPages;
+  /** Asked beside the web search, at no credit: official tables, an encyclopedia. Each decides whether the text is for it. */
+  providers?: readonly EvidenceProvider[];
+  /** Asked before anything is spent: a text that is nothing but an exchange rate is answered by the bank's table. */
+  answerFromTable?: (question: Question, locale: AppLocale) => Promise<GeminiAssessment | null>;
   /**
    * When the answer has to be ready, on the `performance.now()` clock. The caller sets it when its request arrives, so
    * that slow guards before the search shorten the check instead of pushing it past the point where the route is cut.
@@ -81,7 +77,7 @@ const MAX_REFERENCE_PAGES = 2;
 const MAX_SOURCE_TITLE_LENGTH = 240;
 
 /** Adds reference pages after the search results. A page the search already returned is not added twice. */
-export function withReferencePages(evidence: TavilyEvidence, pages: readonly ReferencePage[]): TavilyEvidence {
+export function withReferencePages(evidence: TavilyEvidence, pages: readonly EvidencePage[]): TavilyEvidence {
   // The same page under its mobile address, or with a query or a fragment, is the same page.
   const address = (url: string) => {
     try {
@@ -130,6 +126,20 @@ function tally(count: AmountSink | undefined, ...args: Parameters<AmountSink>) {
   }
 }
 
+const unread: Record<AppLocale, Partial<Record<EvidenceProvider["id"], string>>> = {
+  uz: { "cbu-rate": "Markaziy bankning kurs jadvali hozir ochilmadi, shuning uchun raqam u bilan solishtirilmadi.", population: "Statistika qo‘mitasining aholi jadvali hozir ochilmadi, shuning uchun raqam u bilan solishtirilmadi." },
+  ru: { "cbu-rate": "Таблица курсов Центрального банка сейчас не открылась, поэтому число с ней не сверено.", population: "Таблица населения Комитета по статистике сейчас не открылась, поэтому число с ней не сверено." },
+  en: { "cbu-rate": "The Central Bank's rate table could not be opened just now, so the number was not compared with it.", population: "The statistics committee's population table could not be opened just now, so the number was not compared with it." },
+};
+const MAX_EXPLANATION_LENGTH = 1_200;
+
+/** An unsettled answer says which official table could not be read. A settled one stands on its own evidence. */
+function withUnread<Result extends Extract<GeminiAssessment, { status: "complete" }>>(assessment: Result, failed: readonly EvidenceProvider["id"][], locale: AppLocale): Result {
+  const notes = failed.flatMap(id => unread[locale][id] ?? []);
+  const explanation = [assessment.explanation, ...notes].join(" ");
+  return assessment.label !== "UNSURE" || !notes.length || explanation.length > MAX_EXPLANATION_LENGTH ? assessment : { ...assessment, explanation };
+}
+
 /** The model gets whatever the search left of the budget, not a fixed slice. */
 export function geminiTimeoutFor(elapsedMs: number) {
   const left = TOTAL_BUDGET_MS - (Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0);
@@ -143,41 +153,48 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
-  wordingCheck, referenceLookup, officialLookup, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch,
+  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
   const untilDeadline = () => deadlineAt - performance.now();
   if (signal?.aborted || untilDeadline() < CHECK_MIN_MS) return refused("timeout");
+  // Search in the text's own language; the interface language only stands in
+  // when the text's language is unknown.
+  const searchLanguage = inputLanguage === "unknown" ? locale : inputLanguage;
+  const question: Question = { text, language: searchLanguage, signal, fetchImpl };
+  const tableStart = performance.now();
+  const fromTable = await answerFromTable?.(question, locale).catch(() => null);
+  if (fromTable?.status === "complete") {
+    note(record, "official", "decided", performance.now() - tableStart);
+    tally(count, "coverage", `${languageLabel(searchLanguage, text)}-${fromTable.coverage}`, 1);
+    return fromTable;
+  }
   if (reserveCredit) {
     const credit = await reserveCredit().catch(() => "unavailable" as const);
     if (credit !== "ok") return refused(credit === "used-up" ? "search-rate-limited" : "search-error");
   }
-  // Search in the text's own language; the interface language only stands in
-  // when the text's language is unknown.
-  const searchLanguage = inputLanguage === "unknown" ? locale : inputLanguage;
+  const route = evidenceRoute(text, tashkentDate(Date.now()));
   const searchStart = performance.now();
   const left = () => Math.min(TOTAL_BUDGET_MS - (performance.now() - searchStart), untilDeadline());
   // Beside the search, so it costs no extra time. It never fails a check.
   const wording = inputLanguage === "uz" && wordingCheck ? wordingCheck(text, signal).catch(() => []) : undefined;
-  // Also beside the search. It has its own short time limit and gives nothing rather than fail.
-  const reference = inputLanguage === "uz" && referenceLookup ? referenceLookup({ text, signal, fetchImpl }).catch(() => []) : undefined;
-  const tables = officialLookup ? officialLookup({ text, language: searchLanguage, signal, fetchImpl }).catch(() => []) : undefined;
+  // Also beside the search. Each has its own short time limit, and one that breaks is reported as failed.
+  const asked = askProviders(providers, question);
   const search = await requestAnalysisEvidence({
     text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl,
     ...(untilDeadline() - ANSWER_MIN_MS < SEARCH_MAX_MS ? { timeoutMs: Math.max(1, Math.floor(untilDeadline() - ANSWER_MIN_MS)) } : {}),
-  });
+  }, route);
   const searchMs = performance.now() - searchStart;
   const language = languageLabel(searchLanguage, text);
   tally(count, "credits", language, 1);
   note(record, "search", search.ok ? "ok" : search.reason, searchMs);
   const wordingWarnings = await wording;
-  const pages = (await reference) ?? [];
-  const official = (await tables) ?? [];
-  if (official.length) note(record, "official", "found", 0);
+  const { official, reference: pages, failed, outcomes } = await asked;
+  for (const { id, outcome } of outcomes) note(record, "official", `${id}-${outcome}`, 0);
 
   /** The judge's answer about these sources, with one more try where that can help and a second look at a "false". */
-  async function judge(found: TavilyEvidence, references: readonly ReferencePage[] = []): Promise<GeminiAssessment> {
+  async function judge(found: TavilyEvidence, references: readonly EvidencePage[] = []): Promise<GeminiAssessment> {
     const checked = withReferencePages(found, official);
     const evidence = withReferencePages(checked, references);
     const idsAfter = (from: TavilyEvidence, to: TavilyEvidence) => to.sources.slice(from.sources.length).map(source => source.id);
@@ -193,8 +210,8 @@ export async function requestAnalysisAssessment({
       topic,
       fetchImpl,
       timeoutMs: Math.max(1, Math.min(geminiTimeoutFor(performance.now() - searchStart), Math.floor(untilDeadline()))),
-      uzbekSources: prefersUzbekSources(searchLanguage),
-      internationalSources: !prefersUzbekSources(searchLanguage),
+      uzbekSources: route.scope === "local",
+      internationalSources: route.scope !== "local",
       wordingWarnings,
       officialIds: idsAfter(found, checked),
       referenceIds: idsAfter(checked, evidence),
@@ -258,7 +275,7 @@ export async function requestAnalysisAssessment({
     const again = await requestAnalysisEvidence({
       text: query, locale: secondSearch.language, apiKey: tavilyApiKey, signal, topic, fetchImpl,
       timeoutMs: Math.max(1, Math.min(SEARCH_MAX_MS, Math.floor(left() - ANSWER_MIN_MS))),
-    });
+    }, route);
     tally(count, "credits", language, 1);
     if (!again.ok) return end(again.reason);
     const second = await judge(mergeEvidence(found, again.evidence));
@@ -271,7 +288,12 @@ export async function requestAnalysisAssessment({
   // An official table answers a claim about its figure even when the web search brought nothing.
   const evidence = search.ok ? search.evidence : official.length ? { query: searchQuery(text), sources: [] } : null;
   const first = evidence ? await judge(evidence, search.ok ? pages : []) : refused(search.ok ? "no-search-results" : search.reason);
-  const assessment = await searchAgain(first, search.ok ? search.evidence : null) ?? first;
+  let assessment = await searchAgain(first, search.ok ? search.evidence : null) ?? first;
+  // The web search broke and the table alone settled nothing. That is a failed check, not "too little evidence".
+  if (!search.ok && search.reason !== "no-search-results" && assessment === first && first.status === "complete" && first.label === "UNSURE") {
+    assessment = refused(search.reason);
+  }
+  if (assessment.status === "complete" && failed.length) assessment = withUnread(assessment, failed, locale);
   if (assessment.status === "complete") tally(count, "coverage", `${language}-${assessment.coverage}`, 1);
   return assessment;
 }

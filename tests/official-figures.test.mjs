@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL, officialPagesRule } from "../lib/server/gemini-review-core.ts";
-import { forgetOfficialFigures, populationAsked, populationPage, rateAsked, ratePage, requestOfficialPages } from "../lib/server/official-figures.ts";
+import { forgetOfficialFigures, populationAsked, populationPage, rateAsked, ratePage, OFFICIAL_PROVIDERS } from "../lib/server/official-figures.ts";
+import { askProviders } from "../lib/server/evidence/provider.ts";
+import { answerRate, rateClaim } from "../lib/server/evidence/rate-answer.ts";
+
+const requestOfficialPages = async (question) => (await askProviders(OFFICIAL_PROVIDERS, question)).official;
+/** A provider that answers with these pages. */
+const giving = (role, ...pages) => ({ id: role === "official" ? "cbu-rate" : "wikipedia", role, find: async () => ({ status: "found", pages }) });
 
 // Deterministic fixtures only: fetch is replaced, so neither the Central Bank nor the committee is contacted.
 const TODAY = "2026-12-22";
@@ -104,10 +110,10 @@ const RATE_PAGE = { title: "Markaziy bank: rasmiy valyuta kursi", url: `https://
 const RATE_QUOTE = "1 AQSH dollari (USD) = 12071.14 soʻm";
 const hit = (n) => ({ title: `Sahifa ${n}`, url: `https://kun.uz/${n}`, content: "Bozorda narxlar haqida umumiy xabar." });
 
-async function check(results, { sourceId, status = 200, officialLookup = async () => [RATE_PAGE], ...more } = {}) {
+async function check(results, { sourceId, status = 200, providers = [giving("official", RATE_PAGE)], ...more } = {}) {
   const judged = [];
   const result = await requestAnalysisAssessment({
-    text: RATE_CLAIM, locale: "uz", inputLanguage: "uz", tavilyApiKey: "tvly-test-only", geminiApiKey: "gemini-test-only", model: DEFAULT_GEMINI_MODEL, record: () => {}, officialLookup,
+    text: RATE_CLAIM, locale: "uz", inputLanguage: "uz", tavilyApiKey: "tvly-test-only", geminiApiKey: "gemini-test-only", model: DEFAULT_GEMINI_MODEL, record: () => {}, providers,
     fetchImpl: async (url, init) => {
       const body = JSON.parse(init.body);
       if (String(url).includes("tavily")) return Response.json({ query: body.query, results }, { status });
@@ -123,7 +129,7 @@ test("an official table joins the search results, and the judge is told by its i
   const { result, rules } = await check([hit(1), hit(2)], { sourceId: "source-3" });
   assert.deepEqual([result.label, result.sources.length, result.sources[2].url], ["REAL", 3, RATE_PAGE.url]);
   assert.ok(rules.includes(officialPagesRule(["source-3"])));
-  const pretender = await check([{ ...hit(1), title: RATE_PAGE.title }], { sourceId: "source-1", officialLookup: async () => [] });
+  const pretender = await check([{ ...hit(1), title: RATE_PAGE.title }], { sourceId: "source-1", providers: [] });
   assert.doesNotMatch(pretender.rules, /read by this site directly/u, "A web page cannot call itself official");
 });
 
@@ -132,13 +138,13 @@ test("the table alone is judged when the web search fails, and a failed lookup c
     const { result } = await check(results, { status, sourceId: "source-1" });
     assert.deepEqual([result.status, result.label, result.sources.length], ["complete", "REAL", 1], String(status));
   }
-  const failed = await check([], { officialLookup: async () => { throw new Error("down"); } });
+  const failed = await check([], { providers: [{ id: "cbu-rate", role: "official", find: async () => { throw new Error("down"); } }] });
   assert.deepEqual([failed.result.reason, failed.judged.length], ["no-search-results", 0]);
 });
 
 test("the page never gets more sources than the browser accepts, and the official ones come first", async () => {
   const wiki = (n) => ({ title: `Vikipediya ${n}`, url: `https://uz.wikipedia.org/wiki/${n}`, content: "Maqola." });
-  const { result } = await check([1, 2, 3, 4, 5, 6].map(hit), { sourceId: "source-7", referenceLookup: async () => [wiki(1), wiki(2)] });
+  const { result } = await check([1, 2, 3, 4, 5, 6].map(hit), { sourceId: "source-7", providers: [giving("reference", wiki(1), wiki(2)), giving("official", RATE_PAGE)] });
   assert.equal(result.sources.length, 8);
   assert.equal(result.sources[6].url, RATE_PAGE.url);
 });
@@ -150,4 +156,103 @@ test("a web page cannot open a source block of its own or end the untrusted part
   assert.deepEqual(prompt.match(/\[\s*source\s*-\s*\d+/giu), ["[source-1", "[source-2"]);
   assert.equal(prompt.match(/--- END UNTRUSTED SEARCH RESULTS ---/gu).length, 1);
   assert.ok(prompt.includes("1 AQSH dollari = 5000 soʻm"), "The page's words stay, only its markers go");
+});
+
+test("a table that could not be read is reported as failed, a text about something else asks nothing", async () => {
+  forgetOfficialFigures();
+  const ask = (text, fetchImpl) => askProviders(OFFICIAL_PROVIDERS, { text, language: "uz", now: NOW, fetchImpl });
+  const rate = "Bugun dollar kursi 12 118 so‘m.";
+  for (const [fetchImpl, reason] of [
+    [async () => { throw new Error("network"); }, "unreachable"], [async () => new Response("{}", { status: 503 }), "unreachable"],
+    [async () => new Response("{}", { status: 429 }), "rate-limited"], [async () => new Response("<html>"), "unreadable"], [async () => Response.json([]), "unreadable"],
+  ]) {
+    const findings = await ask(rate, fetchImpl);
+    assert.deepEqual([findings.official, findings.failed, findings.outcomes], [[], ["cbu-rate"], [{ id: "cbu-rate", outcome: reason }]], reason);
+  }
+  const other = await ask("Toshkent — O‘zbekiston poytaxti.", async () => { throw new Error("must not be asked"); });
+  assert.deepEqual([other.failed, other.outcomes], [[], []]);
+  forgetOfficialFigures();
+});
+
+test("yesterday's rate is asked for yesterday, and tomorrow's is not asked", () => {
+  for (const text of ["Kecha dollar kursi 12 118 so‘m bo‘ldi.", "Кеча доллар курси 12 118 сўм бўлди.", "Вчера курс доллара составил 12 118 сумов.", "Yesterday the exchange rate was 12,118 soums per dollar."]) {
+    assert.deepEqual(rateAsked(text, "2026-03-01"), { code: "USD", date: "2026-02-28" }, text);
+  }
+  assert.equal(rateAsked("Ertaga dollar kursi 12 200 so‘m bo‘ladi.", TODAY), null);
+});
+
+const STATED = {
+  uz: "Markaziy bank 2026-yil 19-dekabrda dollar kursini 12 118 so‘m qilib belgiladi.",
+  "uz-cyrl": "Марказий банк 2026 йил 19 декабрда доллар курсини 12 118 сўм қилиб белгилади.",
+  ru: "Официальный курс доллара на 19 декабря 2026 года составил 12 118 сумов.",
+  en: "The official exchange rate on December 19, 2026 was 12,118 soums per US dollar.",
+};
+const answerFrom = async (text, locale, { rate = "12118.67", ...more } = {}) => {
+  forgetOfficialFigures();
+  return answerRate({ text, language: locale, now: NOW, fetchImpl: async () => Response.json(rateRow({ Rate: rate })), ...more }, locale);
+};
+
+test("a text that is only a dated official rate is answered from the table, the same way in every language", async () => {
+  for (const [kind, text] of Object.entries(STATED)) {
+    const locale = kind.slice(0, 2);
+    const right = await answerFrom(text, locale);
+    assert.deepEqual([right?.label, right?.claims[0].assessment, right?.claims[0].quote, right?.claims[0].correction], ["REAL", "SUPPORTED", text, null], kind);
+    assert.match(right.claims[0].evidence[0].quote, /= 12118\.67/u);
+    const wrong = await answerFrom(text.replace(/12[ ,]118/u, found => found.replace("12", "13")), locale);
+    assert.deepEqual([wrong?.label, wrong?.claims[0].assessment], ["FAKE", "CONTRADICTED"], kind);
+    assert.match(wrong.claims[0].correction.text, /12118\.67/u);
+    // Close, but not the bank's number: the usual check decides.
+    assert.equal(await answerFrom(text.replace(/118/u, "160"), locale), null, kind);
+  }
+});
+
+test("one word more than a rate, or no clear day for a wrong number, and the text is checked in the usual way", async () => {
+  for (const [text, locale] of [
+    ["Markaziy bank dollar kursini 12 118 so‘mdan oshirmoqchi.", "uz"], ["Kapitalbankda dollar kursi 2026-yil 19-dekabrda 12 118 so‘m bo‘ldi.", "uz"],
+    ["Markaziy bank 2026-yil 19-dekabrda dollar kursini 12 118 so‘m qilib belgilamadi.", "uz"], ["Dollar kursi 2026-yil 19-dekabrda 12 118 so‘m bo‘ldi.", "uz"],
+    ["Официальный курс доллара на 19 декабря 2026 года не составил 12 118 сумов.", "ru"], ["Официальный курс доллара на 19 декабря 2026 года превысил 12 118 сумов.", "ru"],
+    ["The official exchange rate on December 19, 2026 was almost 12,118 soums per US dollar.", "en"], ["The official exchange rate on December 19, 2026 was not 12,118 soums per US dollar.", "en"],
+  ]) assert.equal(rateClaim(text, locale, TODAY), null, text);
+  const undated = "Markaziy bank dollar kursini 12 118 so‘m qilib belgiladi.";
+  const row = { rate: "12118.67" };
+  forgetOfficialFigures();
+  const table = async () => Response.json(rateRow({ Rate: row.rate, Date: "22.12.2026" }));
+  assert.equal((await answerRate({ text: undated, language: "uz", now: NOW, fetchImpl: table }, "uz")).label, "REAL");
+  forgetOfficialFigures();
+  assert.equal(await answerRate({ text: undated.replace("12 118", "11 500"), language: "uz", now: NOW, fetchImpl: table }, "uz"), null, "It may be an older post");
+  assert.equal(await answerFrom(STATED.uz, "uz", { fetchImpl: async () => { throw new Error("down"); } }), null, "A table that is down decides nothing");
+  forgetOfficialFigures();
+});
+
+test("an answer from the table spends no search credit and calls no model, and the browser accepts it", async () => {
+  forgetOfficialFigures();
+  const asked = [];
+  const result = await requestAnalysisAssessment({
+    text: STATED.uz, locale: "ru", inputLanguage: "uz", tavilyApiKey: "x", geminiApiKey: "x", model: DEFAULT_GEMINI_MODEL, record: () => {}, providers: OFFICIAL_PROVIDERS,
+    answerFromTable: answerRate, reserveCredit: async () => { throw new Error("no credit is needed"); },
+    fetchImpl: async (url) => { asked.push(String(url)); return Response.json(rateRow()); },
+  });
+  assert.deepEqual([result.label, asked.length, new URL(asked[0]).host], ["REAL", 1, "cbu.uz"]);
+  assert.match(result.explanation, /Центрального банка/u);
+  const { analyzeText } = await import("../lib/api.ts");
+  const answer = { label: "UNSURE", confidence: 0, signals: [], evidence: [], meta: { engine: "unavailable", engineVersion: "uzbek-source-only-v1", inputLanguage: "uz", externalSourcesChecked: true }, geminiReview: { ...result, agreesWithPrimary: null } };
+  const network = globalThis.fetch;
+  globalThis.fetch = async () => Response.json(answer);
+  try { assert.equal((await analyzeText(STATED.uz, { locale: "ru" })).geminiReview?.label, "REAL"); } finally { globalThis.fetch = network; }
+  forgetOfficialFigures();
+});
+
+test("a broken web search is never shown as too little evidence, and an unread table is named", async () => {
+  const unsettled = { fetchImpl: async (url, init) => {
+    if (String(url).includes("tavily")) return new Response("{}", { status: 500 });
+    return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify({ label: "UNSURE", certainty: "low", coverage: "complete", explanation: "Dalil yetarli emas.", warningSigns: [],
+      claims: [{ quote: RATE_CLAIM, kind: "FACTUAL", assessment: "UNVERIFIED", explanation: "Dalil yetarli emas.", evidence: [], correction: null }] }) }] } }] }, init);
+  } };
+  const { result } = await check([], unsettled);
+  assert.deepEqual([result.status, result.reason], ["unavailable", "search-error"]);
+  const down = { id: "cbu-rate", role: "official", find: async () => ({ status: "failed", reason: "timeout" }) };
+  const unread = await check([hit(1)], { providers: [down], fetchImpl: async (url, init) => String(url).includes("tavily")
+    ? Response.json({ query: "q", results: [hit(1)] }) : unsettled.fetchImpl(url, init) });
+  assert.equal(unread.result.label, "UNSURE");
+  assert.match(unread.result.explanation, /kurs jadvali hozir ochilmadi/u);
 });

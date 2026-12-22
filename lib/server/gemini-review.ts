@@ -9,7 +9,8 @@ import {
   type GeminiAssessment,
 } from "./gemini-review-core";
 import { requestAnalysisAssessment, type SecondSearch } from "./analysis-search";
-import { requestOfficialPages } from "./official-figures";
+import { answerRate } from "./evidence/rate-answer";
+import { OFFICIAL_PROVIDERS } from "./official-figures";
 import { takeFromPaidPool } from "./plan-gate";
 import { reserveMonthlyCredit, reserveSecondSearch } from "./rate-limit";
 import { languageLabel, telemetryBatch } from "./telemetry";
@@ -115,7 +116,8 @@ export async function getGeminiAssessment(
     deadlineAt,
     reserveCredit: () => reserveMonthlyCredit(),
     secondSearch: secondSearch(paid),
-    officialLookup: requestOfficialPages,
+    providers: OFFICIAL_PROVIDERS,
+    answerFromTable: answerRate,
     record: counters.record,
     count: counters.count,
   });

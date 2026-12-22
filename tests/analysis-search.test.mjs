@@ -4,12 +4,13 @@ import { requestAnalysisAssessment, requestAnalysisEvidence } from "../lib/serve
 import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
 import { preferredTopicDomains } from "../lib/server/search-topic-policy.ts";
 import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
-import { prefersUzbekSources, RU_EN_SOURCE_GUIDANCE, UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
+import { evidenceRoute, subjectScope } from "../lib/server/evidence/route.ts";
+import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const KEY = "tvly-analysis-test-only-key";
 const UZBEK_DOMAINS = ["president.uz", "gov.uz", "lex.uz", "kun.uz", "daryo.uz", "cbu.uz", "stat.uz"];
-const RU_EN_DOMAINS = [...UZBEK_DOMAINS, "un.org", "who.int", "worldbank.org", "reuters.com", "apnews.com", "bbc.com"];
+const WIDER_DOMAINS = [...UZBEK_DOMAINS, "un.org", "who.int", "worldbank.org", "reuters.com", "apnews.com", "bbc.com"];
 const globalSource = {
   title: "International source returned by search",
   url: "https://www.who.int/news-room/fact-sheets",
@@ -57,11 +58,15 @@ test("an Uzbek text, Latin or Cyrillic, prefers Uzbek sites in one search that s
   }
 });
 
-test("Russian and English texts prefer the Uzbek and international sites and still search the wider web", async () => {
-  for (const [text, locale] of [["Самарканд — столица Узбекистана.", "ru"], ["Samarkand is the capital of Uzbekistan.", "en"]]) {
+test("a claim about the wider world prefers the Uzbek and international sites in every language, a local one the Uzbek sites", async () => {
+  for (const [text, locale, domains] of [
+    ["Самарканд — столица Узбекистана.", "ru", UZBEK_DOMAINS], ["Samarkand is the capital of Uzbekistan.", "en", UZBEK_DOMAINS],
+    ["JSST Xitoyda yangi virus haqida ogohlantirdi.", "uz", WIDER_DOMAINS], ["ЖССТ Хитойда янги вирус ҳақида огоҳлантирди.", "uz", WIDER_DOMAINS],
+    ["ВОЗ предупредила о новом вирусе в Китае.", "ru", WIDER_DOMAINS], ["The WHO warned of a new virus in China.", "en", WIDER_DOMAINS],
+  ]) {
     const { calls } = await captureSearch({ text, locale });
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0].body.include_domains, RU_EN_DOMAINS);
+    assert.deepEqual(calls[0].body.include_domains, domains, text);
     assert.equal(calls[0].body.include_domains_mode, "prefer", "Prefer, never restrict to these sites");
     assert.deepEqual(calls[0].body.exclude_domains, [...EXCLUDED_SOURCE_DOMAINS]);
     assert.equal(calls[0].body.language, locale);
@@ -73,14 +78,18 @@ test("Uzbek preferences combine with a search topic without duplicate sites", as
   const domains = calls[0].body.include_domains;
   for (const expected of [...UZBEK_DOMAINS, "un.org"]) assert.ok(domains.includes(expected), expected);
   assert.equal(new Set(domains).size, domains.length);
-  assert.deepEqual(domains, preferredTopicDomains("politics", UZBEK_DOMAINS));
+  assert.deepEqual(domains, preferredTopicDomains("politics", WIDER_DOMAINS));
 });
 
-test("the search language decides the preference; an unspecified one falls back to Uzbek", async () => {
-  assert.equal(prefersUzbekSources("uz"), true);
-  assert.equal(prefersUzbekSources(undefined), true);
-  assert.equal(prefersUzbekSources("ru"), false);
-  assert.equal(prefersUzbekSources("en"), false);
+test("the subject decides the preference: the same claim goes the same way in both scripts and all three languages", async () => {
+  for (const [scope, texts] of [
+    ["local", ["Toshkent metrosi 1977-yilda ochilgan.", "Тошкент метроси 1977 йилда очилган.", "Ташкентское метро открылось в 1977 году.", "The Tashkent metro opened in 1977."]],
+    ["local", ["O‘zbekistonda ikki davlat tili bor.", "Ўзбекистонда икки давлат тили бор.", "В Узбекистане два государственных языка.", "Uzbekistan has two state languages."]],
+    ["local", ["Yo‘l haqi 3000 so‘m bo‘ldi.", "Йўл ҳақи 3000 сўм бўлди.", "Проезд подорожал до 3000 сумов.", "The fare is now 3000 soums."]],
+    ["wider", ["O‘zbekiston va Xitoy shartnoma imzoladi.", "Ўзбекистон ва Хитой шартнома имзолади.", "Узбекистан и Китай подписали договор.", "Uzbekistan and China signed a treaty."]],
+    ["wider", ["Suv 100 darajada qaynaydi.", "Сув 100 даражада қайнайди.", "Вода кипит при 100 градусах.", "Water boils at 100 degrees."]],
+  ]) for (const text of texts) assert.equal(subjectScope(text, "2026-12-22"), scope, text);
+  assert.deepEqual(evidenceRoute("Toshkent metrosi 1977-yilda ochilgan.", "2026-12-22").preferredDomains, UZBEK_PREFERRED_DOMAINS);
 });
 
 test("the fact-checking model is told the ranking is a preference, never proof, only when it was applied", async () => {
@@ -99,14 +108,17 @@ test("the fact-checking model is told the ranking is a preference, never proof, 
   assert.equal(instructions[1].includes(UZBEK_SOURCE_GUIDANCE), false);
 });
 
-test("one analyzer check uses the text's language for both the search and the model's guidance", async () => {
+test("one analyzer check searches in the text's language and tells the model how the search was ranked", async () => {
   const cases = [
     // [text, interface locale, detected language, Uzbek preference expected]
     ["Samarqand O‘zbekistonning poytaxti.", "ru", "uz", true],
     ["Самарқанд Ўзбекистоннинг пойтахти.", "en", "uz", true],
-    ["Самарканд — столица Узбекистана.", "uz", "ru", false],
-    ["Samarkand is the capital of Uzbekistan.", "uz", "en", false],
-    ["2026", "uz", "unknown", true],
+    ["Самарканд — столица Узбекистана.", "uz", "ru", true],
+    ["Samarkand is the capital of Uzbekistan.", "uz", "en", true],
+    ["Kanberra Avstraliyaning poytaxti.", "uz", "uz", false],
+    ["Канберра — столица Австралии.", "uz", "ru", false],
+    ["Canberra is the capital of Australia.", "uz", "en", false],
+    ["2026", "uz", "unknown", false],
     ["2026", "en", "unknown", false],
   ];
   for (const [text, locale, inputLanguage, expected] of cases) {
@@ -126,9 +138,9 @@ test("one analyzer check uses the text's language for both the search and the mo
     });
     const label = `${text} (${locale}, ${inputLanguage})`;
     assert.equal(searchBody.language, inputLanguage === "unknown" ? locale : inputLanguage, label);
-    assert.deepEqual(searchBody.include_domains, expected ? UZBEK_DOMAINS : RU_EN_DOMAINS, label);
+    assert.deepEqual(searchBody.include_domains, expected ? UZBEK_DOMAINS : WIDER_DOMAINS, label);
     assert.equal(instruction.includes(UZBEK_SOURCE_GUIDANCE), expected, label);
-    assert.equal(instruction.includes(RU_EN_SOURCE_GUIDANCE), !expected, label);
+    assert.equal(instruction.includes(WIDER_SOURCE_GUIDANCE), !expected, label);
   }
 });
 

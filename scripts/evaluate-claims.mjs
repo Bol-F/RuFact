@@ -385,7 +385,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false, second = false, secondLive = false, again = null, every = [] } = {}) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
-  const { requestReferencePages, referencePause } = await import("../lib/server/wikipedia-search.ts");
+  const { wikipediaProvider, referencePause } = await import("../lib/server/wikipedia-search.ts");
   if (freshReference && !(judge && reference)) throw new Error("--fresh-reference needs --judge and --reference.");
   const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
   const { writeSearchQuery } = await import("../lib/server/second-search.ts");
@@ -428,7 +428,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey, geminiApiKey, model, fetchImpl,
       record: (stage, outcome) => { if (stage === "second-search") secondOutcome = outcome; },
       ...(next ? { secondSearch: { language: again.language, model: BACKUP_GEMINI_MODEL, reserveCredit: async () => "ok", writeQuery: next.writeQuery } } : {}),
-      ...(reference ? { referenceLookup: requestReferencePages } : {}),
+      ...(reference ? { providers: [wikipediaProvider] } : {}),
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
       secondJudge: second,
     });
@@ -465,7 +465,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
 
 async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false, backup = false, second = false) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
-  const { requestReferencePages } = await import("../lib/server/wikipedia-search.ts");
+  const { wikipediaProvider } = await import("../lib/server/wikipedia-search.ts");
   const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
@@ -497,7 +497,7 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey, geminiApiKey, model, record: () => {},
       fetchImpl: tapePath ? recordingFetch(counted, tape) : counted,
-      ...(reference ? { referenceLookup: requestReferencePages } : {}),
+      ...(reference ? { providers: [wikipediaProvider] } : {}),
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
       secondJudge: second,
     });

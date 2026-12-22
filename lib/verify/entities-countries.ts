@@ -9,16 +9,16 @@ type Country = readonly [
 ];
 
 const COUNTRIES: Country[] = [
-  ["UZ", "Oʻzbekiston Uzbekistan Uzbek Oʻzbek", "Узбекистана", "узбекск узбекистанск", "OʻzR РУз"],
+  ["UZ", "Oʻzbekiston Uzbekistan Uzbek Oʻzbek Узбекистан", "Узбекистана", "узбекск узбекистанск", "OʻzR РУз"],
   ["RU", "Rossiya Russia Russian Россия Moskva Moscow Kreml", "России Москвы", "российск русск", "РФ"],
   ["KZ", "Qozogʻiston Козогистон Kazakhstan Kazakh Казахстан Ostona Astana", "Казахстана", "казахстанск казахск", "РК"],
   ["KG", "Qirgʻiziston Киргизистон Kyrgyzstan Kyrgyz Кыргызстан Киргизия Bishkek", "Кыргызстана Киргизии", "кыргызск киргизск", "КР"],
   ["TJ", "Tojikiston Tajikistan Tajik Таджикистан Dushanbe", "Таджикистана", "таджикск", "РТ"],
-  ["TM", "Turkmaniston Turkmenistan Turkmen Туркмения Ashxobod Ashgabat", "Туркменистана Туркмении", "туркменск"],
+  ["TM", "Turkmaniston Turkmenistan Turkmen Туркмения Туркменистан Ashxobod Ashgabat", "Туркменистана Туркмении", "туркменск"],
   ["AF", "Afgʻoniston Afghanistan Afghan Афганистан Kobul Kabul", "Афганистана", "афганск"],
   ["TR", "Turkiya Turkey Türkiye Turkish Турция Anqara Ankara", "Турции", "турецк"],
   ["CN", "Xitoy China Chinese Китай Pekin Beijing", "Китая", "китайск", "XXR KXR КНР"],
-  ["US", "Amerika America American States Штаты Vashington Washington", "Штатов", "американск", "AQSH AQSh АҚШ АКШ USA США"],
+  ["US", "Amerika America American States Штаты Америка Vashington Washington", "Штатов", "американск", "AQSH AQSh АҚШ АКШ USA США"],
   ["GB", "Britaniya Britain British Kingdom England Великобритания", "Великобритании", "британск", "UK"],
   ["EU", "Yevropa Europe European Европа Евросоюз", "Европы Евросоюза", "европейск", "ЕС"],
   ["DE", "Germaniya Germany German Германия", "Германии", "германск немецк"],
@@ -59,18 +59,36 @@ const COUNTRIES: Country[] = [
   ["LV", "Latviya Latvia Latvian Латвия", "Латвии", "латвийск"],
   ["LT", "Litva Lithuania Lithuanian Литва", "Литвы", "литовск"],
   ["EE", "Estoniya Estonia Estonian Эстония", "Эстонии", "эстонск"],
-  ["MD", "Moldova Moldovan Молдавия", "Молдавии Молдовы", "молдавск"],
+  ["MD", "Moldova Moldovan Молдавия Молдова", "Молдавии Молдовы", "молдавск"],
 ];
+
+/** The case forms of a Russian name except the first two: "в Узбекистане", "Швейцарию", "США" stays as it is. */
+function russianCases(name: string): string[] {
+  if (!/^\p{Script=Cyrillic}{4,}$/u.test(name)) return [];
+  const stem = name.slice(0, -1);
+  if (/ия$/u.test(name)) return ["и", "ю", "ей"].map(end => stem + end);
+  if (/[её]я$/u.test(name)) return ["е", "ю", "ей"].map(end => stem + end);
+  if (/а$/u.test(name)) return ["е", "у", "ой"].map(end => stem + end);
+  if (/[иы]$/u.test(name)) return ["ам", "ами", "ах"].map(end => stem + end);
+  if (/ь$/u.test(name)) return [`${stem}и`, `${stem}ью`];
+  return /[бвгджзклмнпрстфхцчшщ]$/u.test(name) ? ["а", "у", "ом", "е"].map(end => name + end) : [];
+}
+const RUSSIAN_ADJECTIVE = ["ий", "ая", "ое", "ие", "ого", "ой", "ому", "ом", "ую", "их", "им", "ими"];
 
 const before = new Map<string, string>();
 const after = new Map<string, string>();
+/** A place that qualifies nothing beside it: "в Узбекистане" says where, not whose. */
+const cases = new Map<string, string>();
 const codes = new Map<string, string>();
 const key = (word: string) => looseKey(strictKey(word));
 for (const [code, names, genitives, adjectives, abbreviations = ""] of COUNTRIES) {
-  for (const word of names.split(" ")) before.set(key(word), code);
+  for (const word of names.split(" ")) {
+    before.set(key(word), code);
+    for (const form of russianCases(word)) cases.set(key(form), code);
+  }
   for (const word of genitives.split(" ")) after.set(key(word), code);
   for (const stem of adjectives.split(" ")) {
-    for (const suffix of ["ий", "ая", "ое", "ие", "ого", "ой", "ому", "ом", "ую", "их", "им"]) {
+    for (const suffix of RUSSIAN_ADJECTIVE) {
       before.set(key(stem + suffix), code);
     }
   }
@@ -81,6 +99,13 @@ const REGIONS = new Set([
   "Toshkent", "Tashkent", "Ташкент", "Samarqand", "Samarkand", "Andijon", "Andijan",
   "Qashqadaryo", "Qoraqalpogʻiston", "Fargʻona", "Fergana", "Navoiy", "Namangan", "Sirdaryo",
   "Surxondaryo", "Buxoro", "Bukhara", "Jizzax", "Xorazm", "Nukus", "Urganch", "Termiz",
+  "Khorezm", "Karakalpakstan", "Jizzakh", "Kashkadarya", "Surkhandarya", "Syrdarya", "Navoi", "Urgench", "Termez", "Khiva", "Xiva", "Kokand", "Qoʻqon",
+  ...[
+    "Ташкент", "Самарканд", "Андижан", "Наманган", "Каракалпакстан", "Хорезм", "Джизак", "Коканд", "Нукус", "Ургенч", "Термез",
+    "Фергана", "Бухара", "Хива", "Кашкадарья", "Сурхандарья", "Сырдарья",
+  ].flatMap(name => [name, ...(/а$/u.test(name) ? [`${name.slice(0, -1)}ы`] : []), ...russianCases(name)]), "Навои", "Кашкадарьи", "Сурхандарьи", "Сырдарьи",
+  ...["ташкентск", "самаркандск", "андижанск", "наманганск", "каракалпакск", "хорезмск", "джизакск", "ферганск", "бухарск", "навоийск", "кашкадарьинск", "сурхандарьинск", "сырдарьинск"]
+    .flatMap(stem => RUSSIAN_ADJECTIVE.map(end => stem + end)),
 ].map(key));
 
 export interface CountryHint {
@@ -104,6 +129,8 @@ export function countryHint(word: KeyedWord): CountryHint | null {
   if (direct) return { code: direct, pre: true, post: false };
   const place = before.get(base);
   if (place) return { code: place, pre: word.loose.endsWith("ning"), post: false };
+  const inCase = word.cyrillic ? cases.get(root) : undefined;
+  if (inCase) return { code: inCase, pre: false, post: false };
   if (REGIONS.has(root) || REGIONS.has(base) || word.text === "UZS") {
     return { code: "UZ", pre: false, post: false };
   }

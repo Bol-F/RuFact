@@ -1,6 +1,7 @@
 import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
 import { cyrillicToLatin1995 } from "../verify/uz-script.ts";
+import type { EvidenceProvider, FailureReason, Finding, Question } from "./evidence/provider.ts";
 
 // The web search does not return the pages of little-known Uzbek people, places and terms, and for a plain
 // fact ("the money of Uzbekistan is the tenge") it returns laws and news that never state it. Such a claim
@@ -39,22 +40,6 @@ export function referenceUserAgent(contact: string | undefined = process.env.RUF
 
 /** After "too many requests" the encyclopedia is not asked again until the time it named has passed. */
 export const referencePause = { until: 0 };
-
-type FetchImplementation = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
-
-export interface ReferencePage {
-  title: string;
-  url: string;
-  content: string;
-}
-
-export interface ReferenceRequest {
-  text: string;
-  timeoutMs?: number;
-  fetchImpl?: FetchImplementation;
-  signal?: AbortSignal;
-  now?: () => number;
-}
 
 // Only words of a claim leave for the encyclopedia. A link, an account name, an e-mail address and a long
 // number (a phone, a card) are not such words, and neither is a "word" of hundreds of letters.
@@ -168,13 +153,13 @@ function named(payload: unknown, asked: readonly string[]): Found[] {
     .sort((a, b) => a.rank - b.rank);
 }
 
-/** Up to two encyclopedia pages for an Uzbek text. Any failure gives fewer pages or none: it never fails a check. */
-export async function requestReferencePages({
-  text, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = fetch, signal, now = Date.now,
-}: ReferenceRequest): Promise<ReferencePage[]> {
+/** Up to two encyclopedia pages for an Uzbek text. One failed request of two still gives the other's pages. */
+async function findPages({ text, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = fetch, signal, now = Date.now }: Question): Promise<Finding> {
   const words = referenceQuery(text);
   const titles = referenceTitles(text);
-  if ((!words && !titles.length) || now() < referencePause.until) return [];
+  if (!words && !titles.length) return { status: "nothing" };
+  if (now() < referencePause.until) return { status: "failed", reason: "rate-limited" };
+  let failure: FailureReason | null = null;
   const userAgent = referenceUserAgent();
   const abortScope = createAbortScope(signal, timeoutMs);
   const ask = async (parameters: Record<string, string>): Promise<unknown> => {
@@ -193,9 +178,10 @@ export async function requestReferencePages({
         const wait = Number.isFinite(seconds) && seconds > 0 ? seconds * 1_000 : DEFAULT_PAUSE_MS;
         referencePause.until = Math.max(referencePause.until, now() + Math.min(wait, MAX_PAUSE_MS));
       }
-      if (!response.ok) return null;
+      if (!response.ok) { failure = response.status === 429 ? "rate-limited" : "unreachable"; return null; }
       return JSON.parse(await readBoundedText(response, { maxBytes: MAX_RESPONSE_BYTES, signal: abortScope.signal }));
     } catch {
+      failure = abortScope.signal.aborted ? "timeout" : "unreachable";
       return null;
     }
   };
@@ -218,13 +204,20 @@ export async function requestReferencePages({
       const content = clean(whole?.extract);
       if (content.length > page.content.length) page.content = content;
     }));
-    return chosen.filter(page => page.content.length >= MIN_CONTENT_LENGTH).map(page => ({
+    const pages = chosen.filter(page => page.content.length >= MIN_CONTENT_LENGTH).map(page => ({
       title: `${page.title}${TITLE_SUFFIX}`,
       // Built here from the title: no address from the answer is ever used.
       url: PAGE_URL + encodeURIComponent(page.title.replace(/ /gu, "_")),
       content: page.content.slice(0, MAX_CONTENT_LENGTH),
     }));
+    return pages.length ? { status: "found", pages } : failure ? { status: "failed", reason: failure } : { status: "nothing" };
   } finally {
     abortScope.cleanup();
   }
 }
+
+/** The Uzbek encyclopedia, for Uzbek text only. */
+export const wikipediaProvider: EvidenceProvider = {
+  id: "wikipedia", role: "reference",
+  find: question => question.language === "uz" ? findPages(question) : null,
+};

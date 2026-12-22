@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment, withReferencePages } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL, FORECAST_RULE, referencePagesRule } from "../lib/server/gemini-review-core.ts";
-import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, requestReferencePages } from "../lib/server/wikipedia-search.ts";
+import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, wikipediaProvider } from "../lib/server/wikipedia-search.ts";
+
+const requestReferencePages = async (question) => {
+  const finding = await wikipediaProvider.find({ language: "uz", ...question });
+  return finding.status === "found" ? finding.pages : [];
+};
 
 // Deterministic fixtures only: fetch is replaced, so neither Wikipedia nor any provider is contacted.
 const EXTRACT = "Udoytepa, Odeytepa — qad. shahar xarobasi. Amudaryo boʻyidagi Forob temir yoʻl stansiyasidan 30 km shimolida joylashgan. " +
@@ -186,7 +191,7 @@ async function check({ inputLanguage = "uz", lookup = true, sourceId = "source-2
   const wiki = encyclopedia({ search });
   const result = await requestAnalysisAssessment({
     text: TEXT, locale: "uz", inputLanguage, tavilyApiKey: "tvly-test-only-key", geminiApiKey: "gemini-test-only-key",
-    model: DEFAULT_GEMINI_MODEL, record: () => {}, ...(lookup ? { referenceLookup: requestReferencePages } : {}),
+    model: DEFAULT_GEMINI_MODEL, record: () => {}, ...(lookup ? { providers: [wikipediaProvider] } : {}),
     fetchImpl: async (input, init) => {
       const url = String(input);
       if (url.startsWith("https://api.tavily.com/")) return Response.json({ query: "q", results: [{ title: webTitle, url: "https://kun.uz/news/1", content: webContent }] });

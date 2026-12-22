@@ -17,7 +17,7 @@ import { validateClaim } from "./claim-validator.ts";
 import { LANGUAGE_PACKS, type Lang, type LanguagePack } from "../verify/language/index.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
-import { RU_EN_SOURCE_GUIDANCE, UZBEK_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
+import { UZBEK_SOURCE_GUIDANCE, WIDER_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 /** Has its own free daily limit, as large as the main model's. */
@@ -60,9 +60,8 @@ interface ReviewRequest {
   topic?: SearchTopic;
   /** The search preferred Uzbek sites; the model is told it is only a ranking. */
   uzbekSources?: boolean;
-  /** The same for the Russian and English list. */
+  /** The same for the list with the international sites. */
   internationalSources?: boolean;
-  /** Some of the sources are Uzbek Wikipedia pages found by its own search. */
   /** The sources that are encyclopedia pages, by id. */
   referenceIds?: readonly string[];
   /** Which sources are official tables that the site read itself. */
@@ -625,7 +624,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? WIDER_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds) }],
           },
           contents: [
             {

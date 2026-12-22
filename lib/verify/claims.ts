@@ -65,7 +65,7 @@ function classifyKind(value: string): ClaimKind {
 
 // A joint subject ("presidents of Uzbekistan and Russia") cannot be
 // attributed to just one office. A destination or currency is different.
-function placesIn(text: string) {
+export function placesIn(text: string) {
   const places = new Set<string>();
   let previous: { code: string; end: number } | undefined;
   let coordinated = false;
