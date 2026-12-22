@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { buildAnalysisReport } from "../lib/analysis-report.ts";
+import { RATE_TABLE_MODEL } from "../lib/gemini-review.ts";
+import { verdictCopy } from "../lib/verdict-copy.ts";
 import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
 
 test("calculation reports preserve the exact equation, explain it and correct false arithmetic in every locale", () => {
@@ -144,6 +146,16 @@ test("statistical reports explain the writing-style signal without any percentag
     assert.ok(report.includes("• «Текст»"));
     assert.doesNotMatch(report, /Statistical feature|statistical class/u);
     assert.doesNotMatch(report, /%|FAKE|REAL|HIGH RISK|ВЫСОКИЙ РИСК|YUQORI XAVF/u);
+  }
+});
+
+test("a report says who compared the number: the bank's table alone, or a model with a web search", () => {
+  for (const locale of ["en", "ru", "uz"]) {
+    const report = model => buildAnalysisReport({ analyzedText: "x", timestamp: "now", locale,
+      result: { label: "UNSURE", confidence: 0, meta: { engine: "unavailable", engineVersion: "x", externalSourcesChecked: false }, geminiReview: sourceReview({}, { model }) } });
+    const { tableNote, methodNote } = verdictCopy[locale];
+    assert.ok(report(RATE_TABLE_MODEL).includes(tableNote) && !report(RATE_TABLE_MODEL).includes(methodNote), locale);
+    assert.ok(report("test-model").includes(methodNote) && !report("test-model").includes(tableNote), locale);
   }
 });
 

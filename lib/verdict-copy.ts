@@ -1,4 +1,4 @@
-import type { GeminiUnavailableReason } from "./gemini-review";
+import { RATE_TABLE_MODEL, type GeminiUnavailableReason } from "./gemini-review.ts";
 import type { AppLocale } from "./i18n";
 
 interface VerdictCopy {
@@ -12,6 +12,8 @@ interface VerdictCopy {
   sourcesNote: string; insufficientNote: string; partialNote: string; partialScopeNote: string;
   someSupportedNote: string; sourcesDifferNote: string; opinionsOnlyNote: string; noClaimsNote: string;
   methodNote: string;
+  /** The bank's table answered by itself: no model and no search took part. */
+  tableNote: string;
   /** No source conclusion. */
   checkFailed: string; checkFailedNote: string;
   noConclusion: string; noConclusionNote: string;
@@ -49,6 +51,7 @@ export const verdictCopy: Record<AppLocale, VerdictCopy> = {
     opinionsOnlyNote: "Opinions and value judgements cannot be confirmed or refuted by sources, so there is no conclusion.",
     noClaimsNote: "The text has no factual claims that can be compared with sources.",
     methodNote: "An AI model identified the claims and compared them with sources found by web search. The quotes were checked by software against excerpts of the pages found.",
+    tableNote: "The number was compared with the Central Bank's table by software. No AI model or web search took part.",
     checkFailed: "Source check did not finish",
     checkFailedNote: "This is not a conclusion about whether the claim is true. Try again later.",
     noConclusion: "No source-based conclusion",
@@ -92,6 +95,7 @@ export const verdictCopy: Record<AppLocale, VerdictCopy> = {
     opinionsOnlyNote: "Мнения и оценки нельзя подтвердить или опровергнуть источниками, поэтому вывода нет.",
     noClaimsNote: "В тексте не нашлось утверждений о фактах, которые можно сверить с источниками.",
     methodNote: "Утверждения выделила и сопоставила с найденными в интернете источниками ИИ-модель. Цитаты программно сверены с фрагментами найденных страниц.",
+    tableNote: "Число сверила с таблицей Центрального банка сама программа. ИИ-модель и поиск в интернете не использовались.",
     checkFailed: "Проверка по источникам не завершилась",
     checkFailedNote: "Это не вывод об истинности утверждения. Повторите проверку позже.",
     noConclusion: "Нет вывода по источникам",
@@ -135,6 +139,7 @@ export const verdictCopy: Record<AppLocale, VerdictCopy> = {
     opinionsOnlyNote: "Fikr va baholarni manbalar bilan tasdiqlab yoki rad etib bo‘lmaydi, shuning uchun xulosa yo‘q.",
     noClaimsNote: "Matnda manbalar bilan solishtirsa bo‘ladigan faktga oid da’volar topilmadi.",
     methodNote: "Da’volarni sun’iy intellekt modeli ajratib, internetda topilgan manbalar bilan solishtirdi. Iqtiboslar topilgan sahifalar parchalari bilan dastur orqali solishtirildi.",
+    tableNote: "Raqam Markaziy bank jadvali bilan dastur orqali solishtirildi. Sun’iy intellekt modeli va internet qidiruvi ishlatilmadi.",
     checkFailed: "Manbalar bo‘yicha tekshiruv yakunlanmadi",
     checkFailedNote: "Bu da’voning rostligi haqida xulosa emas. Keyinroq qayta urinib ko‘ring.",
     noConclusion: "Manbalar bo‘yicha xulosa yo‘q",
@@ -199,3 +204,7 @@ export const unavailableReasonCopy: Record<AppLocale, Record<GeminiUnavailableRe
     "upstream-error": "Sun’iy intellekt modeli vaqtincha ishlamayapti.",
   },
 };
+
+/** How the answer was reached, in words that are true for who gave it. */
+export const methodNoteOf = (model: string, locale: AppLocale) =>
+  model === RATE_TABLE_MODEL ? verdictCopy[locale].tableNote : verdictCopy[locale].methodNote;

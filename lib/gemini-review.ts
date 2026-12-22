@@ -83,3 +83,6 @@ export interface GeminiReviewRequestOptions {
   useGemini?: boolean;
   locale?: AppLocale;
 }
+
+/** Named as the model when the Central Bank's table gave the answer without any model. */
+export const RATE_TABLE_MODEL = "cbu-rate-table";

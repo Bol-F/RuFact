@@ -3,6 +3,7 @@
 // one this file knows. One word more ("almost", "rose to", a commercial bank's name, "not") and the text goes the usual way.
 import { MAX_CORRECTION_LENGTH } from "../../claim-evidence.ts";
 import { isSingleShortStatement } from "../../claim-text.ts";
+import { RATE_TABLE_MODEL } from "../../gemini-review.ts";
 import type { AppLocale } from "../../i18n";
 import { dateMentions } from "../../verify/language/dates.ts";
 import { extractNumbers } from "../../verify/extractors.ts";
@@ -96,7 +97,7 @@ export async function answerRate(question: Question, locale: AppLocale, circuit?
   const correction = page.content.split(". ")[0].slice(0, MAX_CORRECTION_LENGTH);
   const explanation = (same ? agrees : differs)[locale](table.line, claim.date);
   return {
-    status: "complete", provider: "gemini", model: "cbu-rate-table", promptVersion: GEMINI_PROMPT_VERSION,
+    status: "complete", provider: "gemini", model: RATE_TABLE_MODEL, promptVersion: GEMINI_PROMPT_VERSION,
     label: same ? "REAL" : "FAKE", certainty: "high", explanation, warningSigns: [], coverage: "complete",
     claims: [{ id: "claim-1", quote, kind: "FACTUAL", assessment: same ? "SUPPORTED" : "CONTRADICTED", explanation, evidence,
       correction: same ? null : { text: `${correction}.`, evidence }, needsExternalVerification: false }],

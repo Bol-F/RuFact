@@ -1,6 +1,6 @@
 import type { AnalysisResponse } from "@/lib/api";
 import type { AppLocale } from "@/lib/i18n";
-import { verdictCopy } from "./verdict-copy.ts";
+import { methodNoteOf, verdictCopy } from "./verdict-copy.ts";
 import { describeVerdict, styleSignalQuotes } from "./verdict-presentation.ts";
 import { claimAssessmentCopy, claimCopy, claimKindCopy } from "./claim-copy.ts";
 import { resolveClaimEvidence, safeSourceHref } from "./claim-evidence.ts";
@@ -125,7 +125,7 @@ export function buildAnalysisReport({
     "",
     copy.important,
     copy.warning,
-    ...(result.geminiReview?.status === "complete" ? [verdictText.methodNote] : []),
+    ...(result.geminiReview?.status === "complete" ? [methodNoteOf(result.geminiReview.model, locale)] : []),
   );
 
   return `${lines.join("\n")}\n`;

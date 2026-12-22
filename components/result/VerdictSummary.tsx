@@ -7,7 +7,7 @@ import type { AnalysisResponse } from "@/lib/api";
 import { checkResultCopy } from "@/lib/check-result-copy";
 import { claimAssessmentCopy } from "@/lib/claim-copy";
 import type { AppLocale } from "@/lib/i18n";
-import { verdictCopy } from "@/lib/verdict-copy";
+import { methodNoteOf } from "@/lib/verdict-copy";
 import type { VerdictPresentation, VerdictTone } from "@/lib/verdict-presentation";
 import { GirihSeal } from "../GirihStar";
 import { CLAIM_STATE, STATE_ORDER } from "./claim-state";
@@ -92,7 +92,7 @@ export function VerdictSummary({ result, verdict, locale, resultAria, focusRef }
             </p>
           ) : null}
           <p className="mt-3 max-w-[72ch] text-[0.8125rem] leading-relaxed text-muted" data-method-note>
-            {verdictCopy[locale].methodNote}{" "}
+            {methodNoteOf(review.model, locale)}{" "}
             {/* A new tab: leaving this page would lose the result. */}
             <Link href="/model" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex items-center gap-1 rounded-sm font-semibold text-brand underline decoration-brand/40 underline-offset-2">
               {copy.methodLink}

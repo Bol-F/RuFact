@@ -5,7 +5,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { checkResultCopy } from "@/lib/check-result-copy";
 import { claimAssessmentCopy } from "@/lib/claim-copy";
 import { safeSourceHref } from "@/lib/claim-evidence";
-import type { GeminiClaim, GeminiReviewComplete } from "@/lib/gemini-review";
+import { RATE_TABLE_MODEL, type GeminiClaim, type GeminiReviewComplete } from "@/lib/gemini-review";
 import type { AppLocale } from "@/lib/i18n";
 import { layoutProofText } from "@/lib/proof-text";
 import { sourceDomain } from "@/lib/source-link";
@@ -142,7 +142,7 @@ export function SourceReview({ review, analyzedText, locale }: SourceReviewProps
           </ul>
         </section>
       ) : null}
-      {review.warningSigns.length || review.explanation ? (
+      {review.model !== RATE_TABLE_MODEL && (review.warningSigns.length || review.explanation) ? (
         <details className="group mt-4 rounded-[10px] border border-line bg-surface">
           <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[10px] px-3.5 text-[0.875rem] font-semibold text-ink marker:hidden">
             <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
