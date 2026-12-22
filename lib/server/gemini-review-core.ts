@@ -13,9 +13,8 @@ import { readBoundedText } from "./bounded-text.ts";
 import type { AppLocale } from "../i18n";
 import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDENCE_QUOTE_LENGTH, readClaimEvidence } from "../claim-evidence.ts";
 import { claimReach, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
-import { agreeingDate } from "./claim-dates.ts";
-import { agreeingFigure } from "./claim-figures.ts";
-import { oppositeWord } from "./claim-negation.ts";
+import { validateClaim } from "./claim-validator.ts";
+import { LANGUAGE_PACKS, type Lang, type LanguagePack } from "../verify/language/index.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
 import { RU_EN_SOURCE_GUIDANCE, UZBEK_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
@@ -70,8 +69,8 @@ interface ReviewRequest {
   officialIds?: readonly string[];
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
-  /** A claim stays SUPPORTED only if every year in it is named by a source it quotes. */
-  checkYears?: boolean;
+  /** The language of the text. Its pack reads the text's numbers and negations when a confirmation is checked by code. */
+  language?: Lang;
   /**
    * The last answer that will be asked for. A verdict with no passage behind it is then kept as
    * "not confirmed" instead of losing the whole answer.
@@ -86,36 +85,6 @@ export type JudgeRefusal = "shape" | "explanation" | "signs" | "claim-shape" | "
 export interface JudgeSeen { tokensIn: number; tokensOut: number; refusal?: JudgeRefusal }
 
 const amount = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0);
-
-// Years 1000-2099 written in digits.
-const yearsIn = (text: string) => new Set(text.match(/(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/g) ?? []);
-// A source may group digits: "1 500" or "1,500" is the "1500" of a claim.
-const ungrouped = (text: string) => text.replace(/(?<=\d)[ \u00a0\u202f.,](?=\d{3}(?!\d))/gu, "");
-
-/** Every year in the title, address and text of the sources these passages were taken from. */
-function yearsNamedBy(passages: readonly { sourceId: string }[], evidence: TavilyEvidence) {
-  const cited = new Set(passages.map(passage => passage.sourceId));
-  const words = evidence.sources.filter(source => cited.has(source.id)).map(source => `${source.title} ${source.url} ${source.content}`).join(" ");
-  return yearsIn(`${words} ${ungrouped(words)}`);
-}
-
-const yearNotQuoted: Record<AppLocale, (years: string) => string> = {
-  uz: years => `Keltirilgan manbalarda matndagi yil topilmadi: ${years}. Shuning uchun da’vo tasdiqlanmadi.`,
-  ru: years => `В процитированных источниках нет года из текста: ${years}. Поэтому утверждение не подтверждено.`,
-  en: years => `The quoted sources do not contain the year from the text: ${years}. So the claim is not confirmed.`,
-};
-
-const oppositeWords: Record<AppLocale, (claim: string, source: string) => string> = {
-  uz: (claim, source) => `Da’voda «${claim}» deyilgan, keltirilgan manba parchasida esa «${source}». Bu qarama-qarshi ma’no, shuning uchun da’vo tasdiqlanmadi.`,
-  ru: (claim, source) => `В утверждении сказано «${claim}», а в цитате из источника — «${source}». Это противоположный смысл, поэтому утверждение не подтверждено.`,
-  en: (claim, source) => `The claim says "${claim}", but the quoted source passage says "${source}". That is the opposite meaning, so the claim is not confirmed.`,
-};
-
-const nothingQuoted: Record<AppLocale, string> = {
-  uz: "Tekshiruvda manbalardan bu da’voni tasdiqlaydigan yoki rad etadigan aniq parcha keltirilmadi. Shuning uchun da’vo tasdiqlanmadi.",
-  ru: "Проверка не привела из источников точной цитаты, которая подтверждает или опровергает это утверждение. Поэтому оно не подтверждено.",
-  en: "The check quoted no exact passage from the sources that confirms or refutes this claim. So the claim is not confirmed.",
-};
 
 const otherEvent: Record<AppLocale, string> = {
   uz: "Topilgan parchalar aynan shu da’vo haqida ekani aniq emas: ular o‘xshash, lekin boshqa voqea haqida bo‘lishi mumkin. Shuning uchun da’vo yolg‘on deb belgilanmadi va tasdiqlanmadi ham.",
@@ -135,24 +104,6 @@ export function withdrawContradictions(assessment: GeminiAssessmentComplete, ids
     explanation: summarizeValidatedClaims(claims, coverage, locale),
   };
 }
-
-const moreExactDate: Record<AppLocale, (date: string) => string> = {
-  uz: date => `Manbada aniqroq sana keltirilgan: ${date}. U da’vodagi sanaga mos keladi, shuning uchun da’vo tasdiqlanadi.`,
-  ru: date => `Источник называет более точную дату: ${date}. Она согласуется с датой в утверждении, поэтому утверждение подтверждается.`,
-  en: date => `The source gives a more exact date: ${date}. It agrees with the date in the claim, so the claim is supported.`,
-};
-
-const sameFigure: Record<AppLocale, (figure: string) => string> = {
-  uz: figure => `Manbada aniqroq raqam keltirilgan: ${figure}. Da’vodagi raqam shu raqamning yaxlitlangani, shuning uchun da’vo tasdiqlanadi.`,
-  ru: figure => `Источник называет более точное число: ${figure}. В утверждении оно округлено, поэтому утверждение подтверждается.`,
-  en: figure => `The source gives a more exact number: ${figure}. The claim rounds it, so the claim is supported.`,
-};
-
-const roundedFigure: Record<AppLocale, (figure: string) => string> = {
-  uz: figure => `Manbada bu raqam yaxlitlab berilgan: ${figure}. U da’voga zid emas, lekin aniq raqamni tasdiqlamaydi.`,
-  ru: figure => `Источник даёт это число округлённо: ${figure}. Оно не противоречит утверждению, но точное число не подтверждает.`,
-  en: figure => `The source gives this number rounded: ${figure}. It does not contradict the claim, but it does not confirm the exact number.`,
-};
 
 const outputLanguage: Record<AppLocale, string> = {
   uz: "Uzbek (use the same Latin or Cyrillic script as the user's text)",
@@ -395,7 +346,7 @@ function parseAssessment(
   sourceText: string,
   evidence: TavilyEvidence,
   locale: AppLocale,
-  checkYears: boolean,
+  pack: LanguagePack | null,
   acceptUnquoted = false,
   referenceIds: readonly string[] = [],
   /** Told why the answer was refused: one of a few fixed words, never anything from the text. */
@@ -516,61 +467,22 @@ function parseAssessment(
       }
     }
 
-    // Gemini still calls "in April 2023" false when a source says "30 April 2023", although it is told
-    // not to. Its own replacement gives it away: the claim again, with only a more exact date. A quoted
-    // passage must state that date; then the claim is supported and the replacement is not published.
-    const stating = correction
-      ? [...correction.evidence, ...passages].filter(passage => agreeingDate(quote, correction.text, [passage.quote]))
-      : [];
-    const exactDate = correction && stating.length ? agreeingDate(quote, correction.text, [stating[0].quote]) : null;
-    const cited = exactDate
-      ? [...stating, ...passages].filter((passage, at, all) =>
-        all.findIndex(other => other.sourceId === passage.sourceId && other.quote === passage.quote) === at).slice(0, MAX_CLAIM_EVIDENCE)
-      : passages;
-    // A more exact date quoted for the replacement is a passage of its own, so that claim is not unquoted.
-    const bare = unquoted && !exactDate;
-    // The same with a figure: "448,978" is not false because the source rounds it to "448.9 thousand".
-    const figure = correction && !exactDate && !bare
-      ? agreeingFigure(quote, correction.text, passages.map(passage => passage.quote)) : null;
-    const judged: GeminiClaimAssessment = exactDate || figure?.confirms ? "SUPPORTED" : bare || figure ? "UNVERIFIED" : item.assessment;
-    reversed ||= exactDate !== null || figure !== null;
-
-    // Gemini has called a claim supported although its year was wrong, so the year must be in the
-    // sources it quoted. This only ever takes a confirmation away.
-    const words = cited.map(passage => passage.quote).join(" ");
-    const quoted = yearsIn(`${words} ${ungrouped(words)}`);
-    const unquotedYears = checkYears && judged === "SUPPORTED"
-      ? [...yearsIn(quote)].filter(year => !quoted.has(year))
-      : [];
-    // News names the day and leaves out the year: "27 October", "this year". The year may then stand anywhere in
-    // the source the passage came from. A year that source never names still takes the confirmation away, and so does
-    // a passage that names another year itself: "on 5 September 2023" says nothing about 2024, whatever the page's date.
-    const claimYears = yearsIn(quote);
-    const silent = [...quoted].every(year => claimYears.has(year));
-    const named = unquotedYears.length && silent ? yearsNamedBy(cited, evidence) : quoted;
-    const missing = unquotedYears.filter(year => !named.has(year));
-    mended ||= unquotedYears.length > 0 && !missing.length;
-    // The same for a negation: "joylashmagan" is not confirmed by a passage that says "joylashgan".
-    const opposite = checkYears && judged === "SUPPORTED" && !missing.length
-      ? oppositeWord(quote, cited.map(passage => passage.quote))
-      : null;
-    const assessment: GeminiClaimAssessment = missing.length || opposite ? "UNVERIFIED" : judged;
-    downgraded ||= missing.length > 0 || opposite !== null || bare;
+    const checked = validateClaim({ quote, assessment: item.assessment, explanation: claimExplanation, passages, correction, unquoted }, { evidence, pack, locale });
+    mended ||= checked.mended;
+    reversed ||= checked.reversed;
+    downgraded ||= checked.downgraded;
 
     claims.push({
       id: `claim-${index + 1}`,
       quote,
       kind: item.kind,
-      assessment,
-      explanation: missing.length ? yearNotQuoted[locale](missing.join(", "))
-        : opposite ? oppositeWords[locale](opposite.claim, opposite.source)
-        : exactDate ? moreExactDate[locale](exactDate)
-        : figure ? (figure.confirms ? sameFigure : roundedFigure)[locale](figure.figure) : bare ? nothingQuoted[locale] : claimExplanation,
-      evidence: cited,
-      correction: exactDate || figure || bare ? null : correction,
+      assessment: checked.assessment,
+      explanation: checked.explanation,
+      evidence: checked.evidence,
+      correction: checked.correction,
       needsExternalVerification:
         item.kind === "FACTUAL" &&
-        (assessment === "MIXED" || assessment === "UNVERIFIED"),
+        (checked.assessment === "MIXED" || checked.assessment === "UNVERIFIED"),
     });
   }
 
@@ -696,7 +608,7 @@ export async function requestGeminiAssessment({
   referenceIds = [],
   officialIds = [],
   wordingWarnings = [],
-  checkYears = false,
+  language,
   acceptUnquoted = false,
   observe,
 }: ReviewRequest): Promise<GeminiAssessment> {
@@ -785,7 +697,7 @@ export async function requestGeminiAssessment({
       }
       if (seen.refusal) return unavailable("invalid-response");
 
-      return parseAssessment(parsed, model, text, evidence, locale, checkYears, acceptUnquoted, referenceIds, refuse) ?? unavailable("invalid-response");
+      return parseAssessment(parsed, model, text, evidence, locale, language ? LANGUAGE_PACKS[language] : null, acceptUnquoted, referenceIds, refuse) ?? unavailable("invalid-response");
     } finally {
       observe?.(seen);
     }

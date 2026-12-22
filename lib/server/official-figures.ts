@@ -2,7 +2,7 @@ import { cyrillicToLatin1995 } from "../verify/uz-script.ts";
 import { tashkentDate } from "../verify/temporal.ts";
 import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
-import { dateMentions, monthsIn } from "./claim-dates.ts";
+import { dateMentions, monthsIn } from "../verify/language/dates.ts";
 import type { ReferencePage } from "./wikipedia-search.ts";
 
 /**

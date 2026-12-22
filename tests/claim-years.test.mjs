@@ -86,14 +86,15 @@ test("a year that the quoted source does not name still takes the confirmation a
   }
 });
 
-test("the year rule leaves other verdicts and other languages as they were", async () => {
+test("the year rule leaves other verdicts as they were and holds in every language", async () => {
   const contradicted = await check({ text: WRONG, assessment: "CONTRADICTED" });
   assert.equal(contradicted.claims[0].assessment, "CONTRADICTED");
   assert.equal(contradicted.label, "FAKE");
+  // It used to be asked of Uzbek text only. One engine asks the same evidence of every language.
   for (const inputLanguage of ["ru", "en", "unknown"]) {
     const other = await check({ text: WRONG, inputLanguage });
-    assert.equal(other.claims[0].assessment, "SUPPORTED", inputLanguage);
-    assert.equal(other.label, "REAL", inputLanguage);
+    assert.equal(other.claims[0].assessment, "UNVERIFIED", inputLanguage);
+    assert.equal(other.label, "UNSURE", inputLanguage);
   }
 });
 

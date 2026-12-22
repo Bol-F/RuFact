@@ -159,3 +159,24 @@ export function agreeingDate(claim: string, replacement: string, passages: reado
     date.year === exact.year && date.month === exact.month && (exact.day === undefined || date.day === exact.day)));
   return stated ? replacement.slice(exact.start, exact.end).trim() : null;
 }
+
+/**
+ * The passages give the claim's date with one part of it changed: another day of the same month, or the same day of
+ * another month. Null when a passage gives the claim's own date too, or gives no date that near. A date used as a
+ * limit ("until 1 May") is left to the model.
+ */
+export function neighbouringDate(claim: string, passages: readonly string[]): { claim: string; source: string } | null {
+  const said = dateMentions(claim);
+  if (said.length !== 1 || said[0].day === undefined || isLimit(claim, said[0])) return null;
+  const [date] = said;
+  let other: string | null = null;
+  for (const passage of passages) {
+    for (const found of dateMentions(passage)) {
+      if (found.year !== date.year || found.month === undefined) continue;
+      const sameMonth = found.month === date.month, sameDay = found.day === date.day;
+      if (sameMonth && (sameDay || found.day === undefined)) return null;
+      if (found.day !== undefined && (sameMonth || sameDay) && !isLimit(passage, found)) other ??= passage.slice(found.start, found.end).trim();
+    }
+  }
+  return other ? { claim: claim.slice(date.start, date.end).trim(), source: other } : null;
+}

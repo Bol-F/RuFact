@@ -115,7 +115,7 @@ export interface NumberHit {
 
 const NUMBER = String.raw`(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)`;
 const SCALE = "(ming|минг|тыс\\.?|thousand|mln\\.?|million|млн\\.?|миллион\\p{L}*|mlrd\\.?|milliard|млрд\\.?|миллиард\\p{L}*|billion|bn|trln\\.?|trillion|трлн\\.?)";
-const UNITS = "(söm|som|sum|сум|сўм|uzs|dollar|доллар\\p{L}*|usd|yevro|evro|евро|eur|rubl|рубл\\p{L}*|rub|foiz|фоиз|protsent|процент\\p{L}*|percent|%|\\$|€|₽)";
+const UNITS = "(söm|soums?|som|sums?|сум(?:ов|а|у|ы|ам|ами|ах)?|сўм|uzs|dollars?|доллар\\p{L}*|usd|yevro|evro|евро|euros?|eur|rubl|rou?bles?|рубл\\p{L}*|rub|foiz|фоиз|protsent|процент\\p{L}*|percent|%|\\$|€|₽)";
 const APPROX = "(qariyb|taxminan|deyarli|salkam|kamida|около|почти|примерно|порядка|более|свыше|менее|не\\s+менее|about|around|nearly|almost|approximately|over|more\\s+than|less\\s+than|at\\s+least|up\\s+to)";
 const SUF_N = "(?:ta)?(?:gaça|ga|dan|da|ni|lik|dir|ning)?";
 const NUMBER_RE = new RegExp(
@@ -148,10 +148,10 @@ export function parseNumber(raw: string): number[] {
 function canonicalUnit(unit: string | undefined, symbol: string | undefined): string | undefined {
   const x = (symbol?.trim() || unit || "").toLowerCase();
   if (!x) return undefined;
-  if (/^(söm|som|sum|сум|сўм|uzs)$/u.test(x)) return "UZS";
+  if (/^(söm|soums?|som|sums?|сум(?:ов|а|у|ы|ам|ами|ах)?|сўм|uzs)$/u.test(x)) return "UZS";
   if (/^(dollar|доллар|usd|\$)/u.test(x)) return "USD";
   if (/^(yevro|evro|евро|eur|€)/u.test(x)) return "EUR";
-  if (/^(rubl|рубл|rub|₽)/u.test(x)) return "RUB";
+  if (/^(rou?bl|рубл|rub|₽)/u.test(x)) return "RUB";
   return "%";
 }
 

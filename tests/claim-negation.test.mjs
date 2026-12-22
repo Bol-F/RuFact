@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { oppositeWord } from "../lib/server/claim-negation.ts";
+import { oppositeWord } from "../lib/verify/language/negation.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.

@@ -198,7 +198,7 @@ export async function requestAnalysisAssessment({
       wordingWarnings,
       officialIds: idsAfter(found, checked),
       referenceIds: idsAfter(checked, evidence),
-      checkYears: inputLanguage === "uz",
+      language: searchLanguage,
       acceptUnquoted: last,
       observe: seen => {
         const name = askedModel === model ? "main" : "backup";

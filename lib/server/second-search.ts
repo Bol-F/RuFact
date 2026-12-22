@@ -1,8 +1,8 @@
 import type { GeminiAssessment } from "./gemini-review-core.ts";
 import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
-import { dateMentions, monthsIn } from "./claim-dates.ts";
-import { figuresIn } from "./claim-figures.ts";
+import { dateMentions, monthsIn } from "../verify/language/dates.ts";
+import { figuresIn } from "../verify/language/figures.ts";
 import type { TavilyEvidence, TavilyRequest } from "./tavily-search.ts";
 
 /**

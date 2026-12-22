@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { agreeingDate, dateMentions } from "../lib/server/claim-dates.ts";
+import { agreeingDate, dateMentions } from "../lib/verify/language/dates.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.

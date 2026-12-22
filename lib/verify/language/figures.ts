@@ -1,4 +1,4 @@
-import { wordsOf } from "./claim-dates.ts";
+import { wordsOf } from "./dates.ts";
 
 // "448,978 km²" and "448,9 ming km²" are one figure, written out and written short. Gemini called the first
 // false because an official page gives the second, and telling it so in the prompt did not help.
