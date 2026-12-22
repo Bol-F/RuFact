@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT, isStarsAmount } from "../lib/support.ts";
+import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT, isStarsAmount } from "#src/modules/billing/domain/support.ts";
 import {
   createSupportService, createTelegramSupportProvider, safeSupportContactUrl, supportAvailabilityFromEnvironment,
   supportReference, supportBotId, supportPaymentCopy, SUPPORT_PAYLOAD_PREFIX, SUPPORT_PENDING_USABLE_MS,
   SUPPORT_PENDING_RETENTION_SECONDS, SUPPORT_RECEIPT_RETENTION_SECONDS, SUPPORT_THANKS_LEASE_MS,
-} from "../lib/server/support-core.ts";
+} from "#src/modules/billing/application/support-service.ts";
 import {
   createRedisSupportStore, SUPPORT_APPROVE_SCRIPT, SUPPORT_PAYMENT_SCRIPT,
   SUPPORT_THANKED_SCRIPT, SUPPORT_RELEASE_THANKS_SCRIPT,
-} from "../lib/server/support-store.ts";
+} from "#src/modules/billing/infrastructure/support-store.ts";
 
 const ref = "A".repeat(32);
 const anotherRef = "B".repeat(32);

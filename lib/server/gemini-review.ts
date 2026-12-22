@@ -15,7 +15,7 @@ import { createCircuit } from "./circuit";
 import { answerRate } from "./evidence/rate-answer";
 import { reviewedFactsProvider } from "./evidence/reviewed-facts";
 import { OFFICIAL_PROVIDERS } from "./official-figures";
-import { takeFromPaidPool } from "./plan-gate";
+import { takeFromPaidPool } from "#src/modules/billing/server/plan-gate.ts";
 import { reserveMonthlyCredit, reserveSecondSearch } from "./rate-limit";
 import { languageLabel, telemetryBatch } from "./telemetry";
 import { requestUzbekWarnings } from "./uzbek-style-core";

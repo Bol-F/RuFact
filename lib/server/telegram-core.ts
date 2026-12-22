@@ -9,7 +9,7 @@ import { claimCopy } from "../claim-copy.ts";
 import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "../claim-evidence.ts";
 import type { GeminiClaim } from "../gemini-review";
 import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim, type ArithmeticClaimResult } from "../arithmetic.ts";
-import { isStarsAmount } from "../support.ts";
+import { isStarsAmount } from "#src/modules/billing/domain/support.ts";
 import { parseChannelForward, resolveTelegramOrigin } from "../verify/telegram-origin.ts";
 import { tashkentDate } from "../verify/temporal.ts";
 import { REGISTRY_ENTRIES } from "../verify/registry/registry.generated.ts";

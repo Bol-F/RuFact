@@ -3,7 +3,7 @@ import type { Redis } from "@upstash/redis";
 import {
   SUPPORT_PENDING_RETENTION_SECONDS, SUPPORT_RECEIPT_RETENTION_SECONDS, SUPPORT_THANKS_LEASE_MS,
   type SupportStore, type SupportTransaction,
-} from "./support-core.ts";
+} from "../application/support-service.ts";
 
 // Every state transition is one bounded atomic script; no read/modify/write race.
 export const SUPPORT_APPROVE_SCRIPT = `-- rufact-support-approve-v1

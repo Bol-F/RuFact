@@ -7,7 +7,7 @@ import {
   SUPPORT_PAYMENT_SCRIPT,
   SUPPORT_RELEASE_THANKS_SCRIPT,
   SUPPORT_THANKED_SCRIPT,
-} from "../lib/server/support-store.ts";
+} from "#src/modules/billing/infrastructure/support-store.ts";
 
 export const DIAGNOSTIC_TTL_SECONDS = 300;
 const DIAGNOSTIC_PREFIX = /^rufact:support-diagnostic:[a-f0-9]{48}:$/u;

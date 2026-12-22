@@ -2,7 +2,7 @@
 
 import { GirihStar } from "#src/shared/ui/GirihStar.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
-import { SignInButton } from "../../../../components/SignInButton.tsx";
+import { SignInButton } from "#src/modules/account/ui/SignInButton.tsx";
 
 const headlines = {
   uz: "Matnni tekshiring",

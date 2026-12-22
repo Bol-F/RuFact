@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
-import { clearedSessionCookieHeader } from "@/lib/server/session";
+import { clearedSessionCookieHeader } from "#src/modules/account/server/session.ts";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };

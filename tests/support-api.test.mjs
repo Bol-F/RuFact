@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getTranslations } from "../lib/i18n.ts";
 import { supportCopy } from "../lib/support-copy.ts";
-import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "../lib/support.ts";
+import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "#src/modules/billing/domain/support.ts";
 
-import { handleSupportStarsRequest } from "../lib/server/support-http.ts";
-import { SupportError } from "../lib/server/support-core.ts";
+import { handleSupportStarsRequest } from "#src/modules/billing/server/support-http.ts";
+import { SupportError } from "#src/modules/billing/application/support-service.ts";
 import { rateLimitSupportRequest, rateLimitTelegramSupport } from "../lib/server/rate-limit.ts";
 
 function request(body = { amount: 100, locale: "uz" }, headers = {}, method = "POST") {

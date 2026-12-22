@@ -5,7 +5,7 @@ import { LanguageProvider } from "#src/shared/ui/LanguageProvider.tsx";
 import { Mascot } from "#src/modules/mascot/ui/Mascot.tsx";
 import { PreferencesProvider } from "#src/shared/ui/PreferencesProvider.tsx";
 import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "#src/shared/client/preferences.ts";
-import { historyAvailable } from "@/lib/server/history";
+import { historyAvailable } from "#src/modules/account/server/history.ts";
 import "./globals.css";
 import "./shared-ui.css";
 import "./girih.css";

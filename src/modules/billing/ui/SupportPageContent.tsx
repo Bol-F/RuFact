@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Clock3, ExternalLink, LoaderCircle, LockK
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { copyText } from "#src/shared/client/copy-text.ts";
-import { isStarsAmount, STARS_AMOUNTS, STARS_MAX_AMOUNT, STARS_MIN_AMOUNT, type StarsAmount, type SupportAvailability } from "@/lib/support";
+import { isStarsAmount, STARS_AMOUNTS, STARS_MAX_AMOUNT, STARS_MIN_AMOUNT, type StarsAmount, type SupportAvailability } from "../domain/support.ts";
 import { useFeedback } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 

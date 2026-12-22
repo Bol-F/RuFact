@@ -1,6 +1,6 @@
 import type { Redis } from "@upstash/redis";
-import { HISTORY_RETENTION_SECONDS } from "../history-cloud.ts";
-import type { HistoryStore } from "./history-core.ts";
+import { HISTORY_RETENTION_SECONDS } from "../client/history-cloud.ts";
+import type { HistoryStore } from "../application/history-service.ts";
 
 const REQUESTS_PER_MINUTE = 60;
 /** The database is a free plan shared with the rate limiter and payments, so history must stay bounded. */

@@ -6,13 +6,13 @@ import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } fro
 import { redisCredentials, rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "./telegram-ui";
-import { loginBotUsername } from "./history";
-import { sessionSecret } from "./session";
+import { loginBotUsername } from "#src/modules/account/server/history.ts";
+import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { getAiChatReply } from "./ai-chat";
-import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "./support";
-import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "./plans";
-import { gateSourceCheck } from "./plan-gate";
-import { isPlanPayload } from "./plans-core";
+import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "#src/modules/billing/server/support.ts";
+import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "#src/modules/billing/server/plans.ts";
+import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
+import { isPlanPayload } from "#src/modules/billing/application/plan-service.ts";
 import { readBooleanFlag } from "../verify/flags";
 import { tashkentDate } from "../verify/temporal";
 

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { isAppLocale } from "@/lib/i18n";
-import { FREE_LIMITS, PLANS, PLAN_DURATION_DAYS, PLAN_IDS, limitsFor } from "@/lib/plans";
-import { createPlanInvoice, planEntitlementOf, plansEnabled } from "@/lib/server/plans";
-import { PlanError } from "@/lib/server/plans-core";
+import { FREE_LIMITS, PLANS, PLAN_DURATION_DAYS, PLAN_IDS, limitsFor } from "#src/modules/billing/domain/plans.ts";
+import { createPlanInvoice, planEntitlementOf, plansEnabled } from "#src/modules/billing/server/plans.ts";
+import { PlanError } from "#src/modules/billing/application/plan-service.ts";
 import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
-import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "@/lib/server/session";
+import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";

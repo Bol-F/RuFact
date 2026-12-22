@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, ChevronDown, History, Monitor, Moon, RotateCcw, ShieldCheck, SlidersHorizontal, Sun, Trash2, X } from "lucide-react";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AccountLink } from "../../../../components/AccountLink.tsx";
+import { AccountLink } from "#src/modules/account/ui/AccountLink.tsx";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { ANALYSIS_HISTORY_MAX_ITEMS, type AnalysisHistoryEntry } from "@/lib/analysis-history";
 import { localeTags } from "@/lib/i18n";

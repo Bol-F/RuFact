@@ -1,8 +1,8 @@
-import type { AppLocale } from "../i18n.ts";
-import { isStarsAmount } from "../support.ts";
-import { BodyTooLargeError, readBoundedText } from "./bounded-text.ts";
-import { SupportError } from "./support-core.ts";
-import type { AnalysisRateLimit } from "./rate-limit.ts";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import { isStarsAmount } from "../domain/support.ts";
+import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
+import { SupportError } from "../application/support-service.ts";
+import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 
 interface SupportHttpDependencies {
   enabled: () => boolean;

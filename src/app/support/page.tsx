@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Footer } from "#src/modules/site/ui/Footer.tsx";
 import { Header } from "#src/modules/site/ui/Header.tsx";
-import { SupportPageContent } from "@/components/SupportPageContent";
-import { getSupportAvailability } from "@/lib/server/support";
+import { SupportPageContent } from "#src/modules/billing/ui/SupportPageContent.tsx";
+import { getSupportAvailability } from "#src/modules/billing/server/support.ts";
 import "./support.css";
 
 export const metadata: Metadata = {

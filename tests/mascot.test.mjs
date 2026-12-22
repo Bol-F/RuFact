@@ -11,7 +11,7 @@ test("mascot settings are off by default and ignore unknown or broken values", (
 });
 
 test("an avatar only ever holds known parts and survives a round trip", async () => {
-  const { AVATAR_COMBINATIONS, avatarCode, parseAvatar, randomAvatar } = await import("../lib/avatar.ts");
+  const { AVATAR_COMBINATIONS, avatarCode, parseAvatar, randomAvatar } = await import("#src/modules/account/domain/avatar.ts");
   for (const bad of [null, "", "1", "navy.8.sharp.ring.star", "url(x).8.sharp.ring.star.gold"]) assert.equal(parseAvatar(bad), null);
   const last = randomAvatar(choices => choices - 1);
   assert.deepEqual(parseAvatar(avatarCode(last)), last);

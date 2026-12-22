@@ -1,7 +1,7 @@
-import { accountCopy } from "./account-copy.ts";
+import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import type { ChatPage } from "./chat";
 import { getTranslations, type AppLocale } from "./i18n.ts";
-import { plansCopy } from "./plans-copy.ts";
+import { plansCopy } from "#src/modules/billing/copy/plans-copy.ts";
 import { profileCopy } from "#src/modules/profile/copy/profile-copy.ts";
 
 /** The same names the menu uses, so the helper and the site never call a page two things. */

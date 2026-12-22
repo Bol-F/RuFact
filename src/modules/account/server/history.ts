@@ -1,11 +1,11 @@
 import "server-only";
 
-import { createHistoryService } from "./history-core";
-import { createRedisHistoryStore } from "./history-store";
-import { planNamespace, planRedis } from "./plans";
-import { redisCredentials } from "./rate-limit";
-import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "./session";
-import { supportBotId } from "./support-core";
+import { createHistoryService } from "../application/history-service.ts";
+import { createRedisHistoryStore } from "../infrastructure/history-store.ts";
+import { planNamespace, planRedis } from "#src/modules/billing/server/plans.ts";
+import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "./session.ts";
+import { supportBotId } from "#src/modules/billing/application/support-service.ts";
 
 /** Public bot name for the Telegram Login Widget, or null when it is missing or malformed. */
 export function loginBotUsername(env: NodeJS.ProcessEnv = process.env) {

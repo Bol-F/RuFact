@@ -2,13 +2,13 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import type { AppLocale } from "../i18n";
-import type { Entitlement } from "../plans";
-import { redisCredentials } from "./rate-limit";
-import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "./plans-core";
-import { createRedisPlanStore } from "./plans-store";
-import { sessionSecret } from "./session";
-import { createTelegramSupportProvider, supportBotId } from "./support-core";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { Entitlement } from "../domain/plans.ts";
+import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
+import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
+import { sessionSecret } from "#src/modules/account/server/session.ts";
+import { createTelegramSupportProvider, supportBotId } from "../application/support-service.ts";
 
 let redisClient: Redis | undefined;
 

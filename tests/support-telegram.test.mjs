@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, parseTelegramPaymentUpdate, parseTelegramUpdate } from "../lib/server/telegram-core.ts";
 import { telegramButtonCommand, telegramKeyboard, telegramSupportCopy } from "../lib/server/telegram-ui.ts";
-import { createSupportService, createTelegramSupportProvider, supportPaymentCopy } from "../lib/server/support-core.ts";
+import { createSupportService, createTelegramSupportProvider, supportPaymentCopy } from "#src/modules/billing/application/support-service.ts";
 import { telegramCommandRegistrations } from "../scripts/telegram-commands.mjs";
-import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "../lib/support.ts";
+import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "#src/modules/billing/domain/support.ts";
 
 const incoming = { updateId: 1, chatId: 123, messageId: 42, text: "/donate", language: "uz" };
 const ordinary = { update_id: 1, message: { message_id: 42, chat: { id: 123, type: "private" }, from: { id: 123, is_bot: false }, text: "A claim" } };

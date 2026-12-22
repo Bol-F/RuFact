@@ -1,6 +1,6 @@
-import { safeChatPages, safeChatSources } from "./chat.ts";
-import { CHAT_ID_KEY, CHAT_SESSION_KEY, parseChatSession, serializeChatSession, VISIBLE_TURN_LIMIT, type ChatTurn } from "./chat-session.ts";
-import { CHECK_DRAFT_KEY } from "./check-draft.ts";
+import { safeChatPages, safeChatSources } from "../../../../lib/chat.ts";
+import { CHAT_ID_KEY, CHAT_SESSION_KEY, parseChatSession, serializeChatSession, VISIBLE_TURN_LIMIT, type ChatTurn } from "../../../../lib/chat-session.ts";
+import { CHECK_DRAFT_KEY } from "../../../../lib/check-draft.ts";
 
 /** Account history: the shapes and limits shared by the browser and the server. */
 export const HISTORY_RETENTION_SECONDS = 30 * 24 * 60 * 60;
@@ -14,7 +14,7 @@ export interface CloudChat { id: string; at: number; turns: ChatTurn[] }
 export interface CloudHistory {
   available: boolean;
   signedIn: boolean;
-  /** This account's picture, see lib/avatar.ts. */
+  /** This account's picture, see src/modules/account/domain/avatar.ts. */
   avatar?: string;
   enabled: boolean;
   checks: CloudCheck[];

@@ -1,4 +1,4 @@
-import type { Avatar } from "@/lib/avatar";
+import type { Avatar } from "../domain/avatar.ts";
 
 const backgrounds: Record<Avatar["color"], string> = {
   navy: "#14294d", blue: "#1b4d8f", graphite: "#2f3a4a", teal: "#0f4c4a", burgundy: "#5b1f2e", forest: "#24432c", plum: "#3d2a52", umber: "#4d3422",

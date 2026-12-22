@@ -2,9 +2,9 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, ra
 import {
   HISTORY_MAX, HISTORY_RETENTION_SECONDS, historyPayload, isHistoryId,
   type CloudChat, type CloudCheck, type HistoryKind,
-} from "../history-cloud.ts";
-import { avatarCode, randomAvatar } from "../avatar.ts";
-import { parseChatSession } from "../chat-session.ts";
+} from "../client/history-cloud.ts";
+import { avatarCode, randomAvatar } from "../domain/avatar.ts";
+import { parseChatSession } from "../../../../lib/chat-session.ts";
 
 /** One hash per user: the field "on" is the consent, other fields are "<kind>:<id>" → "<ms>|<ciphertext>". */
 export interface HistoryStore {

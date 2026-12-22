@@ -2,14 +2,14 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import type { AppLocale } from "../i18n";
-import type { SupportAvailability } from "../support";
-import { redisCredentials } from "./rate-limit";
-import { createRedisSupportStore } from "./support-store";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { SupportAvailability } from "../domain/support.ts";
+import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { createRedisSupportStore } from "../infrastructure/support-store.ts";
 import {
   createSupportService, createTelegramSupportProvider, supportAvailabilityFromEnvironment, supportBotId, SupportError,
   type SupportPreCheckoutEvent, type SupportSuccessfulPaymentEvent,
-} from "./support-core";
+} from "../application/support-service.ts";
 
 let redisClient: Redis | undefined;
 

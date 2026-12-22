@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { chatCopy } from "../../lib/chat-copy";
 import { getTranslations } from "../../lib/i18n";
-import { plansCopy } from "../../lib/plans-copy";
+import { plansCopy } from "#src/modules/billing/copy/plans-copy.ts";
 import { changeLanguage, chooseProfileOption, openProfile, type Locale } from "./helpers/language";
 
 // Browser plugin not available. Use the repository's isolated Playwright fixture;

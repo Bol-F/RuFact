@@ -1,6 +1,6 @@
-import type { AppLocale } from "../i18n.ts";
-import { isStarsAmount, type StarsAmount, type SupportAvailability } from "../support.ts";
-import { readBoundedText } from "./bounded-text.ts";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import { isStarsAmount, type StarsAmount, type SupportAvailability } from "../domain/support.ts";
+import { readBoundedText } from "../../../../lib/server/bounded-text.ts";
 
 export const SUPPORT_PENDING_USABLE_MS = 15 * 60 * 1000;
 export const SUPPORT_PENDING_RETENTION_SECONDS = 24 * 60 * 60;

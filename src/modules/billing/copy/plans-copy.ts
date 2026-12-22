@@ -1,4 +1,4 @@
-import type { AppLocale } from "./i18n";
+import type { AppLocale } from "../../../../lib/i18n.ts";
 
 export const plansCopy = {
   uz: {

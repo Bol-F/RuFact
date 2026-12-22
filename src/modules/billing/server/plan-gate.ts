@@ -1,8 +1,8 @@
 import "server-only";
 
-import { limitsFor, type Entitlement } from "../plans";
-import { planNamespace, planRedis, paidDailyPool, plansEnabled, planEntitlementOf } from "./plans";
-import type { AnalysisRateLimit } from "./rate-limit";
+import { limitsFor, type Entitlement } from "../domain/plans.ts";
+import { planNamespace, planRedis, paidDailyPool, plansEnabled, planEntitlementOf } from "./plans.ts";
+import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const FREE_DAILY_DEFAULT = 3;

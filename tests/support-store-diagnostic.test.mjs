@@ -7,7 +7,7 @@ import {
 import {
   SUPPORT_APPROVE_SCRIPT, SUPPORT_PAYMENT_SCRIPT, SUPPORT_RELEASE_THANKS_SCRIPT,
   SUPPORT_THANKED_SCRIPT,
-} from "../lib/server/support-store.ts";
+} from "#src/modules/billing/infrastructure/support-store.ts";
 
 const environment = { KV_REST_API_URL: "https://diagnostic.upstash.io", KV_REST_API_TOKEN: "synthetic-test-token" };
 

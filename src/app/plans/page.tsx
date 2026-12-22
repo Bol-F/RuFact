@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Footer } from "#src/modules/site/ui/Footer.tsx";
 import { Header } from "#src/modules/site/ui/Header.tsx";
-import { PlansPageContent } from "@/components/PlansPageContent";
+import { PlansPageContent } from "#src/modules/billing/ui/PlansPageContent.tsx";
 import "./plans.css";
 
 export const metadata: Metadata = {

@@ -2,8 +2,8 @@
 
 import { Send } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
-import { forgetTabChat } from "@/lib/history-cloud";
-import { markSignInStarted, takeSignInStarted } from "@/lib/sign-in-start";
+import { forgetTabChat } from "../client/history-cloud.ts";
+import { markSignInStarted, takeSignInStarted } from "../client/sign-in-start.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const FIELDS = ["id", "first_name", "last_name", "username", "photo_url", "auth_date", "hash"];

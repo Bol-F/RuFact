@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { isHistoryId, isHistoryKind } from "@/lib/history-cloud";
+import { isHistoryId, isHistoryKind } from "#src/modules/account/client/history-cloud.ts";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
-import { historyService, signedInUser } from "@/lib/server/history";
-import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "@/lib/server/session";
+import { historyService, signedInUser } from "#src/modules/account/server/history.ts";
+import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "#src/modules/account/server/session.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";

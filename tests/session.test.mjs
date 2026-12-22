@@ -3,7 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
 import {
   issueSession, readSession, readCookie, sessionCookieHeader, verifyTelegramLogin, LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS,
-} from "../lib/server/session.ts";
+} from "#src/modules/account/server/session.ts";
 
 const secret = "s".repeat(40);
 const NOW = 1_800_000_000_000;
@@ -61,7 +61,7 @@ test("Telegram login is accepted only when signed by this bot and fresh", () => 
 });
 
 test("sign-in completes by itself only with this browser's own code, once and in time", async () => {
-  const { markSignInStarted, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("../lib/sign-in-start.ts");
+  const { markSignInStarted, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   assert.equal(takeSignInStarted(storage, "mine", 1_000), false);

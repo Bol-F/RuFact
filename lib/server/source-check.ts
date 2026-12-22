@@ -6,9 +6,9 @@ import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured, type AssessmentOptions } from "./gemini-review";
 import type { GeminiAssessment } from "./gemini-review-core";
-import { gateSourceCheck } from "./plan-gate";
+import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
 import { rateLimitIdentifier, rateLimitInternetRequest } from "./rate-limit";
-import { readCookie, readSession, SESSION_COOKIE, sessionSecret } from "./session";
+import { readCookie, readSession, SESSION_COOKIE, sessionSecret } from "#src/modules/account/server/session.ts";
 
 const unavailable = (reason: GeminiReviewUnavailable["reason"]): GeminiReviewUnavailable => ({ status: "unavailable", provider: "gemini", reason });
 

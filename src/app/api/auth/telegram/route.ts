@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
-import { issueSession, sessionCookieHeader, sessionSecret, verifyTelegramLogin } from "@/lib/server/session";
+import { issueSession, sessionCookieHeader, sessionSecret, verifyTelegramLogin } from "#src/modules/account/server/session.ts";
 import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";

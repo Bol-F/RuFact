@@ -4,10 +4,10 @@ import { ArrowLeft, Check, ExternalLink, LoaderCircle, LogOut, Star } from "luci
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { localeTags } from "@/lib/i18n";
-import { plansCopy } from "@/lib/plans-copy";
-import { signOutHere } from "@/lib/sign-out";
+import { plansCopy } from "../copy/plans-copy.ts";
+import { signOutHere } from "#src/modules/account/client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
-import { TelegramLogin } from "./TelegramLogin";
+import { TelegramLogin } from "#src/modules/account/ui/TelegramLogin.tsx";
 
 type PlanId = "plus" | "pro" | "ultra";
 interface PlanRow { id: PlanId; stars: number; dailyChecks: number; windowChecks: number }

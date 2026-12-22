@@ -4,8 +4,8 @@ import { ShieldCheck } from "lucide-react";
 
 import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
-import { accountCopy } from "@/lib/account-copy";
-import { cloudHistoryOn, saveToAccount } from "@/lib/history-cloud";
+import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
+import { cloudHistoryOn, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { takeCheckDraft } from "@/lib/check-draft";

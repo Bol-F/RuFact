@@ -2,13 +2,13 @@
 
 import { ArrowLeft, Check, Copy, LogOut, MessagesSquare, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { accountCopy } from "@/lib/account-copy";
+import { accountCopy } from "../copy/account-copy.ts";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "@/lib/chat-session";
-import { forgetTabChat, setCloudHistoryFlag, setSignedInHint, type CloudHistory, type HistoryKind } from "@/lib/history-cloud";
+import { forgetTabChat, setCloudHistoryFlag, setSignedInHint, type CloudHistory, type HistoryKind } from "../client/history-cloud.ts";
 import { localeTags } from "@/lib/i18n";
-import { signOutHere } from "@/lib/sign-out";
+import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
-import { TelegramLogin, useTelegramReturn } from "./TelegramLogin";
+import { TelegramLogin, useTelegramReturn } from "./TelegramLogin.tsx";
 
 function send(path: string, body: unknown) {
   return fetch(path, {
