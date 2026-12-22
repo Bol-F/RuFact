@@ -61,7 +61,7 @@
     "framer-motion": "13.4.4",
     "lucide-react": "1.48.0",
     "mammoth": "^1.13.0",
-    "next": "16.3.8",
+    "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "unpdf": "^1.8.1"
@@ -74,7 +74,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.5.3",
     "js-yaml": "4.3.2",
     "sharp": "0.35.5",
     "tailwindcss": "4.3.3",
