@@ -32,9 +32,9 @@ export type Finding =
   | { status: "failed"; reason: FailureReason };
 
 export interface EvidenceProvider {
-  readonly id: "cbu-rate" | "population" | "wikipedia";
-  /** "official": this site read it from a fixed official address. "reference": an encyclopedia page. */
-  readonly role: "official" | "reference";
+  readonly id: "cbu-rate" | "population" | "reviewed-fact" | "wikipedia";
+  /** "official": a table this site read from a fixed official address. "act": a provision that two people checked against the act. "reference": an encyclopedia page. */
+  readonly role: "official" | "act" | "reference";
   /** False when the question is not one for this provider, so that nothing is said about a provider nobody needed. */
   concerns?(question: Question): boolean;
   /** Null when the question is not one for this provider, so nothing was asked. It costs no search credit. */
@@ -43,6 +43,7 @@ export interface EvidenceProvider {
 
 export interface Findings {
   official: EvidencePage[];
+  act: EvidencePage[];
   reference: EvidencePage[];
   /** Providers that should have answered and did not. */
   failed: EvidenceProvider["id"][];
@@ -52,7 +53,7 @@ export interface Findings {
 
 /** Asks every provider at once. Never throws: a provider that breaks is a provider that failed. */
 export async function askProviders(providers: readonly EvidenceProvider[], question: Question, circuit?: Circuit): Promise<Findings> {
-  const findings: Findings = { official: [], reference: [], failed: [], outcomes: [] };
+  const findings: Findings = { official: [], act: [], reference: [], failed: [], outcomes: [] };
   const answers = await Promise.all(providers.map(async provider => {
     try {
       if (circuit && provider.concerns?.(question) !== false && !circuit.allows(provider.id)) {

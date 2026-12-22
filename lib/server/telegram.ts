@@ -2,11 +2,6 @@ import "server-only";
 
 import { createHmac, createHash, randomUUID } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { withinCreditBudget } from "./verify/budget";
-import { verificationRuntime } from "./verify";
-import { verify } from "./verify/pipeline";
-import { projectVerification } from "../verify/project";
-import { rateLimitTelegramSearch, reserveVerificationCredit } from "./rate-limit";
 import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "./gemini-review";
 import { redisCredentials, rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
@@ -97,7 +92,6 @@ function createStore(botToken: string): TelegramStore {
 export async function processTelegramMessage(message: TelegramMessage, botToken: string) {
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Telegram protection is not configured");
-  const runtime = readBooleanFlag(process.env.TELEGRAM_VERIFY_V5) && verificationRuntime(60);
   // Telegram hides "typing" after five seconds, and a source check takes longer.
   let typing: ReturnType<typeof setInterval> | undefined;
   const stopTyping = () => clearInterval(typing);
@@ -127,17 +121,6 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       { deadlineAt: performance.now() + 24_500, route: "bot", paid, postedOn }),
     // With the source check switched off nothing is answered from a table either.
     assessFree: async (text, locale, postedOn) => isGeminiReviewConfigured() ? getTableAssessment(text, locale, { postedOn, route: "bot", signal: AbortSignal.timeout(8_000) }) : null,
-    verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
-      const { flags, store, namespace } = runtime;
-      const spend = async () => {
-        if (!await withinCreditBudget(store, flags, namespace, Date.now())) return false;
-        const quota = await reserveVerificationCredit(new Request("https://telegram.invalid"));
-        return quota.allowed && quota.configured;
-      };
-      const checked = await verify({ ...runtime, text, forwardOrigin, id: randomUUID(), startedAt: Date.now(),
-        authorizeInternet: () => rateLimitTelegramSearch(identifier), signal: AbortSignal.timeout(25_000), spend });
-      return projectVerification(checked, text, locale);
-    },
     chat: (messages, locale) => getAiChatReply(messages, locale, undefined, "telegram"),
     webUrl: process.env.TELEGRAM_WEB_APP_URL?.trim() || undefined,
     support: {

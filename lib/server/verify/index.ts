@@ -1,22 +1,24 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
 import { after } from "next/server";
-import histories from "../../../data/facts/histories.json";
-import { readBooleanFlag, readVerifyFlags } from "../../verify/flags";
-import { timingFor } from "../../verify/timing";
-import { configuredModel, isGeminiReviewConfigured } from "../gemini-review";
-import { redisCredentials, rateLimitAnalysisRequest, rateLimitVerificationResult, rateLimitVerificationSearch,
-  reserveVerificationCredit, verificationClient } from "../rate-limit";
+import { detectTextLanguage } from "../../text-language";
+import type { ClaimFinding } from "../../verify/finding";
+import { readVerifyFlags } from "../../verify/flags";
+import { resolveAnalysis } from "../analysis-routing";
+import { redisCredentials, rateLimitAnalysisRequest, rateLimitIdentifier, rateLimitVerificationResult } from "../rate-limit";
+import { checkSources } from "../source-check";
 import { handleCheck, type CheckStore } from "./http";
-import { invalidCreditLimits, RESERVE_CREDITS } from "./budget";
-import { createProviders } from "./providers";
 
-export function verificationRuntime(duration: number) {
+/** The function is cut at 30 s. The same window as the website's check (`app/api/analyze/route.ts`). */
+const WINDOW_MS = 27_000;
+
+export async function checkEndpoint(request: Request, id?: string) {
   const flags = readVerifyFlags(process.env);
-  if (!flags.v5Enabled || flags.production ||
-      (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview")) return null;
   const credentials = redisCredentials();
-  if (!credentials) return null;
+  if (!flags.apiEnabled || flags.production || !credentials ||
+      (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview")) {
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
   const redis = new Redis({ ...credentials, retry: false, signal: () => AbortSignal.timeout(2500) });
   const store: CheckStore = {
     get: <T>(key: string) => redis.get<T>(key),
@@ -24,30 +26,25 @@ export function verificationRuntime(duration: number) {
       if (ttl <= 0) return false;
       return !!await redis.set(key, value, onlyNew ? { nx: true, ex: ttl } : { ex: ttl });
     },
-    async reserve(keys, args) {
-      return Number(await redis.eval(RESERVE_CREDITS, keys, args)) === 1;
-    },
   };
-  const timing = timingFor(duration);
-  const namespace = (process.env.RATE_LIMIT_NAMESPACE || "rufact") + ":v5";
-  const invalid = invalidCreditLimits(process.env);
-  if (invalid.length) console.warn("RuFact v5 paid checks disabled due to invalid limits", invalid);
-  const paid = !invalid.length && isGeminiReviewConfigured();
-  const providers = createProviders({ tavilyKey: paid ? process.env.TAVILY_API_KEY?.trim() : undefined,
-    claimExtraction: readBooleanFlag(process.env.VERIFY_CLAIM_EXTRACTION_ENABLED),
-    geminiKey: paid ? process.env.GEMINI_API_KEY?.trim() : undefined,
-    model: configuredModel(), extractSeconds: timing.tavilyExtractTimeoutSeconds });
-  return { flags, store, providers, timing, namespace, histories };
-}
-
-export function checkEndpoint(request: Request, duration: number, id?: string) {
-  const runtime = verificationRuntime(duration);
-  if (!runtime) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-  return handleCheck(request, { ...runtime, secret: process.env.RATE_LIMIT_HASH_SECRET?.trim() ?? "",
-    identity: verificationClient(request) ?? "", retain: promise => after(() => promise),
-    limit: scope => ({
-      analyze: rateLimitAnalysisRequest, result: rateLimitVerificationResult,
-      internet: rateLimitVerificationSearch, credit: reserveVerificationCredit,
-    })[scope](request),
+  return handleCheck(request, {
+    flags, store, windowMs: WINDOW_MS,
+    namespace: `${process.env.RATE_LIMIT_NAMESPACE || "rufact"}:v2`,
+    secret: process.env.RATE_LIMIT_HASH_SECRET?.trim() ?? "",
+    identity: await rateLimitIdentifier(request) ?? "",
+    retain: promise => after(() => promise),
+    limit: scope => (scope === "result" ? rateLimitVerificationResult : rateLimitAnalysisRequest)(request),
+    async check(text, { signal, withinMs }) {
+      const deadlineAt = performance.now() + withinMs;
+      const language = detectTextLanguage(text);
+      let findings: readonly ClaimFinding[] = [];
+      // The same steps as the website: the calculator, the official tables, then one source check. No wording model.
+      const analysis = await resolveAnalysis({ text, locale: language === "unknown" ? "uz" : language, useGemini: true, mlConfigured: false }, {
+        requestMl: async () => ({ ok: false }),
+        getAssessment: (text, locale, inputLanguage, topic = "general") =>
+          checkSources(request, { text, locale, inputLanguage, topic, signal }, { deadlineAt, route: "api", findings: found => { findings = found; } }),
+      });
+      return { analysis, findings: [...findings] };
+    },
   }, id);
 }

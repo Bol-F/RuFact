@@ -281,12 +281,8 @@ export function rateLimitAnalysisRequest(request: Request) {
   return rateLimitRequest(request, "analyze");
 }
 
-// V5 checks reserve each provider credit separately. Share the global ceiling with v4 and Telegram.
-export const verificationClient = identifierFor;
+/** Fetching a finished v2 check again. The check itself is counted like every other one. */
 export const rateLimitVerificationResult = (request: Request) => rateLimitRequest(request, "verify-result");
-export const rateLimitVerificationSearch = (request: Request) => rateLimitRequest(request, "internet");
-export const reserveVerificationCredit = (request: Request) =>
-  rateLimitRequest(request, "internet-global", "daily-provider-budget");
 
 export function rateLimitExtractRequest(request: Request) {
   return rateLimitRequest(request, "extract");
@@ -359,7 +355,7 @@ export function rateLimitTelegramRequest(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "telegram", identifier);
 }
 
-export function rateLimitTelegramSearch(identifier: string) {
+function rateLimitTelegramSearch(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "internet", `telegram:${identifier}`);
 }
 

@@ -57,19 +57,15 @@ test("a chat question uses the chat's limit and never a check's, and stops when 
   assert.equal(sent.length, 2);
 });
 
-test("v5 has its own deferred internet gate, normal bot protection and chat limits still apply", async () => {
+test("a source check counts against the internet limit once, and a chat question after it against its own", async () => {
   const { deps, assessed, limits } = harness();
-  const verified = [];
-  deps.verify = async (text,locale,identifier) => { verified.push({text,locale,identifier}); return assessment; };
-  await handleTelegramMessage(message,deps);
-  assert.equal(verified.length,1);
-  assert.equal(verified[0].identifier,"hashed-123");
-  assert.equal(assessed.length,0);
-  assert.deepEqual(limits.map(l=>l.internet),[false]);
-  deps.chat = async () => ({text:"fixture"});
-  await handleTelegramMessage({...message,updateId:2,text:"/chat Explain this public statement in detail"},deps);
-  assert.deepEqual(limits.map(l=>l.internet),[false,false,true]);
-  assert.equal(verified.length,1);
+  await handleTelegramMessage(message, deps);
+  assert.equal(assessed.length, 1);
+  assert.deepEqual(limits.map(item => item.internet), [false, true]);
+  deps.chat = async () => ({ text: "fixture" });
+  await handleTelegramMessage({ ...message, updateId: 2, text: "/chat Explain this public statement in detail" }, deps);
+  assert.deepEqual(limits.map(item => item.internet), [false, true, false, true]);
+  assert.equal(assessed.length, 1);
 });
 
 test("Telegram arithmetic checks bypass only the internet budget and return exact reasons and corrections", async () => {

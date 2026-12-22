@@ -1,12 +1,9 @@
-import type { ClaimResultV5, SourceV5 } from "./contract.ts";
 import { extractNumbers, polarity } from "./extractors.ts";
-import { claimDay } from "./claim-day.ts";
 import { assessSource, isReviewCurrent } from "./authority.ts";
 import { REGISTRY_ENTRIES } from "./registry/registry.generated.ts";
 import type { RegistryEntry } from "./registry/types";
 import { calendarDate } from "./temporal.ts";
 import { prepareText } from "./text-prep.ts";
-import { normalizeApostrophes } from "./uz-script.ts";
 
 export interface FactVersion {
   value: number;
@@ -24,7 +21,7 @@ export interface FactVersion {
 export interface FactHistory {
   id: string;
   topic: string;
-  // Exact subject aliases, e.g. a specific tariff in a particular jurisdiction.
+  // Names of the amount as people write them. A text is about this record when it contains one of them.
   aliases: string[];
   jurisdiction: string;
   reviewedBy: string[];
@@ -85,93 +82,4 @@ export function validateHistory(history: FactHistory, entries: readonly Registry
     }
     previous = row;
   }
-}
-
-// Only a veto. Equal numbers never supply positive evidence and a missing period never refutes a claim.
-export function conflictingFact(history: FactHistory, asOf: string, today: string, amount: number, unit: string) {
-  validateHistory(history);
-  if (!calendarDate(asOf) || !calendarDate(today) || history.checkedThrough < asOf ||
-      history.checkedThrough > today || history.expiresAt <= today || asOf > today) return null;
-  return history.versions.find(row => row.validFrom <= asOf && (!row.validTo || row.validTo >= asOf) &&
-    row.unit === unit && row.value !== amount) ?? null;
-}
-
-function subjectKey(value: string) {
-  return normalizeApostrophes(value.normalize("NFC").toLowerCase());
-}
-
-// Optional day prefix must be the whole date or a current-time marker.
-// A historical forward supplies its own reference day through c.asOf.
-function assertionDay(prefix: string | undefined, reference: string) {
-  if (!prefix) return { date: reference, current: false };
-  if (/^(?:bugun|hozir|бугун|ҳозир|сегодня|сейчас|today|now)$/iu.test(prefix)) return { date: reference, current: true };
-  const { asOf, span } = claimDay(prefix);
-  return asOf && span && span[0] === 0 && span[1] === prefix.length ? { date: asOf, current: false } : null;
-}
-
-// Closed grammar for single-value assertions. A matching number somewhere in free text is insufficient.
-export function compareSnapshot(c: ClaimResultV5, histories: readonly FactHistory[], today: string,
-  entries: readonly RegistryEntry[] = REGISTRY_ENTRIES) {
-  if (!histories.length || !calendarDate(today) || c.jurisdiction !== "UZ" || c.kind !== "FACTUAL" ||
-      c.claimType === "quote" || c.claimType === "official_statement") return null;
-  const match = /^(?:([^:=]{1,48}): )?([^:=]+) = (\d{1,12}(?:[.,]\d{1,2})?) (UZS|USD|EUR|%|soʻm|сўм|foiz)\.?$/iu.exec(
-    normalizeApostrophes(c.displayQuote));
-  if (!match) return null;
-  const assertion = assertionDay(match[1], c.asOf ?? today);
-  if (!assertion || !calendarDate(assertion.date) || assertion.date > today ||
-      c.asOf && assertion.date !== c.asOf) return null;
-  const { date, current } = assertion;
-  const subject = subjectKey(match[2]);
-  const unit = /^(?:soʻm|сўм)$/iu.test(match[4]) ? "UZS" : /^foiz$/iu.test(match[4]) ? "%" : match[4].toUpperCase();
-  const matches = histories.filter(h => h.jurisdiction === c.jurisdiction && h.topic === c.topic &&
-    h.aliases.some(a => subjectKey(a) === subject));
-  if (matches.length !== 1) return null;
-  const history = matches[0];
-  validateHistory(history, entries);
-  if (history.checkedThrough < date || history.checkedThrough > today || history.expiresAt <= today) return null;
-  const row = history.versions.find(r => r.validFrom <= date && (!r.validTo || r.validTo >= date));
-  if (!row || row.unit !== unit || (c.attributedTo && c.attributedTo !== row.publisher)) return null;
-  const authority = provisionAuthority(history, row, today, date, entries);
-  if (!authority) return null;
-  const { group } = authority;
-  const value = Number(match[3].replace(",", "."));
-  const equal = value === row.value;
-  const previous = !equal && current ? history.versions.findLast(r =>
-    r.validTo && r.validTo < date && r.publisher === row.publisher && r.provision === row.provision &&
-    r.unit === unit && r.value === value && provisionAuthority(history, r, today, r.validFrom, entries)) : null;
-  const uncertain = !equal && !match[1];
-  const id = c.id + "-provision";
-  const sourceFor = (r: FactVersion, id: string): SourceV5 => ({
-    id, url:r.sourceUrl, title:r.act.kind + " " + r.act.number + " · " + r.provision + " · " + r.validFrom + " – " + (r.validTo ?? history.checkedThrough),
-    displayHost:new URL(r.sourceUrl).hostname, origin:"reviewed-snapshot", registryId:r.publisher,
-    group, standing:"primary", publishedDate:null, dateOrigin:"unknown",
-  });
-  const sources = [sourceFor(row, id)];
-  const result: ClaimResultV5 = {
-    ...c, route:"facts", asOf:date, status:"CHECKED", basis:"deterministic",
-    verdict:equal ? "SUPPORTED" : previous ? "OUTDATED" : uncertain ? "UNVERIFIED" : "CONTRADICTED",
-    reasons:uncertain ? ["date-ambiguous"] : match[1] ? [] : ["as-of-reference-date"],
-    evidence:[{sourceId:id, kind:"data", quote:row.quote, displayQuote:row.quote, displayNotes:[],
-      stance:equal ? "supports" : uncertain ? "context" : "refutes", provenance:"page", standing:"primary", group,
-      mismatch:equal || uncertain ? null : "number"}],
-    correction:equal || uncertain ? null : {kind:"number",claimed:match[3],source:String(row.value),sourceId:id,asOf:date},
-  };
-  if (previous) {
-    const old = sourceFor(previous, id + "-prior");
-    sources.push(old);
-    result.evidence.push({sourceId:old.id, kind:"data", quote:previous.quote, displayQuote:previous.quote, displayNotes:[],
-      stance:"context", provenance:"page", standing:"primary", group, mismatch:"date"});
-  }
-  return { result, sources, rejected:0 };
-}
-
-export function factChanges(history: FactHistory, since: string) {
-  validateHistory(history);
-  if (!calendarDate(since)) throw new Error("Invalid comparison date");
-  return history.versions.slice(1).flatMap((row, i) => {
-    const previous = history.versions[i];
-    if (row.validFrom <= since || row.value === previous.value) return [];
-    return [{ previous: previous.value, value: row.value, unit: row.unit, appliesFrom: row.validFrom,
-      previousSource: previous.sourceUrl, source: row.sourceUrl, provision: row.provision }];
-  });
 }

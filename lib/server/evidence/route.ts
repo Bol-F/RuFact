@@ -1,7 +1,7 @@
 // Where to look for a claim is decided by what it is about, never by the language it is written in. An Uzbek text about
 // the World Health Organization and a Russian text about the Tashkent metro need different sites, and the same claim
 // needs the same sites in all three languages.
-import { placesIn } from "../../verify/claims.ts";
+import { placesIn } from "../../verify/entities-countries.ts";
 import { extractNumbers } from "../../verify/extractors.ts";
 import { findRegistryAliases } from "../../verify/registry/index.ts";
 import { UZBEK_PREFERRED_DOMAINS, WIDER_PREFERRED_DOMAINS } from "../uzbek-sources.ts";
@@ -11,7 +11,7 @@ export type SubjectScope = "local" | "wider";
 
 /** `today` only decides which of an institution's names were in use. */
 export function subjectScope(text: string, today: string): SubjectScope {
-  const countries = new Set(placesIn(text).places);
+  const countries = placesIn(text);
   for (const mention of findRegistryAliases(text, { asOf: today, reviewDate: today })) {
     if (mention.jurisdiction) countries.add(mention.jurisdiction.replace(/^UZ-.*$/u, "UZ"));
   }

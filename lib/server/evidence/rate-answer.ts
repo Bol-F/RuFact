@@ -19,7 +19,7 @@ const KNOWN = `${BANK}|oʻzbekiston(?:ning|da)?|узбекистан\\p{L}*|uzbe
   "set|was|is|at|the|of|for|on|per|to|by|its|as|bank|a|an|one|equals?|stood";
 const WHOLE_TEXT = new RegExp(`^(?:(?<![\\p{L}])(?:${KNOWN})(?![\\p{L}])|[\\s.,:;=—–()-])*$`, "iu");
 const NAMES_BANK = new RegExp(`(?<![\\p{L}])(?:${BANK})(?![\\p{L}])`, "iu");
-const CURRENCY = new RegExp(`(?<![\\p{N}.,])(?:1\\s*)?(?:(?:aqsh|us|u\\.s\\.|американск\\p{L}+|rossiya|российск\\p{L}+|russian)\\s+)?(?:${CURRENCIES.map(([, words]) => words.source).join("|")})(?:\\s+(?:сша|aqsh))?`, "giu");
+const CURRENCY = new RegExp(`(?<![\\p{N}.,])(?:1\\s*)?(?:(?:aqsh|ақш|us|u\\.s\\.|американск\\p{L}+|rossiya|россия|российск\\p{L}+|russian)\\s+)?(?:${CURRENCIES.map(([, words]) => words.source).join("|")})(?:\\s+(?:сша|aqsh))?`, "giu");
 
 /** How exact the claimed number is: "12 118" to one, "12 100" to a hundred, "12 118,67" to a hundredth. */
 function stepOf(written: string, value: number) {
@@ -39,6 +39,8 @@ export function rateClaim(text: string, language: Question["language"], today: s
   const [amount] = amounts;
   // "Almost" and "more than" belong to the number and say that it is not the rate itself.
   if (amount.relation && amount.relation !== "dative") return null;
+  // "1 USD — 12 172" is a dash, "1 USD = -12 172" is a minus.
+  if (/[=:]\s*[-−–]\s*$/u.test(text.slice(0, amount.span[0]))) return null;
   const dates = dateMentions(text);
   let rest = "", from = 0;
   for (const [start, end] of [amount.span, ...dates.map(date => [date.start, date.end] as const)].sort((a, b) => a[0] - b[0])) {

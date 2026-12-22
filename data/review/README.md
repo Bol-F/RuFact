@@ -47,19 +47,20 @@ Do this for every entry in `versions`. The entry with the same position in `evid
     `notConfirmed`.
 11. Run `npm run test:verify`. It fails if a published record is incomplete or `uz.lex` was not reviewed first.
 
-`provision` holds the name of the amount, the same in every entry. `lib/verify/facts.ts` compares it to recognize an
-amount that used to be correct. The item number is in `evidence.item`.
+`provision` holds the name of the amount, the same in every entry. The item number is in `evidence.item`.
 
 ## How an approved fact is used
 
 - A lex.uz record needs two approvals: the fact itself (`reviewedBy`) and the organization `uz.lex` in
   `data/registry/national/uz.lex.yaml`. Review `uz.lex` first. `checkedThrough` must not be earlier than its
   `reviewed_at`, and the record stops working when the review of `uz.lex` expires.
-- Only the v5 check reads `data/facts/histories.json`. It is switched off in production, so an approved fact does not
-  change the public site yet.
-- A record gives a verdict only for the exact form `subject = amount`, for example
-  `Bugun: Oʻzbekistonda bazaviy hisoblash miqdori = 440000 soʻm`. The subject must equal one of the `aliases`, and the
-  text must name the country or use `UZS`. In an ordinary sentence a record can only stop a wrong "supported" verdict.
+- The website, the bot and the v2 API all read `data/facts/histories.json` (`lib/server/evidence/reviewed-facts.ts`), so
+  **an approved fact changes public answers from the next release**. While the file is empty, nothing changes.
+- A record is used when the text contains one of its `aliases`, in either Uzbek script and with any ending, and names no
+  other country. It costs no search credit.
+- The text is then checked against the act's own quotation: the amount in force on the day the text is about, and the one
+  before it. The model compares them, and the quotation is shown as a source with a link to lex.uz.
+- The record stops being used on the day in `expiresAt`.
 
 ## Where the gov.uz table is wrong
 

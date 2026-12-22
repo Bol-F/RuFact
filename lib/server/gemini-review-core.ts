@@ -69,6 +69,8 @@ interface ReviewRequest {
   referenceIds?: readonly string[];
   /** Which sources are official tables that the site read itself. */
   officialIds?: readonly string[];
+  /** Which sources are provisions of legal acts that two people checked. */
+  actIds?: readonly string[];
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
   /** The language of the text. Its pack reads the text's numbers and negations when a confirmation is checked by code. */
@@ -201,11 +203,16 @@ export const officialPagesRule = (ids: readonly string[]) =>
   "The Central Bank's official rate is not the price at a commercial bank, an exchange office or on the street: it neither confirms nor contradicts a claim about those. " +
   "The population table counts residents at the start of a year. It does not contradict a count for another day or a census.";
 
+export const reviewedActsRule = (ids: readonly string[]) =>
+  `Of the sources, ${ids.join(" and ")} ${ids.length > 1 ? "quote provisions of legal acts" : "quotes a provision of a legal act"}. Two people checked each amount and the period in which it applied against the act itself. ` +
+  "For that amount in that period they outweigh every other source: quote the provision like any other passage. " +
+  "An amount that a later act replaced was right in its own period and is not right today. They say nothing about other amounts.";
+
 /** What the judge is asked for beyond the usual fields. */
 interface Extras { statement: boolean; events: boolean; day?: string }
 const NO_EXTRAS: Extras = { statement: false, events: false };
 
-function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = [], officialIds: readonly string[] = [], extras: Extras = NO_EXTRAS) {
+function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = [], officialIds: readonly string[] = [], actIds: readonly string[] = [], extras: Extras = NO_EXTRAS) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
     "Compare factual claims only with the supplied Tavily search results.",
@@ -214,6 +221,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     ...(topic !== "general" ? [searchTopicInstruction(topic)] : []),
     ...(rankingNote ? [rankingNote] : []),
     ...(officialIds.length ? [officialPagesRule(officialIds)] : []),
+    ...(actIds.length ? [reviewedActsRule(actIds)] : []),
     ...(referenceIds.length ? [referencePagesRule(referenceIds)] : []),
     ...(warnings.length ? [wordingInstruction(warnings)] : []),
     "Do not treat an absence of confirming evidence as proof that a claim is false.",
@@ -710,6 +718,7 @@ export async function requestGeminiAssessment({
   internationalSources = false,
   referenceIds = [],
   officialIds = [],
+  actIds = [],
   wordingWarnings = [],
   language,
   acceptUnquoted = false,
@@ -736,7 +745,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? WIDER_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds, extras) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? WIDER_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds, actIds, extras) }],
           },
           contents: [
             {

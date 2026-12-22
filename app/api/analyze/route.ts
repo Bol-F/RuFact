@@ -1,26 +1,14 @@
 import { NextResponse } from "next/server";
 
 import type { AnalysisResponse } from "@/lib/api";
-import type {
-  GeminiReviewUnavailable,
-} from "@/lib/gemini-review";
-import {
-  getGeminiAssessment,
-  getTableAssessment,
-  isGeminiReviewConfigured,
-} from "@/lib/server/gemini-review";
 import { createMlServiceAuthorization } from "@/lib/server/ml-service-auth";
 import {
   rateLimitAnalysisRequest,
   rateLimitHeaders,
-  rateLimitInternetRequest,
-  rateLimitIdentifier,
 } from "@/lib/server/rate-limit";
-import { gateSourceCheck } from "@/lib/server/plan-gate";
-import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "@/lib/server/session";
+import { checkSources } from "@/lib/server/source-check";
 import { createAbortScope } from "@/lib/server/abort-scope";
 import { isAppLocale, type AppLocale } from "@/lib/i18n";
-import type { TextLanguage } from "@/lib/text-language";
 import { resolveAnalysis } from "@/lib/server/analysis-routing";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { isSearchTopic, type SearchTopic } from "@/lib/search-topics";
@@ -55,12 +43,6 @@ function jsonResponse(
     status,
     headers: { ...NO_STORE_HEADERS, ...Object.fromEntries(new Headers(additionalHeaders)) },
   });
-}
-
-function unavailable(
-  reason: GeminiReviewUnavailable["reason"],
-): GeminiReviewUnavailable {
-  return { status: "unavailable", provider: "gemini", reason };
 }
 
 function isSameOriginRequest(request: Request) {
@@ -170,33 +152,6 @@ async function requestMlPrediction(
   }
 }
 
-async function getRateLimitedGeminiAssessment(
-  request: Request,
-  text: string,
-  locale: AppLocale,
-  inputLanguage: TextLanguage,
-  topic: SearchTopic,
-  deadlineAt: number,
-) {
-  if (!isGeminiReviewConfigured()) {
-    return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic);
-  }
-
-  // Behind the same request limit as everything here, but before the search limits: it searches nothing.
-  const fromTable = await getTableAssessment(text, locale, { signal: request.signal });
-  if (fromTable) return fromTable;
-
-  const sourceLimit = await gateSourceCheck({
-    userId: readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret()),
-    freeIdentifier: await rateLimitIdentifier(request),
-    fallback: () => rateLimitInternetRequest(request),
-  });
-  if (!sourceLimit.configured) return unavailable("search-error");
-  if (!sourceLimit.allowed) return unavailable("search-rate-limited");
-
-  return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic, { deadlineAt, route: "web", paid: sourceLimit.paid });
-}
-
 export async function POST(request: Request) {
   // The clock starts here, not at the search: the guards below may each wait for Redis.
   const deadlineAt = performance.now() + ANSWER_WITHIN_MS;
@@ -302,6 +257,6 @@ export async function POST(request: Request) {
     requestMl: text => mlEndpoint ? requestMlPrediction(mlEndpoint, text, request.signal)
       : Promise.resolve({ ok: false as const }),
     getAssessment: (text, outputLocale, inputLanguage, topic = "general") =>
-      getRateLimitedGeminiAssessment(request, text, outputLocale, inputLanguage, topic, deadlineAt),
+      checkSources(request, { text, locale: outputLocale, inputLanguage, topic, signal: request.signal }, { deadlineAt, route: "web" }),
   }));
 }

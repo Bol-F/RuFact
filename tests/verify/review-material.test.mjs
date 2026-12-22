@@ -6,12 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkEvidence, gatherEvidence, MAX_PAGES, NOT_CONFIRMED, ownershipStatements, readEvidence } from "../../scripts/registry-evidence.mjs";
 import { parseGather, queueWithEvidence, reviewQueue } from "../../scripts/registry-review.mjs";
-import { selectClaims } from "../../lib/verify/claims.ts";
-import { compareSnapshot, validateHistory } from "../../lib/verify/facts.ts";
-import { budgetFor, readVerifyFlags } from "../../lib/verify/flags.ts";
+import { requestAnalysisAssessment } from "../../lib/server/analysis-search.ts";
+import { reviewedActsRule } from "../../lib/server/gemini-review-core.ts";
+import { reviewedFactsProvider } from "../../lib/server/evidence/reviewed-facts.ts";
+import { validateHistory } from "../../lib/verify/facts.ts";
 import { REGISTRY_ENTRIES } from "../../lib/verify/registry/registry.generated.ts";
 import { calendarDate } from "../../lib/verify/temporal.ts";
-import { prepareText } from "../../lib/verify/text-prep.ts";
 import { compiled, reviewedDraft, today } from "./authority-fixtures.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -158,7 +158,6 @@ test("fact drafts name no reviewer and cannot pass as reviewed facts", () => {
 });
 
 // In memory only: fixture reviewers of the facts and of lex.uz let the real validator check everything else.
-const budget = budgetFor(readVerifyFlags({}));
 const lexReviewed = compiled(reviewedDraft("uz.lex"));
 const approved = drafts.map(({ history }) => (
   { ...history, reviewedBy: ["Fixture A", "Fixture B"], checkedThrough: "2026-12-22", expiresAt: "2027-01-01" }));
@@ -179,35 +178,43 @@ test("draft amounts, units, quotations and periods follow the fact schema", () =
   assert.deepEqual(current, [[1_360_000, "2026-09-01"], [440_000, "2026-09-01"], [983_000, "2026-07-01"]]);
 });
 
-test("once approved, each draft answers a claim about its amount, and only then", () => {
-  const verdict = (text, registry = lexReviewed) => {
-    const [claim] = selectClaims(prepareText(text), "2026-12-22", budget).claims;
-    return compareSnapshot({ ...claim, id: "c1" }, approved, "2026-12-22", registry)?.result;
-  };
-  for (const [current, previous] of [
-    ["Bugun: Oʻzbekistonda mehnatga haq toʻlashning eng kam miqdori = 1360000 soʻm", "1271000"],
-    ["Бугун: Ўзбекистонда меҳнатга ҳақ тўлашнинг энг кам миқдори = 1360000 сўм", "1271000"],
-    ["Bugun: Bazaviy hisoblash miqdori = 440000 UZS", "412000"],
-    ["Bugun: Oʻzbekistonda yoshga doir eng kam pensiya miqdori = 983000 soʻm", "918000"],
-    ["Сегодня: минимальный размер пенсии по возрасту в Узбекистане = 983000 UZS", "918000"],
+test("once approved, each draft gives the act's own words for a claim about its amount, and only then", async () => {
+  const find = (text, registry = lexReviewed) => reviewedFactsProvider(approved, registry).find({ text, language: "uz", now: () => Date.parse("2026-12-22T08:00:00Z") });
+  for (const [text, current, previous] of [
+    ["Bugun Oʻzbekistonda mehnatga haq toʻlashning eng kam miqdori 1 360 000 soʻm", "1 360 000", "1 271 000"],
+    ["Бугун Ўзбекистонда меҳнатга ҳақ тўлашнинг энг кам миқдори 1 360 000 сўм", "1 360 000", "1 271 000"],
+    ["Bazaviy hisoblash miqdori 440 000 soʻm etib belgilandi", "440 000", "412 000"],
+    ["Oʻzbekistonda yoshga doir eng kam pensiya miqdori 983 000 soʻm", "983 000", "918 000"],
+    ["Сегодня минимальный размер пенсии по возрасту в Узбекистане 983 000 сумов", "983 000", "918 000"],
   ]) {
-    assert.equal(verdict(current).verdict, "SUPPORTED", current);
-    assert.equal(verdict(current.replace(/= \d+/u, `= ${previous}`)).verdict, "OUTDATED", current);
-    assert.equal(verdict(current.replace(/= \d+/u, "= 555555")).verdict, "CONTRADICTED", current);
+    const { pages } = await find(text);
+    assert.equal(pages.length, 2, text);
+    assert.ok(pages[0].content.replace(/\s/gu, " ").includes(current), text);
+    assert.ok(pages[1].content.replace(/\s/gu, " ").includes(previous), text);
+    assert.ok(pages.every(page => page.url.startsWith("https://lex.uz/uz/docs/-")));
   }
-  assert.equal(verdict("2025-07-31: Bazaviy hisoblash miqdori = 375000 UZS").verdict, "SUPPORTED");
-  assert.equal(verdict("2019-12-31: Bazaviy hisoblash miqdori = 223000 UZS"), undefined);
-  assert.throws(() => verdict("Bugun: Bazaviy hisoblash miqdori = 440000 UZS", REGISTRY_ENTRIES), /unreviewed publisher/u);
+  const then = await find("2025-07-31: Bazaviy hisoblash miqdori 375 000 soʻm");
+  assert.ok(then.pages[0].content.replace(/\s/gu, " ").includes("375 000"));
+  assert.equal((await find("2019-12-31: Bazaviy hisoblash miqdori 223 000 soʻm")).status, "nothing");
+  assert.throws(() => find("Bugun bazaviy hisoblash miqdori 440 000 soʻm", REGISTRY_ENTRIES), /unreviewed publisher/u);
 });
 
-test("legal names of amounts set a topic only where a sentence had none", () => {
-  const topic = (text) => selectClaims(prepareText(text), "2026-12-22", budget).claims[0].topic;
-  assert.equal(topic("Mehnatga haq toʻlashning eng kam miqdori 1 360 000 soʻm"), "labor_employment");
-  assert.equal(topic("Базавий ҳисоблаш миқдори 440 000 сўм"), "budget_finance");
-  assert.equal(topic("Prezident farmoni bilan bazaviy hisoblash miqdori 440 000 soʻm etib belgilandi"), "presidential_acts");
-  assert.equal(topic("Vazirlar Mahkamasi qarori: bazaviy hisoblash miqdori 440 000 soʻm"), "government_decisions");
-  assert.equal(topic("Soliq jarimasi bazaviy hisoblash miqdorining 5 baravari"), "taxes");
-  assert.equal(topic("Toshkentda bugun yangi koʻprik ochildi"), "general");
+test("an approved amount reaches the judge as a checked provision beside the web pages", async () => {
+  let asked;
+  await requestAnalysisAssessment({
+    text: "Bazaviy hisoblash miqdori 412 000 soʻm.", locale: "uz", inputLanguage: "uz", tavilyApiKey: "x", geminiApiKey: "x", model: "test-model",
+    record: () => {}, now: () => Date.parse("2026-12-22T08:00:00Z"), providers: [reviewedFactsProvider(approved, lexReviewed)],
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (String(url).includes("tavily")) return Response.json({ query: body.query, results: [{ title: "Web", url: "https://example.org/bhm", content: "Bazaviy hisoblash miqdori 412 000 soʻm." }] });
+      asked ??= body;
+      return new Response("", { status: 503 });
+    },
+  });
+  const sources = asked.contents[0].parts[0].text;
+  assert.match(sources, /\[source-1\] Web\n[\s\S]*\[source-2\] [^\n]*PF-115 \(2026-06-23\)\nURL: https:\/\/lex\.uz\/uz\/docs\/-/u);
+  assert.doesNotMatch(asked.systemInstruction.parts[0].text, /official open table/u);
+  assert.ok(asked.systemInstruction.parts[0].text.includes(reviewedActsRule(["source-2", "source-3"])));
 });
 
 test("every published fact passes the validator with the real registry", () => {

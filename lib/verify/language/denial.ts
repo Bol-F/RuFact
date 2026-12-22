@@ -3,12 +3,19 @@
 import { segmentText } from "../segment.ts";
 import { cyrillicToLatin1995, normalizeApostrophes } from "../uz-script.ts";
 
+// "False", "soxta" and "ложный" count only when they describe a report or end the thought. "False declarations" and
+// "fake medicines" are what the news is about, not a word about the news.
+const UZ_REPORT = "(?:xabar|gap|maʼlumot|daʼvo|mish-mish|post|yangilik|video|surat|foto|eʼlon)\\p{L}*";
+const RU_REPORT = "(?:сообщени|информаци|новост|слух|сведени|утвержден|заявлен|публикаци|пост|видео|фото)\\p{L}*";
+const EN_REPORT = "(?:claims?|reports?|news|information|rumou?rs?|posts?|messages?|statements?|stor(?:y|ies)|videos?|photos?|images?|that)";
+const END = "(?=\\s*(?:$|[.,;:!?»”\"')—–]|(?:ekan|deb|deya|boʻlib|va|и|что|and|but|according)(?!\\p{L})))";
 const FALSE_WORDS =
-  "yolgʻon\\p{L}*|soxta|uydirma\\p{L}*|notoʻgʻri|asossiz|haqiqatga (?:toʻgʻri kelmay\\p{L}*|mos (?:emas|kelmay\\p{L}*))|" +
+  `(?:yolgʻon|soxta|uydirma|asossiz|notoʻgʻri)(?: ${UZ_REPORT}|${END})|(?:yolgʻon|uydirma)(?:dir|dan iborat)|` +
   // "Rejected a proposal" is not a denial, "rejected the report that" is one.
-  "(?:xabar|gap|maʼlumot|daʼvo|mish-mish)\\p{L}* rad (?:et|qil)\\p{L}*|" +
-  "ложь\\p{L}*|ложн\\p{L}+|фейк\\p{L}*|выдумк\\p{L}*|неправд\\p{L}*|недостоверн\\p{L}+|не соответству\\p{L}+ действительности|опроверг\\p{L}*|" +
-  "false|fake|hoax|untrue|not true|fabricated|baseless|debunked|no evidence";
+  `${UZ_REPORT} (?:rad (?:et|qil)\\p{L}*|tasdiqlanma(?:di|gan|yapti))|haqiqatga (?:toʻgʻri kelmay\\p{L}*|mos (?:emas|kelmay\\p{L}*))|` +
+  `(?:ложн|недостоверн|фейков)\\p{L}+ ${RU_REPORT}|(?:ложь|ложно|ложной|ложным|неправда|недостоверно|недостоверной|недостоверны|выдумка)${END}|фейк(?:и|а|ом)?|` +
+  `не соответству\\p{L}+ действительности|${RU_REPORT} не (?:подтвердил\\p{L}*|подтвержд\\p{L}+)|опроверг\\p{L}* (?:${RU_REPORT}|эт\\p{L}+)|` +
+  `(?:false|fake|untrue|not true|fabricated|baseless|unfounded)(?: ${EN_REPORT}|${END})|hoax|debunked|${EN_REPORT} (?:is |was |are |were |has |have )?(?:not (?:been )?confirmed|unconfirmed)|unconfirmed ${EN_REPORT}|no evidence that`;
 const CALLED_FALSE = new RegExp(`(?<!\\p{L})(?:${FALSE_WORDS})(?!\\p{L})`, "u");
 const RUMOUR = /^[«"“(\s]*(?:mish-mish\p{L}*|слух\p{L}*|rumou?rs?|(?:false |viral |fake )?claims?)(?!\p{L})[^.]{0,20}:/u;
 /** "This is false" speaks of the sentence before it. "The other report was false" may speak of anything. */

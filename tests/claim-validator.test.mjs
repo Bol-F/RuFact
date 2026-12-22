@@ -162,9 +162,23 @@ test("a passage that its own page calls false confirms nothing, in every languag
   }
 });
 
+// Moved from the v5 engine: every way in which it had to notice that a page does not stand behind the sentence.
+test("the denials that the v5 engine knew are still noticed", () => {
+  const decision = "Oʻzbekiston Prezidenti 12 foiz miqdorida qaror imzoladi.";
+  for (const page of [
+    `It is false that ${decision}`, `Слух: ${decision}`, `${decision} Ushbu xabar yolgʻon.`, `«${decision}» Бу ёлғон.`,
+    `${decision} Это ложь.`, `${decision} This is false.`, `${decision} Bu xabar tasdiqlanmadi.`, `Bu yolgʻon: ${decision}`,
+  ]) falls("uz", /noto‘g‘ri deb ataydi/u, decision, decision, { content: page });
+});
+
 test("a denial of something else, a rejected proposal and a claim about a denial leave the confirmation alone", () => {
   holds("en", "Schools will close from 1 December.", "Schools will close from 1 December.", { content: "Schools will close from 1 December. Another report about exams was false." });
   holds("uz", "Parlament 1-dekabrda taklifni rad etdi.", "Parlament 1-dekabr kuni taklifni rad etdi.");
+  // "False" about a thing in the news is not a word about the news.
+  holds("en", "The deputy minister was dismissed in May.", "The deputy minister, accused of false declarations, was dismissed in May.");
+  holds("en", "Customs seized the parcels in Tashkent.", "Customs seized the parcels in Tashkent with fake medicines.");
+  holds("uz", "Vazir o‘rinbosari may oyida ishdan olindi.", "Soxta diplom bilan ishlagan vazir o‘rinbosari may oyida ishdan olindi.");
+  holds("ru", "Заместитель министра уволен в мае.", "Заместитель министра, обвинённый в даче ложных показаний, уволен в мае.");
   holds("ru", "Министерство опровергло слухи о закрытии школ.", "Министерство опровергло слухи о закрытии школ.");
   holds("en", "The ministry called the report about schools false.", "The ministry said the report about schools was false.");
   holds("uz", "Vazirlik bu xabarni yolg‘on deb atadi.", "Vazirlik bu xabarni yolg‘on deb e’lon qildi.");

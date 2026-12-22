@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { isReasonCode, REASON_CODES, VERIFY_CONTRACT_VERSION } from "../../lib/verify/contract.ts";
+import { CHECK_CONTRACT_VERSION, CLAIM_STATUSES, CLAIM_VERDICTS, HEADLINES } from "../../lib/verify/contract.ts";
 import {
   CBU_RATES_URL,
   cbuRatesBody,
@@ -147,7 +147,7 @@ test("tests import cores, never the server-only wrapper; every verify test insta
 
 test("the runner finds tests/verify/**/*.test.mjs without a shell glob, helpers excluded", () => {
   const found = findVerifyTests().map(rel);
-  for (const name of ["uz-script", "text-prep", "segment", "registry", "flags", "timing", "boundaries"]) {
+  for (const name of ["uz-script", "text-prep", "segment", "registry", "flags", "routing", "integration", "boundaries"]) {
     assert.ok(found.includes(`tests/verify/${name}.test.mjs`), name);
   }
   assert.ok(found.every((file) => file.endsWith(".test.mjs") && !file.includes("/helpers/")));
@@ -342,14 +342,12 @@ test("providers: the memory Redis follows the fake clock and records key names",
 
 // ------------------------------------------------------------------ contract
 
-test("contract: version, closed lists and reason codes", () => {
-  assert.equal(VERIFY_CONTRACT_VERSION, "rufact-verify-v5.0");
-  assert.equal(new Set(REASON_CODES).size, REASON_CODES.length);
-  assert.ok(Object.isFrozen(REASON_CODES));
-  for (const code of REASON_CODES) {
-    assert.match(code, /^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
-    assert.equal(isReasonCode(code), true);
+test("contract: version and closed lists, with no verdict that a failure or the wording model could give", () => {
+  assert.equal(CHECK_CONTRACT_VERSION, "rufact-check-v2");
+  for (const list of [CLAIM_VERDICTS, CLAIM_STATUSES, HEADLINES]) {
+    assert.equal(new Set(list).size, list.length);
+    for (const code of list) assert.match(code, /^[A-Z]+(?:_[A-Z]+)*$/u);
   }
-  assert.equal(isReasonCode("verified-by-ml"), false);
-  assert.equal(isReasonCode(42), false);
+  assert.ok(CLAIM_STATUSES.includes("UNAVAILABLE") && CLAIM_STATUSES.includes("NOT_CHECKED"));
+  assert.ok(!CLAIM_VERDICTS.some(code => /UNAVAILABLE|NOT_CHECKED|OPINION|ML|STYLE/u.test(code)));
 });

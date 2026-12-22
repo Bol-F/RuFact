@@ -1,13 +1,12 @@
 import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { factChanges, validateHistory, compareSnapshot } from "../../lib/verify/facts.ts";
+import { reviewedFactsProvider } from "../../lib/server/evidence/reviewed-facts.ts";
+import { askProviders } from "../../lib/server/evidence/provider.ts";
+import { validateHistory } from "../../lib/verify/facts.ts";
 import { assessSource } from "../../lib/verify/authority.ts";
 import { createAliasMatcher } from "../../lib/verify/registry/index.ts";
 import { reviewedDraft, compiled, today } from "./authority-fixtures.mjs";
-import { verify } from "../../lib/server/verify/pipeline.ts";
-import { readVerifyFlags } from "../../lib/verify/flags.ts";
-import { timingFor } from "../../lib/verify/timing.ts";
 
 // Test-only values and identities. No production registry changes or network.
 const row = {unit:"UZS",value:120,validFrom:"2026-01-01",validTo:"2026-06-30",
@@ -18,20 +17,49 @@ const history = {id:"fixture",jurisdiction:"UZ",topic:"taxes",aliases:["Oʻzbeki
   reviewedBy:["Fixture A","Fixture B"],checkedThrough:today,expiresAt:"2027-01-01",
   versions:[row,{...row,validFrom:"2026-07-01",validTo:null,value:150,quote:"Sinov narxi 150 soʻm"}]};
 
-test("effective periods apply to the specified date, reviewed facts use no provider budget",async()=>{
-  const options={id:"fixture",startedAt:Date.parse(today),now:()=>Date.parse(today),signal:new AbortController().signal,
-    flags:readVerifyFlags({}),timing:timingFor(60),histories:[history],spend:async()=>assert.fail(),providers:{}};
-  const first=await verify({...options,text:"2026-01-31: Oʻzbekiston sinov soliq miqdori = 120 UZS"});
-  assert.equal(first.claims[0].route,"facts");
-  assert.equal(first.headline.value,"SUPPORTED");
-  const later=await verify({...options,text:"2026-07-01: Oʻzbekiston sinov soliq miqdori = 120 UZS"});
-  assert.equal(later.headline.value,"CONTAINS_FALSE");
-  assert.equal(later.claims[0].correction.source,"150");
-  assert.equal(factChanges(history,"2026-02-01").length,1);
-  assert.equal(compareSnapshot(later.claims[0],[history],"2027-01-01"),null);
-  assert.throws(()=>validateHistory({...history,reviewedBy:["Test","test"]}));
-  assert.throws(()=>validateHistory({...history,versions:[row,row]}));
-  assert.throws(()=>validateHistory({...history,versions:[{...row,value:130}]}));
+const ask=(text,{records=[history],language="uz",now=today,...more}={})=>
+  reviewedFactsProvider(records).find({text,language,now:()=>Date.parse(now),...more});
+const shown=async(text,options)=>(await ask(text,options)).pages.map(page=>page.content);
+
+test("a reviewed amount is shown with its period: the one in force on the asked day, then the one before it",async()=>{
+  const now="Bugun Oʻzbekiston sinov soliq miqdori 120 soʻm.";
+  assert.deepEqual(await shown(now),[
+    "Sinov narxi 150 soʻm 2026-07-01 dan amal qiladi (oxirgi tekshiruv: "+today+").",
+    "Sinov narxi 120 soʻm 2026-01-01 dan 2026-06-30 gacha amal qilgan."]);
+  // The name is found in the other script, with an ending and without the special letters' own signs.
+  for(const text of ["Ўзбекистон синов солиқ миқдори 120 сўм.","O'zbekiston sinov soliq miqdorini 120 so'm qilib belgiladi."])
+    assert.equal((await shown(text)).length,2,text);
+  assert.deepEqual(await shown("12.01.2026: Oʻzbekiston sinov soliq miqdori 120 soʻm."),["Sinov narxi 120 soʻm 2026-01-01 dan 2026-06-30 gacha amal qilgan."]);
+  assert.equal((await shown("2026-07-01: Oʻzbekiston sinov soliq miqdori 120 soʻm."))[0].includes("150"),true);
+  // "In 2026" may mean either amount, so both are shown. A forwarded post speaks of its own day.
+  assert.equal((await shown("2026-yilda Oʻzbekiston sinov soliq miqdori 120 soʻm.")).length,2);
+  assert.equal((await shown(now,{postedOn:"2026-02-01"})).length,1);
+  assert.match((await shown("Oʻzbekiston sinov soliq miqdori 120 soʻm",{language:"ru"}))[1],/Действовало с 2026-01-01 по 2026-06-30/u);
+  assert.equal((await shown("Oʻzbekiston sinov soliq miqdori 2000 soʻm."))[0].includes("150"),true,"an amount is not a year");
+  // Nothing is known about the time before the record begins.
+  assert.equal((await ask("2025-01-01: Oʻzbekiston sinov soliq miqdori 120 soʻm.")).status,"nothing");
+});
+
+test("a record says nothing about another subject or country, before its review and after it has run out",()=>{
+  const text="Oʻzbekiston sinov soliq miqdori 120 soʻm.";
+  assert.equal(ask("Oʻzbekiston aholisi 38 million."),null);
+  assert.equal(ask("Rossiya va Oʻzbekiston sinov soliq miqdori 120 soʻm."),null);
+  assert.equal(ask(text,{records:[history,{...history,id:"other"}]}),null,"two records about one name decide nothing");
+  assert.equal(ask(text,{now:"2027-01-01"}),null,"the review has to be repeated on that day");
+  assert.equal(ask(text,{now:"2026-12-01"}),null);
+  assert.equal(ask(text,{records:[]}),null);
+  assert.equal(reviewedFactsProvider([history]).concerns({text:"Bugun yomgʻir yogʻdi.",language:"uz"}),false);
+});
+
+test("a record that is not reviewed properly gives no evidence, even when it is in the list",async()=>{
+  const bad=[{...history,reviewedBy:["Test","test"]},{...history,versions:[row,row]},{...history,versions:[{...row,value:130}]},
+    {...history,versions:[{...row,publisher:"uz.cbu",sourceUrl:"https://cbu.uz/fixture"}]},
+    ...["Narx 120 soʻm emas.","Narx 120 soʻm yoki 150 soʻm.","Narx -120 soʻm."].map(quote=>({...history,versions:[{...row,quote}]}))];
+  for(const record of bad){
+    assert.throws(()=>validateHistory(record));
+    const found=await askProviders([reviewedFactsProvider([record])],{text:"Oʻzbekiston sinov soliq miqdori 120 soʻm.",language:"uz",now:()=>Date.parse(today)});
+    assert.deepEqual([found.act,found.failed],[[],["reviewed-fact"]]);
+  }
 });
 
 test("a lex.uz provision needs the fact review and a current review of lex.uz itself",()=>{

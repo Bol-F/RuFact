@@ -1,7 +1,7 @@
 // Country words are context for a mention, never proof of a speaker or a source.
 // The same key covers Uzbek Latin, Cyrillic and apostrophe variants. Russian
 // genitives can qualify a head on the right, Uzbek place names normally cannot.
-import { looseKey, strictKey } from "./uz-script.ts";
+import { keyedWords, looseKey, strictKey } from "./uz-script.ts";
 import type { KeyedWord } from "./uz-script";
 
 type Country = readonly [
@@ -135,4 +135,9 @@ export function countryHint(word: KeyedWord): CountryHint | null {
     return { code: "UZ", pre: false, post: false };
   }
   return null;
+}
+
+/** The countries a text names. A region or city of Uzbekistan counts as Uzbekistan. */
+export function placesIn(text: string): Set<string> {
+  return new Set(keyedWords(text).flatMap(word => countryHint(word)?.code ?? []));
 }

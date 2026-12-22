@@ -2,6 +2,7 @@ import "server-only";
 
 import { after } from "next/server";
 
+import histories from "../../data/facts/histories.json";
 import type { GeminiReviewUnavailable } from "../gemini-review";
 import {
   BACKUP_GEMINI_MODEL,
@@ -12,6 +13,7 @@ import { requestAnalysisAssessment } from "./analysis-search";
 import { checkLedger } from "./budget";
 import { createCircuit } from "./circuit";
 import { answerRate } from "./evidence/rate-answer";
+import { reviewedFactsProvider } from "./evidence/reviewed-facts";
 import { OFFICIAL_PROVIDERS } from "./official-figures";
 import { takeFromPaidPool } from "./plan-gate";
 import { reserveMonthlyCredit, reserveSecondSearch } from "./rate-limit";
@@ -19,6 +21,7 @@ import { languageLabel, telemetryBatch } from "./telemetry";
 import { requestUzbekWarnings } from "./uzbek-style-core";
 import type { AppLocale } from "../i18n";
 import { detectTextLanguage, type TextLanguage } from "../text-language";
+import { findingOf, type ClaimFinding } from "../verify/finding";
 import type { SearchTopic } from "../search-topics";
 
 const ALLOWED_GEMINI_MODELS = new Set([
@@ -66,6 +69,8 @@ export function isGeminiReviewConfigured() {
 /** On unless SECOND_SEARCH_ENABLED=false: a switch to save search credits without a new release. */
 const secondSearchOn = () => process.env.SECOND_SEARCH_ENABLED?.trim().toLowerCase() !== "false";
 
+const PROVIDERS = [...OFFICIAL_PROVIDERS, reviewedFactsProvider(histories)];
+
 /** Shared by the checks of one running instance. It knows services, never visitors or texts. */
 const circuit = createCircuit();
 
@@ -81,7 +86,9 @@ function afterAnswer(work: () => Promise<void>) {
 export interface AssessmentOptions {
   /** On the `performance.now()` clock: when this check has to be over, counted from the arrival of the request. */
   deadlineAt?: number;
-  route?: "web" | "bot";
+  route?: "web" | "bot" | "api";
+  /** Told the engine's own words for each claim of the final answer. */
+  findings?: (findings: readonly ClaimFinding[]) => void;
   /** The day a forwarded post was published, as Telegram states it. */
   postedOn?: string;
   /** The check was counted in the paid pool, so a second search is counted there too. */
@@ -92,11 +99,12 @@ export interface AssessmentOptions {
  * The "fast" check: a text that only states an official rate is answered by the bank's own table. Callers ask this
  * before they count a source check, because it takes no search credit and no model. Null: the usual check has to decide.
  */
-export async function getTableAssessment(text: string, locale: AppLocale, { signal, postedOn, route = "web" }: Pick<AssessmentOptions, "postedOn" | "route"> & { signal?: AbortSignal } = {}): Promise<GeminiAssessment | null> {
+export async function getTableAssessment(text: string, locale: AppLocale, { signal, postedOn, route = "web", findings }: Pick<AssessmentOptions, "postedOn" | "route" | "findings"> & { signal?: AbortSignal } = {}): Promise<GeminiAssessment | null> {
   const inputLanguage = detectTextLanguage(text);
   const started = performance.now();
   const answer = await answerRate({ text, language: inputLanguage === "unknown" ? locale : inputLanguage, signal, postedOn }, locale).catch(() => null);
   if (!answer) return null;
+  findings?.(answer.claims.map(claim => findingOf(claim)));
   const counters = telemetryBatch();
   const ms = performance.now() - started;
   counters.record("official", "decided", ms);
@@ -111,7 +119,7 @@ export async function getGeminiAssessment(
   signal?: AbortSignal,
   inputLanguage: TextLanguage = detectTextLanguage(text),
   topic: SearchTopic = "general",
-  { deadlineAt, route = "web", paid = false, postedOn }: AssessmentOptions = {},
+  { deadlineAt, route = "web", paid = false, postedOn, findings }: AssessmentOptions = {},
 ): Promise<GeminiAssessment> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!isEnabled() || !apiKey) return unavailable("not-configured");
@@ -142,8 +150,9 @@ export async function getGeminiAssessment(
     postedOn,
     reserveCredit: ledger.reserve,
     secondSearch: deep ? { model: BACKUP_GEMINI_MODEL, reserveCredit: ledger.reserve } : undefined,
-    providers: OFFICIAL_PROVIDERS,
+    providers: PROVIDERS,
     circuit,
+    findings,
     record: counters.record,
     count: counters.count,
   });

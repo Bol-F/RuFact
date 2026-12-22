@@ -4,7 +4,7 @@
 import type { GeminiClaim, GeminiClaimAssessment, GeminiClaimCorrection, GeminiClaimEvidence } from "../gemini-review";
 import type { AppLocale } from "../i18n";
 import { MAX_CLAIM_EVIDENCE } from "../claim-evidence.ts";
-import type { ClaimResultV5, ClaimStatus, ClaimVerdict } from "./contract.ts";
+import type { Authenticity, ClaimStatus, ClaimVerdict } from "./contract.ts";
 
 /** Do the sources show that this person or body said it? Finding nothing is "UNKNOWN", never "NO". */
 export type StatementMade = "YES" | "NO" | "UNKNOWN";
@@ -27,7 +27,7 @@ export interface ClaimFinding {
   status: ClaimStatus;
   verdict: ClaimVerdict | null;
   /** Only for a claim that reports what somebody said. Apart from the verdict, which is about what was said. */
-  authenticity?: ClaimResultV5["authenticity"];
+  authenticity?: Authenticity;
 }
 
 type Outcome = "said-true" | "said-false" | "said-open" | "said-opinion" | "not-said" | "true-only" | "false-only" | "opinion-only" | "open";

@@ -215,14 +215,15 @@ export async function requestAnalysisAssessment({
   if (searchable) tally(count, "credits", language, 1);
   note(record, "search", search.ok ? "ok" : searchable ? search.reason : "paused", searchMs);
   const wordingWarnings = await wording;
-  const { official, reference: pages, failed, outcomes } = await asked;
+  const { official, act, reference: pages, failed, outcomes } = await asked;
   for (const { id, outcome } of outcomes) note(record, "official", `${id}-${outcome}`, 0);
 
   const detailsOf = new Map<GeminiAssessment, readonly ClaimDetail[]>();
 
   /** The judge's answer about these sources, with one more try where that can help and a second look at a "false". */
   async function judge(found: TavilyEvidence, references: readonly EvidencePage[] = []): Promise<GeminiAssessment> {
-    const checked = withReferencePages(found, official);
+    const withTables = withReferencePages(found, official);
+    const checked = withReferencePages(withTables, act);
     const evidence = withReferencePages(checked, references);
     const idsAfter = (from: TavilyEvidence, to: TavilyEvidence) => to.sources.slice(from.sources.length).map(source => source.id);
     if (untilDeadline() < ANSWER_MIN_MS) return refused("timeout");
@@ -251,7 +252,8 @@ export async function requestAnalysisAssessment({
       uzbekSources: route.scope === "local",
       internationalSources: route.scope !== "local",
       wordingWarnings,
-      officialIds: idsAfter(found, checked),
+      officialIds: idsAfter(found, withTables),
+      actIds: idsAfter(withTables, checked),
       referenceIds: idsAfter(checked, evidence),
       language: searchLanguage,
       acceptUnquoted: last,

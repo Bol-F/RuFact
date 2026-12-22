@@ -2,10 +2,11 @@ import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  extractUzDates, resolveRelativeDay, extractNumbers, parseNumber, roundingConsistent, negationFlags, polarity,
+  extractNumbers, parseNumber, roundingConsistent, negationFlags, polarity,
 } from "../../lib/verify/extractors.ts";
+import { countsFromToday, dateMentions, monthsIn } from "../../lib/verify/language/dates.ts";
 
-// Each of the 113 outstanding R3 checks runs here. Count calls, including the bilingual loops.
+// The R3 checks run here. Dates are read by the parser of the live engine since the second one was removed. Count calls, including the bilingual loops.
 let checks = 0;
 const check = {
   equal(...args) { checks++; assert.equal(...args); },
@@ -18,15 +19,12 @@ test("CLDR round trip: what Intl prints for uz and uz-Cyrl, the extractors read"
   const day = tashkentDate(2026, 1, 5);
   for (const locale of ["uz-Latn", "uz-Cyrl"]) {
     const dayMonth = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "Asia/Tashkent" }).format(day);
-    check.deepEqual(extractUzDates(dayMonth).map(h => h.value), ["--01-05"], dayMonth);
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "Asia/Tashkent" }).format(day);
-    check.deepEqual(extractUzDates(weekday).map(h => h.value), ["W1"], weekday);
+    check.deepEqual(monthsIn(dayMonth), [1], dayMonth);
+    check.deepEqual(dateMentions(dayMonth), [], "a day without a year is not a date");
+    const full = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Tashkent" }).format(day);
+    check.deepEqual(dateMentions(full).map(({ year, month, day }) => [year, month, day]), [[2026, 1, 5]], full);
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-    const cases = [[-1, "day", "P-1D"], [0, "day", "P0D"], [1, "day", "P1D"], [-2, "day", "P-2D"], [2, "day", "P2D"], [-1, "week", "P-1W"], [1, "week", "P1W"], [-1, "year", "P-1Y"]];
-    for (const [n, unit, want] of cases) {
-      const s = rtf.format(n, unit);
-      check.deepEqual(extractUzDates(s).map(h => h.value), [want], `${locale} ${s}`);
-    }
+    for (const n of [-1, 0, 1]) check.equal(countsFromToday(rtf.format(n, "day")), true, `${locale} ${rtf.format(n, "day")}`);
     const nf = new Intl.NumberFormat(locale).format(1234567.89);
     check.deepEqual(extractNumbers(nf)[0].values, [1234567.89], nf);
     const money = new Intl.NumberFormat(locale, { style: "currency", currency: "UZS" }).format(13000);
@@ -39,30 +37,21 @@ test("CLDR round trip: what Intl prints for uz and uz-Cyrl, the extractors read"
 });
 
 test("Uzbek dates in both scripts", () => {
-  const v = s => extractUzDates(s).map(h => (h.relation ? `${h.value}/${h.relation}` : h.value));
-  check.deepEqual(v("2026-yil 5-yanvar kuni"), ["2026-01-05"]);
-  check.deepEqual(v("5 январда"), ["--01-05"]);
-  check.deepEqual(v("1991-yilning 1-sentabri"), ["1991-09-01"]); // the example in clause 56
-  check.deepEqual(v("5-yanvardan 10-yanvargacha"), ["--01-05/from", "--01-10/until"]);
-  check.deepEqual(v("25-mart, 2026"), ["2026-03-25"]);
+  const v = s => dateMentions(s).map(({ year, month, day }) => [year, month, day].filter(Boolean).join("-"));
+  check.deepEqual(v("2026-yil 5-yanvar kuni"), ["2026-1-5"]);
+  check.deepEqual(v("5 январда"), []);
+  check.deepEqual(v("1991-yilning 1-sentabri"), ["1991-9-1"]); // the example in clause 56
+  check.deepEqual(v("5-yanvardan 10-yanvargacha"), []);
+  check.deepEqual(v("25-mart, 2026"), ["2026-3-25"]);
   check.deepEqual(v("2026-йилда"), ["2026"]);
-  check.deepEqual(v("1990-yillarda"), ["1990s"]);
   check.deepEqual(v("2026 yil davomida"), ["2026"]);
-  check.deepEqual(v("5 yil oldin"), ["P-5Y"]);
-  check.deepEqual(v("1000 yil oldin"), ["P-1000Y"]);
-  check.deepEqual(v("05.01.2026"), ["2026-01-05"]);
-  check.deepEqual(v("bugun"), ["P0D"]);
-  check.deepEqual(v("кеча"), ["P-1D"]);
-  check.deepEqual(v("bu kecha"), []); // tonight, not yesterday
-  check.deepEqual(v("kecha-kunduz"), []); // day and night
-  check.deepEqual(v("indinga"), ["P2D"]);
-  check.deepEqual(v("o'tgan hafta"), ["P-1W"]);
-  check.deepEqual(v("ўтган ҳафта"), ["P-1W"]);
-  check.deepEqual(v("keyingi oy"), ["P1M"]);
-  check.deepEqual(v("2 кундан сўнг"), ["P2D"]);
-  check.deepEqual(v("dushanba, 5-yanvar 2026"), ["W1", "2026-01-05"]);
-  check.deepEqual(v("Özbekistonda 5-yanvar"), ["--01-05"]); // 2026 orthography
-  check.equal(resolveRelativeDay("P-1D", new Date("2026-12-12T20:30:00Z")), "2026-12-12"); // 01:30 on the 13th in Tashkent
+  check.deepEqual(v("5 yil oldin"), []);
+  check.deepEqual(v("05.01.2026"), ["2026-1-5"]);
+  check.deepEqual(v("31.02.2026"), []);
+  check.deepEqual(v("dushanba, 5-yanvar 2026"), ["2026-1-5"]);
+  check.deepEqual(v("Özbekistonda 2026-yil 5-yanvarda"), ["2026-1-5"]); // 2026 orthography
+  for (const day of ["bugun", "кеча", "сегодня", "yesterday"]) check.equal(countsFromToday(day), true, day);
+  for (const other of ["indinga", "o'tgan hafta", "2026-йилда"]) check.equal(countsFromToday(other), false, other);
 });
 
 test("numbers, separators, scales and units", () => {
@@ -122,13 +111,12 @@ test("negation: polarity flags without false positives", () => {
   check.equal("Vazirlik: narxlar oshmadi".slice(...hit.span), "oshmadi"); // span maps to the original text
 });
 
-test("R3 extractor hand-off includes all 28 CLDR, 23 date, 24 number and 38 negation assertions", () => {
-  assert.equal(checks, 113);
+test("R3 extractor hand-off includes 20 CLDR, 19 date, 24 number and 38 negation assertions", () => {
+  assert.equal(checks, 101);
 });
 
 test("invalid calendar days, pathological amounts and malformed offsets cannot be evidence", () => {
-  assert.equal(extractUzDates("31.02.2026").length, 0);
-  assert.equal(extractUzDates("29.02.2024.")[0].value, "2024-02-29");
+  assert.equal(dateMentions("31.02.2026").filter(date => date.day).length, 0);
+  assert.equal(dateMentions("29.02.2024.")[0].day, 29);
   assert.equal(extractNumbers("9".repeat(300) + " soʻm").length, 0);
-  assert.equal(resolveRelativeDay("P99999999999999D", new Date(0)), undefined);
 });
