@@ -17,7 +17,7 @@ const FIGURE = new RegExp(
   "(?<![\\p{L}\\p{N}.,])(\\d{1,3}(?:[ \\u00a0\\u202f,.]\\d{3}){1,4}|\\d{1,12})(?:[.,](\\d{1,2}))?(?![\\p{N}]|[.,]\\d)" +
   `(?:[ \\u00a0-](${Object.keys(SCALES).sort((a, b) => b.length - a.length).join("|")})(?![\\p{L}\\p{N}])\\.?)?`, "giu");
 
-function figuresIn(text: string): Figure[] {
+export function figuresIn(text: string): Figure[] {
   return [...text.matchAll(FIGURE)].map(match => ({
     digits: match[1].replace(/\D/gu, "") + (match[2] ?? ""),
     decimals: match[2]?.length ?? 0,

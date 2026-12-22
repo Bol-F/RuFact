@@ -318,6 +318,16 @@ export async function reserveMonthlyCredit(now = Date.now()): Promise<"ok" | "us
   }
 }
 
+/**
+ * One more search inside a check that was already let in. The check's own guard counted one search, so this one takes
+ * a credit from the same shared daily allowance and from the month's.
+ */
+export async function reserveSecondSearch() {
+  const day = await rateLimitRequest(new Request("https://second-search.invalid"), "internet-global", "daily-provider-budget");
+  if (!day.configured) return "unavailable" as const;
+  return day.allowed ? reserveMonthlyCredit() : "used-up" as const;
+}
+
 /** The chat answers without a web search, so it has its own limits and takes nothing from the checks. */
 export async function rateLimitChatRequest(request: Request) {
   const perClient = await rateLimitRequest(request, "chat");

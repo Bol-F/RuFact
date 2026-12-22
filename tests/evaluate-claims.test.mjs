@@ -204,7 +204,7 @@ test("every fact is in one part, and no exam fact shares a source page with a de
   const facts = Map.groupBy(items, (item) => factOf(item.id));
   assert.deepEqual([...places.keys()].sort(), [...facts.keys()].sort());
   const dev = takeSplit(items, "dev", places), exam = takeSplit(items, "exam", places);
-  assert.deepEqual([dev.length, exam.length], [150, 489]);
+  assert.deepEqual([dev.length, exam.length], [150, 474]);
   const pages = new Set(dev.map((item) => item.source));
   assert.deepEqual(exam.filter((item) => pages.has(item.source)).map((item) => item.id), []);
   assert.throws(() => takeSplit(items, "everything", places), /dev or exam/);

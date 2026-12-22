@@ -8,8 +8,8 @@ import {
   DEFAULT_GEMINI_MODEL,
   type GeminiAssessment,
 } from "./gemini-review-core";
-import { requestAnalysisAssessment } from "./analysis-search";
-import { reserveMonthlyCredit } from "./rate-limit";
+import { requestAnalysisAssessment, type SecondSearch } from "./analysis-search";
+import { reserveMonthlyCredit, reserveSecondSearch } from "./rate-limit";
 import { languageLabel, telemetryBatch } from "./telemetry";
 import { requestUzbekWarnings } from "./uzbek-style-core";
 import type { AppLocale } from "../i18n";
@@ -58,6 +58,12 @@ export function isGeminiReviewConfigured() {
   return isGeminiConfigured() && Boolean(process.env.TAVILY_API_KEY?.trim());
 }
 
+/** On unless SECOND_SEARCH_ENABLED=false: a switch to save search credits without a new release. */
+function secondSearch(): SecondSearch | undefined {
+  if (process.env.SECOND_SEARCH_ENABLED?.trim().toLowerCase() === "false") return undefined;
+  return { language: "ru", model: BACKUP_GEMINI_MODEL, reserveCredit: reserveSecondSearch };
+}
+
 /** Writes the counters once the answer is out. Outside a request there is no "after", so they are written at once. */
 function afterAnswer(work: () => Promise<void>) {
   try {
@@ -103,6 +109,7 @@ export async function getGeminiAssessment(
     wordingCheck: uzbekWordingCheck(),
     deadlineAt,
     reserveCredit: () => reserveMonthlyCredit(),
+    secondSearch: secondSearch(),
     record: counters.record,
     count: counters.count,
   });

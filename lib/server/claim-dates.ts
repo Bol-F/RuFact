@@ -96,6 +96,11 @@ export function dateMentions(text: string): DateMention[] {
 // Words that only attach a date to its sentence.
 const DATE_GLUE = new Set(["в", "во", "on", "in", "of", "the"]);
 
+/** The months a text names in words, with or without a year. */
+export function monthsIn(text: string): number[] {
+  return [...text.matchAll(new RegExp(`${B}${MONTH}${E}`, "giu"))].map(match => monthOf(match[1]));
+}
+
 function wordsOutsideDates(text: string, mentions: readonly DateMention[]) {
   let rest = "";
   let from = 0;

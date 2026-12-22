@@ -593,7 +593,7 @@ function parseAssessment(
     claims,
     coverage,
     externalSourcesChecked: true,
-    searchQueries: [evidence.query],
+    searchQueries: evidence.queries ?? [evidence.query],
     sources: evidence.sources.map(({ id, title, url }) => ({ id, title, url })),
   };
 }

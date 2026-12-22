@@ -27,6 +27,8 @@ export interface TavilyEvidenceSource extends GeminiSource {
 
 export interface TavilyEvidence {
   query: string;
+  /** Every query behind these sources, when there was more than one. */
+  queries?: string[];
   sources: TavilyEvidenceSource[];
 }
 

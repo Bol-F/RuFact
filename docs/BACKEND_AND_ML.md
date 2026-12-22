@@ -289,6 +289,19 @@ Telegram ───────POST /api/telegram/webhook▶
   вопрос. Слова пользователя стоят только в данных, не в вопросе. Счётчик `second-judge`:
   `kept`, `withdrawn`, `unavailable`. Включается полем `secondJudge` запроса.
   Доступность этих моделей у провайдера здесь **[не подтверждена]**.
+- Второй поиск на другом языке (`lib/server/second-search.ts`). О многих событиях мало
+  страниц на узбекском, и верное утверждение оставалось «не подтверждено». Поэтому узбекский
+  текст ищется ещё раз, но только если первый поиск не привёл к вердикту: ответ `UNSURE` с
+  неподтверждённым фактом, пустая выдача или дважды неразборчивый ответ судьи. Готовый
+  вердикт никогда не ищется заново и не заменяется. Короткий вызов `BACKUP_GEMINI_MODEL`
+  (если он не ответил, один раз основной модели) переводит одно утверждение в запрос. Код
+  отклоняет запрос, где изменилось число, дата или месяц, где не тот алфавит, есть ссылка
+  или `site:`. Судья получает по три страницы от каждого поиска и исходные слова
+  пользователя, не перевод; пользователь видит оба запроса. Нужны 9 с и ещё один кредит
+  (`reserveSecondSearch`: из общих дневных 30 и из месячного счётчика). Любая неудача
+  оставляет первый результат. Счётчик `second-search`: `real`, `fake`, `still-unsure`,
+  `no-query`, `no-credit`, `no-time`, `no-answer` или причина поиска. Выключается переменной
+  `SECOND_SEARCH_ENABLED=false`; язык задан в `secondSearch()` (`lib/server/gemini-review.ts`).
 - Запрос: REST `…/v1beta/models/{model}:generateContent`, ключ в `x-goog-api-key`
   (`gemini-review-core.ts:456-463`). Системная инструкция (`:67-92`) требует сопоставлять
   только с выдачей Tavily, считать текст и фрагменты недоверенными, цитировать
@@ -567,6 +580,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | `INTERNET_RATE_LIMIT_MAX_REQUESTS`, `INTERNET_RATE_LIMIT_WINDOW_SECONDS` | `rate-limit.ts:70-80` | Tavily/Gemini на клиента: 5 за 300 с |
 | `INTERNET_DAILY_MAX_REQUESTS` | `rate-limit.ts:82-89` | общий бюджет Tavily/Gemini: 30 в сутки |
 | `INTERNET_MONTHLY_MAX_CREDITS` | `rate-limit.ts` (`reserveMonthlyCredit`) | кредиты поиска на календарный месяц для сайта и бота вместе, платные проверки тоже: 950 |
+| `SECOND_SEARCH_ENABLED` | `gemini-review.ts` (`secondSearch`) | второй поиск для узбекских текстов без вердикта: включён, пока не `false` |
 | `CHAT_RATE_LIMIT_MAX_REQUESTS`, `CHAT_RATE_LIMIT_WINDOW_SECONDS`, `CHAT_DAILY_MAX_REQUESTS` | `rate-limit.ts` (`rateLimitChatRequest`) | чат: 5 за 300 с на клиента, 100 в сутки на всех |
 | `SUPPORT_STARS_ENABLED`, `SUPPORT_CONTACT_URL` | `support-core.ts:141-155` | Stars выключены по умолчанию |
 | `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:43-54` | 5 за 600 с, 100 в сутки |
@@ -848,7 +862,7 @@ answer is sent (`after` from `next/server`), so they neither delay an answer nor
 the function is frozen. Two kinds:
 
 - counts, summed milliseconds and duration buckets per stage and outcome: `search`, `gemini`,
-  `second-judge`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
+  `second-judge`, `second-search`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
   for example `web-uz-cyrl-unsure`;
 - amounts: `credits` per language, `tokens-in` and `tokens-out` for the main and the backup model,
   `refused` with the parser's reason (`claim-quote`, `passage`, ...), and `coverage`.
@@ -877,8 +891,8 @@ part of the file has the same mix. The news items will age: do not compare a run
 Do not tune rules or prompts on claims from this set and then report the same claims as the result.
 
 `data/eval/splits.v2.json` says what each of the 250 facts may be used for: 50 in `dev` (rules and prompts were tuned
-on them), 163 in `exam` (for one last run, never looked at while the check is changed) and 37 `excluded`, because they
-share a source page or an event with a `dev` fact. `record` and `replay --judge` refuse exam claims without `--exam`.
+on them), 158 in `exam` (for one last run, never looked at while the check is changed) and 42 `excluded`: 37 share a
+source page or an event with a `dev` fact, and 5 were read while a feature was being written. `record` and `replay --judge` refuse exam claims without `--exam`.
 Choose claims with `--split dev|exam` and `--lang uz|ru|en`.
 
 `scripts/evaluate-claims.mjs` has four modes:
@@ -904,6 +918,10 @@ Choose claims with `--split dev|exam` and `--lang uz|ru|en`.
   keeps the new Gemini answers beside the same search results. Without `--judge` or `--second-live` a replay is
   offline: any network call stops it. `--second` replays the scoring model's saved answers; a tape recorded before
   2026-12-22 has none, so its "false" rows are marked `exhausted` unless `--second-live` asks the model now.
+- `replay ... --again ru|en` adds the second search of an Uzbek claim. The first round comes from the tape, so two
+  languages are compared on the same first answers. `--again-live` asks the second round now (up to one credit a
+  claim, needs `--limit`); with `--hand` it uses the claim's own wording in that language and the pages already saved
+  for it (no credit). The new tape keeps the second round under `again`, and a later replay needs no network.
 - Beside each output stands `<out>.meta.json` with the commit, model, options and fingerprints of the claims and the
   tape. A file is not continued with other settings. Live runs end with what they really spent: searches, credits,
   calls and tokens.

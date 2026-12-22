@@ -3,7 +3,7 @@ import test from "node:test";
 import { resolveAnalysis } from "../lib/server/analysis-routing.ts";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { rateLimitChatRequest, rateLimitInternetRequest, rateLimitTelegramChat, reserveMonthlyCredit } from "../lib/server/rate-limit.ts";
+import { rateLimitChatRequest, rateLimitInternetRequest, rateLimitTelegramChat, reserveMonthlyCredit, reserveSecondSearch } from "../lib/server/rate-limit.ts";
 import { SECOND_JUDGE_MODEL } from "../lib/server/second-judge.ts";
 import { languageLabel, telemetryBatch } from "../lib/server/telemetry.ts";
 
@@ -180,6 +180,23 @@ test("the chat has its own limits and takes nothing from the checks", async () =
     assert.equal((await rateLimitChatRequest(from("10.9.0.3"))).allowed, false, "One daily limit for the site's chat and the bot's");
     assert.equal((await rateLimitInternetRequest(from("10.9.0.1"))).allowed, true, "The only check of the day is still there");
     assert.equal((await rateLimitInternetRequest(from("10.9.0.2"))).allowed, false);
+  });
+});
+
+test("a second search takes a credit from the day's shared allowance and from the month's", async () => {
+  const from = (address) => new Request("https://rufact.test", { headers: { "x-forwarded-for": address } });
+  await withEnv({ ...NO_REDIS, NODE_ENV: "test", PROVIDER_BUDGET_NAMESPACE: "second-day", INTERNET_DAILY_MAX_REQUESTS: "43", INTERNET_MONTHLY_MAX_CREDITS: "900" }, async () => {
+    // The memory counters are shared by every test in this file, so the allowance is used up first and then measured.
+    let taken = 0;
+    while (await reserveSecondSearch() === "ok") taken += 1;
+    assert.ok(taken > 0 && taken <= 43);
+    assert.equal((await rateLimitInternetRequest(from("10.8.0.1"))).allowed, false, "Checks and second searches share one daily allowance");
+  });
+  await withEnv({ ...NO_REDIS, NODE_ENV: "test", PROVIDER_BUDGET_NAMESPACE: "second-month", INTERNET_DAILY_MAX_REQUESTS: "1000", INTERNET_MONTHLY_MAX_CREDITS: "1" }, async () => {
+    assert.deepEqual([await reserveSecondSearch(), await reserveSecondSearch()], ["ok", "used-up"]);
+  });
+  await withEnv({ ...NO_REDIS, NODE_ENV: "production", RATE_LIMIT_HASH_SECRET: "x".repeat(32) }, async () => {
+    assert.equal(await reserveSecondSearch(), "unavailable");
   });
 });
 
