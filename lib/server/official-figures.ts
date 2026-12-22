@@ -38,7 +38,7 @@ const NAMES: Record<Language, Record<Currency, string>> = {
 };
 const YESTERDAY = /(?<!\p{L})(?:kecha(?:gi)?|кеча(?:ги)?|вчера(?:шний)?|yesterday)(?!\p{L})/iu;
 const TOMORROW = /(?<!\p{L})(?:ertaga|эртага|завтра|tomorrow)(?!\p{L})/iu;
-const RATE_WORD = /(?<!\p{L})(?:kurs\p{L}*|курс\p{L}*|exchange rates?|official rates?|rate of the)(?!\p{L})/iu;
+const RATE_WORD = /(?<!\p{L})(?:kurs\p{L}*|курс\p{L}*|exchange rates?|official rates?|rate of the|(?:dollar|euro|rou?ble)s? rates?)(?!\p{L})/iu;
 const EQUATION = /(?<!\p{N})1 ?(?:\p{L}+ ){1,3}?(?:=|—|–|-) ?\d/u;
 const SOM = /(?<!\p{L})(?:so[ʻʼ‘’'`´]?m\p{L}*|сўм\p{L}*|сум\p{L}*|uzs|soums?|sums?)(?!\p{L})/iu;
 

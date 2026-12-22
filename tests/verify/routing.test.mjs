@@ -39,6 +39,8 @@ test("a complete statement of an official rate is recognised in every language a
     ["ЦБ Узбекистана на 12 декабря 2026 года: 1 доллар США — 12 172,12 сумов.", "ru", "USD"],
     ["Official rate of the Central Bank of Uzbekistan on 2026-12-12: 1 USD = 12,172.12 UZS.", "en", "USD"],
     ["Central Bank of Uzbekistan official rate on December 12, 2026: 1 EUR = 12172.12 UZS.", "en", "EUR"],
+    ["On 12 December 2026 the official dollar rate was 12,172.12 soums.", "en", "USD"],
+    ["On 12 December 2026 the official euro rate was 12,172.12 soums.", "en", "EUR"],
   ]) {
     assert.deepEqual(rateClaim(text, language, today), { code, date: "2026-12-12", amounts: [12172.12], step: 0.01, dated: true }, text);
   }

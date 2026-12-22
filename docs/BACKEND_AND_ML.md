@@ -998,6 +998,10 @@ all 250. Every five facts in file order hold one general fact, three about Uzbek
 part of the file has the same mix. The news items will age: do not compare a run made months later with one made now.
 Do not tune rules or prompts on claims from this set and then report the same claims as the result.
 
+`data/eval/claims.dev3.jsonl` is a development set of 72 claims made on 2026-12-22: posts, quotations, outdated facts,
+exchange rates, claims nobody can answer and recent news. It holds no exam fact. Ask it with
+`--claims data/eval/claims.dev3.jsonl`.
+
 `data/eval/splits.v2.json` says what each of the 250 facts may be used for: 50 in `dev` (rules and prompts were tuned
 on them), 158 in `exam` (for one last run, never looked at while the check is changed) and 42 `excluded`: 37 share a
 source page or an event with a `dev` fact, and 5 were read while a feature was being written. `record` and `replay --judge` refuse exam claims without `--exam`.

@@ -214,12 +214,28 @@ Uzbek claims without an answer, two have no saved answer for a step the code now
 Measured and **not adopted**: "a law or an office holder needs the responsible body or two independent sources". It
 would have taken away 9 of 20 correct verdicts (Uzbek 3, Russian 2, English 4) and prevented none of the wrong ones.
 
+**Third development set**, `data/eval/claims.dev3.jsonl`: 72 claims (Uzbek 32, Russian 20, English 20) of the kinds the
+older sets miss: posts with greetings and hashtags, several claims in one text, quotations, outdated facts, exchange
+rates, claims nobody can answer, mixed scripts and 12 on recent news. Each names its source, and a test keeps exam facts
+out. Not asked live yet, and the owner has not checked it yet. Asking all of it needs about 66 search credits.
+
+**Security review of the whole diff** (22 December): no way found past the visitor, daily or monthly limits. Found and
+fixed, each with a test that fails on the older code:
+
+- an opinion somebody really voiced was shown as confirmed. It is now "not confirmed", with the reason;
+- a request a service refused for its own content could pause that service for other visitors;
+- the free answer from the bank's table had no ceiling for the whole site and ignored the pause;
+- in the v2 API (off), a cancelled check could keep its result and a finished one could not be deleted;
+- a visitor's text, a page address or a page could imitate the markers inside the prompts of the two judges.
+
+Not covered: the live services, deployment settings, `npm audit`, Semgrep and CodeQL.
+
 To measure live, within the approved limits (54 of 150 search credits left until 31 December, 200 model calls a day):
 
 1. judge the 25 claims already searched with sites by subject; if they lose answers, go back to sites by language;
 2. record the second look for Russian and English, and the three Uzbek claims whose server was overloaded;
 3. the second search for Russian and English, and claims taken from Uzbek pages (about 35 credits);
-4. real quotations, the event comparison, and 12 questions about recent news (about 15 credits);
+4. real quotations, the event comparison, and the 12 recent-news claims of the third set (about 15 credits);
 5. the exam, once, from 1 January: 158 unseen facts in Uzbek and 50 each in Russian and English (about 335 credits).
 
 ## 5. Next steps, in order
