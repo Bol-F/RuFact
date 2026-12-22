@@ -1,7 +1,9 @@
 import type { ClaimResultV5, SourceV5 } from "./contract.ts";
 import { extractNumbers, polarity } from "./extractors.ts";
 import { claimDay } from "./claim-day.ts";
-import { assessSource } from "./authority.ts";
+import { assessSource, isReviewCurrent } from "./authority.ts";
+import { REGISTRY_ENTRIES } from "./registry/registry.generated.ts";
+import type { RegistryEntry } from "./registry/types";
 import { calendarDate } from "./temporal.ts";
 import { prepareText } from "./text-prep.ts";
 import { normalizeApostrophes } from "./uz-script.ts";
@@ -33,15 +35,20 @@ export interface FactHistory {
 
 // The same publisher, subject, period and channel rules apply to a human-reviewed
 // provision as to a live decision. A source approved only for speech cannot set a tariff.
-function provisionAuthority(history: FactHistory, row: FactVersion, referenceDate: string, claimDate: string) {
+// lexExtractEnabled guards text that a machine reads on lex.uz. Two people read this quotation, so the flag does not
+// apply, but the archive itself still needs its own current two-person review on the reference date.
+function provisionAuthority(history: FactHistory, row: FactVersion, referenceDate: string, claimDate: string,
+  entries: readonly RegistryEntry[]) {
+  const publisher = entries.find(entry => entry.id === row.publisher);
   const authority = assessSource(row.sourceUrl, {
     jurisdiction: history.jurisdiction, topic: history.topic, attributedTo: row.publisher,
     claimType: "official_decision", route: "facts", referenceDate, claimDate,
-  });
+  }, { entries, lexExtractEnabled: !!publisher && isReviewCurrent(publisher, referenceDate) });
   return authority.standing === "primary" && authority.registryId === row.publisher ? authority : null;
 }
 
-export function validateHistory(history: FactHistory) {
+/** `entries` is a trusted, compiled registry for offline checks. It never comes from a request. */
+export function validateHistory(history: FactHistory, entries: readonly RegistryEntry[] = REGISTRY_ENTRIES) {
   if (!history.id.trim() || !history.topic.trim() || !history.jurisdiction.trim() ||
       !history.aliases.length || history.aliases.some(a => a.trim().length < 3) ||
       !history.versions.length || !calendarDate(history.checkedThrough) ||
@@ -62,7 +69,7 @@ export function validateHistory(history: FactHistory) {
     const url = new URL(row.sourceUrl);
     if (history.jurisdiction !== "UZ" || url.pathname === "/") throw new Error("Expected a specific Uzbek provision");
     if (url.protocol !== "https:" || url.username || url.password || url.port ||
-        !provisionAuthority(history, row, history.checkedThrough, row.validFrom)) {
+        !provisionAuthority(history, row, history.checkedThrough, row.validFrom, entries)) {
       throw new Error("Unknown or unreviewed publisher");
     }
     // Reviewed provisions must isolate one affirmative amount. Matching a numeral
@@ -103,7 +110,8 @@ function assertionDay(prefix: string | undefined, reference: string) {
 }
 
 // Closed grammar for single-value assertions. A matching number somewhere in free text is insufficient.
-export function compareSnapshot(c: ClaimResultV5, histories: readonly FactHistory[], today: string) {
+export function compareSnapshot(c: ClaimResultV5, histories: readonly FactHistory[], today: string,
+  entries: readonly RegistryEntry[] = REGISTRY_ENTRIES) {
   if (!histories.length || !calendarDate(today) || c.jurisdiction !== "UZ" || c.kind !== "FACTUAL" ||
       c.claimType === "quote" || c.claimType === "official_statement") return null;
   const match = /^(?:([^:=]{1,48}): )?([^:=]+) = (\d{1,12}(?:[.,]\d{1,2})?) (UZS|USD|EUR|%|soʻm|сўм|foiz)\.?$/iu.exec(
@@ -119,18 +127,18 @@ export function compareSnapshot(c: ClaimResultV5, histories: readonly FactHistor
     h.aliases.some(a => subjectKey(a) === subject));
   if (matches.length !== 1) return null;
   const history = matches[0];
-  validateHistory(history);
+  validateHistory(history, entries);
   if (history.checkedThrough < date || history.checkedThrough > today || history.expiresAt <= today) return null;
   const row = history.versions.find(r => r.validFrom <= date && (!r.validTo || r.validTo >= date));
   if (!row || row.unit !== unit || (c.attributedTo && c.attributedTo !== row.publisher)) return null;
-  const authority = provisionAuthority(history, row, today, date);
+  const authority = provisionAuthority(history, row, today, date, entries);
   if (!authority) return null;
   const { group } = authority;
   const value = Number(match[3].replace(",", "."));
   const equal = value === row.value;
   const previous = !equal && current ? history.versions.findLast(r =>
     r.validTo && r.validTo < date && r.publisher === row.publisher && r.provision === row.provision &&
-    r.unit === unit && r.value === value && provisionAuthority(history, r, today, r.validFrom)) : null;
+    r.unit === unit && r.value === value && provisionAuthority(history, r, today, r.validFrom, entries)) : null;
   const uncertain = !equal && !match[1];
   const id = c.id + "-provision";
   const sourceFor = (r: FactVersion, id: string): SourceV5 => ({

@@ -2,6 +2,7 @@ import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { factChanges, validateHistory, compareSnapshot } from "../../lib/verify/facts.ts";
+import { assessSource } from "../../lib/verify/authority.ts";
 import { createAliasMatcher } from "../../lib/verify/registry/index.ts";
 import { reviewedDraft, compiled, today } from "./authority-fixtures.mjs";
 import { verify } from "../../lib/server/verify/pipeline.ts";
@@ -31,6 +32,29 @@ test("effective periods apply to the specified date, reviewed facts use no provi
   assert.throws(()=>validateHistory({...history,reviewedBy:["Test","test"]}));
   assert.throws(()=>validateHistory({...history,versions:[row,row]}));
   assert.throws(()=>validateHistory({...history,versions:[{...row,value:130}]}));
+});
+
+test("a lex.uz provision needs the fact review and a current review of lex.uz itself",()=>{
+  const lexRow=(row)=>({...row,publisher:"uz.lex",sourceUrl:"https://lex.uz/uz/docs/-123?ONDATE=01.01.2026"});
+  const lex={...history,topic:"labor_employment",versions:history.versions.map(lexRow)};
+  const reviewed=compiled(reviewedDraft("uz.lex"));
+  assert.doesNotThrow(()=>validateHistory(lex,reviewed));
+  const draft=reviewedDraft("uz.lex");
+  draft.raw.review={status:"unreviewed",reviewers:[]};
+  const late=reviewedDraft("uz.lex");
+  Object.assign(late.raw.review,{reviewed_at:"2026-12-17",expires_at:"2027-06-01"});
+  for(const entries of [undefined,[],compiled(draft),compiled(late),compiled(reviewedDraft("uz.ssv"))])
+    assert.throws(()=>validateHistory(lex,entries),/unreviewed publisher/u);
+  // The review runs to 2027-01-01, exclusive.
+  assert.throws(()=>validateHistory({...lex,checkedThrough:"2027-01-01",expiresAt:"2027-06-01"},reviewed),/unreviewed publisher/u);
+  assert.throws(()=>validateHistory({...lex,reviewedBy:["Fixture A"]},reviewed),/Incomplete fact review/u);
+  for(const change of [{sourceUrl:"https://lex.uz/uz/search/nat"},{sourceUrl:"https://lex.uz.evil.example/uz/docs/-123"},
+    {publisher:"uz.president"},{sourceUrl:"https://president.uz/fixture"}])
+    assert.throws(()=>validateHistory({...lex,versions:lex.versions.map(row=>({...row,...change}))},
+      compiled(reviewedDraft("uz.lex"),reviewedDraft("uz.president"))),/unreviewed publisher/u);
+  // A machine-read lex.uz page stays context, however the archive was reviewed.
+  assert.equal(assessSource(lex.versions[0].sourceUrl,{claimType:"official_decision",topic:"labor_employment",
+    jurisdiction:"UZ",attributedTo:null,referenceDate:today},{entries:reviewed}).standing,"context");
 });
 
 test("reviewed personal names retain dated office and never grant authority to an alias",()=>{

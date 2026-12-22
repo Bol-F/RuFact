@@ -45,19 +45,21 @@ Do this for every entry in `versions`. The entry with the same position in `evid
 9. Set `checkedThrough` to the last day you checked and `expiresAt` to the day the review must be repeated.
 10. Put both names in `reviewedBy`. Only then copy `history` to `data/facts/histories.json`, without `evidence` and
     `notConfirmed`.
+11. Run `npm run test:verify`. It fails if a published record is incomplete or `uz.lex` was not reviewed first.
 
 `provision` holds the name of the amount, the same in every entry. `lib/verify/facts.ts` compares it to recognize an
 amount that used to be correct. The item number is in `evidence.item`.
 
-## Before the first fact can be published
+## How an approved fact is used
 
-Approval alone is not enough today. Two things in the code stop these records:
-
-- `validateHistory` in `lib/verify/facts.ts` rejects every lex.uz address with “Unknown or unreviewed publisher”, even
-  after `uz.lex` is reviewed. `lib/verify/authority.ts` accepts lex.uz only with `lexExtractEnabled`, and the facts code
-  does not pass it.
-- `lib/verify/claims.ts` gives a sentence about the minimum wage (in its legal wording) or BHM the topic `general`. A
-  record is used only when the topics are equal, so `labor_employment` and `budget_finance` do not match.
+- A lex.uz record needs two approvals: the fact itself (`reviewedBy`) and the organization `uz.lex` in
+  `data/registry/national/uz.lex.yaml`. Review `uz.lex` first. `checkedThrough` must not be earlier than its
+  `reviewed_at`, and the record stops working when the review of `uz.lex` expires.
+- Only the v5 check reads `data/facts/histories.json`. It is switched off in production, so an approved fact does not
+  change the public site yet.
+- A record gives a verdict only for the exact form `subject = amount`, for example
+  `Bugun: Oʻzbekistonda bazaviy hisoblash miqdori = 440000 soʻm`. The subject must equal one of the `aliases`, and the
+  text must name the country or use `UZS`. In an ordinary sentence a record can only stop a wrong "supported" verdict.
 
 ## Where the gov.uz table is wrong
 
