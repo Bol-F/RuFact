@@ -42,12 +42,12 @@ const SCRIPT: Record<SecondSearchLanguage, RegExp> = { uz: /\p{Script=Latin}/gu,
  * What to search for again, or null when a second search cannot help: a verdict was reached, nothing factual is open,
  * or the services themselves are down.
  */
-export function openClaim(assessment: GeminiAssessment, text: string): string | null {
+export function openClaim(assessment: GeminiAssessment, text: string, settled: readonly string[] = []): string | null {
   if (assessment.status === "unavailable") {
     return assessment.reason === "invalid-response" || assessment.reason === "no-search-results" ? text.trim().slice(0, MAX_CLAIM_LENGTH) : null;
   }
   if (assessment.label !== "UNSURE") return null;
-  const open = assessment.claims.find(claim => claim.kind === "FACTUAL" && (claim.assessment === "UNVERIFIED" || claim.assessment === "MIXED"));
+  const open = assessment.claims.find(claim => claim.kind === "FACTUAL" && !settled.includes(claim.id) && (claim.assessment === "UNVERIFIED" || claim.assessment === "MIXED"));
   return open ? open.quote.slice(0, MAX_CLAIM_LENGTH) : null;
 }
 

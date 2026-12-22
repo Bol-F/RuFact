@@ -15,6 +15,8 @@ import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDEN
 import { claimReach, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
 import { validateClaim } from "./claim-validator.ts";
 import { LANGUAGE_PACKS, type Lang, type LanguagePack } from "../verify/language/index.ts";
+import { reportsStatement } from "../verify/attribution.ts";
+import { combineStatement, describesOtherEvent, EVENT_FIELDS, withProblem, type ClaimDetail, type Judged, type ClaimProblem, type EventComparison, type StatementMade } from "../verify/finding.ts";
 import type { SearchTopic } from "../search-topics";
 import { searchTopicInstruction } from "./search-topic-policy.ts";
 import { UZBEK_SOURCE_GUIDANCE, WIDER_SOURCE_GUIDANCE } from "./uzbek-sources.ts";
@@ -75,6 +77,13 @@ interface ReviewRequest {
    * "not confirmed" instead of losing the whole answer.
    */
   acceptUnquoted?: boolean;
+  /**
+   * Asks the judge for two more things about each claim: a comparison with the event the passages describe, part by
+   * part, and whether the claim is outdated or misleading. Off until it is measured: it changes the prompt of every text.
+   */
+  compareEvents?: boolean;
+  /** Told what the public answer has no field for: what was found about a reported statement, and why a claim is open. */
+  detail?: (details: readonly ClaimDetail[]) => void;
   /** Told once per answer what it cost and why it was refused, if it was. For counters: no text. */
   observe?: (seen: JudgeSeen) => void;
 }
@@ -146,6 +155,25 @@ export const EVERY_DETAIL_RULE =
   "If the sources say nothing about one of the details, the claim is UNVERIFIED. " +
   "MIXED is only for reliable sources that disagree with each other about the same fact. A sentence in which the sources confirm one part and state something different for another part is false as written, so it is CONTRADICTED, not MIXED.";
 
+/** Media that repeat a sentence prove that it was said. The model took that for proof that it is true. */
+export const STATEMENT_RULE =
+  "This text may report what a person or an organisation said. Such a claim holds two questions; answer them apart. " +
+  "statement.made: do the sources show that this very person or organisation said this? YES needs a passage in statement.evidence that names the speaker and what was said. " +
+  "NO also needs a passage there: a source stating that they denied it, did not say it, or said something different on that occasion. Finding nothing is UNKNOWN, never NO. " +
+  "assessment, evidence and correction: is WHAT was said true? That it was said, or that several media repeat it, is no evidence that it is true. " +
+  "Only where the speaker is the body that itself decides or measures the matter (a central bank on its own rate, a statistics office on its own figure, a ministry on its own decision) is its statement evidence for it. " +
+  "If what was said is an opinion, a promise, a wish or a forecast, use kind OPINION and assessment NOT_APPLICABLE, and still fill in statement. " +
+  "For a claim that reports nobody's words, statement is null.";
+
+/** The sources described a similar event: another tournament, another year, another country. */
+export const EVENT_RULE =
+  "For each claim fill in event: compare the claim with the event your quoted passages describe, one part at a time (actor, action, place, date, number). SAME: the passages state the same. DIFFERENT: they state something else. NOT_STATED: they do not say, or the claim has no such part. " +
+  "If the passages are about another event, they neither support nor contradict the claim: it is UNVERIFIED.";
+
+export const PROBLEM_RULE =
+  "For each claim fill in problem. OUTDATED: the claim speaks of the present, and the sources show that it was true earlier and has changed since; quote the passage that shows the change. " +
+  "MISLEADING: the sources state every detail of the claim, but also a circumstance the text leaves out that turns its meaning around; quote that circumstance. Otherwise NONE. A wrong number, date, name or place is not one of these: it is CONTRADICTED.";
+
 /** "AI will replace every job within ten years" was called false because experts expect 120 years. */
 export const FORECAST_RULE =
   "A forecast of what will happen later (a prediction, a hope or a fear about the future) cannot be confirmed or refuted by sources today: use kind OPINION and assessment NOT_APPLICABLE for it. " +
@@ -168,7 +196,11 @@ export const officialPagesRule = (ids: readonly string[]) =>
   "The Central Bank's official rate is not the price at a commercial bank, an exchange office or on the street: it neither confirms nor contradicts a claim about those. " +
   "The population table counts residents at the start of a year. It does not contradict a count for another day or a census.";
 
-function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = [], officialIds: readonly string[] = []) {
+/** What the judge is asked for beyond the usual fields. */
+interface Extras { statement: boolean; events: boolean }
+const NO_EXTRAS: Extras = { statement: false, events: false };
+
+function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = [], officialIds: readonly string[] = [], extras: Extras = NO_EXTRAS) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
     "Compare factual claims only with the supplied Tavily search results.",
@@ -196,6 +228,8 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Example: input 'Uzbekistan is capital of Tashkent' states the REVERSED relationship. A source saying 'Tashkent is the capital of Uzbekistan' contradicts that input; it does NOT support it. Quote the original and show the correct direction only in a separate correction.",
     "For opinions use kind OPINION and assessment NOT_APPLICABLE.",
     FORECAST_RULE,
+    ...(extras.statement ? [STATEMENT_RULE] : []),
+    ...(extras.events ? [EVENT_RULE, PROBLEM_RULE] : []),
     "Choose UNSURE when evidence is insufficient, conflicting, or context-dependent.",
     "Choose FAKE if a material factual claim is CONTRADICTED; REAL only for complete coverage with all factual claims SUPPORTED; otherwise UNSURE, including opinion-only text. Do not label a partly checked text REAL.",
     LENGTH_LIMITS_RULE,
@@ -291,6 +325,36 @@ const RESPONSE_SCHEMA = {
   required: ["label", "certainty", "explanation", "warningSigns", "claims", "coverage"],
 } as const;
 
+const STATEMENT_SCHEMA = {
+  type: ["object", "null"], additionalProperties: false,
+  description: "Only for a claim that reports what a person or an organisation said; otherwise null.",
+  properties: { made: { type: "string", enum: ["YES", "NO", "UNKNOWN"] }, evidence: EVIDENCE_SCHEMA },
+  required: ["made", "evidence"],
+} as const;
+const EVENT_SCHEMA = {
+  type: "object", additionalProperties: false,
+  properties: Object.fromEntries(EVENT_FIELDS.map(field => [field, { type: "string", enum: ["SAME", "DIFFERENT", "NOT_STATED"] }])),
+  required: [...EVENT_FIELDS],
+} as const;
+
+function responseSchema({ statement, events }: Extras) {
+  if (!statement && !events) return RESPONSE_SCHEMA;
+  const { claims } = RESPONSE_SCHEMA.properties;
+  const added = {
+    ...(events ? { event: EVENT_SCHEMA, problem: { type: "string", enum: ["NONE", "OUTDATED", "MISLEADING"] } } : {}),
+    ...(statement ? { statement: STATEMENT_SCHEMA } : {}),
+  };
+  return { ...RESPONSE_SCHEMA, properties: { ...RESPONSE_SCHEMA.properties, claims: { ...claims, items: {
+    ...claims.items, properties: { ...claims.items.properties, ...added }, required: [...claims.items.required, ...Object.keys(added)],
+  } } } };
+}
+
+/** Undefined for something else than a comparison: the claim is then judged without it. */
+function readEvent(value: unknown): EventComparison | undefined {
+  return isRecord(value) && EVENT_FIELDS.every(field => value[field] === "SAME" || value[field] === "DIFFERENT" || value[field] === "NOT_STATED")
+    ? value as EventComparison : undefined;
+}
+
 function unavailable(
   reason: GeminiReviewUnavailable["reason"],
 ): GeminiReviewUnavailable {
@@ -350,6 +414,8 @@ function parseAssessment(
   referenceIds: readonly string[] = [],
   /** Told why the answer was refused: one of a few fixed words, never anything from the text. */
   refuse: (why: JudgeRefusal) => null = () => null,
+  extras: Extras = NO_EXTRAS,
+  details: ClaimDetail[] = [],
 ): GeminiAssessmentComplete | null {
   if (!isRecord(value)) {
     return refuse("shape");
@@ -398,12 +464,16 @@ function parseAssessment(
   // The answer stands, but code had to mend it: a label left out of the quotation, a passage that is not in
   // its source, two passages joined into one. Such an answer is not shown as the most certain kind.
   let mended = false;
+  // Code put the claim's assessment together, so the model's own conclusion may say something else.
+  let combined = false;
+  const optional = [...(extras.statement ? ["statement"] : []), ...(extras.events ? ["event", "problem"] : [])];
   for (const [index, item] of value.claims.entries()) {
     if (!isRecord(item)) {
       return refuse("claim-shape");
     }
 
-    const claimKeys = Object.keys(item);
+    // The fields asked for beyond the usual ones may be missing: the claim is then judged as before.
+    const claimKeys = Object.keys(item).filter(key => !optional.includes(key));
     if (
       claimKeys.length !== 6 ||
       !claimKeys.every((key) =>
@@ -448,7 +518,7 @@ function parseAssessment(
     // where the user used to get no answer at all.
     const unquoted = (item.assessment === "SUPPORTED" || item.assessment === "CONTRADICTED") && passages.length === 0;
     if (unquoted && !acceptUnquoted) return refuse("unquoted");
-    let correction: GeminiClaim["correction"] = null;
+    let correction: Judged["correction"] = null;
     if (item.correction !== null) {
       if (item.kind !== "FACTUAL" || item.assessment !== "CONTRADICTED") return refuse("correction");
       // A replacement fact is optional. Its failure must not erase a separately
@@ -466,21 +536,49 @@ function parseAssessment(
       }
     }
 
-    const checked = validateClaim({ quote, assessment: item.assessment, explanation: claimExplanation, passages, correction, unquoted }, { evidence, pack, locale });
+    const id = `claim-${index + 1}`;
+    let judged: Judged = { assessment: item.assessment, explanation: claimExplanation, passages, correction };
+    const detail: ClaimDetail = { id };
+    const event = extras.events ? readEvent(item.event) : undefined;
+    const problem: ClaimProblem | undefined = extras.events && (item.problem === "OUTDATED" || item.problem === "MISLEADING") ? item.problem : undefined;
+    if (event && describesOtherEvent(event) && (item.assessment === "SUPPORTED" || item.assessment === "CONTRADICTED")) {
+      judged = { ...judged, assessment: "UNVERIFIED", explanation: otherEvent[locale], correction: null };
+      downgraded = true;
+    } else if (problem && item.kind === "FACTUAL" && passages.length) {
+      judged = withProblem(judged, problem, locale);
+      detail.problem = problem;
+      combined = true;
+    }
+    const statement = extras.statement && isRecord(item.statement) ? item.statement : null;
+    if (statement && (statement.made === "YES" || statement.made === "NO" || statement.made === "UNKNOWN")) {
+      const proof = readClaimEvidence(statement.evidence, evidence.sources, true) ?? [];
+      const made: StatementMade = proof.length ? statement.made : "UNKNOWN";
+      // The passage that shows it was said must never stand in for a missing one that shows it is true.
+      if (unquoted) judged = { ...judged, assessment: "UNVERIFIED", correction: null };
+      detail.statement = { made, content: judged.assessment };
+      judged = combineStatement(judged, made, proof, locale);
+      combined = true;
+    }
+    const kind: GeminiClaimKind = detail.statement ? "FACTUAL" : item.kind;
+    if (detail.statement || detail.problem) details.push(detail);
+
+    // With a reported statement the passage may be the one that shows it was said; without any the verdict is bare.
+    const bare = (judged.assessment === "SUPPORTED" || judged.assessment === "CONTRADICTED") && judged.passages.length === 0;
+    const checked = validateClaim({ quote, ...judged, unquoted: bare }, { evidence, pack, locale });
     mended ||= checked.mended;
     reversed ||= checked.reversed;
     downgraded ||= checked.downgraded;
 
     claims.push({
-      id: `claim-${index + 1}`,
+      id,
       quote,
-      kind: item.kind,
+      kind,
       assessment: checked.assessment,
       explanation: checked.explanation,
       evidence: checked.evidence,
       correction: checked.correction,
       needsExternalVerification:
-        item.kind === "FACTUAL" &&
+        kind === "FACTUAL" &&
         (checked.assessment === "MIXED" || checked.assessment === "UNVERIFIED"),
     });
   }
@@ -510,8 +608,8 @@ function parseAssessment(
     promptVersion: GEMINI_PROMPT_VERSION,
     label,
     // A verdict that code changed is never shown as the model's most certain one.
-    certainty: omitted || downgraded ? "low" : (reversed || widened || mended || onlyReference) && value.certainty === "high" ? "medium" : value.certainty,
-    explanation: !omitted && !downgraded && !reversed && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
+    certainty: omitted || downgraded ? "low" : (combined || reversed || widened || mended || onlyReference) && value.certainty === "high" ? "medium" : value.certainty,
+    explanation: !omitted && !downgraded && !reversed && !combined && value.label === label ? explanation : summarizeValidatedClaims(claims, coverage, locale),
     // The model wrote its signs believing what it has just been refused.
     warningSigns: downgraded || reversed ? [] : warningSigns,
     claims,
@@ -609,9 +707,13 @@ export async function requestGeminiAssessment({
   wordingWarnings = [],
   language,
   acceptUnquoted = false,
+  compareEvents = false,
+  detail,
   observe,
 }: ReviewRequest): Promise<GeminiAssessment> {
   const abortScope = createAbortScope(signal, timeoutMs);
+  // Only a text that reports somebody's words is asked about them, so no other text's prompt changes.
+  const extras: Extras = { statement: reportsStatement(text), events: compareEvents };
 
   try {
     const response = await fetchImpl(
@@ -624,7 +726,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? WIDER_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? WIDER_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds, extras) }],
           },
           contents: [
             {
@@ -653,7 +755,7 @@ export async function requestGeminiAssessment({
             // pinned so a provider default change cannot silently slow checks. Other models keep their default.
             ...(model === DEFAULT_GEMINI_MODEL ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
             // Version-matched REST documentation uses responseFormat; responseSchema is deprecated.
-            responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: RESPONSE_SCHEMA } },
+            responseFormat: { text: { mimeType: "APPLICATION_JSON", schema: responseSchema(extras) } },
           },
         }),
         cache: "no-store",
@@ -696,7 +798,11 @@ export async function requestGeminiAssessment({
       }
       if (seen.refusal) return unavailable("invalid-response");
 
-      return parseAssessment(parsed, model, text, evidence, locale, language ? LANGUAGE_PACKS[language] : null, acceptUnquoted, referenceIds, refuse) ?? unavailable("invalid-response");
+      const details: ClaimDetail[] = [];
+      const assessment = parseAssessment(parsed, model, text, evidence, locale, language ? LANGUAGE_PACKS[language] : null, acceptUnquoted, referenceIds, refuse, extras, details);
+      if (!assessment) return unavailable("invalid-response");
+      detail?.(details);
+      return assessment;
     } finally {
       observe?.(seen);
     }

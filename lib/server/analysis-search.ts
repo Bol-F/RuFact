@@ -6,6 +6,7 @@ import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment 
 import { askProviders, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
 import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
 import { tashkentDate } from "../verify/temporal.ts";
+import { findingOf, type ClaimDetail, type ClaimFinding } from "../verify/finding.ts";
 import { searchQuery } from "./search-query.ts";
 import { doubtfulContradictions } from "./second-judge.ts";
 import { mergeEvidence, nextLanguage, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "./second-search.ts";
@@ -55,6 +56,10 @@ export interface AnalysisAssessmentRequest {
   deadlineAt?: number;
   /** Asked before every search. Anything but "ok" stops that search: no credit is spent that was not reserved. */
   reserveCredit?: () => Promise<CreditDecision>;
+  /** Asks the judge to compare events part by part and to name outdated and misleading claims. Off until measured. */
+  compareEvents?: boolean;
+  /** Told the engine's own words for each claim of the final answer, which say more than the public labels. */
+  findings?: (findings: readonly ClaimFinding[]) => void;
   /** One more search in another language when the first one led to no verdict. */
   secondSearch?: SecondSearch;
 }
@@ -154,7 +159,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
-  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch,
+  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch, compareEvents = false, findings,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
@@ -168,6 +173,7 @@ export async function requestAnalysisAssessment({
   const fromTable = await answerFromTable?.(question, locale).catch(() => null);
   if (fromTable?.status === "complete") {
     note(record, "official", "decided", performance.now() - tableStart);
+    findings?.(fromTable.claims.map(claim => findingOf(claim)));
     tally(count, "coverage", `${languageLabel(searchLanguage, text)}-${fromTable.coverage}`, 1);
     return fromTable;
   }
@@ -194,6 +200,8 @@ export async function requestAnalysisAssessment({
   const { official, reference: pages, failed, outcomes } = await asked;
   for (const { id, outcome } of outcomes) note(record, "official", `${id}-${outcome}`, 0);
 
+  const detailsOf = new Map<GeminiAssessment, readonly ClaimDetail[]>();
+
   /** The judge's answer about these sources, with one more try where that can help and a second look at a "false". */
   async function judge(found: TavilyEvidence, references: readonly EvidencePage[] = []): Promise<GeminiAssessment> {
     const checked = withReferencePages(found, official);
@@ -201,6 +209,8 @@ export async function requestAnalysisAssessment({
     const idsAfter = (from: TavilyEvidence, to: TavilyEvidence) => to.sources.slice(from.sources.length).map(source => source.id);
     if (untilDeadline() < ANSWER_MIN_MS) return refused("timeout");
     const geminiStart = performance.now();
+    let details: readonly ClaimDetail[] = [];
+    const kept = (assessment: GeminiAssessment) => { detailsOf.set(assessment, details); return assessment; };
     const ask = (last = false, askedModel = model) => requestGeminiAssessment({
       text,
       apiKey: geminiApiKey,
@@ -218,6 +228,8 @@ export async function requestAnalysisAssessment({
       referenceIds: idsAfter(checked, evidence),
       language: searchLanguage,
       acceptUnquoted: last,
+      compareEvents,
+      detail: seen => { details = seen; },
       observe: seen => {
         const name = askedModel === model ? "main" : "backup";
         tally(count, "tokens-in", name, seen.tokensIn);
@@ -247,14 +259,16 @@ export async function requestAnalysisAssessment({
         evidence, apiKey: geminiApiKey, today: new Date().toISOString().slice(0, 10), timeoutMs: judgeMs, signal, fetchImpl,
       });
       note(record, "second-judge", answered < asked ? "unavailable" : doubtful.length ? "withdrawn" : "kept", performance.now() - started);
-      return withdrawContradictions(assessment, doubtful, locale);
+      return kept(withdrawContradictions(assessment, doubtful, locale));
     }
-    return assessment;
+    return kept(assessment);
   }
 
   /** Null when nothing better than the first result was found, whatever the reason: the first result then stands. */
   async function searchAgain(first: GeminiAssessment, found: TavilyEvidence | null): Promise<GeminiAssessment | null> {
-    const claim = secondSearch && inputLanguage !== "unknown" ? openClaim(first, text) : null;
+    // "They said it, but it is not true" and "outdated" are answers, although the public label is "not confirmed".
+    const settled = (detailsOf.get(first) ?? []).filter(({ statement, problem }) => problem || statement?.made === "YES" && statement.content === "CONTRADICTED").map(({ id }) => id);
+    const claim = secondSearch && inputLanguage !== "unknown" ? openClaim(first, text, settled) : null;
     if (!secondSearch || !claim || signal?.aborted) return null;
     const next = secondSearch.language ?? nextLanguage(searchLanguage, route.scope);
     if (next === searchLanguage) return null;
@@ -295,6 +309,10 @@ export async function requestAnalysisAssessment({
   // The web search broke and the table alone settled nothing. That is a failed check, not "too little evidence".
   if (!search.ok && search.reason !== "no-search-results" && assessment === first && first.status === "complete" && first.label === "UNSURE") {
     assessment = refused(search.reason);
+  }
+  if (assessment.status === "complete") {
+    const known = new Map((detailsOf.get(assessment) ?? []).map(detail => [detail.id, detail]));
+    findings?.(assessment.claims.map(claim => findingOf(claim, known.get(claim.id))));
   }
   if (assessment.status === "complete" && failed.length) assessment = withUnread(assessment, failed, locale);
   if (assessment.status === "complete") tally(count, "coverage", `${language}-${assessment.coverage}`, 1);

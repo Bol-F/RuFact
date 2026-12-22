@@ -433,6 +433,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
       ...(reference ? { providers: [wikipediaProvider] } : {}),
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
       secondJudge: second,
+      compareEvents: process.argv.includes("--events"),
     });
     const row = rowOf(item, result);
     if (state.exhausted || next?.round.state.exhausted) row.exhausted = true;
@@ -563,6 +564,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       + "translation and the pages saved for it (no credit).\n"
       + "--split dev|exam and --lang uz|ru|en choose claims. Exam claims also need --exam.\n"
       + "--reference also asks Uzbek Wikipedia for Uzbek claims (free, no key).\n"
+      + "--events asks the judge to compare events part by part and to name outdated and misleading claims (with --judge).\n"
       + "--fresh-reference sets the tape's Wikipedia answers aside and asks again (with --judge).");
     process.exit(1);
   }
