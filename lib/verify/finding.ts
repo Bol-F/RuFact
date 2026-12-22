@@ -65,9 +65,13 @@ const COPY: Record<AppLocale, Partial<Record<Outcome, string>>> = {
   },
 };
 
-/** The public assessment of each outcome. A true report of a false statement is not "false", and not "true" either. */
+/**
+ * The public assessment of each outcome. A true report of a false statement is not "false", and not "true" either.
+ * A true report of an opinion is not "true" either: the judge may take a false fact for an opinion, and the fact would
+ * then be shown as confirmed because somebody said it. The explanation still says that it was really said.
+ */
 const PUBLIC: Record<Outcome, GeminiClaimAssessment> = {
-  "said-true": "SUPPORTED", "said-false": "MIXED", "said-open": "UNVERIFIED", "said-opinion": "SUPPORTED", "not-said": "CONTRADICTED",
+  "said-true": "SUPPORTED", "said-false": "MIXED", "said-open": "UNVERIFIED", "said-opinion": "UNVERIFIED", "not-said": "CONTRADICTED",
   "true-only": "UNVERIFIED", "false-only": "CONTRADICTED", "opinion-only": "UNVERIFIED", open: "UNVERIFIED",
 };
 
@@ -134,7 +138,9 @@ export function findingOf(claim: GeminiClaim, detail?: ClaimDetail): ClaimFindin
   const { statement, problem } = detail ?? {};
   const authenticity = statement && ({ YES: "secondary-only", NO: "denied", UNKNOWN: "not-found" } as const)[statement.made];
   const spoken = authenticity ? { authenticity } : {};
-  if (claim.kind === "OPINION") return { id: claim.id, status: "OPINION", verdict: null, ...spoken };
+  // The public answer has no opinion with a passage, so a reported opinion is "not confirmed" there and an opinion here.
+  const opinion = claim.kind === "OPINION" || statement?.content === "NOT_APPLICABLE" && statement.made !== "NO";
+  if (opinion) return { id: claim.id, status: "OPINION", verdict: null, ...spoken };
   const verdict: ClaimVerdict = claim.assessment === "MIXED" ? statement?.content === "CONTRADICTED" ? "CONTRADICTED" : "CONFLICTING"
     : claim.assessment === "SUPPORTED" || claim.assessment === "CONTRADICTED" ? claim.assessment : problem ?? "UNVERIFIED";
   return { id: claim.id, status: "CHECKED", verdict, ...spoken };

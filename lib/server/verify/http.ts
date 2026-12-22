@@ -38,6 +38,9 @@ interface CheckRecord {
   result?: CheckResult;
 }
 
+/** What is left of a check that was cancelled, deleted or broken. The ID stays taken, so a repeat starts no paid work. */
+const withoutResult = ({ salt, expiresAt, deadlineAt }: CheckRecord): CheckRecord => ({ status: "failed", salt, expiresAt, deadlineAt });
+
 export async function handleCheck(request: Request, deps: HttpDependencies, id?: string): Promise<Response> {
   const { store, flags, namespace, limit } = deps;
   const now = deps.now ?? Date.now;
@@ -64,9 +67,14 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
         return error(404);
       }
       if (expiredJob(record)) return Response.json({ status: "failed" }, { headers });
-      if (request.method === "DELETE" && record.status === "running") {
+      if (request.method === "DELETE") {
+        // First the wish, then a look at the record. The job stores first and then looks for the wish, so one of the two
+        // always sees the other, and no result of a cancelled check stays.
         await store.put(key + ":cancel", { cancelled: true }, Math.min(125, remaining(record)));
-        return Response.json({ status: "cancelling" }, { status: 202, headers });
+        const latest = await store.get<CheckRecord>(key) ?? record;
+        if (latest.status === "running") return Response.json({ status: "cancelling" }, { status: 202, headers });
+        await store.put(key, withoutResult(latest), remaining(latest));
+        return Response.json({ status: "deleted" }, { headers });
       }
       return Response.json({ status: record.status, result: record.result }, { headers });
     }
@@ -130,11 +138,12 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
               record.status = "done";
               record.result = { contract: CHECK_CONTRACT_VERSION, checkId, createdAt: new Date(startedAt).toISOString(), ...checked };
               if (remaining(record) > 0) await store.put(key, record, remaining(record)).catch(() => false);
+              if (await store.get(key + ":cancel")) throw new Error("Cancelled");
             }
             if (record.result) emit({ type: "result", result: record.result });
             else if (record.status === "failed") emit({ type: "error", code: "check-unavailable" });
           } catch {
-            if (remaining(record) > 0) await store.put(key, { ...record, status: "failed" }, remaining(record)).catch(() => false);
+            if (remaining(record) > 0) await store.put(key, withoutResult(record), remaining(record)).catch(() => false);
             emit({ type: "error", code: "check-unavailable" });
           } finally {
             clearInterval(timer);

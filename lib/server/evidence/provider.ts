@@ -2,6 +2,15 @@ import { tashkentDate } from "../../verify/temporal.ts";
 import type { Lang } from "../../verify/uz-script.ts";
 import type { Circuit } from "../circuit.ts";
 
+/**
+ * Tells the shared circuit how a provider did. "Unreadable" may be about this one question, "paused" was never asked,
+ * and a visitor who left says nothing about the service.
+ */
+export function reportTo(circuit: Circuit | undefined, id: string, failed: FailureReason | null, signal?: AbortSignal) {
+  if (!failed) circuit?.report(id, true);
+  else if (failed !== "unreadable" && failed !== "paused" && !signal?.aborted) circuit?.report(id, false);
+}
+
 /** A page an evidence provider found: shown as a source, and read by the judge like one. */
 export interface EvidencePage {
   title: string;
@@ -62,9 +71,7 @@ export async function askProviders(providers: readonly EvidenceProvider[], quest
       const asked = provider.find(question);
       if (asked === null) return null;
       const finding = await asked;
-      // "Unreadable" may be about this one question, and a visitor who left says nothing about the service.
-      if (finding.status !== "failed") circuit?.report(provider.id, true);
-      else if (finding.reason !== "unreadable" && !question.signal?.aborted) circuit?.report(provider.id, false);
+      reportTo(circuit, provider.id, finding.status === "failed" ? finding.reason : null, question.signal);
       return { provider, finding };
     } catch {
       return { provider, finding: { status: "failed", reason: "unreachable" } as const };

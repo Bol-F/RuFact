@@ -4,7 +4,7 @@ import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "./gemini-review-core.ts";
 import type { CreditDecision } from "./budget.ts";
-import type { Circuit } from "./circuit.ts";
+import { isRequestFault, type Circuit } from "./circuit.ts";
 import { askProviders, dayOf, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
 import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
 import { tashkentDate } from "../verify/temporal.ts";
@@ -232,14 +232,17 @@ export async function requestAnalysisAssessment({
     const kept = (assessment: GeminiAssessment) => { detailsOf.set(assessment, details); return assessment; };
     const ask = async (last = false, askedModel = model) => {
       const timeoutMs = Math.max(1, Math.min(geminiTimeoutFor(performance.now() - searchStart), Math.floor(untilDeadline())));
-      const answer = await askJudge(last, askedModel, timeoutMs);
+      let refusedRequest = false;
+      const answer = await askJudge(last, askedModel, timeoutMs, status => { refusedRequest = isRequestFault(status); });
+      // The service answered that this one request is wrong. That says nothing about the next visitor's.
+      if (refusedRequest) return answer;
       const down = answer.status === "unavailable" && (answer.reason === "rate-limited" || answer.reason === "upstream-error" || answer.reason === "timeout");
       // A visitor who left, or an answer given less than the usual time, says nothing about the model.
       if (!down) circuit?.report(askedModel, true);
       else if (!signal?.aborted && (answer.reason !== "timeout" || timeoutMs >= GEMINI_MIN_MS)) circuit?.report(askedModel, false);
       return answer;
     };
-    const askJudge = (last: boolean, askedModel: string, timeoutMs: number) => requestGeminiAssessment({
+    const askJudge = (last: boolean, askedModel: string, timeoutMs: number, onStatus: (status: number) => void) => requestGeminiAssessment({
       text,
       apiKey: geminiApiKey,
       model: askedModel,
@@ -261,6 +264,7 @@ export async function requestAnalysisAssessment({
       today,
       posted: postedOn !== undefined,
       detail: seen => { details = seen; },
+      onStatus,
       observe: seen => {
         const name = askedModel === model ? "main" : "backup";
         tally(count, "tokens-in", name, seen.tokensIn);
@@ -299,8 +303,10 @@ export async function requestAnalysisAssessment({
 
   /** Null when nothing better than the first result was found, whatever the reason: the first result then stands. */
   async function searchAgain(first: GeminiAssessment, found: TavilyEvidence | null): Promise<GeminiAssessment | null> {
-    // "They said it, but it is not true" and "outdated" are answers, although the public label is "not confirmed".
-    const settled = (detailsOf.get(first) ?? []).filter(({ statement, problem }) => problem || statement?.made === "YES" && statement.content === "CONTRADICTED").map(({ id }) => id);
+    // "They said it, but it is not true", "they said it, and it is an opinion" and "outdated" are answers, although the
+    // public label is "not confirmed".
+    const settled = (detailsOf.get(first) ?? []).filter(({ statement, problem }) => problem ||
+      statement?.made === "YES" && (statement.content === "CONTRADICTED" || statement.content === "NOT_APPLICABLE")).map(({ id }) => id);
     const claim = secondSearch && inputLanguage !== "unknown" ? openClaim(first, text, settled) : null;
     if (!secondSearch || !claim || signal?.aborted) return null;
     const next = secondSearch.language ?? nextLanguage(searchLanguage, route.scope);

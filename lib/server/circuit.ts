@@ -7,6 +7,9 @@ export interface Circuit {
   report(service: string, ok: boolean): void;
 }
 
+/** A refusal that is about one request (a bad request, a page that does not exist). A full or a slow service is another matter. */
+export const isRequestFault = (status: number) => status >= 400 && status < 500 && status !== 429 && status !== 408;
+
 const FAILURES_IN_A_ROW = 3;
 const PAUSE_MS = 60_000;
 /** Failures further apart than this are not "in a row". */

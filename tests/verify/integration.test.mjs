@@ -166,6 +166,33 @@ test("an engine that answers after it was cancelled leaves no result", async () 
   assert.deepEqual((await events(await handleCheck(post(d), d))).at(-1), { v: 2, type: "error", code: "check-unavailable" });
 });
 
+test("a result that was stored just before the cancellation, or finished long ago, is removed", async () => {
+  const stored = (d) => JSON.stringify([...d.rows.values()]);
+  const ask = async (d, method, { checkId, resultToken }) => handleCheck(new Request(`${PATH}/${checkId}`, { method, headers: { "x-rufact-result-token": resultToken } }), d, checkId);
+  // The wish arrives while the finished result is being written.
+  const late = fixture();
+  const put = late.store.put;
+  late.store.put = async (key, value, ...rest) => {
+    const done = await put(key, value, ...rest);
+    if (value.status === "done") await put(`${key}:cancel`, { cancelled: true }, 60);
+    return done;
+  };
+  assert.deepEqual((await events(await handleCheck(post(late), late))).at(-1), { v: 2, type: "error", code: "check-unavailable" });
+  assert.doesNotMatch(stored(late), /farmon/u);
+  // A finished check is deleted, and a repeat of the same request starts no new paid work.
+  const d = fixture();
+  const [accepted, ...rest] = await events(await handleCheck(post(d), d));
+  assert.equal(rest.at(-1).type, "result");
+  assert.match(stored(d), /farmon/u);
+  const deleted = await ask(d, "DELETE", accepted);
+  assert.deepEqual([deleted.status, await deleted.json()], [200, { status: "deleted" }]);
+  assert.doesNotMatch(stored(d), /farmon/u);
+  assert.deepEqual(await (await ask(d, "GET", accepted)).json(), { status: "failed" });
+  const calls = d.calls.length;
+  assert.equal((await events(await handleCheck(post(d), d))).at(-1).type, "error");
+  assert.equal(d.calls.length, calls);
+});
+
 test("invented, foreign, missing and failed evidence give no confirmation", async () => {
   const invented = fixture({ quoted: "Completely different words that no page contains." });
   assert.notEqual((await events(await handleCheck(post(invented), invented))).at(-1).result.analysis.geminiReview.label, "REAL");

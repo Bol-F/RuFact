@@ -66,11 +66,13 @@ test("\"they said it\" and \"it is true\" are answered apart, by the same rules 
   }
 });
 
-test("an opinion or a forecast that was really made confirms only that it was made", async () => {
+test("an opinion that was really voiced is never shown as confirmed: the judge may have taken a false fact for an opinion", async () => {
   for (const name of Object.keys(CASES)) {
     const made = await check(name, { kind: "OPINION", assessment: "NOT_APPLICABLE", statement: said(name) });
-    assert.deepEqual([made.claim.kind, made.claim.assessment, made.result.label], ["FACTUAL", "SUPPORTED", "REAL"], name);
-    assert.match(made.claim.explanation, /fikr yoki taxmin|мнение или прогноз|opinion or a forecast/u);
+    assert.deepEqual([made.claim.kind, made.claim.assessment, made.result.label], ["FACTUAL", "UNVERIFIED", "UNSURE"], name);
+    assert.match(made.claim.explanation, /haqiqatan aytilgan.*fikr yoki taxmin|действительно было сказано.*мнение или прогноз|really said.*opinion or a forecast/u);
+    assert.equal(made.claim.evidence[0].quote, CASES[name].said, "The passage that shows it was said stays visible");
+    assert.deepEqual(made.findings, [{ id: "claim-1", status: "OPINION", verdict: null, authenticity: "secondary-only" }], name);
     const unknown = await check(name, { kind: "OPINION", assessment: "NOT_APPLICABLE", statement: said(name, "UNKNOWN") });
     assert.deepEqual([unknown.claim.assessment, unknown.result.label], ["UNVERIFIED", "UNSURE"], name);
   }
@@ -110,6 +112,8 @@ test("a settled \"they said it, but it is not true\" is not searched for again; 
   const secondSearch = { model: "writer", reserveCredit: async () => "ok", writeQuery: async () => { written += 1; return null; } };
   await check("en", { assessment: "CONTRADICTED", evidence: passage("en", "against"), statement: said("en"), secondSearch });
   assert.equal(written, 0);
+  await check("en", { kind: "OPINION", assessment: "NOT_APPLICABLE", statement: said("en"), secondSearch });
+  assert.equal(written, 0, "An opinion is not worth a second search credit");
   await check("en", { assessment: "UNVERIFIED", statement: said("en"), secondSearch });
   assert.ok(written > 0);
 });
@@ -117,9 +121,9 @@ test("a settled \"they said it, but it is not true\" is not searched for again; 
 test("the browser accepts every outcome", async () => {
   const original = globalThis.fetch;
   try {
-    for (const name of Object.keys(CASES)) for (const made of ["YES", "NO", "UNKNOWN"]) for (const content of ["SUPPORTED", "CONTRADICTED", "UNVERIFIED"]) {
+    for (const name of Object.keys(CASES)) for (const made of ["YES", "NO", "UNKNOWN"]) for (const content of ["SUPPORTED", "CONTRADICTED", "UNVERIFIED", "NOT_APPLICABLE"]) {
       const evidence = content === "SUPPORTED" ? passage(name, "fact") : content === "CONTRADICTED" ? passage(name, "against") : [];
-      const { result } = await check(name, { assessment: content, evidence, statement: said(name, made) });
+      const { result } = await check(name, { assessment: content, evidence, statement: said(name, made), kind: content === "NOT_APPLICABLE" ? "OPINION" : "FACTUAL" });
       globalThis.fetch = async () => Response.json({ label: "UNSURE", confidence: 0, signals: [], evidence: [], geminiReview: { ...result, agreesWithPrimary: null },
         meta: { engine: "unavailable", engineVersion: "test", inputLanguage: CASES[name].lang, externalSourcesChecked: true } });
       const shown = await analyzeText(CASES[name].text, { locale: CASES[name].lang, useGemini: true });

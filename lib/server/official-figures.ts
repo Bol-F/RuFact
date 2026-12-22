@@ -3,6 +3,7 @@ import { tashkentDate } from "../verify/temporal.ts";
 import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
 import { dateMentions, monthsIn } from "../verify/language/dates.ts";
+import { isRequestFault } from "./circuit.ts";
 import { dayOf, type EvidencePage, type EvidenceProvider, type FailureReason, type Finding, type Question } from "./evidence/provider.ts";
 
 /**
@@ -43,7 +44,7 @@ const SOM = /(?<!\p{L})(?:so[ʻʼ‘’'`´]?m\p{L}*|сўм\p{L}*|сум\p{L}*|u
 
 const UZBEKISTAN = /o[ʻʼ‘’'`´]?zbekiston|ўзбекистон|узбекистан|uzbekistan/iu;
 const PEOPLE = /(?<!\p{L})(?:aholi(?:si|sining|ning)?|аҳоли(?:си|сининг|нинг)?|населени[еяю]|population)(?!\p{L})/iu;
-const COUNT = /\d[\d .,\u00a0]*(?:million|mln|milyon|миллион|млн|ming|минг|тыс)|\d{1,3}(?:[ .,\u00a0]\d{3}){2}|\d{7,}/iu;
+const COUNT = /\d[\d .,\u00a0]{0,24}(?:million|mln|milyon|миллион|млн|ming|минг|тыс)|\d{1,3}(?:[ .,\u00a0]\d{3}){2}|\d{7,}/iu;
 /** A share, a figure per head, an age, a region or the census is another table. */
 const OTHER_COUNT = /ro[ʻʼ‘’'`´]?yxat|рўйхат|перепис|census|jon boshiga|жон бошига|на душу|per capita|umr ko|умр кў|life expectancy|продолжительност|foiz|фоиз|процент|percent|%/iu;
 
@@ -75,26 +76,60 @@ export function populationAsked(text: string) {
 
 /** Each figure as its table gives it, for one table and one day. It holds nothing about who asked or what for. */
 const cache = new Map<string, { until: number; page: unknown }>();
-export const forgetOfficialFigures = () => cache.clear();
+/** Visitors who ask for the same table at the same moment wait for one request. */
+const reading = new Map<string, Promise<{ body: unknown } | { failed: FailureReason }>>();
+/**
+ * A rate is answered before a check is counted, so these requests have a ceiling of their own. Without it many visitors
+ * asking for many days could make the bank block this site. Past it the text is checked in the usual way.
+ */
+const READS_A_MINUTE = 30;
+let reads: number[] = [];
+export const forgetOfficialFigures = () => { cache.clear(); reading.clear(); reads = []; };
+
+/** One request, for everybody who waits for it: it stops after its own time, not when one visitor leaves. */
+async function read(url: string, fetchImpl: NonNullable<Question["fetchImpl"]>): Promise<{ body: unknown } | { failed: FailureReason }> {
+  const scope = createAbortScope(undefined, TIMEOUT_MS);
+  try {
+    const response = await fetchImpl(url, { method: "GET", cache: "no-store", redirect: "error", signal: scope.signal, headers: { Accept: "application/json" } });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      // "Not found" is about this day, not about the service.
+      return { failed: response.status === 429 ? "rate-limited" : isRequestFault(response.status) ? "unreadable" : "unreachable" };
+    }
+    const text = await readBoundedText(response, { maxBytes: MAX_RESPONSE_BYTES, signal: scope.signal });
+    try { return { body: JSON.parse(text) }; } catch { return { failed: "unreadable" }; }
+  } catch {
+    return { failed: scope.signal.aborted ? "timeout" : "unreachable" };
+  } finally {
+    scope.cleanup();
+  }
+}
 
 /** `usable` says whether the answer is a table we can read. Only such an answer is kept: a passing fault is asked again. */
 async function table(url: string, keepMs: number, usable: (page: unknown) => boolean,
   { signal, timeoutMs = TIMEOUT_MS, fetchImpl = fetch, now = Date.now }: Question): Promise<{ page: unknown } | { failed: FailureReason }> {
   const known = cache.get(url);
   if (known && known.until > now()) return { page: known.page };
+  let request = reading.get(url);
+  if (!request) {
+    reads = reads.filter(at => at > now() - 60_000);
+    if (reads.length >= READS_A_MINUTE) return { failed: "paused" };
+    reads.push(now());
+    request = read(url, fetchImpl).finally(() => { if (reading.get(url) === request) reading.delete(url); });
+    reading.set(url, request);
+  }
   const scope = createAbortScope(signal, timeoutMs);
+  const left = new Promise<{ failed: FailureReason }>(resolve => {
+    const leave = () => resolve({ failed: "timeout" });
+    if (scope.signal.aborted) leave(); else scope.signal.addEventListener("abort", leave, { once: true });
+  });
   try {
-    const response = await fetchImpl(url, { method: "GET", cache: "no-store", redirect: "error", signal: scope.signal, headers: { Accept: "application/json" } });
-    if (!response.ok) { await response.body?.cancel().catch(() => {}); return { failed: response.status === 429 ? "rate-limited" : "unreachable" }; }
-    const body = await readBoundedText(response, { maxBytes: MAX_RESPONSE_BYTES, signal: scope.signal });
-    let page: unknown;
-    try { page = JSON.parse(body); } catch { return { failed: "unreadable" }; }
-    if (!usable(page)) return { failed: "unreadable" };
+    const answer = await Promise.race([request, left]);
+    if ("failed" in answer) return answer;
+    if (!usable(answer.body)) return { failed: "unreadable" };
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value as string);
-    cache.set(url, { until: now() + keepMs, page });
-    return { page };
-  } catch {
-    return { failed: scope.signal.aborted ? "timeout" : "unreachable" };
+    cache.set(url, { until: now() + keepMs, page: answer.body });
+    return { page: answer.body };
   } finally {
     scope.cleanup();
   }

@@ -121,6 +121,15 @@ test("while the main model is down the backup answers at once, and without a bac
   assert.equal(alone.calls.main, 5);
 });
 
+test("a request the model refuses for its own content pauses nothing for the next visitor", async () => {
+  for (const [status, open] of [[400, true], [404, true], [413, true], [408, false], [429, false], [500, false], [503, false]]) {
+    const circuit = createCircuit(() => 0);
+    const { check } = site({ circuit, judge: { main: failing(status), backup: failing(status) } });
+    for (let i = 0; i < 4; i += 1) assert.equal((await check()).status, "unavailable");
+    assert.deepEqual([circuit.allows(DEFAULT_GEMINI_MODEL), circuit.allows(BACKUP_GEMINI_MODEL)], [open, open], String(status));
+  }
+});
+
 test("a paused table is reported as not read, and only to a question that needs it", async () => {
   const circuit = createCircuit(() => 0);
   const question = { text: "x", language: "uz" };

@@ -8,8 +8,9 @@ import { dateMentions } from "../../verify/language/dates.ts";
 import { extractNumbers } from "../../verify/extractors.ts";
 import { cyrillicToLatin1995, normalizeApostrophes } from "../../verify/uz-script.ts";
 import { GEMINI_PROMPT_VERSION, type GeminiAssessmentComplete } from "../gemini-review-core.ts";
-import { askRate, CURRENCIES, rateAsked, ratePage, readRate } from "../official-figures.ts";
-import { dayOf, type Question } from "./provider.ts";
+import type { Circuit } from "../circuit.ts";
+import { askRate, CURRENCIES, rateAsked, ratePage, rateProvider, readRate } from "../official-figures.ts";
+import { dayOf, reportTo, type Question } from "./provider.ts";
 
 const BANK = "markaziy bank\\p{L}*|oʻzbekiston(?: respublikasi)?(?:ning)? markaziy bank\\p{L}*|центробанк\\p{L}*|центральн\\p{L}+ банк\\p{L}*|цб(?: руз)?|central bank|cbu|rasmiy|официальн\\p{L}+|official";
 const KNOWN = `${BANK}|oʻzbekiston(?:ning|da)?|узбекистан\\p{L}*|uzbekistan(?:'s)?|республик\\p{L}+|respublikasi|republic|valyuta\\p{L}*|курс\\p{L}*|kurs(?:i|ini|ining|iga)?|валют\\p{L}*|exchange|rate|` +
@@ -72,13 +73,15 @@ const differs: Record<AppLocale, (line: string, date: string) => string> = {
  * The verdict from the table, or null when the usual check has to decide: the text says more than a rate, the table was
  * not read, the number is close but not equal, or a text without a date differs from today's rate (it may be older).
  */
-export async function answerRate(question: Question, locale: AppLocale): Promise<GeminiAssessmentComplete | null> {
+export async function answerRate(question: Question, locale: AppLocale, circuit?: Circuit): Promise<GeminiAssessmentComplete | null> {
   const { text, language } = question;
   const claim = rateClaim(text, language, dayOf(question));
   if (!claim) return null;
   // A post's own day dates its rate as well as a day named in it.
   const dated = claim.dated || question.postedOn !== undefined;
+  if (circuit && !circuit.allows(rateProvider.id)) return null;
   const answer = await askRate(claim.code, claim.date, question);
+  reportTo(circuit, rateProvider.id, "failed" in answer ? answer.failed : null, question.signal);
   if ("failed" in answer) return null;
   const table = readRate(answer.page, claim.code, claim.date, language);
   const page = ratePage(answer.page, claim.code, claim.date, language);

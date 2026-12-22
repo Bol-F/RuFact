@@ -41,6 +41,26 @@ test("the 250-fact set has the same facts and answers in all three languages", (
   assert.equal(first.filter((item) => item.gold === "REAL").length, 134);
 });
 
+test("the third development set names its sources and never borrows an exam fact", () => {
+  const read = (name) => readFileSync(new URL(`../data/eval/${name}`, import.meta.url), "utf8");
+  const items = loadClaims(read("claims.dev3.jsonl"));
+  const known = new Map(loadClaims(read("claims.v2.jsonl")).map((item) => [item.id, item]));
+  const splits = loadSplits();
+  const isDev = (fact) => splits.get(fact) === "dev";
+  assert.ok(items.length >= 60);
+  assert.deepEqual(new Set(items.map((item) => item.kind)), new Set(["news", "quote", "outdated", "rate", "unknowable", "post", "multi", "mixed"]));
+  const kept = [...known.values()].filter((item) => !isDev(factOf(item.id)));
+  for (const item of items) {
+    if (item.kind === "unknowable") assert.deepEqual([item.gold, item.source], ["UNSURE", null], item.id);
+    else assert.match(item.source, /^https:\/\//u, item.id);
+    assert.ok(!kept.some((other) => item.text.includes(other.text)), `${item.id} repeats a fact kept for the exam`);
+    if (!item.facts) continue;
+    assert.ok(item.facts.every(isDev), `${item.id} uses a fact outside the development set`);
+    const golds = item.facts.map((fact) => known.get(`${fact}-${item.lang}`).gold);
+    assert.equal(item.gold, golds.includes("FAKE") ? "FAKE" : "REAL", item.id);
+  }
+});
+
 test("loadClaims rejects duplicates and bad labels", () => {
   const row = (o) => JSON.stringify({ id: "a", lang: "en", script: "latin", gold: "REAL", text: "x", ...o });
   assert.throws(() => loadClaims(`${row({})}\n${row({})}`), /duplicate/);

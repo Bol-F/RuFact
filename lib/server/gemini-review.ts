@@ -102,7 +102,7 @@ export interface AssessmentOptions {
 export async function getTableAssessment(text: string, locale: AppLocale, { signal, postedOn, route = "web", findings }: Pick<AssessmentOptions, "postedOn" | "route" | "findings"> & { signal?: AbortSignal } = {}): Promise<GeminiAssessment | null> {
   const inputLanguage = detectTextLanguage(text);
   const started = performance.now();
-  const answer = await answerRate({ text, language: inputLanguage === "unknown" ? locale : inputLanguage, signal, postedOn }, locale).catch(() => null);
+  const answer = await answerRate({ text, language: inputLanguage === "unknown" ? locale : inputLanguage, signal, postedOn }, locale, circuit).catch(() => null);
   if (!answer) return null;
   findings?.(answer.claims.map(claim => findingOf(claim)));
   const counters = telemetryBatch();
