@@ -262,6 +262,16 @@ test("provenance helpers validate exact passages while presentation resolves bou
   assert.equal(resolveClaimEvidence(PASSAGES, [SOURCE])[0].source.id, SOURCE.id);
 });
 
+test("a quotation cannot bridge two passages that the search joined, even when it copies the join", () => {
+  // Tavily returns separate parts of a page as "part one [...] part two".
+  const page = { id: "source-1", title: "Page", url: "https://gov.uz/page", content: "The minister was appointed in 2024. [...] The president signed the decree and the reform began." };
+  const bridged = [{ sourceId: "source-1", quote: "was appointed in 2024. [...] The president signed the decree" }];
+  assert.deepEqual(readClaimEvidence(bridged, [page], true).map(item => item.quote), ["was appointed in 2024.", "The president signed the decree"]);
+  assert.equal(readClaimEvidence(bridged, [page]), null);
+  // A part too short to be a passage loses the whole quotation: the rest alone may state something else.
+  assert.deepEqual(readClaimEvidence([{ sourceId: "source-1", quote: "2024. [...] The president signed the decree" }], [page], true), []);
+});
+
 test("two passages joined with '[...]' are kept as two passages when each is in the source", async () => {
   const joined = payload();
   joined.claims[0].evidence = [{ sourceId: SOURCE.id, quote: "Article 6. The capital [...] shall be the city of Tashkent." }];

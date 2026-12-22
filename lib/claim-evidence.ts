@@ -35,9 +35,11 @@ export function readClaimEvidence(
       typeof item.sourceId !== "string" || typeof item.quote !== "string") return null;
     const source = indexed.get(item.sourceId);
     const restored = (text: string) => source?.content === undefined ? text.trim() : restoreClaimQuote(text, source.content);
-    let quotes: (string | null)[] = [restored(item.quote)];
-    if (skipUnusable && quotes[0] === null && source?.content !== undefined && item.quote.length <= MAX_EVIDENCE_QUOTE_LENGTH * 2 &&
-      JOINED.test(item.quote)) {
+    // The search joins separate passages of a page with the same mark, so a "quotation" with it inside can be found in
+    // the source word for word and still put two distant sentences together. It is never one passage.
+    const joined = source?.content !== undefined && JOINED.test(item.quote);
+    let quotes: (string | null)[] = [joined ? null : restored(item.quote)];
+    if (skipUnusable && joined && item.quote.length <= MAX_EVIDENCE_QUOTE_LENGTH * 2) {
       // Every part has to be a passage of that source in its own right. One part alone may state nothing.
       const parts = (item.quote as string).split(JOINED).filter(part => part.trim()).map(restored);
       if (parts.length > 0 && parts.every(part => part !== null && part.length >= 10 && part.length <= MAX_EVIDENCE_QUOTE_LENGTH)) quotes = parts;
