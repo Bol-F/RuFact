@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { keepsTheFacts, mergeEvidence, openClaim, writeSearchQuery } from "../lib/server/second-search.ts";
+import { keepsTheFacts, mergeEvidence, nextLanguage, openClaim, writeSearchQuery } from "../lib/server/second-search.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const CLAIM = "O‘zbekistonda parlament saylovi 2024-yil 27-oktabrda bo‘lib o‘tdi.";
@@ -19,7 +19,7 @@ const confirmed = (id = "source-2") => answer([claimOf("SUPPORTED", [{ sourceId:
 const denied = () => answer([claimOf("CONTRADICTED", [{ sourceId: "source-2", quote: RU_TEXT }])], "FAKE");
 
 /** One Uzbek check. `judge` holds the judge's answers in order; `pages` what each search returns. */
-async function check(t, { judge = [unsure, confirmed], pages = [[UZ_PAGE], [RU_PAGE]], query = QUERY, credit = async () => "ok", inputLanguage = "uz", deadlineIn, writeMs = 0, second = true, ...more } = {}) {
+async function check(t, { judge = [unsure, confirmed], pages = [[UZ_PAGE], [RU_PAGE]], query = QUERY, credit = async () => "ok", inputLanguage = "uz", deadlineIn, writeMs = 0, second = true, language = "ru", ...more } = {}) {
   let now = 1_000;
   t.mock.method(performance, "now", () => now);
   const seen = [], searches = [], written = [];
@@ -27,7 +27,7 @@ async function check(t, { judge = [unsure, confirmed], pages = [[UZ_PAGE], [RU_P
   const result = await requestAnalysisAssessment({
     text: CLAIM, locale: "uz", inputLanguage, tavilyApiKey: "tvly-test-only", geminiApiKey: "gemini-test-only", model: DEFAULT_GEMINI_MODEL,
     record: (stage, outcome) => seen.push(`${stage}:${outcome}`), ...(deadlineIn ? { deadlineAt: now + deadlineIn } : {}),
-    ...(second ? { secondSearch: { language: "ru", model: "writer", reserveCredit: async () => { reserved += 1; return credit(); },
+    ...(second ? { secondSearch: { language, model: "writer", reserveCredit: async () => { reserved += 1; return credit(); },
       writeQuery: async (request) => { written.push(request); now += writeMs; return query; } } } : {}),
     fetchImpl: async (url, init) => {
       if (String(url).includes("tavily")) {
@@ -65,12 +65,23 @@ test("a verdict of the first search is never searched for again or replaced", as
   }
 });
 
-test("an opinion, a Russian or English text, and a check without the option are searched once", async (t) => {
+test("an opinion, a text in an unknown language, and a check without the option are searched once", async (t) => {
   const opinion = () => answer([{ ...claimOf("NOT_APPLICABLE", []), kind: "OPINION" }], "UNSURE");
   assert.equal((await check(t, { judge: [opinion] })).searches.length, 1);
-  assert.equal((await check(t, { inputLanguage: "ru" })).searches.length, 1);
-  assert.equal((await check(t, { inputLanguage: "en" })).searches.length, 1);
+  assert.equal((await check(t, { inputLanguage: "unknown" })).searches.length, 1);
+  assert.equal((await check(t, { inputLanguage: "ru" })).searches.length, 1, "The same language is not searched twice");
   assert.equal((await check(t, { second: false })).searches.length, 1);
+});
+
+test("the second language follows from the text's language and its subject, and Russian and English get one too", async (t) => {
+  for (const [from, scope, next] of [["uz", "local", "en"], ["uz", "wider", "en"], ["ru", "local", "uz"], ["ru", "wider", "en"], ["en", "local", "uz"], ["en", "wider", "ru"]]) {
+    assert.equal(nextLanguage(from, scope), next, `${from} ${scope}`);
+  }
+  // The claim is about Uzbekistan.
+  for (const [inputLanguage, next] of [["uz", "en"], ["ru", "uz"], ["en", "uz"]]) {
+    const { result, searches, written } = await check(t, { inputLanguage, language: null });
+    assert.deepEqual([result.label, searches[1].language, written[0].from, written[0].language], ["REAL", next, inputLanguage, next], inputLanguage);
+  }
 });
 
 test("whatever goes wrong in the second search, the first result stands and is not shown as an error", async (t) => {
@@ -161,7 +172,7 @@ test("a translated query that changed a number, a date or a month is refused", (
 });
 
 const reply = (query) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ query }) }] } }] });
-const write = (fetchImpl, more = {}) => writeSearchQuery({ claim: CLAIM, language: "ru", apiKey: "gemini-test-only", model: "writer-model", fetchImpl, ...more });
+const write = (fetchImpl, more = {}) => writeSearchQuery({ claim: CLAIM, from: "uz", language: "ru", apiKey: "gemini-test-only", model: "writer-model", fetchImpl, ...more });
 
 test("the query writer sees the claim as untrusted text, and only a usable query comes back", async () => {
   let sent;
@@ -176,6 +187,14 @@ test("the query writer sees the claim as untrusted text, and only a usable query
   for (const broken of [async () => new Response("{}", { status: 429 }), async () => new Response("not json"), async () => Response.json({}), async () => { throw new Error("network"); }]) {
     assert.equal(await write(broken), null);
   }
+});
+
+test("a query for the Uzbek pages is asked for in the Latin script and refused in another language", async () => {
+  let instruction = "";
+  const ask = (query) => write(async (_url, init) => { instruction = JSON.parse(init.body).systemInstruction.parts[0].text; return reply(query); }, { claim: QUERY, from: "ru", language: "uz" });
+  assert.equal(await ask(CLAIM), CLAIM);
+  assert.match(instruction, /Translate one Russian statement into Uzbek \(Latin script\)/u);
+  for (const bad of [QUERY, "The parliamentary election in Uzbekistan was held on 27 October 2024.", CLAIM.replace("27", "28")]) assert.equal(await ask(bad), null, bad);
 });
 
 test("pages of both searches are merged without repeats, three each, and empty places are filled", () => {

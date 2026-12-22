@@ -388,7 +388,8 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
   const { wikipediaProvider, referencePause } = await import("../lib/server/wikipedia-search.ts");
   if (freshReference && !(judge && reference)) throw new Error("--fresh-reference needs --judge and --reference.");
   const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
-  const { writeSearchQuery } = await import("../lib/server/second-search.ts");
+  const { nextLanguage, writeSearchQuery } = await import("../lib/server/second-search.ts");
+  const { evidenceRoute } = await import("../lib/server/evidence/route.ts");
   // New answers from the judge need new answers from the scoring model: the saved ones are about other verdicts.
   const askSecond = second && (judge || secondLive);
   const live = judge || askSecond || Boolean(again?.live);
@@ -418,8 +419,9 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     const meter = meteredFetch((input, init) => fetch(input, init));
     const asked = kept ? recordingFetch(meter.fetchImpl, kept) : meter.fetchImpl;
     // The encyclopedia is free and needs no key, so with --judge a tape that lacks its answer may ask it now.
-    const translated = again?.hand ? claims.concat(every).find((other) => other.lang === again.language && factOf(other.id) === factOf(item.id) && other.id !== item.id) : null;
-    const next = again ? secondRound({ ...again, live: again.live ? meter.fetchImpl : null, saved: saved.again, write: writeSearchQuery,
+    const nextLang = again?.language === "auto" ? nextLanguage(item.lang, evidenceRoute(item.text, new Date().toISOString().slice(0, 10)).scope) : again?.language;
+    const translated = again?.hand ? claims.concat(every).find((other) => other.lang === nextLang && factOf(other.id) === factOf(item.id) && other.id !== item.id) : null;
+    const next = again ? secondRound({ ...again, language: nextLang, live: again.live ? meter.fetchImpl : null, saved: saved.again, write: writeSearchQuery,
       translation: translated ? { text: translated.text, tape: tapes.get(translated.id) } : null, liveSecond: again.live && second ? meter.fetchImpl : null }) : null;
     const { fetchImpl: firstRound, state } = replayFetch(saved, judge ? asked : null, judge && reference ? asked : null, freshReference, askSecond ? asked : null);
     const fetchImpl = (input, init) => (next?.round.started ? next.fetchImpl : firstRound)(input, init);
@@ -427,7 +429,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey, geminiApiKey, model, fetchImpl,
       record: (stage, outcome) => { if (stage === "second-search") secondOutcome = outcome; },
-      ...(next ? { secondSearch: { language: again.language, model: BACKUP_GEMINI_MODEL, reserveCredit: async () => "ok", writeQuery: next.writeQuery } } : {}),
+      ...(next ? { secondSearch: { language: nextLang, model: BACKUP_GEMINI_MODEL, reserveCredit: async () => "ok", writeQuery: next.writeQuery } } : {}),
       ...(reference ? { providers: [wikipediaProvider] } : {}),
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
       secondJudge: second,
@@ -540,7 +542,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const judge = rest.includes("--judge");
     if (judge && !hasLimit) { console.error("replay --judge needs --limit N (each claim costs up to two Gemini calls)."); process.exit(1); }
     const language = option("--again");
-    if (language !== undefined && !["ru", "en"].includes(language)) { console.error("--again is ru or en."); process.exit(1); }
+    if (language !== undefined && !["uz", "ru", "en", "auto"].includes(language)) { console.error("--again is uz, ru, en or auto."); process.exit(1); }
     const again = language ? { language, hand: rest.includes("--hand"), live: rest.includes("--again-live") } : null;
     if (again?.live && !hasLimit) { console.error("--again-live needs --limit N (each claim may cost a Tavily credit)."); process.exit(1); }
     if (judge || again?.live) refuseExam(claims, rest.includes("--exam"));
@@ -555,7 +557,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       + "--backup asks the backup model when the main one refuses or is down, as the site does (record and replay).\n"
       + "--second looks again at each \"false\" answer, as the site does. record and --judge ask the scoring model; a replay\n"
       + "uses its saved answers, or asks it now with --second-live.\n"
-      + "--again ru|en searches once more in that language when the first round gave no verdict. A replay uses the tape's\n"
+      + "--again uz|ru|en|auto searches once more in that language (auto: the one the site would take) when the first round\n"
+      + "gave no verdict. A replay uses the tape's\n"
       + "saved second round, or asks it now with --again-live (up to one credit a claim), or with --hand uses the claim's own\n"
       + "translation and the pages saved for it (no credit).\n"
       + "--split dev|exam and --lang uz|ru|en choose claims. Exam claims also need --exam.\n"

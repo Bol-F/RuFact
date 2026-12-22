@@ -8,7 +8,7 @@ import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
 import { tashkentDate } from "../verify/temporal.ts";
 import { searchQuery } from "./search-query.ts";
 import { doubtfulContradictions } from "./second-judge.ts";
-import { mergeEvidence, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "./second-search.ts";
+import { mergeEvidence, nextLanguage, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "./second-search.ts";
 import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
 import { safeSourceHref } from "../claim-evidence.ts";
 import { languageLabel, recordTelemetry, type AmountSink, type TelemetrySink } from "./telemetry.ts";
@@ -55,12 +55,13 @@ export interface AnalysisAssessmentRequest {
   deadlineAt?: number;
   /** Asked before every search. Anything but "ok" stops that search: no credit is spent that was not reserved. */
   reserveCredit?: () => Promise<CreditDecision>;
-  /** For Uzbek texts: one more search in another language when the first one led to no verdict. */
+  /** One more search in another language when the first one led to no verdict. */
   secondSearch?: SecondSearch;
 }
 
 export interface SecondSearch {
-  language: SecondSearchLanguage;
+  /** Chosen by the text's language and subject (`nextLanguage`) unless a measurement fixes it. */
+  language?: SecondSearchLanguage;
   /** Takes a credit from the day's shared allowance too: the caller's limits counted one search only. */
   reserveCredit: () => Promise<CreditDecision>;
   /** Which model writes the query. It has its own free limit, apart from the judge's. */
@@ -253,8 +254,10 @@ export async function requestAnalysisAssessment({
 
   /** Null when nothing better than the first result was found, whatever the reason: the first result then stands. */
   async function searchAgain(first: GeminiAssessment, found: TavilyEvidence | null): Promise<GeminiAssessment | null> {
-    const claim = secondSearch && inputLanguage === "uz" ? openClaim(first, text) : null;
+    const claim = secondSearch && inputLanguage !== "unknown" ? openClaim(first, text) : null;
     if (!secondSearch || !claim || signal?.aborted) return null;
+    const next = secondSearch.language ?? nextLanguage(searchLanguage, route.scope);
+    if (next === searchLanguage) return null;
     const started = performance.now();
     const end = (outcome: string, result: GeminiAssessment | null = null) => {
       note(record, "second-search", outcome, performance.now() - started);
@@ -266,14 +269,14 @@ export async function requestAnalysisAssessment({
     for (const writer of new Set([secondSearch.model, model])) {
       if (query || signal?.aborted || left() < SECOND_SEARCH_MIN_MS) break;
       query = await (secondSearch.writeQuery ?? writeSearchQuery)({
-        claim, language: secondSearch.language, apiKey: geminiApiKey, model: writer, signal, fetchImpl,
+        claim, from: searchLanguage, language: next, apiKey: geminiApiKey, model: writer, signal, fetchImpl,
       }).catch(() => null);
     }
     if (!query) return end("no-query");
     if (left() < CHECK_MIN_MS || signal?.aborted) return end("no-time");
     if (await secondSearch.reserveCredit().catch(() => "unavailable" as const) !== "ok") return end("no-credit");
     const again = await requestAnalysisEvidence({
-      text: query, locale: secondSearch.language, apiKey: tavilyApiKey, signal, topic, fetchImpl,
+      text: query, locale: next, apiKey: tavilyApiKey, signal, topic, fetchImpl,
       timeoutMs: Math.max(1, Math.min(SEARCH_MAX_MS, Math.floor(left() - ANSWER_MIN_MS))),
     }, route);
     tally(count, "credits", language, 1);
