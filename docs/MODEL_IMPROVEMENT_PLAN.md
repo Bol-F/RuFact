@@ -68,8 +68,7 @@ Limits of this estimate: the Russian wording was mine, not a translation made by
 the backup model; six claims were asked twice because Google's server was overloaded; and part 1 was used to
 find the idea. About half of the Uzbek claims (23 of 49) needed the second search, and each one is a search
 credit. The free plan has 1,000 a month and the site alone may use up to 930
-(30 source checks a day). Not built: it needs the
-owner's decision.
+(30 source checks a day). Built on 2026-12-22, see section 4.
 
 ## 3. What limits us (checked in the code)
 
@@ -124,6 +123,48 @@ Later the same day:
 
 Uzbek Wikipedia search was measured and left off: 29 of 49 right with it, 28 of 49 without.
 
+### 2026-12-22, branch `feat/uzbek-evidence` (not merged, not deployed)
+
+Right answers on the 49 Uzbek development claims, second look at "false" included. "Wrong" was 0 in every row.
+Rows 3 to 7 leave out one claim that was asked twice because of an overloaded server.
+
+| Uzbek development claims | Right | Search credits per check |
+| --- | --- | --- |
+| Before | 26 of 49 (53%) | 1.00 |
+| The year may stand anywhere in the cited source | 29 of 49 (59%) | 1.00 |
+| + second search, Russian query written by hand | 39 of 48 (81%) | no new credit |
+| + second search, English query written by hand | 43 of 48 (90%) | no new credit |
+| + second search, Russian query written by the site | 39 of 48 (81%) | 1.37 |
+| + second search, English query written by the site (chosen) | 44 of 48 (92%) | 1.37 |
+
+Russian and English claims are unchanged: 45 of 49 each.
+
+How far to trust this:
+- These claims were used to find and choose the rules. The exam (158 facts nobody has looked at) has not been run.
+- 41 of the 50 development facts were taken from English pages, which favours an English search. Half of the
+  difference between the two languages came from an overloaded server, not from the language. The choice must be
+  checked on claims taken from Uzbek pages (UzFact) before it is called settled.
+- 48 claims: 92% means roughly 80% to 97%.
+
+| Other changes | Proof |
+| --- | --- |
+| Query for a forwarded post: decoration and a channel's words about itself removed, the most checkable sentence searched | 24 posts: 72% of the bare claim's pages found, 24% before. The claim inside 9 posts judged right 7 times, 3 before, 0 wrong |
+| Official tables: Central Bank rates, resident population | Unit tests and live reads (0.2 to 1.2 s). Their effect on right answers is not measured |
+| One deadline, monthly credit cap, separate chat limit, counters written after the answer | Unit tests |
+| Changed-year attack: 34 true claims given a wrong year | 1 passed, which the old rule also let through: the source itself mentions that year |
+
+A security review of the branch (22 December) found no way past the search limits. It found four faults, all fixed with
+a test that failed first: a passage naming another year could be "mended" by the year in a page's address; a plan
+holder's second search took a credit from the free pool; a monthly ceiling of 0 meant the default; an unreadable
+official answer was kept for hours. A page can also no longer imitate a source block in the prompt. The saved verdicts
+above did not change. Known limit: a second search counts against the day's 30, not against the visitor's own limit.
+
+Not done: three excerpts per page and publication dates (they need search credits and model calls), the UzFact check
+of the second search's language, and the exam.
+
+A post stays "unsure" as a whole even when its claim is confirmed: every word outside a quoted claim must be known
+filler. That is decision 4 in section 8.
+
 ## 5. Next steps, in order
 
 ### Step 0 — Measure (no change a user sees)
@@ -166,11 +207,11 @@ lower the daily cap for that month, because production alone may use about 930.
 
 1. **Focused query**: strip links, hashtags, emoji and forwarding lines, then take the most checkable
    sentence. The builder lives in `analysis-search.ts`; the chat keeps its own query.
-2. **More evidence per credit**: 3 chunks instead of 2 (not rechecked). First split the snippet on Tavily's
-   `[...]` joiner, or a quote across two chunks passes as one passage; raise the 1,500-character cut.
+2. **More evidence per credit**: 3 chunks instead of 2 (not rechecked). A quote across Tavily's `[...]` joiner is
+   refused since 2026-12-22; raise the 1,500-character cut.
 3. **Source dates** from Tavily (not rechecked), kept on the server.
 4. **Uzbek query form**: test the typed script against the converted one.
-5. **Second search** only when the first leaves every claim unconfirmed, and charged as a second unit.
+5. **Second search**: done on 2026-12-22. Item 1 (focused query) too.
 
 ### Step 3 — Speed and waste
 
@@ -193,14 +234,14 @@ lower the daily cap for that month, because production alone may use about 930.
 
 ## 6. Limits per check (to keep the free plans safe)
 
-| Per check | Today | Ceiling for this plan |
+| Per check | On the branch | Ceiling for this plan |
 | --- | --- | --- |
-| Search credits | 1 | 2, the second one charged to the daily budget |
-| Gemini calls | 1, or 2 after a bad answer | 3 |
+| Search credits | 1, or 2 for an Uzbek text without a verdict | 2, the second one charged to the daily budget |
+| Gemini calls | 1, or 2 after a bad answer. With a second search also 1 or 2 to write the query and 1 or 2 to judge again | as today |
 | Time | 26 s budget inside a 30 s route | unchanged |
 
 A fallback model only after a 429 or a server error, never after a timeout: there is no time left. The second
-look at "false" is one short request to a scoring model per false claim, within the same 26 s.
+look at "false" is one short request to a scoring model for all false claims together, within the same 26 s.
 
 ## 7. Not doing
 

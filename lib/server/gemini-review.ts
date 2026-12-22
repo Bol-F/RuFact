@@ -63,7 +63,8 @@ export function isGeminiReviewConfigured() {
 /** On unless SECOND_SEARCH_ENABLED=false: a switch to save search credits without a new release. */
 function secondSearch(paid: boolean): SecondSearch | undefined {
   if (process.env.SECOND_SEARCH_ENABLED?.trim().toLowerCase() === "false") return undefined;
-  return { language: "ru", model: BACKUP_GEMINI_MODEL, reserveCredit: () => reserveSecondSearch(paid ? takeFromPaidPool : undefined) };
+  // English found more than Russian or as much on every topic measured (docs/MODEL_IMPROVEMENT_PLAN.md, section 4).
+  return { language: "en", model: BACKUP_GEMINI_MODEL, reserveCredit: () => reserveSecondSearch(paid ? takeFromPaidPool : undefined) };
 }
 
 /** Writes the counters once the answer is out. Outside a request there is no "after", so they are written at once. */
