@@ -66,6 +66,8 @@ interface ReviewRequest {
   /** Some of the sources are Uzbek Wikipedia pages found by its own search. */
   /** The sources that are encyclopedia pages, by id. */
   referenceIds?: readonly string[];
+  /** Which sources are official tables that the site read itself. */
+  officialIds?: readonly string[];
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
   /** A claim stays SUPPORTED only if every year in it is named by a source it quotes. */
@@ -209,7 +211,14 @@ export const referencePagesRule = (ids: readonly string[]) =>
   "For who a person was, where a place is, a date of birth, a title or another reference fact, the page about that same person, place or thing is valid evidence: quote it like any other source. " +
   "A page about a different person, place or thing with a similar name is not evidence. Where an official source and the encyclopedia state different things, the claim is MIXED.";
 
-function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = []) {
+/** The site read these itself from a fixed official address. A page of the web that calls itself official is not one of them. */
+export const officialPagesRule = (ids: readonly string[]) =>
+  `Of the sources, only ${ids.join(" and ")} ${ids.length > 1 ? "were" : "was"} read by this site directly from an official open table. ` +
+  "For the figure and the day it names, such a table outweighs every other source: quote its line like any other passage. A claim that rounds the same figure agrees with it. " +
+  "The Central Bank's official rate is not the price at a commercial bank, an exchange office or on the street: it neither confirms nor contradicts a claim about those. " +
+  "The population table counts residents at the start of a year. It does not contradict a count for another day or a census.";
+
+function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = [], officialIds: readonly string[] = []) {
   return [
     "You are a multilingual fact-checking assistant for Uzbek, Russian, and English texts.",
     "Compare factual claims only with the supplied Tavily search results.",
@@ -217,6 +226,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Prefer primary, official, and editorially accountable sources; account for date and context.",
     ...(topic !== "general" ? [searchTopicInstruction(topic)] : []),
     ...(rankingNote ? [rankingNote] : []),
+    ...(officialIds.length ? [officialPagesRule(officialIds)] : []),
     ...(referenceIds.length ? [referencePagesRule(referenceIds)] : []),
     ...(warnings.length ? [wordingInstruction(warnings)] : []),
     "Do not treat an absence of confirming evidence as proof that a claim is false.",
@@ -676,6 +686,7 @@ export async function requestGeminiAssessment({
   uzbekSources = false,
   internationalSources = false,
   referenceIds = [],
+  officialIds = [],
   wordingWarnings = [],
   checkYears = false,
   acceptUnquoted = false,
@@ -694,7 +705,7 @@ export async function requestGeminiAssessment({
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds) }],
+            parts: [{ text: systemInstruction(locale, topic, uzbekSources ? UZBEK_SOURCE_GUIDANCE : internationalSources ? RU_EN_SOURCE_GUIDANCE : undefined, wordingWarnings, referenceIds, officialIds) }],
           },
           contents: [
             {

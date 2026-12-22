@@ -269,6 +269,27 @@ Telegram ───────POST /api/telegram/webhook▶
 - Ошибки: 429/432/433 → `search-rate-limited` (`:151-153`); другой не-OK, неверный JSON,
   таймаут 8 с, ответ больше 256 000 байт → `search-error`; пусто → `no-search-results`.
 
+### Официальные таблицы
+
+`requestOfficialPages` (`lib/server/official-figures.ts`) читает рядом с поиском две открытые
+таблицы, без ключа и без кредита:
+
+- курс доллара, евро и рубля на день из архива Центрального банка (`cbu.uz`). Нужны слово о
+  курсе, сум и одна валюта; год или месяц без числа, две даты и будущая дата не подходят;
+- численность постоянного населения (`api.stat.uz`, набор `doimiy-aholi-soni`). В таблице не
+  написаны единица и день; значения за 2024 и 2025 годы равны объявленным комитетом на
+  1 января в тысячах. Год показывается, только если части складываются в целое.
+
+Текст пользователя туда не уходит: адрес состоит из кода валюты и даты. Таблица становится ещё
+одним источником, и судье по ID сказано, что её прочитал сам сайт (`officialPagesRule`): она
+важнее других источников для своего числа и дня, но курс ЦБ не цена в обменнике, а таблица
+населения не перепись. Вердикт по-прежнему ставит судья. Фраза источника составлена сервером
+из ячеек таблицы, ссылка ведёт на сами данные. Таблицы хранятся в памяти процесса по валюте и
+дате (прошедший день 24 ч, сегодняшний 1 ч). Любая ошибка, таймаут 2,5 с или другой формат
+ничего не добавляют. Если поиск ничего не дал, судья отвечает по одной таблице.
+Другие наборы комитета не взяты: большинство кончается 2022–2023 годом, а годовой индекс цен
+не совпадает с инфляцией, которую комитет объявлял.
+
 ## 7. Проверка по источникам: Gemini
 
 Обёртка `lib/server/gemini-review.ts`, ядро `lib/server/gemini-review-core.ts`.
@@ -868,7 +889,7 @@ answer is sent (`after` from `next/server`), so they neither delay an answer nor
 the function is frozen. Two kinds:
 
 - counts, summed milliseconds and duration buckets per stage and outcome: `search`, `gemini`,
-  `second-judge`, `second-search`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
+  `official` (an official table was read), `second-judge`, `second-search`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
   for example `web-uz-cyrl-unsure`;
 - amounts: `credits` per language, `tokens-in` and `tokens-out` for the main and the backup model,
   `refused` with the parser's reason (`claim-quote`, `passage`, ...), and `coverage`.

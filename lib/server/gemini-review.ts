@@ -9,6 +9,7 @@ import {
   type GeminiAssessment,
 } from "./gemini-review-core";
 import { requestAnalysisAssessment, type SecondSearch } from "./analysis-search";
+import { requestOfficialPages } from "./official-figures";
 import { reserveMonthlyCredit, reserveSecondSearch } from "./rate-limit";
 import { languageLabel, telemetryBatch } from "./telemetry";
 import { requestUzbekWarnings } from "./uzbek-style-core";
@@ -110,6 +111,7 @@ export async function getGeminiAssessment(
     deadlineAt,
     reserveCredit: () => reserveMonthlyCredit(),
     secondSearch: secondSearch(),
+    officialLookup: requestOfficialPages,
     record: counters.record,
     count: counters.count,
   });

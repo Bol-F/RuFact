@@ -8,7 +8,7 @@ import { redisCredentials } from "./rate-limit.ts";
  * quotes, URLs, tokens or addresses. Writes are best effort and must never
  * change or delay an answer, so callers do not await them.
  */
-export type TelemetryStage = "search" | "gemini" | "second-judge" | "second-search" | "check";
+export type TelemetryStage = "search" | "official" | "gemini" | "second-judge" | "second-search" | "check";
 
 /** Counters of an amount instead of a duration: credits and tokens spent, answers refused by the parser, coverage. */
 export type TelemetryAmount = "credits" | "tokens-in" | "tokens-out" | "refused" | "coverage";

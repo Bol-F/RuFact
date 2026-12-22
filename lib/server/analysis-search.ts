@@ -3,6 +3,8 @@ import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "./gemini-review-core.ts";
+import type { requestOfficialPages } from "./official-figures.ts";
+import { searchQuery } from "./search-query.ts";
 import { doubtfulContradictions } from "./second-judge.ts";
 import { mergeEvidence, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "./second-search.ts";
 import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
@@ -48,6 +50,8 @@ export interface AnalysisAssessmentRequest {
   wordingCheck?: (text: string, signal?: AbortSignal) => Promise<string[]>;
   /** Asked for Uzbek texts only: encyclopedia pages the web search may have missed. */
   referenceLookup?: (request: ReferenceRequest) => Promise<ReferencePage[]>;
+  /** Official tables about a figure in the text (exchange rate, population), read beside the web search. No credit. */
+  officialLookup?: typeof requestOfficialPages;
   /**
    * When the answer has to be ready, on the `performance.now()` clock. The caller sets it when its request arrives, so
    * that slow guards before the search shorten the check instead of pushing it past the point where the route is cut.
@@ -70,7 +74,8 @@ export interface SecondSearch {
 
 export type CreditDecision = "ok" | "used-up" | "unavailable";
 
-/** The client accepts at most eight sources: six from the web search and two reference pages. */
+/** The client accepts at most eight sources: six from the web search and two pages of a direct lookup. */
+const MAX_SOURCES = 8;
 const MAX_REFERENCE_PAGES = 2;
 /** The browser refuses a source whose title is longer. */
 const MAX_SOURCE_TITLE_LENGTH = 240;
@@ -89,7 +94,7 @@ export function withReferencePages(evidence: TavilyEvidence, pages: readonly Ref
   for (const page of pages) {
     // What holds for a search result holds for a page: a title the browser accepts and a safe address.
     if (!page.title.trim() || page.title.length > MAX_SOURCE_TITLE_LENGTH || !safeSourceHref({ id: "candidate", title: page.title, url: page.url })) continue;
-    if (sources.length - evidence.sources.length === MAX_REFERENCE_PAGES || known.has(address(page.url))) continue;
+    if (sources.length === MAX_SOURCES || sources.length - evidence.sources.length === MAX_REFERENCE_PAGES || known.has(address(page.url))) continue;
     known.add(address(page.url));
     sources.push({ id: `source-${sources.length + 1}`, title: page.title, url: page.url, content: page.content });
   }
@@ -138,7 +143,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
-  wordingCheck, referenceLookup, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch,
+  wordingCheck, referenceLookup, officialLookup, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
@@ -157,6 +162,7 @@ export async function requestAnalysisAssessment({
   const wording = inputLanguage === "uz" && wordingCheck ? wordingCheck(text, signal).catch(() => []) : undefined;
   // Also beside the search. It has its own short time limit and gives nothing rather than fail.
   const reference = inputLanguage === "uz" && referenceLookup ? referenceLookup({ text, signal, fetchImpl }).catch(() => []) : undefined;
+  const tables = officialLookup ? officialLookup({ text, language: searchLanguage, signal, fetchImpl }).catch(() => []) : undefined;
   const search = await requestAnalysisEvidence({
     text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl,
     ...(untilDeadline() - ANSWER_MIN_MS < SEARCH_MAX_MS ? { timeoutMs: Math.max(1, Math.floor(untilDeadline() - ANSWER_MIN_MS)) } : {}),
@@ -167,9 +173,14 @@ export async function requestAnalysisAssessment({
   note(record, "search", search.ok ? "ok" : search.reason, searchMs);
   const wordingWarnings = await wording;
   const pages = (await reference) ?? [];
+  const official = (await tables) ?? [];
+  if (official.length) note(record, "official", "found", 0);
 
   /** The judge's answer about these sources, with one more try where that can help and a second look at a "false". */
-  async function judge(evidence: TavilyEvidence, referenceIds: string[] = []): Promise<GeminiAssessment> {
+  async function judge(found: TavilyEvidence, references: readonly ReferencePage[] = []): Promise<GeminiAssessment> {
+    const checked = withReferencePages(found, official);
+    const evidence = withReferencePages(checked, references);
+    const idsAfter = (from: TavilyEvidence, to: TavilyEvidence) => to.sources.slice(from.sources.length).map(source => source.id);
     if (untilDeadline() < ANSWER_MIN_MS) return refused("timeout");
     const geminiStart = performance.now();
     const ask = (last = false, askedModel = model) => requestGeminiAssessment({
@@ -185,7 +196,8 @@ export async function requestAnalysisAssessment({
       uzbekSources: prefersUzbekSources(searchLanguage),
       internationalSources: !prefersUzbekSources(searchLanguage),
       wordingWarnings,
-      referenceIds,
+      officialIds: idsAfter(found, checked),
+      referenceIds: idsAfter(checked, evidence),
       checkYears: inputLanguage === "uz",
       acceptUnquoted: last,
       observe: seen => {
@@ -256,10 +268,9 @@ export async function requestAnalysisAssessment({
     return end(second.label.toLowerCase(), second);
   }
 
-  const evidence = search.ok ? withReferencePages(search.evidence, pages) : null;
-  const first = evidence && search.ok
-    ? await judge(evidence, evidence.sources.slice(search.evidence.sources.length).map(source => source.id))
-    : refused(search.ok ? "no-search-results" : search.reason);
+  // An official table answers a claim about its figure even when the web search brought nothing.
+  const evidence = search.ok ? search.evidence : official.length ? { query: searchQuery(text), sources: [] } : null;
+  const first = evidence ? await judge(evidence, search.ok ? pages : []) : refused(search.ok ? "no-search-results" : search.reason);
   const assessment = await searchAgain(first, search.ok ? search.evidence : null) ?? first;
   if (assessment.status === "complete") tally(count, "coverage", `${language}-${assessment.coverage}`, 1);
   return assessment;
