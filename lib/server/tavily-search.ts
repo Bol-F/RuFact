@@ -5,6 +5,7 @@ import type { AppLocale } from "../i18n";
 import { safeSourceHref } from "../claim-evidence.ts";
 import type { SearchTopic } from "../search-topics";
 import { EXCLUDED_SOURCE_DOMAINS, isExcludedSource } from "./excluded-sources.ts";
+import { searchQuery } from "./search-query.ts";
 import { preferredTopicDomains } from "./search-topic-policy.ts";
 
 const TAVILY_SEARCH_ENDPOINT = "https://api.tavily.com/search";
@@ -55,20 +56,6 @@ export interface TavilyRequest {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function buildQuery(text: string) {
-  const compact = text.replace(/\s+/gu, " ").trim();
-  if (compact.length <= 600) return compact;
-
-  const candidate = compact.slice(0, 600);
-  const boundary = Math.max(
-    candidate.lastIndexOf(". "),
-    candidate.lastIndexOf("! "),
-    candidate.lastIndexOf("? "),
-    candidate.lastIndexOf(" "),
-  );
-  return candidate.slice(0, boundary >= 450 ? boundary + 1 : 600).trim();
 }
 
 // Search results arrive as Markdown. A backslash before a mark and a footnote link are not words of the page:
@@ -141,7 +128,7 @@ export async function requestTavilyEvidence({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        query: buildQuery(text),
+        query: searchQuery(text),
         search_depth: "basic",
         chunks_per_source: 2,
         max_results: MAX_RESULTS,

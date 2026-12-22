@@ -238,11 +238,17 @@ Telegram ───────POST /api/telegram/webhook▶
 `requestTavilyEvidence` (`lib/server/tavily-search.ts:108`).
 
 - Запрос `POST https://api.tavily.com/search` (`:9`), ключ в `Authorization: Bearer`.
-  Тело (`:128-146`): `query` (текст до 600 символов, обрезка по границе предложения или
-  слова, `:57-69`), `search_depth: "basic"`, `chunks_per_source: 2`, `max_results: 6`,
+  Тело (`:128-146`): `query` (см. ниже), `search_depth: "basic"`, `chunks_per_source: 2`, `max_results: 6`,
   `topic: "general"` (параметр Tavily, не тема приложения), `language`,
   `filter_by_language: false`, `safe_search: true`, без ответа, сырого текста, картинок и
   favicon. Влияние параметра `language` на выдачу Tavily здесь **[не подтверждено]**.
+- Запрос строит `searchQuery` (`lib/server/search-query.ts`). Из пересланного поста убираются
+  приветствие, эмодзи, ссылки, хештеги, призывы подписаться, вопросы и слова канала о себе
+  («у нас 52 тысячи подписчиков»). Короткий текст (до 240 символов) ищется целиком, из
+  длинного берётся первое из предложений, где больше всего чисел и имён, а если оно
+  начинается с «он», «это», то вместе с предыдущим. Если ничего не выделяется, берутся первые
+  600 символов, как раньше. Обычное утверждение ищется дословно. Это решает, что искать, а не
+  что проверять: судья по-прежнему читает весь текст.
 - Домены: `include_domains` с `include_domains_mode: "prefer"`, то есть ранжирование, а
   не фильтр. Широкий веб тоже ищется. Список собирается из
   `preferredSourceDomains` (`lib/server/uzbek-sources.ts`: для узбекского `president.uz`,
