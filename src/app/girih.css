@@ -119,7 +119,7 @@
 .page-band > a:hover { color: var(--on-navy); }
 /* The first sheet of the page rests on the band. */
 .page-band--overlap { padding-bottom: 68px; margin-bottom: 0; }
-.page-band--overlap + :is(.account-panel, .api-endpoint, .support-methods, .settings-frame, .faq-sheet) { position: relative; margin-top: -40px; }
+.page-band--overlap + :is(.account-panel, .api-endpoint, .support-methods, .settings-frame) { position: relative; margin-top: -40px; }
 
 /* Page content lines up with the header. */
 main .content-gutter { max-width: none; width: min(1080px, 90%); padding-inline: 0; }

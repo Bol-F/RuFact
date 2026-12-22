@@ -30,5 +30,7 @@ test("draft statistics update locally across languages without any decorative im
   await question.click();
   await expect(page.locator(".site-faq details[open] p")).toBeVisible();
   await expect(page.locator(".hero-artwork")).toHaveCount(0);
+  // The navy band belongs to the top of the page. A second one in the middle looks like another page starting there.
+  await expect(page.locator(".home .page-band")).toHaveCount(0);
   expect(requests).toEqual([]);
 });
