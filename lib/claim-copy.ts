@@ -46,7 +46,6 @@ export const claimCopy = {
   },
 } satisfies Record<AppLocale, Record<string, string>>;
 
-export const claimExplanationCopy = claimCopy;
 
 export const claimAssessmentCopy: Record<AppLocale, Record<GeminiClaimAssessment, string>> = {
   en: { SUPPORTED: "Supported", CONTRADICTED: "Contradicted", MIXED: "Sources differ", UNVERIFIED: "Not enough evidence", NOT_APPLICABLE: "Subjective" },
