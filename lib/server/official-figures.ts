@@ -3,7 +3,7 @@ import { tashkentDate } from "../verify/temporal.ts";
 import { createAbortScope } from "./abort-scope.ts";
 import { readBoundedText } from "./bounded-text.ts";
 import { dateMentions, monthsIn } from "../verify/language/dates.ts";
-import type { EvidencePage, EvidenceProvider, FailureReason, Finding, Question } from "./evidence/provider.ts";
+import { dayOf, type EvidencePage, type EvidenceProvider, type FailureReason, type Finding, type Question } from "./evidence/provider.ts";
 
 /**
  * Two figures that people often quote have an official table that a program can read without a key: the exchange rate
@@ -180,7 +180,7 @@ const finding = (page: EvidencePage | null): Finding => page ? { status: "found"
 export const rateProvider: EvidenceProvider = {
   id: "cbu-rate", role: "official",
   find(question) {
-    const asked = rateAsked(question.text, tashkentDate((question.now ?? Date.now)()));
+    const asked = rateAsked(question.text, dayOf(question));
     return asked && askRate(asked.code, asked.date, question).then(answer => "failed" in answer ? { status: "failed", reason: answer.failed }
       : finding(ratePage(answer.page, asked.code, asked.date, question.language)));
   },

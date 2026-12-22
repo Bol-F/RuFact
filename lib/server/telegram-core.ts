@@ -10,7 +10,8 @@ import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "../claim
 import type { GeminiClaim } from "../gemini-review";
 import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim, type ArithmeticClaimResult } from "../arithmetic.ts";
 import { isStarsAmount } from "../support.ts";
-import { resolveTelegramOrigin } from "../verify/telegram-origin.ts";
+import { parseChannelForward, resolveTelegramOrigin } from "../verify/telegram-origin.ts";
+import { tashkentDate } from "../verify/temporal.ts";
 import { REGISTRY_ENTRIES } from "../verify/registry/registry.generated.ts";
 import type { RegistryEntry } from "../verify/registry/types";
 
@@ -36,6 +37,8 @@ export interface TelegramMessage {
   forwarded?: true;
   /** Absent when disabled or not a channel forward, null for a channel we could not authenticate. */
   forwardedFrom?: ReviewedForward | null;
+  /** The day a channel published the forwarded post. Telegram states it, whoever owns the channel. */
+  postedOn?: string;
 }
 
 export const botCopy = {
@@ -114,6 +117,7 @@ export function parseTelegramUpdate(value: unknown, policy?: ForwardPolicy): Tel
   if (!Number.isSafeInteger(message.message_id) || (message.message_id as number) <= 0) return null;
   const language = typeof from.language_code === "string" ? from.language_code.split("-", 1)[0] : "uz";
   const forwardedFrom = channelNotice(message.forward_origin, policy);
+  const postedOn = parseChannelForward(message.forward_origin, policy?.referenceDate ?? tashkentDate(Date.now()))?.date;
   return {
     updateId: update.update_id as number,
     chatId: chat.id as number,
@@ -122,6 +126,7 @@ export function parseTelegramUpdate(value: unknown, policy?: ForwardPolicy): Tel
     language: language === "ru" || language === "en" ? language : "uz",
     ...(record(message.forward_origin) ? { forwarded: true as const } : {}),
     ...(forwardedFrom !== undefined ? { forwardedFrom } : {}),
+    ...(postedOn ? { postedOn } : {}),
   };
 }
 
@@ -344,7 +349,7 @@ export interface TelegramDependencies {
   limit: (identifier: string, internet: boolean) => Promise<{ allowed: boolean; configured: boolean }>;
   /** The chat makes no web search, so it has limits of its own. Without them it counts as a check. */
   chatLimit?: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
-  assess: (text: string, locale: AppLocale, origin?: unknown) => Promise<GeminiAssessment>;
+  assess: (text: string, locale: AppLocale, postedOn?: string) => Promise<GeminiAssessment>;
   /** V5 applies a separate per-user gate at the first paid operation, including optional extraction. */
   verify?: (text: string, locale: AppLocale, identifier: string, origin?: unknown) => Promise<GeminiAssessment>;
   chat?: (messages: ChatMessage[], locale: AppLocale) => Promise<ChatReply>;
@@ -534,7 +539,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
               else {
                 const origin = message.forwardedFrom?.origin;
                 const result = verifyClaim ? await verifyClaim(text, locale, identifier, origin)
-                  : await deps.assess(text, locale, origin);
+                  : await deps.assess(text, locale, message.postedOn);
                 reply = formatTelegramAssessment(result, locale, message.forwardedFrom);
               }
             }

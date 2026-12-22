@@ -6,11 +6,10 @@ import { isSingleShortStatement } from "../../claim-text.ts";
 import type { AppLocale } from "../../i18n";
 import { dateMentions } from "../../verify/language/dates.ts";
 import { extractNumbers } from "../../verify/extractors.ts";
-import { tashkentDate } from "../../verify/temporal.ts";
 import { cyrillicToLatin1995, normalizeApostrophes } from "../../verify/uz-script.ts";
 import { GEMINI_PROMPT_VERSION, type GeminiAssessmentComplete } from "../gemini-review-core.ts";
 import { askRate, CURRENCIES, rateAsked, ratePage, readRate } from "../official-figures.ts";
-import type { Question } from "./provider.ts";
+import { dayOf, type Question } from "./provider.ts";
 
 const BANK = "markaziy bank\\p{L}*|oʻzbekiston(?: respublikasi)?(?:ning)? markaziy bank\\p{L}*|центробанк\\p{L}*|центральн\\p{L}+ банк\\p{L}*|цб(?: руз)?|central bank|cbu|rasmiy|официальн\\p{L}+|official";
 const KNOWN = `${BANK}|oʻzbekiston(?:ning|da)?|узбекистан\\p{L}*|uzbekistan(?:'s)?|республик\\p{L}+|respublikasi|republic|valyuta\\p{L}*|курс\\p{L}*|kurs(?:i|ini|ining|iga)?|валют\\p{L}*|exchange|rate|` +
@@ -72,9 +71,11 @@ const differs: Record<AppLocale, (line: string, date: string) => string> = {
  * not read, the number is close but not equal, or a text without a date differs from today's rate (it may be older).
  */
 export async function answerRate(question: Question, locale: AppLocale): Promise<GeminiAssessmentComplete | null> {
-  const { text, language, now = Date.now } = question;
-  const claim = rateClaim(text, language, tashkentDate(now()));
+  const { text, language } = question;
+  const claim = rateClaim(text, language, dayOf(question));
   if (!claim) return null;
+  // A post's own day dates its rate as well as a day named in it.
+  const dated = claim.dated || question.postedOn !== undefined;
   const answer = await askRate(claim.code, claim.date, question);
   if ("failed" in answer) return null;
   const table = readRate(answer.page, claim.code, claim.date, language);
@@ -84,7 +85,7 @@ export async function answerRate(question: Question, locale: AppLocale): Promise
   const apart = Math.min(...claim.amounts.map(amount => Math.abs(rate - amount)));
   // "12 118" is what people write for 12 118.67, so a number cut short counts as the same one.
   const same = apart < claim.step && apart * 200 <= rate;
-  if (!same && !(claim.dated && apart * 100 > rate)) return null;
+  if (!same && !(dated && apart * 100 > rate)) return null;
   const evidence = [{ sourceId: "source-1", quote: table.line }];
   const quote = text.trim();
   const correction = page.content.split(". ")[0].slice(0, MAX_CORRECTION_LENGTH);

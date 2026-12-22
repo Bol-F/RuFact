@@ -15,6 +15,7 @@ import { deriveClaimLabel, MAX_CLAIM_EVIDENCE, MAX_CORRECTION_LENGTH, MAX_EVIDEN
 import { claimReach, isShortClauseInput, isSingleShortStatement, restoreClaimQuote } from "../claim-text.ts";
 import { validateClaim } from "./claim-validator.ts";
 import { LANGUAGE_PACKS, type Lang, type LanguagePack } from "../verify/language/index.ts";
+import { countsFromToday } from "../verify/language/dates.ts";
 import { reportsStatement } from "../verify/attribution.ts";
 import { combineStatement, describesOtherEvent, EVENT_FIELDS, withProblem, type ClaimDetail, type Judged, type ClaimProblem, type EventComparison, type StatementMade } from "../verify/finding.ts";
 import type { SearchTopic } from "../search-topics";
@@ -82,6 +83,10 @@ interface ReviewRequest {
    * part, and whether the claim is outdated or misleading. Off until it is measured: it changes the prompt of every text.
    */
   compareEvents?: boolean;
+  /** The day the text's "today" means, YYYY-MM-DD. The judge is told it when the text counts from it. */
+  today?: string;
+  /** `today` is the day the text was posted, not the day of the check. */
+  posted?: boolean;
   /** Told what the public answer has no field for: what was found about a reported statement, and why a claim is open. */
   detail?: (details: readonly ClaimDetail[]) => void;
   /** Told once per answer what it cost and why it was refused, if it was. For counters: no text. */
@@ -197,7 +202,7 @@ export const officialPagesRule = (ids: readonly string[]) =>
   "The population table counts residents at the start of a year. It does not contradict a count for another day or a census.";
 
 /** What the judge is asked for beyond the usual fields. */
-interface Extras { statement: boolean; events: boolean }
+interface Extras { statement: boolean; events: boolean; day?: string }
 const NO_EXTRAS: Extras = { statement: false, events: false };
 
 function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: string | undefined, warnings: readonly string[], referenceIds: readonly string[] = [], officialIds: readonly string[] = [], extras: Extras = NO_EXTRAS) {
@@ -228,6 +233,7 @@ function systemInstruction(locale: AppLocale, topic: SearchTopic, rankingNote: s
     "Example: input 'Uzbekistan is capital of Tashkent' states the REVERSED relationship. A source saying 'Tashkent is the capital of Uzbekistan' contradicts that input; it does NOT support it. Quote the original and show the correct direction only in a separate correction.",
     "For opinions use kind OPINION and assessment NOT_APPLICABLE.",
     FORECAST_RULE,
+    ...(extras.day ? [extras.day] : []),
     ...(extras.statement ? [STATEMENT_RULE] : []),
     ...(extras.events ? [EVENT_RULE, PROBLEM_RULE] : []),
     "Choose UNSURE when evidence is insufficient, conflicting, or context-dependent.",
@@ -708,12 +714,16 @@ export async function requestGeminiAssessment({
   language,
   acceptUnquoted = false,
   compareEvents = false,
+  today,
+  posted = false,
   detail,
   observe,
 }: ReviewRequest): Promise<GeminiAssessment> {
   const abortScope = createAbortScope(signal, timeoutMs);
   // Only a text that reports somebody's words is asked about them, so no other text's prompt changes.
-  const extras: Extras = { statement: reportsStatement(text), events: compareEvents };
+  const day = today && (posted || countsFromToday(text))
+    ? `${posted ? `The user text was posted on ${today}` : `Today's date is ${today}`}: words such as "today", "yesterday" and "now" in it count from that day. A source about another day does not settle such a claim.` : undefined;
+  const extras: Extras = { statement: reportsStatement(text), events: compareEvents, day };
 
   try {
     const response = await fetchImpl(

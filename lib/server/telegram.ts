@@ -123,8 +123,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
     },
     chatLimit: rateLimitTelegramChat,
     // The check knows its own end a little before it is stopped, so it can still say why it has no answer.
-    assess: (text, locale) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000), undefined, undefined,
-      { deadlineAt: performance.now() + 24_500, route: "bot", paid }),
+    assess: (text, locale, postedOn) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000), undefined, undefined,
+      { deadlineAt: performance.now() + 24_500, route: "bot", paid, postedOn }),
     verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
       const { flags, store, namespace } = runtime;
       const spend = async () => {

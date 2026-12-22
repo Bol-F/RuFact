@@ -652,3 +652,22 @@ test("with website sign-in off, /login is just an unknown command", async () => 
   assert.ok(!sent[0].text.includes("/login"));
   assert.ok(sent[0].text.includes("RuFact"));
 });
+
+test("the day a channel published the post reaches the check, and a day nobody vouches for does not", async () => {
+  const at = Date.parse("2026-12-19T20:30:00Z") / 1000; // Already the 20th in Tashkent.
+  const forward = (origin) => parseTelegramUpdate({ update_id: 1, message: { message_id: 42, chat: { id: 123, type: "private" }, from: { id: 123, is_bot: false, language_code: "uz" }, text: message.text, forward_origin: origin } }, { referenceDate: "2026-12-22", entries: [] });
+  const channel = { type: "channel", message_id: 7, date: at, chat: { type: "channel", id: -1001234567890, username: "some_channel" } };
+  const incoming = forward(channel);
+  assert.equal(incoming.postedOn, "2026-12-20");
+  assert.equal(incoming.forwardedFrom, null, "A known day does not make the channel an official one");
+  for (const origin of [{ type: "channel" }, { ...channel, type: "user" }, { ...channel, type: "hidden_user", sender_user_name: "x" }, { ...channel, date: "2026-12-19" }, { ...channel, date: Date.parse("2027-01-05T00:00:00Z") / 1000 }, { ...channel, chat: { ...channel.chat, type: "group" } }]) {
+    assert.equal(forward(origin).postedOn, undefined, JSON.stringify(origin));
+  }
+  const seen = [];
+  const { deps } = harness();
+  const assess = deps.assess;
+  deps.assess = (text, locale, postedOn) => { seen.push(postedOn); return assess(text, locale); };
+  await handleTelegramMessage(incoming, deps);
+  await handleTelegramMessage({ ...message, updateId: 2 }, deps);
+  assert.deepEqual(seen, ["2026-12-20", undefined]);
+});

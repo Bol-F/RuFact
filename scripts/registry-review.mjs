@@ -1,13 +1,16 @@
-// Operator tool. Never expose it as a bot command or an HTTP endpoint. It has no API credentials
-// and never marks a record reviewed. Only repository reviewers can approve a pin or an organization.
+// Operator tool. Never expose it as a bot command or an HTTP endpoint. It never marks a record reviewed. Only
+// repository reviewers can approve a pin or an organization. Only --channel-id uses a credential: the bot's token from
+// TELEGRAM_BOT_TOKEN, for one read-only getChat call. The token is never printed.
 //
 // npm run review:registry                                     the queue with the evidence gathered so far
 // npm run review:registry -- --gather uz.lex                  read its official pages and print the evidence
 // npm run review:registry -- --gather uz.lex --save           also keep it in data/review/registry/uz.lex.json
 // npm run review:registry -- --gather uz.stat --page URL      read one more page of a registered official site
+// npm run review:registry -- --channel-id uz.cbu              ask Telegram for the numeric ID of its linked channel
 // node --experimental-strip-types scripts/registry-review.mjs --candidate uz.ssv
 //
-// Only --gather uses the network: at most four pages, one at a time, on registered official hosts.
+// --gather uses the network: at most four pages, one at a time, on registered official hosts. --channel-id asks
+// Telegram's Bot API about the handles that the institution's own site links, and about no other.
 // For --candidate, pipe only the forward_origin object from an authenticated channel forward
 // on stdin. Check the handle independently on the institution's official website first.
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
@@ -16,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { isReviewCurrent } from "../lib/verify/authority.ts";
 import { REGISTRY_ENTRIES } from "../lib/verify/registry/registry.generated.ts";
 import { parseChannelForward } from "../lib/verify/telegram-origin.ts";
+import { isTelegramChannelId } from "../lib/verify/registry/types.ts";
 import { tashkentDate } from "../lib/verify/temporal.ts";
 import { checkEvidence, EVIDENCE_DIR, EvidenceError, gatherEvidence, readEvidence } from "./registry-evidence.mjs";
 
@@ -65,8 +69,11 @@ export function parseGather(args) {
 /** A proposal only. The two reviewers must check the channel, retain public ownership evidence
  * in the YAML and renew the review. No post text, names, user identifiers or payloads leave stdin. */
 export function pinCandidate(id, origin, today, entries = REGISTRY_ENTRIES) {
+  return pinProposal(id, parseChannelForward(origin, today), today, entries);
+}
+
+function pinProposal(id, post, today, entries) {
   const entry = entries.find((candidate) => candidate.id === id);
-  const post = parseChannelForward(origin, today);
   if (!entry || entry.review.status === "rejected" || !post?.handle) return null;
   const channel = entry.channels.find((item) => item.type === "telegram" &&
     item.verification === "linked-from-official" && item.value.toLowerCase() === post.handle);
@@ -78,6 +85,43 @@ export function pinCandidate(id, origin, today, entries = REGISTRY_ENTRIES) {
     registryId: id, handle: channel.value, requiresReview: true,
     proposal: { telegram_peer_id: post.peerId, peer_id_verified_at: today },
   };
+}
+
+/** Handles the institution's own site links and nobody has rejected. Another handle is never looked up. */
+export function linkedHandles(id, entries = REGISTRY_ENTRIES) {
+  const entry = entries.find((candidate) => candidate.id === id);
+  return !entry || entry.review.status === "rejected" ? [] : entry.channels
+    .filter((channel) => channel.type === "telegram" && channel.verification === "linked-from-official" && /^@[A-Za-z0-9_]{4,32}$/u.test(channel.value))
+    .map((channel) => channel.value);
+}
+
+/** Telegram's answer about one public channel, as a proposal for the two reviewers. Null when it does not fit. */
+export function channelIdCandidate(id, handle, body, today, entries = REGISTRY_ENTRIES) {
+  const chat = body?.ok === true ? body.result : null;
+  if (chat?.type !== "channel" || !isTelegramChannelId(chat.id) || typeof chat.username !== "string" ||
+    `@${chat.username.toLowerCase()}` !== handle.toLowerCase()) return null;
+  return pinProposal(id, { peerId: chat.id, handle: handle.toLowerCase() }, today, entries);
+}
+
+export async function lookUpChannels(id, { token, today, entries = REGISTRY_ENTRIES, fetchImpl = fetch }) {
+  const handles = linkedHandles(id, entries);
+  if (!handles.length) throw new EvidenceError("No Telegram channel linked from this organization's official site.");
+  if (!/^\d{6,12}:[\w-]{30,60}$/u.test(token ?? "")) throw new EvidenceError("Set TELEGRAM_BOT_TOKEN for this command.");
+  const proposals = [];
+  for (const handle of handles) {
+    let candidate = null;
+    try {
+      const response = await fetchImpl(`https://api.telegram.org/bot${token}/getChat`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: handle }),
+        redirect: "error", signal: AbortSignal.timeout(8_000),
+      });
+      candidate = channelIdCandidate(id, handle, JSON.parse((await response.text()).slice(0, 64_000)), today, entries);
+    } catch {
+      // The address holds the token, and an error may hold the address: nothing of it is passed on.
+    }
+    proposals.push(candidate ?? { registryId: id, handle, requiresReview: true, proposal: null });
+  }
+  return proposals;
 }
 
 async function run(args) {
@@ -97,6 +141,11 @@ async function run(args) {
       mkdirSync(EVIDENCE_DIR, { recursive: true });
       writeFileSync(path.join(EVIDENCE_DIR, `${record.id}.json`), `${JSON.stringify(checkEvidence(record), null, 2)}\n`);
     }
+    return;
+  }
+  if (args[0] === "--channel-id") {
+    if (args.length !== 2) throw new EvidenceError("Expected --channel-id ID.");
+    console.log(JSON.stringify(await lookUpChannels(args[1], { token: process.env.TELEGRAM_BOT_TOKEN?.trim(), today }), null, 2));
     return;
   }
   if (args.length !== 2 || args[0] !== "--candidate" || process.stdin.isTTY) {

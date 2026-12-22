@@ -180,3 +180,8 @@ export function neighbouringDate(claim: string, passages: readonly string[]): { 
   }
   return other ? { claim: claim.slice(date.start, date.end).trim(), source: other } : null;
 }
+
+const RELATIVE_DAY = /(?<![\p{L}\p{N}])(?:bugun(?:gi)?|kecha(?:gi)?|ertaga|hozir(?:gi)?|shu kun\p{L}*|бугун(?:ги)?|кеча(?:ги)?|эртага|ҳозир(?:ги)?|сегодня(?:шн\p{L}+)?|вчера(?:шн\p{L}+)?|завтра(?:шн\p{L}+)?|сейчас|today|yesterday|tomorrow|tonight|now)(?![\p{L}\p{N}])/iu;
+
+/** Does the text count from its own day: "today", "yesterday"? Read in all three languages, because posts mix them. */
+export const countsFromToday = (text: string) => RELATIVE_DAY.test(text);

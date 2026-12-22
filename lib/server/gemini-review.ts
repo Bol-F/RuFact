@@ -80,6 +80,8 @@ export interface AssessmentOptions {
   /** On the `performance.now()` clock: when this check has to be over, counted from the arrival of the request. */
   deadlineAt?: number;
   route?: "web" | "bot";
+  /** The day a forwarded post was published, as Telegram states it. */
+  postedOn?: string;
   /** The check was counted in the paid pool, so a second search is counted there too. */
   paid?: boolean;
 }
@@ -90,7 +92,7 @@ export async function getGeminiAssessment(
   signal?: AbortSignal,
   inputLanguage: TextLanguage = detectTextLanguage(text),
   topic: SearchTopic = "general",
-  { deadlineAt, route = "web", paid = false }: AssessmentOptions = {},
+  { deadlineAt, route = "web", paid = false, postedOn }: AssessmentOptions = {},
 ): Promise<GeminiAssessment> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!isEnabled() || !apiKey) return unavailable("not-configured");
@@ -113,6 +115,7 @@ export async function getGeminiAssessment(
     signal,
     wordingCheck: uzbekWordingCheck(),
     deadlineAt,
+    postedOn,
     reserveCredit: () => reserveMonthlyCredit(),
     secondSearch: secondSearch(paid),
     providers: OFFICIAL_PROVIDERS,

@@ -26,7 +26,7 @@ Each reviewer does this alone, on the live pages, and then compares the result w
    or a site name is not enough.
 6. For a ministry, compare `taxId` with the state register of legal entities.
 7. Check the topics in the registry record. Is this body responsible for each of them?
-8. Check each Telegram channel separately. A link on the site shows the handle, not the numeric channel ID.
+8. Check each Telegram channel separately. A link on the site shows the handle, not the numeric channel ID. `npm run review:registry -- --channel-id uz.cbu` asks Telegram for it, only for handles the official site links (set `TELEGRAM_BOT_TOKEN` for that command; it is never printed). The result is a proposal: both reviewers compare the handle with the official site before it goes into the YAML.
 9. Write the review in the YAML record: both names, `reviewed_at`, `expires_at`, and the evidence you opened yourself
    (`url`, `retrieved_at`, `note`). Then run `npm run build:registry`.
 

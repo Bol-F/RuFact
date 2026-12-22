@@ -256,3 +256,31 @@ test("a broken web search is never shown as too little evidence, and an unread t
   assert.equal(unread.result.label, "UNSURE");
   assert.match(unread.result.explanation, /kurs jadvali hozir ochilmadi/u);
 });
+
+test("\"today\" in a forwarded post is the day it was posted, for the table and for the judge", async (t) => {
+  const post = "Bugun Markaziy bank dollar kursini 12 118 so‘m qilib belgiladi.";
+  const asked = [];
+  const table = async (url) => { asked.push(String(url)); return Response.json(rateRow()); };
+  const answer = await answerRate({ text: post, language: "uz", now: NOW, postedOn: "2026-12-19", fetchImpl: table }, "uz");
+  assert.equal(answer.label, "REAL");
+  assert.match(asked[0], /\/USD\/2026-12-19\//u);
+  // The post's own day dates an undated rate, so a clearly different number is wrong and not only "perhaps older".
+  const wrong = await answerRate({ text: post.replace("Bugun ", "").replace("12 118", "11 500"), language: "uz", now: NOW, postedOn: "2026-12-19", fetchImpl: table }, "uz");
+  assert.equal(wrong.label, "FAKE");
+
+  const system = async (text, postedOn) => {
+    let instruction = "";
+    t.mock.method(Date, "now", NOW);
+    await requestAnalysisAssessment({ text, locale: "uz", inputLanguage: "uz", tavilyApiKey: "tvly-test-only", geminiApiKey: "gemini-test-only", model: DEFAULT_GEMINI_MODEL, record: () => {}, postedOn,
+      fetchImpl: async (url, init) => {
+        if (String(url).includes("tavily")) return Response.json({ query: "q", results: [hit(1)] });
+        instruction = JSON.parse(init.body).systemInstruction.parts[0].text;
+        return new Response("{}", { status: 429 });
+      } });
+    t.mock.restoreAll();
+    return instruction;
+  };
+  assert.match(await system("Bugun Toshkentda metro ishlamadi.", "2026-12-19"), /posted on 2026-12-19/u);
+  assert.match(await system("Кеча Тошкентда метро ишламади."), /Today's date is 2026-12-22/u);
+  assert.doesNotMatch(await system("Toshkent O‘zbekistonning poytaxti."), /count from that day/u);
+});

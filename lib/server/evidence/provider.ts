@@ -1,3 +1,4 @@
+import { tashkentDate } from "../../verify/temporal.ts";
 import type { Lang } from "../../verify/uz-script.ts";
 
 /** A page an evidence provider found: shown as a source, and read by the judge like one. */
@@ -15,7 +16,12 @@ export interface Question {
   timeoutMs?: number;
   fetchImpl?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   now?: () => number;
+  /** The day the text was posted (YYYY-MM-DD), where that is known for certain. Its "today" is that day. */
+  postedOn?: string;
 }
+
+/** The day that "today" means in this text, in Tashkent. */
+export const dayOf = ({ postedOn, now = Date.now }: Pick<Question, "postedOn" | "now">) => postedOn ?? tashkentDate(now());
 
 /** "nothing" is an answer: the provider was reached and has nothing about this. "failed" is not one, and is never shown as one. */
 export type FailureReason = "timeout" | "rate-limited" | "unreachable" | "unreadable";

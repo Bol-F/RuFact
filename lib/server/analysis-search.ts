@@ -3,7 +3,7 @@ import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "./gemini-review-core.ts";
-import { askProviders, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
+import { askProviders, dayOf, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
 import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
 import { tashkentDate } from "../verify/temporal.ts";
 import { findingOf, type ClaimDetail, type ClaimFinding } from "../verify/finding.ts";
@@ -56,6 +56,8 @@ export interface AnalysisAssessmentRequest {
   deadlineAt?: number;
   /** Asked before every search. Anything but "ok" stops that search: no credit is spent that was not reserved. */
   reserveCredit?: () => Promise<CreditDecision>;
+  /** The day the text was posted, when Telegram itself says so. Its "today" and "yesterday" count from that day. */
+  postedOn?: string;
   /** Asks the judge to compare events part by part and to name outdated and misleading claims. Off until measured. */
   compareEvents?: boolean;
   /** Told the engine's own words for each claim of the final answer, which say more than the public labels. */
@@ -159,7 +161,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
-  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch, compareEvents = false, findings,
+  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch, compareEvents = false, findings, postedOn,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
@@ -168,7 +170,7 @@ export async function requestAnalysisAssessment({
   // Search in the text's own language; the interface language only stands in
   // when the text's language is unknown.
   const searchLanguage = inputLanguage === "unknown" ? locale : inputLanguage;
-  const question: Question = { text, language: searchLanguage, signal, fetchImpl };
+  const question: Question = { text, language: searchLanguage, signal, fetchImpl, postedOn };
   const tableStart = performance.now();
   const fromTable = await answerFromTable?.(question, locale).catch(() => null);
   if (fromTable?.status === "complete") {
@@ -181,7 +183,8 @@ export async function requestAnalysisAssessment({
     const credit = await reserveCredit().catch(() => "unavailable" as const);
     if (credit !== "ok") return refused(credit === "used-up" ? "search-rate-limited" : "search-error");
   }
-  const route = evidenceRoute(text, tashkentDate(Date.now()));
+  const today = dayOf(question);
+  const route = evidenceRoute(text, today);
   const searchStart = performance.now();
   const left = () => Math.min(TOTAL_BUDGET_MS - (performance.now() - searchStart), untilDeadline());
   // Beside the search, so it costs no extra time. It never fails a check.
@@ -229,6 +232,8 @@ export async function requestAnalysisAssessment({
       language: searchLanguage,
       acceptUnquoted: last,
       compareEvents,
+      today,
+      posted: postedOn !== undefined,
       detail: seen => { details = seen; },
       observe: seen => {
         const name = askedModel === model ? "main" : "backup";
@@ -256,7 +261,7 @@ export async function requestAnalysisAssessment({
     if (secondJudge && assessment.status === "complete" && assessment.label === "FAKE" && judgeMs > 1_000 && !signal?.aborted) {
       const started = performance.now();
       const { doubtful, asked, answered } = await doubtfulContradictions(assessment, {
-        evidence, apiKey: geminiApiKey, today: new Date().toISOString().slice(0, 10), timeoutMs: judgeMs, signal, fetchImpl,
+        evidence, apiKey: geminiApiKey, today, timeoutMs: judgeMs, signal, fetchImpl,
       });
       note(record, "second-judge", answered < asked ? "unavailable" : doubtful.length ? "withdrawn" : "kept", performance.now() - started);
       return kept(withdrawContradictions(assessment, doubtful, locale));
