@@ -24,6 +24,12 @@ const TOPICS: [RegExp, string][] = [
   [/farmon|указ|decree/u, "presidential_acts"],
   [/qonun|закон|legislation|\blaw\b/u, "legislation"],
 ];
+// Legal names of amounts that no topic word above covers. They replace only the topic "general", so a sentence that
+// also names a decree, a resolution or a tax keeps the topic it has.
+const AMOUNTS: [RegExp, string][] = [
+  [/mehnatga haq toʻlash/u, "labor_employment"],
+  [/bazaviy hisoblash miqdor/u, "budget_finance"],
+];
 const DECISION = /qaror|farmon|qonun|\b(?:pf|pq|vmq)-?\d|постановлен|указ|закон|decree|\blaw\b|resolution|decision/u;
 const STATEMENT = /dedi|aytdi|bayonot|xabar berdi|maʼlum qildi|taʼkidladi|eʼlon qildi|bildirdi|сказал|заявил|сообщил|объявил|рассказал|\b(?:said|told|announced|stated|reported)\b/u;
 const DANGER = /firibgar|xavf|evakuatsiya|zahar|мошенни|эвакуац|опасност|evacuat|danger|scam|fraud/u;
@@ -102,7 +108,8 @@ function candidate(prepared: PreparedText, start: number, end: number, language:
   const factual = kind === "FACTUAL";
   const claimType = factual ? category(text, mentions.length > 0) : "other";
   const topic = TOPICS.find(([pattern]) => pattern.test(text))?.[1] ??
-    (claimType === "official_decision" ? "government_decisions" : "general");
+    (claimType === "official_decision" ? "government_decisions" :
+      AMOUNTS.find(([pattern]) => pattern.test(text))?.[1] ?? "general");
   return {
     id: "", quote, displayQuote, displayNotes: prepareDifference(quote, displayQuote),
     span: { start: from, end: to }, kind, claimType, topic, jurisdiction, language: detected === "unknown" ? language : detected,

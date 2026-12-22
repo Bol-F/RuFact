@@ -1,0 +1,49 @@
+{
+  "id": "uz.adliya",
+  "officialDomain": {
+    "value": "gov.uz/adliya",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/all_ministry/1",
+        "kind": "link",
+        "target": "https://gov.uz/adliya"
+      }
+    ]
+  },
+  "responsibleBody": {
+    "url": "https://gov.uz/oz/adliya",
+    "kind": "official-site",
+    "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Adliya vazirligi",
+    "namesRegisteredBody": true
+  },
+  "ownershipStatements": [
+    {
+      "url": "https://gov.uz/oz/adliya",
+      "kind": "official-site",
+      "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Adliya vazirligi",
+      "namesRegisteredBody": true
+    },
+    {
+      "url": "https://gov.uz/oz/adliya",
+      "kind": "site-name",
+      "quote": "Özbekiston Respublikasi Adliya vazirligi",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "201122775",
+  "pages": [
+    {
+      "url": "https://gov.uz/oz/adliya",
+      "finalUrl": "https://gov.uz/oz/adliya",
+      "retrievedAt": "2026-12-22",
+      "title": "Özbekiston Respublikasi Adliya vazirligi"
+    },
+    {
+      "url": "https://gov.uz/oz/all_ministry/1",
+      "finalUrl": "https://gov.uz/oz/all_ministry/1",
+      "retrievedAt": "2026-12-22",
+      "title": "Vazirliklar"
+    }
+  ],
+  "failedPages": []
+}

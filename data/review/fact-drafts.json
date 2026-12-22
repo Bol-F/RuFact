@@ -1,0 +1,730 @@
+{
+  "notice": "DRAFT, NOT REVIEWED. No runtime code loads this file. Two people must check each record with data/review/README.md before anything is copied to data/facts/histories.json.",
+  "drafts": [
+    {
+      "history": {
+        "id": "uz-minimum-wage",
+        "topic": "labor_employment",
+        "aliases": [
+          "mehnatga haq toʻlashning eng kam miqdori",
+          "меҳнатга ҳақ тўлашнинг энг кам миқдори",
+          "Oʻzbekistonda mehnatga haq toʻlashning eng kam miqdori",
+          "Ўзбекистонда меҳнатга ҳақ тўлашнинг энг кам миқдори"
+        ],
+        "jurisdiction": "UZ",
+        "reviewedBy": [],
+        "checkedThrough": "not confirmed",
+        "expiresAt": "not confirmed",
+        "versions": [
+          {
+            "value": 679330,
+            "unit": "UZS",
+            "validFrom": "2020-02-01",
+            "validTo": "2021-01-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Qarori",
+              "number": "PQ-4555",
+              "signed": "2019-12-30",
+              "inForce": "2020-01-01"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 679 330 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-4673445?ONDATE=01.01.2020",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 747300,
+            "unit": "UZS",
+            "validFrom": "2021-02-01",
+            "validTo": "2021-08-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Qarori",
+              "number": "PQ-4938",
+              "signed": "2020-12-30",
+              "inForce": "2020-12-31"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 747 300 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-5193227?ONDATE=31.12.2020",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 822000,
+            "unit": "UZS",
+            "validFrom": "2021-09-01",
+            "validTo": "2022-05-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-6279",
+              "signed": "2021-08-17",
+              "inForce": "2021-08-18"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 822 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-5584121?ONDATE=18.08.2021",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 920000,
+            "unit": "UZS",
+            "validFrom": "2022-06-01",
+            "validTo": "2023-04-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-138",
+              "signed": "2022-05-20",
+              "inForce": "2022-05-21"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 920 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-6027058",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 980000,
+            "unit": "UZS",
+            "validFrom": "2023-05-01",
+            "validTo": "2023-11-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-45",
+              "signed": "2023-03-28",
+              "inForce": "2023-03-29"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 980 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-6417184",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 1050000,
+            "unit": "UZS",
+            "validFrom": "2023-12-01",
+            "validTo": "2024-09-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-196",
+              "signed": "2023-11-17",
+              "inForce": "2023-11-17"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 1 050 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-6665682",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 1155000,
+            "unit": "UZS",
+            "validFrom": "2024-10-01",
+            "validTo": "2025-07-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-108",
+              "signed": "2024-08-12",
+              "inForce": "2024-08-13"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "mehnatga haq toʻlashning eng kam miqdori — oyiga 1 155 000 soʻm etib belgilansin;",
+            "sourceUrl": "https://lex.uz/uz/docs/-7059431",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 1271000,
+            "unit": "UZS",
+            "validFrom": "2025-08-01",
+            "validTo": "2026-08-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-91",
+              "signed": "2025-06-02",
+              "inForce": "2025-06-03"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "(i) mehnatga haq toʻlashning eng kam miqdori — oyiga 1 271 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-7553322",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 1360000,
+            "unit": "UZS",
+            "validFrom": "2026-09-01",
+            "validTo": null,
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-115",
+              "signed": "2026-06-23",
+              "inForce": "2026-06-23"
+            },
+            "provision": "mehnatga haq toʻlashning eng kam miqdori",
+            "quote": "(i) mehnatga haq toʻlashning eng kam miqdori — oyiga 1 360 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-8283656",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "act": "PQ-4555",
+          "item": "7",
+          "effectiveDateQuote": "2020-yil 1-fevraldan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PQ-4938 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonun hujjatlari maʼlumotlari milliy bazasi, 01.01.2020-y., 07/20/4555/4257-son, 18.06.2020-y., 06/20/6010/0776-son, 12.08.2020-y., 07/20/4804/1173-son, 22.09.2020-y., 09/20/574/1307-son, 31.10.2020-y., 06/20/6098/1432-son, 31.12.2020-y., 07/20/4938/1680-son; 05.05.2021-y., 07/21/5102/0412-son; Qonunchilik maʼlumotlari milliy bazasi, 24.07.2021-y., 06/21/6268/0700-son; 04.10.2024-y., 06/24/152/0773-son)",
+          "notes": [
+            "The link opens the edition of 01.01.2020. The current edition was not read."
+          ]
+        },
+        {
+          "act": "PQ-4938",
+          "item": "1",
+          "effectiveDateQuote": "2021-yil 1-fevraldan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-6279 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonun hujjatlari maʼlumotlari milliy bazasi, 31.12.2020-y., 07/20/4938/1680-son, Qonunchilik maʼlumotlari milliy bazasi, 25.05.2021-y., 07/21/5124/0487-son, 12.08.2021-y., 06/21/6277/0788-son, 18.08.2021-y., 09/21/6279/0802-son; 12.06.2023-y., 06/23/90/0352-son; 27.12.2025-y., 06/25/259/1224-son)",
+          "notes": [
+            "The current edition no longer shows this text (PF-6279 replaced item 1 from 1 September 2021). The link opens the edition of the given date."
+          ]
+        },
+        {
+          "act": "PF-6279",
+          "item": "2",
+          "effectiveDateQuote": "2. 2021-yilning 1-sentabridan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-138 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 18.08.2021-y., 09/21/6279/0802-son, 30.04.2022-y., 06/22/128/0369-son, 21.05.2022-y., 06/22/138/0441-son; 26.11.2025-y., 06/25/231/1091-son)",
+          "notes": [
+            "The current edition no longer shows this text (PF-138 repealed item 2). The link opens the edition of the given date."
+          ]
+        },
+        {
+          "act": "PF-138",
+          "item": "2",
+          "effectiveDateQuote": "2. 2022-yil 1-iyundan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-45 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 21.05.2022-y., 06/22/138/0441-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-45",
+          "item": "4",
+          "effectiveDateQuote": "4. 2023-yil 1-maydan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-196 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 29.03.2023-y., 06/23/45/0178-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-196",
+          "item": "2",
+          "effectiveDateQuote": "2. 2023-yil 1-dekabrdan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-108 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 17.11.2023-y., 06/23/196/0863-son; 01.02.2024-y., 06/24/24/0077-son; 02.05.2024-y., 06/24/69/0315-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-108",
+          "item": "2",
+          "effectiveDateQuote": "2. 2024-yil 1-oktabrdan boshlab:",
+          "validToBasis": "Derived: the day before PF-91 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 13.08.2024-y., 06/24/108/0607-son; 30.12.2024-y., 06/24/230/1096-son; 28.04.2026-y., 06/26/69/0420-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-91",
+          "item": "3",
+          "effectiveDateQuote": "(b) 2025-yil 1-avgustdan boshlab:",
+          "validToBasis": "Derived: the day before PF-115 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 03.06.2025-y., 06/25/91/0489-son; 27.12.2025-y., 06/25/258/1223-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-115",
+          "item": "3",
+          "effectiveDateQuote": "(b) 2026-yil 1-sentabrdan boshlab:",
+          "validToBasis": "not confirmed: the act states no end date, and lex.uz was not searched for a later act.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 23.06.2026-y., 06/26/115/0619-son)",
+          "notes": []
+        }
+      ],
+      "notConfirmed": [
+        "Whether any act after PF-115 (23 June 2026) changes the amount. One web search on 2026-12-22 found none; lex.uz itself was not searched.",
+        "Whether any act changed the amount between 1 February 2020 and 31 January 2021. No act from that year was read.",
+        "The amount from 1 September 2019 to 31 January 2020. PF-5765 (item 8) changes the figure in PF-5723 to 634 880, but the original wording of PF-5723 was not read, so there is no record for it.",
+        "Which amount applied on 21–31 May 2022. PF-138 entered into force on 21 May and repealed item 2 of PF-6279, but its own amounts start on 1 June. The draft keeps the old amount until 31 May.",
+        "Russian and English names of the amount. No Russian or English text that sets it was read.",
+        "The topic “labor_employment”. It is an editorial choice from the registry list; no page states it."
+      ]
+    },
+    {
+      "history": {
+        "id": "uz-base-calculation-amount",
+        "topic": "budget_finance",
+        "aliases": [
+          "bazaviy hisoblash miqdori",
+          "базавий ҳисоблаш миқдори",
+          "Oʻzbekistonda bazaviy hisoblash miqdori",
+          "Ўзбекистонда базавий ҳисоблаш миқдори"
+        ],
+        "jurisdiction": "UZ",
+        "reviewedBy": [],
+        "checkedThrough": "not confirmed",
+        "expiresAt": "not confirmed",
+        "versions": [
+          {
+            "value": 223000,
+            "unit": "UZS",
+            "validFrom": "2020-02-01",
+            "validTo": "2021-01-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Qarori",
+              "number": "PQ-4555",
+              "signed": "2019-12-30",
+              "inForce": "2020-01-01"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "soliqlar, yigʻimlar, jarimalar, davlat bojlari va koʻrsatilayotgan davlat xizmatlari, tadbirkorlik faoliyatining muayyan turi bilan shugʻullanish uchun patent (litsenziya) toʻlovlari hamda qonun hujjatlarida belgilangan boshqa toʻlovlar miqdorini aniqlashda qoʻllaniladigan bazaviy hisoblash miqdori — 223 000 soʻm oʻzgarishsiz qoldirilsin.",
+            "sourceUrl": "https://lex.uz/uz/docs/-4673445?ONDATE=01.01.2020",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 245000,
+            "unit": "UZS",
+            "validFrom": "2021-02-01",
+            "validTo": "2021-08-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Qarori",
+              "number": "PQ-4938",
+              "signed": "2020-12-30",
+              "inForce": "2020-12-31"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "bazaviy hisoblash miqdori — 245 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-5193227?ONDATE=31.12.2020",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 270000,
+            "unit": "UZS",
+            "validFrom": "2021-09-01",
+            "validTo": "2022-05-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-6279",
+              "signed": "2021-08-17",
+              "inForce": "2021-08-18"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "bazaviy hisoblash miqdori — oyiga 270 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-5584121?ONDATE=18.08.2021",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 300000,
+            "unit": "UZS",
+            "validFrom": "2022-06-01",
+            "validTo": "2023-04-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-138",
+              "signed": "2022-05-20",
+              "inForce": "2022-05-21"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "bazaviy hisoblash miqdori — oyiga 300 000 soʻm etib belgilansin.",
+            "sourceUrl": "https://lex.uz/uz/docs/-6027058",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 330000,
+            "unit": "UZS",
+            "validFrom": "2023-05-01",
+            "validTo": "2023-11-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-45",
+              "signed": "2023-03-28",
+              "inForce": "2023-03-29"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "bazaviy hisoblash miqdori — oyiga 330 000 soʻm etib belgilansin.",
+            "sourceUrl": "https://lex.uz/uz/docs/-6417184",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 340000,
+            "unit": "UZS",
+            "validFrom": "2023-12-01",
+            "validTo": "2024-09-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-196",
+              "signed": "2023-11-17",
+              "inForce": "2023-11-17"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "bazaviy hisoblash miqdori — oyiga 340 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-6665682",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 375000,
+            "unit": "UZS",
+            "validFrom": "2024-10-01",
+            "validTo": "2025-07-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-108",
+              "signed": "2024-08-12",
+              "inForce": "2024-08-13"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "bazaviy hisoblash miqdori — 375 000 soʻm etib belgilansin.",
+            "sourceUrl": "https://lex.uz/uz/docs/-7059431",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 412000,
+            "unit": "UZS",
+            "validFrom": "2025-08-01",
+            "validTo": "2026-08-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-91",
+              "signed": "2025-06-02",
+              "inForce": "2025-06-03"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "(ii) bazaviy hisoblash miqdori — 412 000 soʻm etib belgilansin.",
+            "sourceUrl": "https://lex.uz/uz/docs/-7553322",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 440000,
+            "unit": "UZS",
+            "validFrom": "2026-09-01",
+            "validTo": null,
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-115",
+              "signed": "2026-06-23",
+              "inForce": "2026-06-23"
+            },
+            "provision": "bazaviy hisoblash miqdori",
+            "quote": "(ii) bazaviy hisoblash miqdori — 440 000 soʻm etib belgilansin.",
+            "sourceUrl": "https://lex.uz/uz/docs/-8283656",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "act": "PQ-4555",
+          "item": "7",
+          "effectiveDateQuote": "2020-yil 1-fevraldan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PQ-4938 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonun hujjatlari maʼlumotlari milliy bazasi, 01.01.2020-y., 07/20/4555/4257-son, 18.06.2020-y., 06/20/6010/0776-son, 12.08.2020-y., 07/20/4804/1173-son, 22.09.2020-y., 09/20/574/1307-son, 31.10.2020-y., 06/20/6098/1432-son, 31.12.2020-y., 07/20/4938/1680-son; 05.05.2021-y., 07/21/5102/0412-son; Qonunchilik maʼlumotlari milliy bazasi, 24.07.2021-y., 06/21/6268/0700-son; 04.10.2024-y., 06/24/152/0773-son)",
+          "notes": [
+            "The link opens the edition of 01.01.2020. The current edition was not read."
+          ]
+        },
+        {
+          "act": "PQ-4938",
+          "item": "1",
+          "effectiveDateQuote": "2021-yil 1-fevraldan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-6279 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonun hujjatlari maʼlumotlari milliy bazasi, 31.12.2020-y., 07/20/4938/1680-son, Qonunchilik maʼlumotlari milliy bazasi, 25.05.2021-y., 07/21/5124/0487-son, 12.08.2021-y., 06/21/6277/0788-son, 18.08.2021-y., 09/21/6279/0802-son; 12.06.2023-y., 06/23/90/0352-son; 27.12.2025-y., 06/25/259/1224-son)",
+          "notes": [
+            "The current edition no longer shows this text (PF-6279 replaced item 1 from 1 September 2021). The link opens the edition of the given date."
+          ]
+        },
+        {
+          "act": "PF-6279",
+          "item": "2",
+          "effectiveDateQuote": "2. 2021-yilning 1-sentabridan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-138 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 18.08.2021-y., 09/21/6279/0802-son, 30.04.2022-y., 06/22/128/0369-son, 21.05.2022-y., 06/22/138/0441-son; 26.11.2025-y., 06/25/231/1091-son)",
+          "notes": [
+            "The current edition no longer shows this text (PF-138 repealed item 2). The link opens the edition of the given date."
+          ]
+        },
+        {
+          "act": "PF-138",
+          "item": "2",
+          "effectiveDateQuote": "2. 2022-yil 1-iyundan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-45 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 21.05.2022-y., 06/22/138/0441-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-45",
+          "item": "4",
+          "effectiveDateQuote": "4. 2023-yil 1-maydan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-196 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 29.03.2023-y., 06/23/45/0178-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-196",
+          "item": "2",
+          "effectiveDateQuote": "2. 2023-yil 1-dekabrdan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-108 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 17.11.2023-y., 06/23/196/0863-son; 01.02.2024-y., 06/24/24/0077-son; 02.05.2024-y., 06/24/69/0315-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-108",
+          "item": "2",
+          "effectiveDateQuote": "2. 2024-yil 1-oktabrdan boshlab:",
+          "validToBasis": "Derived: the day before PF-91 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 13.08.2024-y., 06/24/108/0607-son; 30.12.2024-y., 06/24/230/1096-son; 28.04.2026-y., 06/26/69/0420-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-91",
+          "item": "3",
+          "effectiveDateQuote": "(b) 2025-yil 1-avgustdan boshlab:",
+          "validToBasis": "Derived: the day before PF-115 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 03.06.2025-y., 06/25/91/0489-son; 27.12.2025-y., 06/25/258/1223-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-115",
+          "item": "3",
+          "effectiveDateQuote": "(b) 2026-yil 1-sentabrdan boshlab:",
+          "validToBasis": "not confirmed: the act states no end date, and lex.uz was not searched for a later act.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 23.06.2026-y., 06/26/115/0619-son)",
+          "notes": []
+        }
+      ],
+      "notConfirmed": [
+        "Whether any act after PF-115 (23 June 2026) changes the amount. One web search on 2026-12-22 found none; lex.uz itself was not searched.",
+        "Whether any act changed the amount between 1 February 2020 and 31 January 2021. No act from that year was read.",
+        "The amount from 1 September 2019 to 31 January 2020. PF-5765 (item 8) changes the figure in PF-5723 to 223 000, but the original wording of PF-5723 was not read, so there is no record for it.",
+        "Which amount applied on 21–31 May 2022. PF-138 entered into force on 21 May and repealed item 2 of PF-6279, but its own amounts start on 1 June. The draft keeps the old amount until 31 May.",
+        "Russian and English names of the amount. No Russian or English text that sets it was read.",
+        "The topic “budget_finance”. It is an editorial choice from the registry list; no page states it."
+      ]
+    },
+    {
+      "history": {
+        "id": "uz-minimum-old-age-pension",
+        "topic": "pensions_social",
+        "aliases": [
+          "yoshga doir eng kam pensiya miqdori",
+          "минимальный размер пенсии по возрасту",
+          "Oʻzbekistonda yoshga doir eng kam pensiya miqdori",
+          "минимальный размер пенсии по возрасту в Узбекистане"
+        ],
+        "jurisdiction": "UZ",
+        "reviewedBy": [],
+        "checkedThrough": "not confirmed",
+        "expiresAt": "not confirmed",
+        "versions": [
+          {
+            "value": 565000,
+            "unit": "UZS",
+            "validFrom": "2021-09-01",
+            "validTo": "2022-04-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-6279",
+              "signed": "2021-08-17",
+              "inForce": "2021-08-18"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "yoshga doir eng kam pensiyalar — oyiga 565 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-5584121?ONDATE=18.08.2021",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 633000,
+            "unit": "UZS",
+            "validFrom": "2022-05-01",
+            "validTo": "2023-03-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-128",
+              "signed": "2022-04-29",
+              "inForce": "2022-04-30"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "yoshga doir eng kam pensiya miqdori — oyiga 633 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-5989603",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 677000,
+            "unit": "UZS",
+            "validFrom": "2023-04-01",
+            "validTo": "2023-11-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-45",
+              "signed": "2023-03-28",
+              "inForce": "2023-03-29"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "yoshga doir eng kam pensiya miqdori — oyiga 677 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-6417184",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 725000,
+            "unit": "UZS",
+            "validFrom": "2023-12-01",
+            "validTo": "2024-08-31",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-196",
+              "signed": "2023-11-17",
+              "inForce": "2023-11-17"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "yoshga doir eng kam pensiya miqdori — oyiga 725 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-6665682",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 834000,
+            "unit": "UZS",
+            "validFrom": "2024-09-01",
+            "validTo": "2025-06-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-108",
+              "signed": "2024-08-12",
+              "inForce": "2024-08-13"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "yoshga doir eng kam pensiya miqdori — oyiga 834 000 soʻm etib;",
+            "sourceUrl": "https://lex.uz/uz/docs/-7059431",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 918000,
+            "unit": "UZS",
+            "validFrom": "2025-07-01",
+            "validTo": "2026-06-30",
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-91",
+              "signed": "2025-06-02",
+              "inForce": "2025-06-03"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "(a) yoshga doir eng kam pensiya miqdori — oyiga 918 000 soʻm etib;",
+            "sourceUrl": "https://lex.uz/uz/docs/-7553322",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          },
+          {
+            "value": 983000,
+            "unit": "UZS",
+            "validFrom": "2026-07-01",
+            "validTo": null,
+            "act": {
+              "kind": "Oʻzbekiston Respublikasi Prezidentining Farmoni",
+              "number": "PF-115",
+              "signed": "2026-06-23",
+              "inForce": "2026-06-23"
+            },
+            "provision": "yoshga doir eng kam pensiya miqdori",
+            "quote": "(a) yoshga doir eng kam pensiya miqdori — oyiga 983 000 soʻm;",
+            "sourceUrl": "https://lex.uz/uz/docs/-8283656",
+            "retrievedAt": "2026-12-22",
+            "publisher": "uz.lex"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "act": "PF-6279",
+          "item": "2",
+          "effectiveDateQuote": "2. 2021-yilning 1-sentabridan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-128 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 18.08.2021-y., 09/21/6279/0802-son, 30.04.2022-y., 06/22/128/0369-son, 21.05.2022-y., 06/22/138/0441-son; 26.11.2025-y., 06/25/231/1091-son)",
+          "notes": [
+            "The current edition no longer shows this text (PF-128 removed this paragraph and PF-138 repealed item 2). The link opens the edition of the given date.",
+            "The wording here is “yoshga doir eng kam pensiyalar”."
+          ]
+        },
+        {
+          "act": "PF-128",
+          "item": "2",
+          "effectiveDateQuote": "2. 2022-yil 1-maydan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-45 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 30.04.2022-y., 06/22/128/0369-son; 27.12.2025-y., 06/25/258/1223-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-45",
+          "item": "2",
+          "effectiveDateQuote": "2. 2023-yil 1-apreldan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-196 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 29.03.2023-y., 06/23/45/0178-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-196",
+          "item": "2",
+          "effectiveDateQuote": "2. 2023-yil 1-dekabrdan boshlab Oʻzbekiston Respublikasi hududida:",
+          "validToBasis": "Derived: the day before PF-108 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 17.11.2023-y., 06/23/196/0863-son; 01.02.2024-y., 06/24/24/0077-son; 02.05.2024-y., 06/24/69/0315-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-108",
+          "item": "1",
+          "effectiveDateQuote": "1. 2024-yil 1-sentabrdan boshlab pensiyalar va nafaqalar miqdori 15 foizga oshirilsin. Bunda:",
+          "validToBasis": "Derived: the day before PF-91 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 13.08.2024-y., 06/24/108/0607-son; 30.12.2024-y., 06/24/230/1096-son; 28.04.2026-y., 06/26/69/0420-son)",
+          "notes": []
+        },
+        {
+          "act": "PF-91",
+          "item": "1",
+          "effectiveDateQuote": "1. 2025-yil 1-iyuldan boshlab pensiyalar va nafaqalar hamda Ijtimoiy reyestrga kiritilgan oilalarga bolalar nafaqalari va moddiy yordam toʻlovlari miqdorlari 10 foizga oshirilsin. Bunda:",
+          "validToBasis": "Derived: the day before PF-115 sets a new amount. The act states no end date.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 03.06.2025-y., 06/25/91/0489-son; 27.12.2025-y., 06/25/258/1223-son)",
+          "notes": [
+            "PF-258 of 26 December 2025 changed other parts of item 1 from 1 February 2026. The current edition shows no change note on this paragraph."
+          ]
+        },
+        {
+          "act": "PF-115",
+          "item": "1",
+          "effectiveDateQuote": "1. 2026-yil 1-iyuldan boshlab pensiyalar va nafaqalar hamda Ijtimoiy reyestrga kiritilgan oilalarga bolalar nafaqalari va moddiy yordam toʻlovlari miqdorlari 7 foizga oshirilsin. Bunda:",
+          "validToBasis": "not confirmed: the act states no end date, and lex.uz was not searched for a later act.",
+          "officialPublication": "(Qonunchilik maʼlumotlari milliy bazasi, 23.06.2026-y., 06/26/115/0619-son)",
+          "notes": []
+        }
+      ],
+      "notConfirmed": [
+        "Whether any act after PF-115 (23 June 2026) changes the amount. One web search on 2026-12-22 found none; lex.uz itself was not searched.",
+        "The amount before 1 September 2021. PQ-4555 sets 466 680 soʻm from 1 February 2020, but the act that ended it was not found. The gov.uz table gives 565 000 from 1 February 2021 under PQ-4938; the edition of PQ-4938 that was read does not contain that amount.",
+        "Which amount applied on 30 April 2022. PF-128 entered into force that day and removed the old paragraph, but its own amount starts on 1 May. The draft keeps the old amount until 30 April.",
+        "The English name of the amount. No English text was read.",
+        "The topic “pensions_social”. It is an editorial choice from the registry list; no page states it."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "uz.lex",
+  "officialDomain": {
+    "value": "lex.uz",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz",
+        "kind": "link",
+        "target": "https://lex.uz/uz/search/nat?body_id=819"
+      }
+    ]
+  },
+  "responsibleBody": {
+    "url": "https://lex.uz/uz/",
+    "kind": "copyright",
+    "quote": "© O‘zbekiston Respublikasi Adliya vazirligi qoshidagi “Adolat” milliy huquqiy axborot markazi davlat muassasasi",
+    "namesRegisteredBody": false
+  },
+  "ownershipStatements": [
+    {
+      "url": "https://lex.uz/uz/",
+      "kind": "copyright",
+      "quote": "© O‘zbekiston Respublikasi Adliya vazirligi qoshidagi “Adolat” milliy huquqiy axborot markazi davlat muassasasi",
+      "namesRegisteredBody": false
+    }
+  ],
+  "taxId": "not confirmed",
+  "pages": [
+    {
+      "url": "https://lex.uz/",
+      "finalUrl": "https://lex.uz/uz/",
+      "retrievedAt": "2026-12-22",
+      "title": "LEX.UZ - O‘zbekiston qonunchiligi"
+    },
+    {
+      "url": "https://gov.uz/oz",
+      "finalUrl": "https://gov.uz/oz",
+      "retrievedAt": "2026-12-22",
+      "title": "O‘zbekiston Respublikasi Hukumat portali"
+    }
+  ],
+  "failedPages": []
+}

@@ -1,0 +1,38 @@
+{
+  "id": "uz.legislative_chamber",
+  "officialDomain": {
+    "value": "parliament.gov.uz",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/pages/state_authority",
+        "kind": "link",
+        "target": "https://parliament.gov.uz/"
+      }
+    ]
+  },
+  "responsibleBody": "not confirmed",
+  "ownershipStatements": [
+    {
+      "url": "https://parliament.gov.uz/",
+      "kind": "site-name",
+      "quote": "https://parliament.gov.uz",
+      "namesRegisteredBody": false
+    }
+  ],
+  "taxId": "not confirmed",
+  "pages": [
+    {
+      "url": "https://parliament.gov.uz/",
+      "finalUrl": "https://parliament.gov.uz/",
+      "retrievedAt": "2026-12-22",
+      "title": "Олий Мажлис Конунчилик палатаси"
+    },
+    {
+      "url": "https://gov.uz/oz/pages/state_authority",
+      "finalUrl": "https://gov.uz/oz/pages/state_authority",
+      "retrievedAt": "2026-12-22",
+      "title": "Davlat hokimiyati"
+    }
+  ],
+  "failedPages": []
+}

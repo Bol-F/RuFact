@@ -1,0 +1,25 @@
+{
+  "id": "uz.cbu",
+  "officialDomain": {
+    "value": "cbu.uz",
+    "linkedFrom": "not confirmed"
+  },
+  "responsibleBody": "not confirmed",
+  "ownershipStatements": "not confirmed",
+  "taxId": "not confirmed",
+  "pages": [
+    {
+      "url": "https://cbu.uz/",
+      "finalUrl": "https://cbu.uz/",
+      "retrievedAt": "2026-12-22",
+      "title": "www.cbu.uz"
+    },
+    {
+      "url": "https://gov.uz/oz",
+      "finalUrl": "https://gov.uz/oz",
+      "retrievedAt": "2026-12-22",
+      "title": "O‘zbekiston Respublikasi Hukumat portali"
+    }
+  ],
+  "failedPages": []
+}

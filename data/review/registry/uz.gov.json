@@ -1,0 +1,38 @@
+{
+  "id": "uz.gov",
+  "officialDomain": {
+    "value": "gov.uz",
+    "linkedFrom": [
+      {
+        "url": "https://lex.uz/uz/",
+        "kind": "link",
+        "target": "http://www.gov.uz/ru/"
+      }
+    ]
+  },
+  "responsibleBody": "not confirmed",
+  "ownershipStatements": [
+    {
+      "url": "https://gov.uz/oz",
+      "kind": "site-name",
+      "quote": "O‘zbekiston Respublikasi Hukumat portali",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "not confirmed",
+  "pages": [
+    {
+      "url": "https://gov.uz/",
+      "finalUrl": "https://gov.uz/oz",
+      "retrievedAt": "2026-12-22",
+      "title": "O‘zbekiston Respublikasi Hukumat portali"
+    },
+    {
+      "url": "https://lex.uz/",
+      "finalUrl": "https://lex.uz/uz/",
+      "retrievedAt": "2026-12-22",
+      "title": "LEX.UZ - O‘zbekiston qonunchiligi"
+    }
+  ],
+  "failedPages": []
+}

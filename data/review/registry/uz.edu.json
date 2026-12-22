@@ -1,0 +1,49 @@
+{
+  "id": "uz.edu",
+  "officialDomain": {
+    "value": "gov.uz/edu",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/all_ministry/1",
+        "kind": "link",
+        "target": "https://gov.uz/edu"
+      }
+    ]
+  },
+  "responsibleBody": {
+    "url": "https://gov.uz/oz/edu",
+    "kind": "official-site",
+    "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Ta’lim va ilm-fan vazirligi",
+    "namesRegisteredBody": true
+  },
+  "ownershipStatements": [
+    {
+      "url": "https://gov.uz/oz/edu",
+      "kind": "official-site",
+      "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Ta’lim va ilm-fan vazirligi",
+      "namesRegisteredBody": true
+    },
+    {
+      "url": "https://gov.uz/oz/edu",
+      "kind": "site-name",
+      "quote": "Özbekiston Respublikasi Ta’lim va ilm-fan vazirligi",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "201122744",
+  "pages": [
+    {
+      "url": "https://gov.uz/oz/edu",
+      "finalUrl": "https://gov.uz/oz/edu",
+      "retrievedAt": "2026-12-22",
+      "title": "Özbekiston Respublikasi Ta’lim va ilm-fan vazirligi"
+    },
+    {
+      "url": "https://gov.uz/oz/all_ministry/1",
+      "finalUrl": "https://gov.uz/oz/all_ministry/1",
+      "retrievedAt": "2026-12-22",
+      "title": "Vazirliklar"
+    }
+  ],
+  "failedPages": []
+}
