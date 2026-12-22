@@ -137,7 +137,9 @@ Rows 3 to 7 leave out one claim that was asked twice because of an overloaded se
 | + second search, Russian query written by the site | 39 of 48 (81%) | 1.37 |
 | + second search, English query written by the site (chosen) | 44 of 48 (92%) | 1.37 |
 
-Russian and English claims are unchanged: 45 of 49 each.
+Russian and English were replayed on this branch only without the second look at "false": 45 of 49 right each, with 2
+and 3 wrong, the same as before the branch. With the second look they were last measured on 21 December, before the
+branch: Russian 44 right and 1 wrong, English 45 right and 0 wrong. That still has to be measured on the branch.
 
 How far to trust this:
 - These claims were used to find and choose the rules. The exam (158 facts nobody has looked at) has not been run.
