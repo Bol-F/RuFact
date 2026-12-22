@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Redis } from "@upstash/redis";
-import { botCopy, formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, handleTelegramMessage, parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/bot.ts";
+import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat } from "#src/modules/telegram/application/format.ts";
+import { handleTelegramMessage } from "#src/modules/telegram/application/handle-message.ts";
+import { parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/updates.ts";
+import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
 import { isTelegramLoginRequest, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
 

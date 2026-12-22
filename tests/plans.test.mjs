@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PLANS, PLAN_IDS, FREE_LIMITS, activeEntitlement, canBuyPlan, isPlanId, limitsFor } from "#src/modules/billing/domain/plans.ts";
-import { parseTelegramPaymentUpdate } from "#src/modules/telegram/application/bot.ts";
+import { parseTelegramPaymentUpdate } from "#src/modules/telegram/application/updates.ts";
 import { createPlanService, planReference, isPlanPayload, PLAN_PAYLOAD_PREFIX, PlanError } from "#src/modules/billing/application/plan-service.ts";
 
 const ref = "A".repeat(32);

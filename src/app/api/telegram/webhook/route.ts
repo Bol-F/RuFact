@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseTelegramPaymentUpdate, parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/bot.ts";
+import { parseTelegramPaymentUpdate, parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/updates.ts";
 import { processTelegramMessage, processTelegramPayment, telegramForwardPolicy } from "#src/modules/telegram/server/telegram.ts";
 
 export const runtime = "nodejs";
