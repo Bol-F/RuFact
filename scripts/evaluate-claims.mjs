@@ -11,7 +11,11 @@
 //   node --env-file=.env.local --experimental-strip-types scripts/evaluate-claims.mjs replay <tape.jsonl> <out.jsonl> --judge --limit N
 //                                                                   saved search results, Gemini really called:
 //                                                                   no Tavily credit
+//   node scripts/evaluate-claims.mjs compare <before.jsonl> <after.jsonl> --claims F
+//                                                                   offline: the same claims before and after a change
 //
+// Without --judge, --second-live or --fresh-reference a replay is offline: any network call stops the run.
+// Beside every <out.jsonl> stands <out>.meta.json: commit, model, options and fingerprints of the claims and the tape.
 // A recording holds only {id, outcome, certainty, claims, ms, reason}: no claim text, no sources, no keys.
 // A tape holds what the providers answered (other sites' text, raw model answers), never a request, so never a
 // key. Keep tapes in data/eval/tapes/, which git ignores: they are not ours to publish.
@@ -19,8 +23,10 @@
 // The live path is the Uzbek production path (search, then Gemini). Russian and English checks in production
 // also pass through the ML classifier, which this script does not call.
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { clusterInterval, compareRuns, factOf, formatComparison, loadSplits, takeSplit } from "./evaluation-report.mjs";
 
 export const CLAIMS_PATH = fileURLToPath(new URL("../data/eval/claims.v1.jsonl", import.meta.url));
 const GOLD = new Set(["REAL", "FAKE", "UNSURE"]);
@@ -69,7 +75,7 @@ function quantile(sorted, q) {
   return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
 }
 
-export function score(items, records) {
+export function score(items, records, { byTopic = false } = {}) {
   const byId = new Map();
   for (const record of records) {
     if (typeof record.id !== "string" || !OUTCOMES.has(record.outcome)) throw new Error(`recording: bad row ${JSON.stringify(record).slice(0, 80)}`);
@@ -77,15 +83,17 @@ export function score(items, records) {
   }
   const strata = new Map();
   const bucket = (name) => {
-    if (!strata.has(name)) strata.set(name, { n: 0, missing: 0, unavailable: 0, determinate: 0, correct: 0, flipped: 0, hedged: 0, unsureGold: 0, unsureCorrect: 0, claimedOnUnsure: 0, ms: [] });
+    if (!strata.has(name)) strata.set(name, { n: 0, missing: 0, unavailable: 0, determinate: 0, correct: 0, flipped: 0, hedged: 0, falseReal: 0, falseFake: 0, unsureGold: 0, unsureCorrect: 0, claimedOnUnsure: 0, ms: [], rows: [] });
     return strata.get(name);
   };
   for (const item of items) {
-    for (const name of [stratumOf(item), "all"]) {
+    for (const name of [stratumOf(item), ...(byTopic && item.topic ? [`${item.lang} ${item.topic}`] : []), "all"]) {
       const b = bucket(name);
       b.n++;
       const record = byId.get(item.id);
-      if (!record) { b.missing++; continue; }
+      // A replay that ran out of saved answers has not answered the claim, whatever label came out.
+      if (!record || record.exhausted) { b.missing++; continue; }
+      if (item.gold !== "UNSURE") b.rows.push({ cluster: item.source ?? factOf(item.id), value: Number(record.outcome === item.gold) });
       if (record.outcome === "UNAVAILABLE") b.unavailable++;
       if (Number.isFinite(record.ms)) b.ms.push(record.ms);
       if (record.outcome === "UNAVAILABLE") continue;
@@ -97,7 +105,7 @@ export function score(items, records) {
       b.determinate++;
       if (record.outcome === item.gold) b.correct++;
       else if (record.outcome === "UNSURE") b.hedged++;
-      else b.flipped++;
+      else { b.flipped++; if (record.outcome === "REAL") b.falseReal++; else b.falseFake++; }
     }
   }
   const out = {};
@@ -110,7 +118,9 @@ export function score(items, records) {
       // Of the claims with a true/false answer that got an answer: right, hedged (UNSURE), flipped (REAL<->FAKE).
       correct: { count: b.correct, of: answered, ...wilson(b.correct, answered) },
       hedged: { count: b.hedged, of: answered, ...wilson(b.hedged, answered) },
-      flipped: { count: b.flipped, of: answered, ...wilson(b.flipped, answered) },
+      flipped: { count: b.flipped, of: answered, ...wilson(b.flipped, answered), falseReal: b.falseReal, falseFake: b.falseFake },
+      // Of every claim with a true/false answer that was asked, "no answer" counted as not right.
+      rightOfAll: { count: b.correct, of: b.rows.length, ...clusterInterval(b.rows) },
       unsureGold: { correct: b.unsureCorrect, of: b.unsureGold, confidentOnUnsure: b.claimedOnUnsure },
       latencyMs: { p50: quantile(ms, 0.5), p90: quantile(ms, 0.9), max: ms.length ? ms[ms.length - 1] : null },
     };
@@ -121,19 +131,21 @@ export function score(items, records) {
 function pct(x) { return x === null ? "  n/a" : `${(x * 100).toFixed(0).padStart(3)}%`; }
 
 export function format(result) {
-  const rows = ["stratum   n  unavail  correct       hedged       flipped      unsure-ok  p50/p90 ms"];
+  const rows = ["stratum          n  right of all (95%)         unavail   correct       hedged        flipped       unsure-ok  p50/p90 ms"];
   const names = Object.keys(result).sort((a, b) => (a === "all") - (b === "all") || a.localeCompare(b));
   for (const name of names) {
     const r = result[name];
     const cell = (m) => `${pct(m.rate)} ${m.count}/${m.of}`.padEnd(12);
     rows.push([
-      name.padEnd(8), String(r.n).padStart(3), `${pct(r.unavailable.rate)} ${r.unavailable.count}`.padEnd(8),
+      name.padEnd(14), String(r.n).padStart(3), `${pct(r.rightOfAll.mean)} ${r.rightOfAll.count}/${r.rightOfAll.of} (${pct(r.rightOfAll.low).trim()}-${pct(r.rightOfAll.high).trim()})`.padEnd(25), `${pct(r.unavailable.rate)} ${r.unavailable.count}`.padEnd(8),
       cell(r.correct), cell(r.hedged), cell(r.flipped),
       `${r.unsureGold.correct}/${r.unsureGold.of}`.padEnd(9), `${r.latencyMs.p50 ?? "-"}/${r.latencyMs.p90 ?? "-"}`,
     ].join("  "));
-    if (r.missing) rows.push(`          (${r.missing} claims have no recorded answer)`);
+    if (r.flipped.count) rows.push(`                (flipped: ${r.flipped.falseReal} false claims called true, ${r.flipped.falseFake} true claims called false)`);
+    if (r.missing) rows.push(`                (${r.missing} claims have no recorded answer)`);
   }
   rows.push("", "correct/hedged/flipped are shares of claims with a true/false answer that were answered.",
+    "right of all counts a claim without an answer as not right. Its interval draws whole source pages.",
     "flipped = REAL given for a false claim or FAKE for a true one. Intervals are Wilson 95% and are wide at this size.");
   return rows.join("\n");
 }
@@ -181,6 +193,7 @@ function saidAgain(saved) {
  * `exhausted` and as a provider error: it is never invented.
  */
 export function replayFetch(tape, live = null, liveReference = null, freshReference = false, liveSecond = null) {
+  let nextSecond = 0;
   const state = { exhausted: false, secondCalls: 0, secondRefused: false, liveCalls: 0, referenceCalls: 0, referenceRefused: false };
   let next = 0;
   const fetchImpl = async (input, init) => {
@@ -196,9 +209,12 @@ export function replayFetch(tape, live = null, liveReference = null, freshRefere
       if (response.status === 429) state.referenceRefused = true;
       return response;
     }
-    // The scoring model is asked now when the run asks for it; otherwise it gave no answer, which keeps the judge's.
+    // The scoring model is asked now when the run asks for it. Otherwise its saved answer is used, and a tape without
+    // one says so: the judge's verdict then stands, which is not what the site would have shown.
     if (isSecond(input)) {
-      if (!liveSecond) return new Response("{}", { status: 503 });
+      const saved = liveSecond ? null : tape.second?.[nextSecond++];
+      if (saved) return saidAgain(saved);
+      if (!liveSecond) { state.exhausted = true; return new Response("{}", { status: 503 }); }
       state.secondCalls++;
       const response = await liveSecond(input, init);
       if (response.status === 429) state.secondRefused = true;
@@ -211,6 +227,68 @@ export function replayFetch(tape, live = null, liveReference = null, freshRefere
     return new Response("{}", { status: 503, headers: { "content-type": "application/json" } });
   };
   return { fetchImpl, state };
+}
+
+/** Counts what a run really asked of the providers, from their answers: calls, search credits and tokens. */
+export function meteredFetch(base) {
+  const spent = { searches: 0, credits: 0, gemini: 0, second: 0, reference: 0, tokensIn: 0, tokensOut: 0 };
+  const fetchImpl = async (input, init) => {
+    const kind = isSearch(input) ? "searches" : isReference(input) ? "reference" : isSecond(input) ? "second" : "gemini";
+    spent[kind] += 1;
+    const response = await base(input, init);
+    if (kind === "reference") return response;
+    const body = await response.clone().json().catch(() => null);
+    // A search that says nothing about its price is counted as one credit when it was answered.
+    if (kind === "searches") spent.credits += typeof body?.usage?.credits === "number" ? body.usage.credits : Number(response.ok);
+    spent.tokensIn += body?.usageMetadata?.promptTokenCount ?? 0;
+    spent.tokensOut += (body?.usageMetadata?.candidatesTokenCount ?? 0) + (body?.usageMetadata?.thoughtsTokenCount ?? 0);
+    return response;
+  };
+  return { fetchImpl, spent };
+}
+
+const addUp = (total, spent) => { for (const key of Object.keys(spent)) total[key] = (total[key] ?? 0) + spent[key]; return total; };
+const spentLine = (total) => `Asked of the providers: ${Object.entries(total).map(([key, value]) => `${key} ${value}`).join(", ") || "nothing"}.`;
+
+/** A replay that is meant to be offline must not be able to reach anything, whatever the code under test does. */
+export async function withoutNetwork(work) {
+  const real = globalThis.fetch;
+  let tried = 0;
+  globalThis.fetch = async () => { tried += 1; throw new Error("offline replay: a network call was blocked"); };
+  try {
+    const result = await work();
+    if (tried) throw new Error(`offline replay: ${tried} network calls were tried and blocked`);
+    return result;
+  } finally { globalThis.fetch = real; }
+}
+
+/**
+ * What a run was made with, so that a number can be traced and two runs are compared knowingly. A run that is resumed
+ * with other settings would mix two experiments in one file, so it is refused.
+ */
+export function writeMeta(outPath, settings, { commit = commitNow() } = {}) {
+  const path = `${outPath.replace(/\.jsonl$/u, "")}.meta.json`;
+  const meta = { ...settings, commit };
+  if (existsSync(path)) {
+    const before = JSON.parse(readFileSync(path, "utf8"));
+    const changed = Object.keys(settings).filter((key) => key !== "limit" && JSON.stringify(before[key]) !== JSON.stringify(settings[key]));
+    if (changed.length) throw new Error(`${path}: this file was started with another ${changed.join(", ")}. Use a new output file.`);
+    if (before.commit !== commit) console.warn(`Warning: this file was started at commit ${before.commit} and is continued at ${commit}.`);
+    return before;
+  }
+  writeFileSync(path, `${JSON.stringify({ ...meta, startedAt: new Date().toISOString() }, null, 1)}\n`);
+  return meta;
+}
+
+function commitNow() {
+  const git = (...args) => { try { return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  return `${git("rev-parse", "--short", "HEAD") || "unknown"}${git("status", "--porcelain", "--", "lib", "scripts", "app") ? " with uncommitted changes" : ""}`;
+}
+
+/** The exam is spent once it has been looked at, so its facts are only asked for when the run says so. */
+export function refuseExam(claims, allowed, places = loadSplits()) {
+  const found = claims.filter((item) => places.get(factOf(item.id)) === "exam").length;
+  if (found && !allowed) throw new Error(`${found} of these claims belong to the final exam. Use --split dev, or --exam for the one final run.`);
 }
 
 /**
@@ -234,30 +312,37 @@ function rowOf(item, result) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false, second = false } = {}) {
+async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false, second = false, secondLive = false } = {}) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { requestReferencePages, referencePause } = await import("../lib/server/wikipedia-search.ts");
   if (freshReference && !(judge && reference)) throw new Error("--fresh-reference needs --judge and --reference.");
-  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
-  // Without --judge nothing is called, so no key is even read.
-  const geminiApiKey = judge || second ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
-  if (!geminiApiKey) throw new Error("GEMINI_API_KEY must be set in the environment for --judge and --second.");
+  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
+  // New answers from the judge need new answers from the scoring model: the saved ones are about other verdicts.
+  const askSecond = second && (judge || secondLive);
+  const live = judge || askSecond;
+  // Without --judge or --second-live nothing is called, so no key is even read.
+  const geminiApiKey = live ? process.env.GEMINI_API_KEY?.trim() : "replay-no-key";
+  if (!geminiApiKey) throw new Error("GEMINI_API_KEY must be set in the environment for --judge and --second-live.");
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const tapes = new Map(parseJsonl(readFileSync(tapePath, "utf8"), "tape").map((tape) => [tape.id, tape]));
   const done = new Set(existsSync(outPath) ? parseJsonl(readFileSync(outPath, "utf8"), "recording").map((r) => r.id) : []);
   const usable = claims.filter((item) => tapes.get(item.id)?.search && tapes.get(item.id).text === fingerprint(item.text));
   const todo = usable.filter((item) => !done.has(item.id)).slice(0, limit);
   console.log(`Replaying ${todo.length} claims (${claims.length - usable.length} have no usable tape, ${done.size} already done): `
-    + `0 Tavily credits, ${judge ? `up to ${todo.length * 2} Gemini calls, model ${model}` : "0 Gemini calls"}.`);
+    + `0 Tavily credits, ${judge ? `up to ${todo.length * 2} Gemini calls, model ${model}` : "0 Gemini calls"}, ${askSecond ? "the scoring model asked now" : second ? "the scoring model from the tape" : "no scoring model"}.`);
+  writeMeta(outPath, { mode: "replay", offline: !live, model: judge ? model : "from the tape", prompt: GEMINI_PROMPT_VERSION, judge, second, secondLive: askSecond, backup, reference, freshReference,
+    claims: fingerprint(claims.map((item) => `${item.id} ${item.text} ${item.gold}`).join("\n")), tape: fingerprint(readFileSync(tapePath, "utf8")) });
+  const total = {};
   const limitReached = limitWatch();
   let refusals = 0;
   for (let at = 0; at < todo.length; at += 1) {
     const item = todo[at];
     // With --judge the new answers can be kept too: the same search results, today's Gemini answers.
     const kept = judge && saveTape ? { ...tapes.get(item.id), judge: [], ...(freshReference ? { reference: null } : {}) } : null;
-    const asked = kept ? recordingFetch(fetch, kept) : fetch;
+    const meter = meteredFetch((input, init) => fetch(input, init));
+    const asked = kept ? recordingFetch(meter.fetchImpl, kept) : meter.fetchImpl;
     // The encyclopedia is free and needs no key, so with --judge a tape that lacks its answer may ask it now.
-    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? asked : null, judge && reference ? asked : null, freshReference, second ? asked : null);
+    const { fetchImpl, state } = replayFetch(tapes.get(item.id), judge ? asked : null, judge && reference ? asked : null, freshReference, askSecond ? asked : null);
     const result = await requestAnalysisAssessment({
       text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey: "replay-no-key", geminiApiKey, model, record: () => {}, fetchImpl,
       ...(reference ? { referenceLookup: requestReferencePages } : {}),
@@ -266,6 +351,7 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     });
     const row = rowOf(item, result);
     if (state.exhausted) row.exhausted = true;
+    if (live) { row.spent = meter.spent; addUp(total, meter.spent); }
     // An answer given while the encyclopedia refused the lookup is not the answer being measured: the claim
     // is asked again after the wait the encyclopedia named, a few times at most.
     if (state.referenceRefused) {
@@ -289,12 +375,13 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
     console.log(`${item.id} gold=${item.gold} got=${row.outcome}${row.exhausted ? " (tape had no further answer)" : ""}`);
     await sleep(Math.max(judge ? PACE_MS : 0, state.referenceCalls * REFERENCE_PACE_MS, state.secondCalls * SECOND_PACE_MS));
   }
+  console.log(spentLine(total));
 }
 
 async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false, backup = false, second = false) {
   const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
   const { requestReferencePages } = await import("../lib/server/wikipedia-search.ts");
-  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } = await import("../lib/server/gemini-review-core.ts");
+  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
   if (!tavilyApiKey || !geminiApiKey) throw new Error("TAVILY_API_KEY and GEMINI_API_KEY must be set in the environment.");
@@ -307,14 +394,18 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
     taken.set(key, (taken.get(key) ?? 0) + 1);
     return taken.get(key) <= perStratum;
   }).slice(0, limit);
-  console.log(`Recording ${todo.length} claims (${done.size} already recorded): ${todo.length} Tavily credits, ${todo.length} Gemini calls, model ${model}.`);
+  console.log(`Recording ${todo.length} claims (${done.size} already recorded): at least ${todo.length} Tavily credits and ${todo.length} Gemini calls, model ${model}.`);
+  writeMeta(outPath, { mode: "record", offline: false, model, prompt: GEMINI_PROMPT_VERSION, second, backup, reference,
+    claims: fingerprint(claims.map((item) => `${item.id} ${item.text} ${item.gold}`).join("\n")) });
+  const total = {};
   const limitReached = limitWatch();
   for (const item of todo) {
     const started = performance.now();
     const tape = newTape(item);
     const lookups = { asked: 0, refused: false };
+    const meter = meteredFetch((input, init) => fetch(input, init));
     const counted = async (input, init) => {
-      const response = await fetch(input, init);
+      const response = await meter.fetchImpl(input, init);
       if (isReference(input)) { lookups.asked++; if (response.status === 429) lookups.refused = true; }
       return response;
     };
@@ -325,7 +416,8 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
       ...(backup ? { backupModel: BACKUP_GEMINI_MODEL } : {}),
       secondJudge: second,
     });
-    const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started) };
+    const row = { ...rowOf(item, result), ms: Math.round(performance.now() - started), spent: meter.spent };
+    addUp(total, meter.spent);
     // The search credit is spent, so the row is kept, but marked: its lookup must be replayed with --fresh-reference.
     if (lookups.refused) row.referenceRefused = true;
     if (limitReached(row)) { console.log(STOPPED); return; }
@@ -335,30 +427,41 @@ async function record(outPath, limit, perStratum = Infinity, tapePath = null, cl
     console.log(`${item.id} gold=${item.gold} got=${row.outcome} ${row.ms} ms`);
     await sleep(Math.max(PACE_MS, lookups.asked * REFERENCE_PACE_MS));
   }
+  console.log(spentLine(total));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [mode, path, ...rest] = process.argv.slice(2);
   const option = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
   // Another claim file (a larger Uzbek set, post-shaped rows) is scored the same way.
-  const claims = option("--claims") ? loadClaims(readFileSync(option("--claims"), "utf8")) : loadClaims();
+  const every = option("--claims") ? loadClaims(readFileSync(option("--claims"), "utf8")) : loadClaims();
+  const inSplit = option("--split") ? takeSplit(every, option("--split")) : every;
+  const claims = option("--lang") ? inSplit.filter((item) => item.lang === option("--lang")) : inSplit;
   const limit = option("--limit") === undefined ? NaN : Number(option("--limit"));
   const hasLimit = Number.isInteger(limit) && limit >= 1;
   if (mode === "score" && path) {
-    console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"))));
+    console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"), { byTopic: rest.includes("--by-topic") })));
+  } else if (mode === "compare" && path && rest[0] && !rest[0].startsWith("--")) {
+    console.log(formatComparison(compareRuns(claims, parseJsonl(readFileSync(path, "utf8"), "before"), parseJsonl(readFileSync(rest[0], "utf8"), "after"))));
   } else if (mode === "record" && path) {
     if (!hasLimit) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
+    refuseExam(claims, rest.includes("--exam"));
     await record(path, limit, option("--per-stratum") === undefined ? Infinity : Number(option("--per-stratum")), option("--tape") ?? null, claims, rest.includes("--reference"), rest.includes("--backup"), rest.includes("--second"));
   } else if (mode === "replay" && path && rest[0] && !rest[0].startsWith("--")) {
     const judge = rest.includes("--judge");
     if (judge && !hasLimit) { console.error("replay --judge needs --limit N (each claim costs up to two Gemini calls)."); process.exit(1); }
-    await replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference"), backup: rest.includes("--backup"), second: rest.includes("--second") });
+    if (judge) refuseExam(claims, rest.includes("--exam"));
+    const run = () => replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference"), backup: rest.includes("--backup"), second: rest.includes("--second"), secondLive: rest.includes("--second-live") });
+    await (judge || (rest.includes("--second") && rest.includes("--second-live")) ? run() : withoutNetwork(run));
   } else {
-    console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F]\n"
+    console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F] [--by-topic]\n"
+      + "     | compare <before.jsonl> <after.jsonl> [--claims F]\n"
       + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F] [--reference]\n"
       + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N [--tape <new-tape.jsonl>]] [--claims F] [--reference [--fresh-reference]]\n"
       + "--backup asks the backup model when the main one refuses or is down, as the site does (record and replay).\n"
-      + "--second asks the scoring model about each \"false\" answer, as the site does (one free Gemini request each).\n"
+      + "--second looks again at each \"false\" answer, as the site does. record and --judge ask the scoring model; a replay\n"
+      + "uses its saved answers, or asks it now with --second-live.\n"
+      + "--split dev|exam and --lang uz|ru|en choose claims. Exam claims also need --exam.\n"
       + "--reference also asks Uzbek Wikipedia for Uzbek claims (free, no key).\n"
       + "--fresh-reference sets the tape's Wikipedia answers aside and asks again (with --judge).");
     process.exit(1);

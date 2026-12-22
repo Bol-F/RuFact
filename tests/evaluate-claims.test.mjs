@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { fingerprint, limitWatch, loadClaims, newTape, parseJsonl, recordingFetch, replayFetch, score, stratumOf, wilson } from "../scripts/evaluate-claims.mjs";
+import { fingerprint, limitWatch, loadClaims, meteredFetch, newTape, parseJsonl, recordingFetch, refuseExam, replayFetch, score, stratumOf, wilson, withoutNetwork, writeMeta } from "../scripts/evaluate-claims.mjs";
+import { clusterInterval, compareRuns, factOf, formatComparison, loadSplits, signTest, takeSplit } from "../scripts/evaluation-report.mjs";
 
 test("the claim set is well formed and balanced per language", () => {
   const items = loadClaims();
@@ -192,4 +195,103 @@ test("with a fresh lookup the tape's encyclopedia answers are set aside and a re
   const refused = replayFetch(tape, null, async () => new Response("slow down", { status: 429 }), true);
   await refused.fetchImpl(address);
   assert.equal(refused.state.referenceRefused, true);
+});
+
+const v2 = () => loadClaims(readFileSync(new URL("../data/eval/claims.v2.jsonl", import.meta.url), "utf8"));
+
+test("every fact is in one part, and no exam fact shares a source page with a development fact", () => {
+  const items = v2(), places = loadSplits();
+  const facts = Map.groupBy(items, (item) => factOf(item.id));
+  assert.deepEqual([...places.keys()].sort(), [...facts.keys()].sort());
+  const dev = takeSplit(items, "dev", places), exam = takeSplit(items, "exam", places);
+  assert.deepEqual([dev.length, exam.length], [150, 489]);
+  const pages = new Set(dev.map((item) => item.source));
+  assert.deepEqual(exam.filter((item) => pages.has(item.source)).map((item) => item.id), []);
+  assert.throws(() => takeSplit(items, "everything", places), /dev or exam/);
+  assert.throws(() => loadSplits(JSON.stringify({ dev: ["a"], exam: ["a"], excluded: {} })), /in dev and in exam/);
+});
+
+test("exam claims are refused unless the run asks for the exam", () => {
+  const places = new Map([["x-1", "dev"], ["x-2", "exam"]]);
+  assert.throws(() => refuseExam([{ id: "x-1-uz" }, { id: "x-2-uz" }], false, places), /1 of these claims belong to the final exam/);
+  assert.doesNotThrow(() => refuseExam([{ id: "x-2-uz" }], true, places));
+  assert.doesNotThrow(() => refuseExam([{ id: "x-1-uz" }], false, places));
+});
+
+test("an offline replay cannot reach the network, and says so even when the check hides the failure", async () => {
+  const real = globalThis.fetch;
+  assert.equal(await withoutNetwork(async () => "done"), "done");
+  await assert.rejects(withoutNetwork(async () => { await fetch("https://example.org").catch(() => {}); }), /1 network calls were tried and blocked/);
+  assert.equal(globalThis.fetch, real);
+});
+
+test("the scoring model's saved answer is replayed, and a tape without one is marked", async () => {
+  const wrong = { ...GOOD, label: "FAKE", claims: [{ ...GOOD.claims[0], assessment: "CONTRADICTED" }] };
+  const share = (contradict) => Response.json({ answers: { stance: { probabilities: { contradict } } } });
+  let asked = 0;
+  const { base } = providers([wrong]);
+  const withSecond = async (input) => String(input).endsWith("/decisions") ? (asked += 1, share(0.01)) : base(input);
+  const check = (fetchImpl) => requestAnalysisAssessment({ text: ITEM.text, locale: "uz", inputLanguage: "uz", tavilyApiKey: "t", geminiApiKey: "g",
+    model: DEFAULT_GEMINI_MODEL, record: () => {}, secondJudge: true, fetchImpl });
+  const tape = newTape(ITEM);
+  assert.equal((await check(recordingFetch(withSecond, tape))).label, "UNSURE");
+  assert.deepEqual([asked, tape.second.length], [1, 1]);
+  const again = replayFetch(tape);
+  assert.equal((await check(again.fetchImpl)).label, "UNSURE");
+  assert.deepEqual([asked, again.state.exhausted], [1, false]);
+  const old = replayFetch({ ...tape, second: undefined });
+  assert.equal((await check(old.fetchImpl)).label, "FAKE");
+  assert.equal(old.state.exhausted, true);
+});
+
+test("a run counts its calls, credits and tokens from the providers' own answers", async () => {
+  const { fetchImpl, spent } = meteredFetch(async (input) => String(input).includes("tavily")
+    ? Response.json({ results: [], usage: { credits: 2 } })
+    : Response.json({ usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 5 } }));
+  await fetchImpl("https://api.tavily.com/search");
+  const reply = await fetchImpl("https://generativelanguage.googleapis.com/v1beta/models/m:generateContent");
+  assert.equal((await reply.json()).usageMetadata.promptTokenCount, 100, "the check can still read the answer");
+  await fetchImpl("https://generativelanguage.googleapis.com/v1beta/decisions");
+  assert.deepEqual(spent, { searches: 1, credits: 2, gemini: 1, second: 1, reference: 0, tokensIn: 200, tokensOut: 50 });
+  const silent = meteredFetch(async () => new Response("{}", { status: 429 }));
+  await silent.fetchImpl("https://api.tavily.com/search");
+  assert.deepEqual([silent.spent.searches, silent.spent.credits], [1, 0]);
+});
+
+test("a run file is not continued with other settings", () => {
+  const folder = mkdtempSync(path.join(tmpdir(), "rufact-eval-"));
+  try {
+    const out = path.join(folder, "run.jsonl");
+    writeMeta(out, { model: "a", tape: "1" }, { commit: "c" });
+    assert.equal(writeMeta(out, { model: "a", tape: "1" }, { commit: "c" }).model, "a");
+    assert.throws(() => writeMeta(out, { model: "b", tape: "1" }, { commit: "c" }), /another model/);
+  } finally { rmSync(folder, { recursive: true }); }
+});
+
+test("two runs are compared claim by claim, and missing answers are left out and counted", () => {
+  const items = ["a", "b", "c", "d", "e"].map((id) => ({ id, lang: "uz", topic: "news", gold: "REAL", source: `https://s/${id}` }));
+  const row = (id, outcome, more = {}) => ({ id, outcome, ...more });
+  const before = [row("a", "UNSURE"), row("b", "REAL"), row("c", "FAKE"), row("d", "REAL"), row("e", "REAL")];
+  const after = [row("a", "REAL"), row("b", "UNSURE"), row("c", "UNSURE"), row("d", "FAKE"), row("e", "REAL", { exhausted: true })];
+  const { all, "uz news": news } = compareRuns(items, before, after);
+  assert.deepEqual([all.n, all.missing], [4, 1]);
+  assert.deepEqual(all.before, { right: 2, wrong: 1, unsure: 1, unavailable: 0 });
+  assert.deepEqual(all.after, { right: 1, wrong: 1, unsure: 2, unavailable: 0 });
+  assert.deepEqual([all.newlyRight, all.noLongerRight, all.newlyWrong, all.noLongerWrong], [["a"], ["b", "d"], ["d"], ["c"]]);
+  assert.deepEqual(news.newlyRight, ["a"]);
+  assert.match(formatComparison({ all }), /Release rule: holds/);
+  assert.match(formatComparison({ all: { ...all, newlyRight: [] } }), /Release rule: FAILS/);
+});
+
+test("the sign test and the interval by source page are sane", () => {
+  assert.equal(signTest(0, 0), 1);
+  assert.equal(signTest(5, 0), 0.0625);
+  assert.equal(signTest(3, 3), 1);
+  const spread = Array.from({ length: 40 }, (_, i) => ({ cluster: `p${i}`, value: i % 2 }));
+  const crowded = spread.map((item, i) => ({ ...item, cluster: `p${i % 2}` }));
+  const wide = clusterInterval(crowded), narrow = clusterInterval(spread);
+  assert.equal(narrow.mean, 0.5);
+  assert.ok(narrow.low > 0.3 && narrow.high < 0.7, JSON.stringify(narrow));
+  assert.deepEqual([wide.low, wide.high, wide.clusters], [0, 1, 2]);
+  assert.deepEqual(clusterInterval(spread), narrow, "the same rows give the same interval");
 });

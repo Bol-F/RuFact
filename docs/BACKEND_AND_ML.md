@@ -849,11 +849,19 @@ all 250. Every five facts in file order hold one general fact, three about Uzbek
 part of the file has the same mix. The news items will age: do not compare a run made months later with one made now.
 Do not tune rules or prompts on claims from this set and then report the same claims as the result.
 
-`scripts/evaluate-claims.mjs` has three modes:
+`data/eval/splits.v2.json` says what each of the 250 facts may be used for: 50 in `dev` (rules and prompts were tuned
+on them), 163 in `exam` (for one last run, never looked at while the check is changed) and 37 `excluded`, because they
+share a source page or an event with a `dev` fact. `record` and `replay --judge` refuse exam claims without `--exam`.
+Choose claims with `--split dev|exam` and `--lang uz|ru|en`.
+
+`scripts/evaluate-claims.mjs` has four modes:
 
 - `score <recording.jsonl>` works offline and prints, per language, how many claims were answered correctly, hedged
   (`UNSURE` on a claim with an answer), flipped (`REAL` for a false claim or `FAKE` for a true one) or unavailable, with
-  Wilson 95% intervals and latency.
+  Wilson 95% intervals and latency. "Right of all" counts a claim without an answer as not right, and its interval draws
+  whole source pages, because claims checked against one page are not independent. `--by-topic` splits it by topic.
+- `compare <before.jsonl> <after.jsonl>` works offline and lists, claim by claim, what a change made right or wrong. A
+  change may ship only when the newly wrong answers do not outnumber the newly right ones.
 - `record <out.jsonl> --limit N` runs the Tavily + Gemini path live and appends one row per claim (id, outcome,
   certainty, claim count, milliseconds). Each claim costs one Tavily credit and one Gemini call, so it needs
   `--limit` and a keyed environment, and it resumes where the file ends. A recording holds no claim text or sources.
@@ -866,7 +874,12 @@ Do not tune rules or prompts on claims from this set and then report the same cl
   where the recorded run did not), the row is `UNAVAILABLE` with `exhausted: true`; nothing is invented.
   `replay ... --judge --limit N` replays only the search and really calls Gemini (up to two calls a claim, no Tavily
   credit): this is how a prompt or model change is compared on the same sources. With `--tape <new-tape.jsonl>` it
-  keeps the new Gemini answers beside the same search results.
+  keeps the new Gemini answers beside the same search results. Without `--judge` or `--second-live` a replay is
+  offline: any network call stops it. `--second` replays the scoring model's saved answers; a tape recorded before
+  2026-12-22 has none, so its "false" rows are marked `exhausted` unless `--second-live` asks the model now.
+- Beside each output stands `<out>.meta.json` with the commit, model, options and fingerprints of the claims and the
+  tape. A file is not continued with other settings. Live runs end with what they really spent: searches, credits,
+  calls and tokens.
 - `--reference` (for `record` and `replay`) also asks Uzbek Wikipedia for Uzbek claims. It is free and needs no key.
   A tape keeps each of its answers under a fingerprint of the request address, so the words of the claim are not on
   the tape. An answer the tape does not hold replays as "the encyclopedia gave nothing", unless `--judge` is set, in
