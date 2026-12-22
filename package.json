@@ -23,7 +23,7 @@
     "test:api": "node --test --experimental-strip-types tests/api-client.test.mjs",
     "test:verdict": "node --test --experimental-strip-types tests/verdict.test.mjs",
     "test:routing": "node --test --experimental-strip-types tests/analysis-routing.test.mjs",
-    "test:body": "node --test --experimental-strip-types tests/bounded-text.test.mjs tests/text-limit.test.mjs tests/redis-keys.test.mjs",
+    "test:body": "node --test --experimental-strip-types tests/bounded-text.test.mjs tests/text-limit.test.mjs tests/document-extract.test.mjs tests/redis-keys.test.mjs",
     "test:artwork": "node --test --experimental-strip-types tests/artwork-assets.test.mjs",
     "test:claims": "node --test --experimental-strip-types tests/claim-corrections.test.mjs tests/claim-marks.test.mjs tests/claim-cover.test.mjs tests/claim-validator.test.mjs tests/claim-statements.test.mjs tests/check-budget.test.mjs tests/evaluate-claims.test.mjs",
     "test:arithmetic": "node --test --experimental-strip-types tests/arithmetic.test.mjs",

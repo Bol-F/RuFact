@@ -1,16 +1,7 @@
+import { MAX_DOCUMENT_BYTES, type ExtractedDocument } from "../domain/document.ts";
+
 export const DOCUMENT_ACCEPT =
   ".txt,.md,.csv,.json,.pdf,.docx,text/plain,text/markdown,text/csv,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-export const MAX_DOCUMENT_BYTES = 3 * 1024 * 1024;
-
-export interface ExtractedDocument {
-  text: string;
-  fileName: string;
-  format: "text" | "pdf" | "docx";
-  originalCharacters: number;
-  truncated: boolean;
-  pages?: number;
-}
 
 function isExtractedDocument(value: unknown): value is ExtractedDocument {
   if (!value || typeof value !== "object") return false;
