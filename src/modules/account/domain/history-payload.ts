@@ -1,5 +1,5 @@
-import { safeChatPages, safeChatSources } from "../../../../lib/chat.ts";
-import { parseChatSession, serializeChatSession, VISIBLE_TURN_LIMIT, type ChatTurn } from "../../../../lib/chat-session.ts";
+import { safeChatPages, safeChatSources } from "#src/modules/chat/domain/chat.ts";
+import { parseChatSession, serializeChatSession, VISIBLE_TURN_LIMIT, type ChatTurn } from "#src/modules/chat/domain/chat-session.ts";
 
 /** Account history: the shapes and limits shared by the browser and the server. */
 export const HISTORY_RETENTION_SECONDS = 30 * 24 * 60 * 60;

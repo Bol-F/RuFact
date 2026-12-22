@@ -1,14 +1,14 @@
 import "server-only";
 import { generateText } from "ai";
 import { createGoogle } from "@ai-sdk/google";
-import type { AppLocale } from "../i18n";
-import type { ChatMessage, ChatReply } from "../chat";
-import { requestAiChat } from "./ai-chat-core";
-import { BACKUP_GEMINI_MODEL } from "./gemini-review-core";
-import { configuredModel, isGeminiConfigured } from "./gemini-review";
-import { createAbortScope } from "./abort-scope";
-import { localChatReply, type ChatSurface } from "../chat-local";
-import { parseChatMessages } from "../chat";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { ChatMessage, ChatReply } from "../domain/chat.ts";
+import { requestAiChat } from "../application/chat-reply.ts";
+import { BACKUP_GEMINI_MODEL } from "../../../../lib/server/gemini-review-core.ts";
+import { configuredModel, isGeminiConfigured } from "../../../../lib/server/gemini-review.ts";
+import { createAbortScope } from "../../../../lib/server/abort-scope.ts";
+import { localChatReply, type ChatSurface } from "../application/local-reply.ts";
+import { parseChatMessages } from "../domain/chat.ts";
 
 const TOTAL_MS = 25_000;
 /** Leaves time for the second model when the first one hangs. */

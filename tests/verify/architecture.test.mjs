@@ -7,7 +7,7 @@ import { layerCycles, layerViolations, MODULE_LAYERS, placeOf } from "./helpers/
 import { importEdges, rel, ROOT, specifiers, walk, withoutComments } from "./helpers/source-tree.mjs";
 
 // The move into src/ runs one module at a time. These lists name what is not in its final shape yet.
-// They may only shrink: a line that no longer applies fails the test as well, so it has to be deleted.
+// They only ever get shorter: a line that no longer applies fails the test as well, so it has to be deleted.
 const FOLDERS_STILL_OUTSIDE = ["components", "hooks", "lib"];
 const KNOWN_VIOLATIONS = [];
 const KNOWN_CYCLES = [];

@@ -8,14 +8,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
-import { chatCopy } from "@/lib/chat-copy";
-import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "@/lib/chat";
-import { chatPageLabel } from "@/lib/chat-pages";
+import { chatCopy } from "../copy/chat-copy.ts";
+import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "../domain/chat.ts";
+import { chatPageLabel } from "../copy/chat-pages.ts";
 import { saveCheckDraft } from "@/lib/check-draft";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { cloudHistoryOn, forgetTabChat, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
 import { fitChatTurns } from "#src/modules/account/domain/history-payload.ts";
-import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "@/lib/chat-session";
+import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "../domain/chat-session.ts";
 
 function Answer({ reply }: { reply: Extract<ChatReply, { status: "complete" }> }) {
   // Text nodes only; turn real citation numbers into safe links, never render AI HTML.

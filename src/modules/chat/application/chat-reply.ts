@@ -1,8 +1,8 @@
-import { chatGuide } from "../chat-guide.ts";
-import { chatPageLabel } from "../chat-pages.ts";
-import { claimReply, isCyrillic, localChatReply, offTopicReply, type ChatSurface } from "../chat-local.ts";
-import { CHAT_PAGES, parseChatMessages, safeChatPages, type ChatMessage, type ChatPage, type ChatReply } from "../chat.ts";
-import type { AppLocale } from "../i18n";
+import { chatGuide } from "../copy/chat-guide.ts";
+import { chatPageLabel } from "../copy/chat-pages.ts";
+import { claimReply, isCyrillic, localChatReply, offTopicReply, type ChatSurface } from "./local-reply.ts";
+import { CHAT_PAGES, parseChatMessages, safeChatPages, type ChatMessage, type ChatPage, type ChatReply } from "../domain/chat.ts";
+import type { AppLocale } from "../../../../lib/i18n.ts";
 
 const languages = { uz: "Uzbek in the Latin script", ru: "Russian", en: "English" };
 

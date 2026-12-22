@@ -1,7 +1,7 @@
-import type { AppLocale } from "./i18n";
-import type { ChatMessage, ChatReply } from "./chat";
-import { evaluateArithmeticClaim } from "./arithmetic.ts";
-import { chatGuide } from "./chat-guide.ts";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { ChatMessage, ChatReply } from "../domain/chat.ts";
+import { evaluateArithmeticClaim } from "../../../../lib/arithmetic.ts";
+import { chatGuide } from "../copy/chat-guide.ts";
 
 /** Where the person is reading: the bot explains commands, the website has pages and buttons. */
 export type ChatSurface = "web" | "telegram";

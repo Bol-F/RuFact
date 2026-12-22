@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, Copy, LogOut, MessagesSquare, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { accountCopy } from "../copy/account-copy.ts";
-import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "@/lib/chat-session";
+import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "#src/modules/chat/domain/chat-session.ts";
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "../client/history-cloud.ts";
 import type { CloudHistory, HistoryKind } from "../domain/history-payload.ts";
 import { localeTags } from "@/lib/i18n";

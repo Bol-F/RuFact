@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Header } from "#src/modules/site/ui/Header.tsx";
-import { AiChat } from "@/components/AiChat";
+import { AiChat } from "#src/modules/chat/ui/AiChat.tsx";
 import "./chat.css";
 
 export const metadata: Metadata = { title: "RuFact · AI chat", description: "Ask how to use RuFact: checking a text, reading a result, settings, history and privacy." };

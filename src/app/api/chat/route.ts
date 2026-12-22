@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { parseChatMessages } from "@/lib/chat";
+import { parseChatMessages } from "#src/modules/chat/domain/chat.ts";
 import { isAppLocale } from "@/lib/i18n";
-import { getAiChatReply } from "@/lib/server/ai-chat";
+import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { rateLimitAnalysisRequest, rateLimitChatRequest, rateLimitHeaders } from "@/lib/server/rate-limit";
 import { isGeminiConfigured } from "@/lib/server/gemini-review";
-import { localChatReply } from "@/lib/chat-local";
+import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 
 export const runtime = "nodejs";
 export const maxDuration = 40;

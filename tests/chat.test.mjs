@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import { CHAT_PAGES, parseChatMessages, recentChatMessages, safeChatPages, safeChatSources } from "../lib/chat.ts";
-import { chatCopy } from "../lib/chat-copy.ts";
-import { chatGuide } from "../lib/chat-guide.ts";
-import { chatPageLabel } from "../lib/chat-pages.ts";
-import { chatInstructions, readChatAnswer, requestAiChat } from "../lib/server/ai-chat-core.ts";
-import { claimReply, localChatReply } from "../lib/chat-local.ts";
-import { parseChatSession, serializeChatSession } from "../lib/chat-session.ts";
+import { CHAT_PAGES, parseChatMessages, recentChatMessages, safeChatPages, safeChatSources } from "#src/modules/chat/domain/chat.ts";
+import { chatCopy } from "#src/modules/chat/copy/chat-copy.ts";
+import { chatGuide } from "#src/modules/chat/copy/chat-guide.ts";
+import { chatPageLabel } from "#src/modules/chat/copy/chat-pages.ts";
+import { chatInstructions, readChatAnswer, requestAiChat } from "#src/modules/chat/application/chat-reply.ts";
+import { claimReply, localChatReply } from "#src/modules/chat/application/local-reply.ts";
+import { parseChatSession, serializeChatSession } from "#src/modules/chat/domain/chat-session.ts";
 import { profileCopy } from "#src/modules/profile/copy/profile-copy.ts";
 import { verdictCopy } from "../lib/verdict-copy.ts";
 

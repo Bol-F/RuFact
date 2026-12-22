@@ -1,4 +1,4 @@
-import type { GeminiSource } from "./gemini-review";
+import type { GeminiSource } from "../../../../lib/gemini-review.ts";
 
 export interface ChatMessage { role: "user" | "assistant"; content: string }
 /** Pages the helper may point to. The model names an id; the address always comes from this list. */

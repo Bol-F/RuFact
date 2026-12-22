@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { chatCopy } from "../../lib/chat-copy";
+import { chatCopy } from "#src/modules/chat/copy/chat-copy.ts";
 import { getTranslations } from "../../lib/i18n";
 import { plansCopy } from "#src/modules/billing/copy/plans-copy.ts";
 import { changeLanguage, chooseProfileOption, openProfile, type Locale } from "./helpers/language";

@@ -1,5 +1,5 @@
 import type { HistoryKind } from "../domain/history-payload.ts";
-import { CHAT_ID_KEY, CHAT_SESSION_KEY } from "../../../../lib/chat-session.ts";
+import { CHAT_ID_KEY, CHAT_SESSION_KEY } from "#src/modules/chat/domain/chat-session.ts";
 import { CHECK_DRAFT_KEY } from "../../../../lib/check-draft.ts";
 
 /** Drops the tab's conversation, so earlier turns are never uploaded after a change of account or consent. */

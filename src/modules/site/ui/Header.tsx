@@ -12,7 +12,7 @@ import { ThemeToggle } from "./ThemeToggle.tsx";
 import { useFeedback } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { ProfileIcon, SignInButton } from "#src/modules/account/ui/SignInButton.tsx";
-import { chatCopy } from "@/lib/chat-copy";
+import { chatCopy } from "#src/modules/chat/copy/chat-copy.ts";
 import { plansCopy } from "#src/modules/billing/copy/plans-copy.ts";
 
 const ProfileDialog = dynamic(() => import("#src/modules/profile/ui/ProfileDialog.tsx").then(module => module.ProfileDialog), { ssr: false });

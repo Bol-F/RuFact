@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chatCopy } from "../../lib/chat-copy";
+import { chatCopy } from "#src/modules/chat/copy/chat-copy.ts";
 import { analysisFixture } from "./helpers/analysis";
 import { changeLanguage, type Locale } from "./helpers/language";
 

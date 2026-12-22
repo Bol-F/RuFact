@@ -4,7 +4,7 @@ import {
   type CloudChat, type CloudCheck, type HistoryKind,
 } from "../domain/history-payload.ts";
 import { avatarCode, randomAvatar } from "../domain/avatar.ts";
-import { parseChatSession } from "../../../../lib/chat-session.ts";
+import { parseChatSession } from "#src/modules/chat/domain/chat-session.ts";
 
 /** One hash per user: the field "on" is the consent, other fields are "<kind>:<id>" → "<ms>|<ciphertext>". */
 export interface HistoryStore {

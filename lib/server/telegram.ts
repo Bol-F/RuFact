@@ -8,7 +8,7 @@ import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessag
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "./telegram-ui";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
-import { getAiChatReply } from "./ai-chat";
+import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "#src/modules/billing/server/support.ts";
 import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "#src/modules/billing/server/plans.ts";
 import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
