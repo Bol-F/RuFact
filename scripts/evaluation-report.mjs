@@ -124,3 +124,36 @@ export function formatComparison(result) {
   lines.push("Intervals draw whole source pages, because claims from one page are not independent.");
   return lines.join("\n");
 }
+
+/**
+ * One row per language: right, wrong, unsure, no answer, and what the saved recording could not tell. `credits` is what
+ * the site would have spent: one search for each claim and one more for each second search.
+ */
+export function languageTable(items, rows) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return [...Map.groupBy(items, (item) => item.lang)].map(([lang, group]) => {
+    const found = group.map((item) => ({ item, row: byId.get(item.id) })).filter(({ row }) => row);
+    const known = found.map(({ item, row }) => ({ item, verdict: verdictOf(item, row) }));
+    const count = (name) => known.filter(({ verdict }) => verdict === name).length;
+    const interval = clusterInterval(known.map(({ item, verdict }) => ({ cluster: item.source ?? factOf(item.id), value: Number(verdict === "right") })));
+    return {
+      lang, n: found.length, right: count("right"), wrong: count("wrong"), unsure: count("unsure"), none: count("unavailable"), unknown: count(null),
+      low: interval.low, high: interval.high, notLookedAgain: found.filter(({ row }) => row.notLookedAgain).length,
+      notSearchedAgain: found.filter(({ row }) => row.notSearchedAgain).length,
+      credits: found.length ? found.reduce((sum, { row }) => sum + 1 + Number(Boolean(row.searchedAgain)), 0) / found.length : null,
+    };
+  });
+}
+
+export function formatLanguageTable(table) {
+  const share = (x) => `${Math.round(x * 100)}%`;
+  const lines = ["lang  claims  right               wrong  unsure  no answer  credits per check"];
+  for (const row of table) {
+    lines.push([row.lang.padEnd(4), String(row.n).padStart(6), `${row.right} (${share(row.right / row.n)}, ${share(row.low)}-${share(row.high)})`.padEnd(18), String(row.wrong).padStart(5),
+      String(row.unsure).padStart(6), String(row.none).padStart(9), row.credits.toFixed(2).padStart(8)].join("  "));
+    if (row.unknown) lines.push(`      ${row.unknown} claims: the recording holds no answer for a step the code now takes`);
+    if (row.notLookedAgain) lines.push(`      ${row.notLookedAgain} "false" verdicts have no saved second look: the site may still withdraw them`);
+    if (row.notSearchedAgain) lines.push(`      ${row.notSearchedAgain} claims without a verdict have no saved second search`);
+  }
+  return lines.join("\n");
+}

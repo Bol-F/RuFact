@@ -13,6 +13,9 @@
 //                                                                   no Tavily credit
 //   node scripts/evaluate-claims.mjs compare <before.jsonl> <after.jsonl> --claims F
 //                                                                   offline: the same claims before and after a change
+//   node --experimental-strip-types scripts/evaluate-claims.mjs baseline [<tape.jsonl>] [--out F] [--before F]
+//                                                                   offline: every saved development claim through
+//                                                                   today's code, one table row per language
 //
 // Without --judge, --second-live or --fresh-reference a replay is offline: any network call stops the run.
 // Beside every <out.jsonl> stands <out>.meta.json: commit, model, options and fingerprints of the claims and the tape.
@@ -26,9 +29,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { clusterInterval, compareRuns, factOf, formatComparison, loadSplits, takeSplit } from "./evaluation-report.mjs";
+import { clusterInterval, compareRuns, factOf, formatComparison, formatLanguageTable, languageTable, loadSplits, takeSplit } from "./evaluation-report.mjs";
 
 export const CLAIMS_PATH = fileURLToPath(new URL("../data/eval/claims.v1.jsonl", import.meta.url));
+const FACTS_PATH = fileURLToPath(new URL("../data/eval/claims.v2.jsonl", import.meta.url));
+const BASELINE_TAPE = fileURLToPath(new URL("../data/eval/tapes/baseline.tape.jsonl", import.meta.url));
 const GOLD = new Set(["REAL", "FAKE", "UNSURE"]);
 // The free Gemini tier allows about 15 requests a minute; a faster loop measures the quota, not the check.
 const PACE_MS = 5_000;
@@ -341,6 +346,41 @@ function rowOf(item, result) {
     : { id: item.id, outcome: "UNAVAILABLE", reason: result.reason };
 }
 
+/**
+ * One saved claim through today's whole check, exactly as far as its tape goes. What the tape lacks is named in the row:
+ * a "false" the scoring model was never asked about, or an open claim nothing was searched for again.
+ */
+export async function answerFromTape(item, tape, check) {
+  const again = tape.again ? secondRound({ language: tape.again.language, saved: tape.again }) : null;
+  const { fetchImpl: firstRound, state } = replayFetch(tape);
+  let secondSearch;
+  const result = await check({
+    text: item.text, locale: item.lang, inputLanguage: item.lang, tavilyApiKey: "replay-no-key", geminiApiKey: "replay-no-key", model: "replay",
+    fetchImpl: (input, init) => (again?.round.started ? again.fetchImpl : firstRound)(input, init),
+    record: (stage, outcome) => { if (stage === "second-search") secondSearch = outcome; },
+    backupModel: "replay-backup", secondJudge: Boolean(tape.second),
+    ...(again ? { secondSearch: { language: tape.again.language, model: "replay", reserveCredit: async () => "ok", writeQuery: again.writeQuery } } : {}),
+  });
+  const row = rowOf(item, result);
+  if (state.exhausted || again?.round.state.exhausted) row.exhausted = true;
+  if (secondSearch) row.searchedAgain = secondSearch;
+  if (!tape.second && row.outcome === "FAKE") row.notLookedAgain = true;
+  if (!tape.again && ["UNSURE", "UNAVAILABLE"].includes(row.outcome)) row.notSearchedAgain = true;
+  return row;
+}
+
+async function baseline(tapePath, { out = null, before = null } = {}) {
+  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
+  const claims = takeSplit(loadClaims(readFileSync(FACTS_PATH, "utf8")), "dev");
+  const tapes = new Map(parseJsonl(readFileSync(tapePath, "utf8"), "tape").map((tape) => [tape.id, tape]));
+  const usable = claims.filter((item) => tapes.get(item.id)?.text === fingerprint(item.text));
+  const rows = [];
+  for (const item of usable) rows.push(await answerFromTape(item, tapes.get(item.id), requestAnalysisAssessment));
+  console.log(formatLanguageTable(languageTable(usable, rows)));
+  if (out) writeFileSync(out, rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
+  if (before) console.log(`\n${formatComparison(compareRuns(usable, parseJsonl(readFileSync(before, "utf8"), "before"), rows))}`);
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false, second = false, secondLive = false, again = null, every = [] } = {}) {
@@ -488,6 +528,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(format(score(claims, parseJsonl(readFileSync(path, "utf8"), "recording"), { byTopic: rest.includes("--by-topic") })));
   } else if (mode === "compare" && path && rest[0] && !rest[0].startsWith("--")) {
     console.log(formatComparison(compareRuns(claims, parseJsonl(readFileSync(path, "utf8"), "before"), parseJsonl(readFileSync(rest[0], "utf8"), "after"))));
+  } else if (mode === "baseline") {
+    const flags = process.argv.slice(3);
+    const flag = (name) => (flags.includes(name) ? flags[flags.indexOf(name) + 1] : null);
+    await withoutNetwork(() => baseline(path && !path.startsWith("--") ? path : BASELINE_TAPE, { out: flag("--out"), before: flag("--before") }));
   } else if (mode === "record" && path) {
     if (!hasLimit) { console.error("record needs --limit N (each claim costs one Tavily credit and one Gemini call)."); process.exit(1); }
     refuseExam(claims, rest.includes("--exam"));
@@ -505,6 +549,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   } else {
     console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F] [--by-topic]\n"
       + "     | compare <before.jsonl> <after.jsonl> [--claims F]\n"
+      + "     | baseline [<tape.jsonl>] [--out F] [--before F]\n"
       + "     | record <out.jsonl> --limit N [--per-stratum K] [--tape <tape.jsonl>] [--claims F] [--reference]\n"
       + "     | replay <tape.jsonl> <out.jsonl> [--judge --limit N [--tape <new-tape.jsonl>]] [--claims F] [--reference [--fresh-reference]]\n"
       + "--backup asks the backup model when the main one refuses or is down, as the site does (record and replay).\n"

@@ -5,8 +5,8 @@ import path from "node:path";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { fingerprint, limitWatch, loadClaims, meteredFetch, newTape, parseJsonl, recordingFetch, refuseExam, replayFetch, score, stratumOf, wilson, withoutNetwork, writeMeta } from "../scripts/evaluate-claims.mjs";
-import { clusterInterval, compareRuns, factOf, formatComparison, loadSplits, signTest, takeSplit } from "../scripts/evaluation-report.mjs";
+import { answerFromTape, fingerprint, limitWatch, loadClaims, meteredFetch, newTape, parseJsonl, recordingFetch, refuseExam, replayFetch, score, stratumOf, wilson, withoutNetwork, writeMeta } from "../scripts/evaluate-claims.mjs";
+import { clusterInterval, compareRuns, factOf, formatComparison, formatLanguageTable, languageTable, loadSplits, signTest, takeSplit } from "../scripts/evaluation-report.mjs";
 
 test("the claim set is well formed and balanced per language", () => {
   const items = loadClaims();
@@ -294,4 +294,36 @@ test("the sign test and the interval by source page are sane", () => {
   assert.ok(narrow.low > 0.3 && narrow.high < 0.7, JSON.stringify(narrow));
   assert.deepEqual([wide.low, wide.high, wide.clusters], [0, 1, 2]);
   assert.deepEqual(clusterInterval(spread), narrow, "the same rows give the same interval");
+});
+
+test("the baseline replays a saved check as far as its tape goes and names what the tape lacks", async () => {
+  const { base } = providers([GOOD]);
+  const tape = newTape(ITEM);
+  await run(recordingFetch(base, tape));
+  assert.deepEqual(await answerFromTape(ITEM, tape, requestAnalysisAssessment), { id: "t1", outcome: "REAL", certainty: "high", claims: 1 });
+  // A "false" the scoring model was never asked about keeps the judge's verdict, and says so.
+  const wrong = { ...GOOD, label: "FAKE", claims: [{ ...GOOD.claims[0], assessment: "CONTRADICTED" }] };
+  const falseTape = newTape(ITEM);
+  await run(recordingFetch(providers([wrong]).base, falseTape));
+  const unlooked = await answerFromTape(ITEM, falseTape, requestAnalysisAssessment);
+  assert.deepEqual([unlooked.outcome, unlooked.notLookedAgain, unlooked.exhausted], ["FAKE", true, undefined]);
+  // An open claim without a saved second search is open, not answered.
+  const open = { ...GOOD, label: "UNSURE", claims: [{ ...GOOD.claims[0], assessment: "UNVERIFIED", evidence: [] }] };
+  const openTape = newTape(ITEM);
+  await run(recordingFetch(providers([open]).base, openTape));
+  assert.equal((await answerFromTape(ITEM, openTape, requestAnalysisAssessment)).notSearchedAgain, true);
+  // With one, the second round's answers are used.
+  openTape.again = { language: "en", query: "Tashkent is the capital of Uzbekistan.", search: tape.search, judge: tape.judge };
+  const searched = await answerFromTape(ITEM, openTape, requestAnalysisAssessment);
+  assert.deepEqual([searched.outcome, searched.searchedAgain], ["REAL", "real"]);
+});
+
+test("the language table counts every asked claim once and does not hide a missing answer", () => {
+  const items = ["uz", "ru"].flatMap((lang) => [1, 2, 3, 4, 5].map((n) => ({ id: `f${n}-${lang}`, lang, gold: "REAL", text: "x" })));
+  const outcomes = ["REAL", "FAKE", "UNSURE", "UNAVAILABLE", "UNSURE"];
+  const rows = items.filter((item) => item.lang === "uz").map((item, i) => ({ id: item.id, outcome: outcomes[i], ...(i === 4 ? { exhausted: true, searchedAgain: "no-answer" } : {}), ...(i === 1 ? { notLookedAgain: true } : {}) }));
+  const [uz, ru] = languageTable(items, rows);
+  assert.deepEqual([uz.n, uz.right, uz.wrong, uz.unsure, uz.none, uz.unknown, uz.notLookedAgain, uz.credits], [5, 1, 1, 1, 1, 1, 1, 1.2]);
+  assert.equal(ru.n, 0);
+  assert.match(formatLanguageTable([uz]), /1 \(20%.*\n.*1 claims: the recording holds no answer.*\n.*no saved second look/);
 });

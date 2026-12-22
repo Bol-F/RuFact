@@ -126,7 +126,8 @@ Uzbek Wikipedia search was measured and left off: 29 of 49 right with it, 28 of 
 ### 2026-12-22, branch `feat/uzbek-evidence` (not merged, not deployed)
 
 Right answers on the 49 Uzbek development claims, second look at "false" included. "Wrong" was 0 in every row.
-Rows 3 to 7 leave out one claim that was asked twice because of an overloaded server.
+Rows 3 to 6 leave out one claim whose server was overloaded in one of the runs, so that all four are compared on the
+same claims.
 
 | Uzbek development claims | Right | Search credits per check |
 | --- | --- | --- |
@@ -136,17 +137,30 @@ Rows 3 to 7 leave out one claim that was asked twice because of an overloaded se
 | + second search, English query written by hand | 43 of 48 (90%) | no new credit |
 | + second search, Russian query written by the site | 39 of 48 (81%) | 1.37 |
 | + second search, English query written by the site (chosen) | 44 of 48 (92%) | 1.37 |
+| The chosen setup on all 49 claims | **44 of 49 (90%)** | 1.37 |
 
-Russian and English were replayed on this branch only without the second look at "false": 45 of 49 right each, with 2
-and 3 wrong, the same as before the branch. With the second look they were last measured on 21 December, before the
-branch: Russian 44 right and 1 wrong, English 45 right and 0 wrong. That still has to be measured on the branch.
+Use 44 of 49 when you quote the result. In three of the five missing answers the model server was overloaded during the
+recording, so they are not verdicts of the check.
+
+Russian and English on this branch, 49 claims each: without the second look at "false" 45 right each, with 2 and 3 wrong,
+the same claim by claim as before the branch. The second look's answers of 21 December therefore still apply: **Russian
+44 right and 1 wrong, English 45 right and 0 wrong**. Those answers were not saved, only their outcomes, so the table
+command below shows the verdicts before that step until they are recorded again.
+
+One command prints all three languages from the saved answers, with no call to any provider:
+
+```powershell
+node --experimental-strip-types scripts/evaluate-claims.mjs baseline
+```
+
+It reads `data/eval/tapes/baseline.tape.jsonl`, which stays on this computer: it holds other sites' text.
 
 How far to trust this:
 - These claims were used to find and choose the rules. The exam (158 facts nobody has looked at) has not been run.
 - 41 of the 50 development facts were taken from English pages, which favours an English search. Half of the
   difference between the two languages came from an overloaded server, not from the language. The choice must be
   checked on claims taken from Uzbek pages (UzFact) before it is called settled.
-- 48 claims: 92% means roughly 80% to 97%.
+- 49 claims: 90% means roughly 78% to 96%.
 
 | Other changes | Proof |
 | --- | --- |
