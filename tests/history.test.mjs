@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHistoryService } from "#src/modules/account/application/history-service.ts";
-import { fitChatTurns, historyPayload, HISTORY_MAX_CHAT_CHARS, HISTORY_RETENTION_SECONDS } from "#src/modules/account/client/history-cloud.ts";
+import { fitChatTurns, historyPayload, HISTORY_MAX_CHAT_CHARS, HISTORY_RETENTION_SECONDS } from "#src/modules/account/domain/history-payload.ts";
 
 const secret = "test-only-session-secret-with-32-bytes!!";
 function memoryStore() {

@@ -13,7 +13,8 @@ import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safe
 import { chatPageLabel } from "@/lib/chat-pages";
 import { saveCheckDraft } from "@/lib/check-draft";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
-import { cloudHistoryOn, fitChatTurns, forgetTabChat, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
+import { cloudHistoryOn, forgetTabChat, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
+import { fitChatTurns } from "#src/modules/account/domain/history-payload.ts";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "@/lib/chat-session";
 
 function Answer({ reply }: { reply: Extract<ChatReply, { status: "complete" }> }) {

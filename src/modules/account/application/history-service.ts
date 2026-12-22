@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, ra
 import {
   HISTORY_MAX, HISTORY_RETENTION_SECONDS, historyPayload, isHistoryId,
   type CloudChat, type CloudCheck, type HistoryKind,
-} from "../client/history-cloud.ts";
+} from "../domain/history-payload.ts";
 import { avatarCode, randomAvatar } from "../domain/avatar.ts";
 import { parseChatSession } from "../../../../lib/chat-session.ts";
 

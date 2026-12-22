@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT, isStarsAmount } from "#src/modules/billing/domain/support.ts";
 import {
-  createSupportService, createTelegramSupportProvider, safeSupportContactUrl, supportAvailabilityFromEnvironment,
-  supportReference, supportBotId, supportPaymentCopy, SUPPORT_PAYLOAD_PREFIX, SUPPORT_PENDING_USABLE_MS,
+  createSupportService, safeSupportContactUrl, supportAvailabilityFromEnvironment,
+  supportReference, supportPaymentCopy, SUPPORT_PAYLOAD_PREFIX, SUPPORT_PENDING_USABLE_MS,
   SUPPORT_PENDING_RETENTION_SECONDS, SUPPORT_RECEIPT_RETENTION_SECONDS, SUPPORT_THANKS_LEASE_MS,
 } from "#src/modules/billing/application/support-service.ts";
+import { createTelegramSupportProvider } from "#src/modules/billing/infrastructure/telegram-payments.ts";
+import { telegramBotId } from "#src/shared/telegram-identity.ts";
 import {
   createRedisSupportStore, SUPPORT_APPROVE_SCRIPT, SUPPORT_PAYMENT_SCRIPT,
   SUPPORT_THANKED_SCRIPT, SUPPORT_RELEASE_THANKS_SCRIPT,
@@ -170,10 +172,10 @@ test("payments are disabled by default, missing config fails closed, and Wallet 
     assert.equal(supportAvailabilityFromEnvironment({ ...validEnv, TELEGRAM_WEBHOOK_SECRET: value }).starsEnabled, false);
   }
   for (const bad of ["00000:" + "mock_token_".repeat(4), "4503599627370496:" + "mock_token_".repeat(4), "12345:short"]) {
-    assert.equal(supportBotId(bad), null);
+    assert.equal(telegramBotId(bad), null);
     assert.equal(supportAvailabilityFromEnvironment({ ...validEnv, TELEGRAM_BOT_TOKEN: bad }).starsEnabled, false);
   }
-  assert.equal(supportBotId(validEnv.TELEGRAM_BOT_TOKEN), "123456789");
+  assert.equal(telegramBotId(validEnv.TELEGRAM_BOT_TOKEN), "123456789");
   const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, ...rest } = validEnv;
   assert.equal(supportAvailabilityFromEnvironment({ ...rest, KV_REST_API_URL: UPSTASH_REDIS_REST_URL, KV_REST_API_TOKEN: UPSTASH_REDIS_REST_TOKEN }).starsEnabled, true);
 });

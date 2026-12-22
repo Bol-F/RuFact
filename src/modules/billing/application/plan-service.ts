@@ -1,6 +1,6 @@
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import { activeEntitlement, canBuyPlan, isPlanId, PLANS, PLAN_DURATION_MS, type Entitlement, type PlanId } from "../domain/plans.ts";
-import { isTelegramUserId } from "./support-service.ts";
+import { isTelegramUserId } from "#src/shared/telegram-identity.ts";
 
 export const PLAN_PAYLOAD_PREFIX = "rufact_plan_v1:";
 export const PLAN_PENDING_USABLE_MS = 15 * 60 * 1000;

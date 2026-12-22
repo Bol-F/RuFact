@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, parseTelegramPaymentUpdate, parseTelegramUpdate } from "../lib/server/telegram-core.ts";
 import { telegramButtonCommand, telegramKeyboard, telegramSupportCopy } from "../lib/server/telegram-ui.ts";
-import { createSupportService, createTelegramSupportProvider, supportPaymentCopy } from "#src/modules/billing/application/support-service.ts";
+import { createSupportService, supportPaymentCopy } from "#src/modules/billing/application/support-service.ts";
+import { createTelegramSupportProvider } from "#src/modules/billing/infrastructure/telegram-payments.ts";
 import { telegramCommandRegistrations } from "../scripts/telegram-commands.mjs";
 import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "#src/modules/billing/domain/support.ts";
 

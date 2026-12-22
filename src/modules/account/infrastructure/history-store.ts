@@ -1,5 +1,5 @@
 import type { Redis } from "@upstash/redis";
-import { HISTORY_RETENTION_SECONDS } from "../client/history-cloud.ts";
+import { HISTORY_RETENTION_SECONDS } from "../domain/history-payload.ts";
 import type { HistoryStore } from "../application/history-service.ts";
 
 const REQUESTS_PER_MINUTE = 60;

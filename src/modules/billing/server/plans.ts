@@ -1,16 +1,15 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
-import { Redis } from "@upstash/redis";
+import { randomBytes } from "node:crypto";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { Entitlement } from "../domain/plans.ts";
 import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
 import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
-import { createTelegramSupportProvider, supportBotId } from "../application/support-service.ts";
-
-let redisClient: Redis | undefined;
+import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
+import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
+import { telegramBotId } from "#src/shared/telegram-identity.ts";
 
 /** Paid checks draw from their own daily pool. Zero or unset means plans cannot be sold at all. */
 export function paidDailyPool(env: NodeJS.ProcessEnv = process.env): number {
@@ -21,33 +20,23 @@ export function paidDailyPool(env: NodeJS.ProcessEnv = process.env): number {
 export function plansEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
   const webhook = env.TELEGRAM_WEBHOOK_SECRET?.trim();
-  return env.PLANS_ENABLED === "true" && Boolean(supportBotId(token)) && Boolean(sessionSecret(env)) &&
+  return env.PLANS_ENABLED === "true" && Boolean(telegramBotId(token)) && Boolean(sessionSecret(env)) &&
     Boolean(webhook && /^[A-Za-z0-9_-]{32,256}$/u.test(webhook)) && Boolean(redisCredentials(env)) && paidDailyPool(env) > 0;
 }
 
-export function planNamespace() {
-  const namespace = process.env.RATE_LIMIT_NAMESPACE?.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48) || "rufact";
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const id = botToken ? supportBotId(botToken) : null;
-  const fingerprint = createHash("sha256").update(id ?? "no-bot").digest("hex").slice(0, 16);
-  return { namespace, prefix: `${namespace}:plans:${fingerprint}:` };
-}
-
-export function planRedis(): Redis | null {
-  const credentials = redisCredentials();
-  if (!credentials) return null;
-  redisClient ??= new Redis({ ...credentials, retry: false, signal: () => AbortSignal.timeout(2500) });
-  return redisClient;
+/** Every plan record of this bot starts with this. */
+export function planKeyPrefix() {
+  return identityKeyPrefix("plans", telegramBotId(process.env.TELEGRAM_BOT_TOKEN?.trim()) ?? "no-bot");
 }
 
 function service() {
   const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const valid = botToken && supportBotId(botToken) ? botToken : null;
-  const redis = planRedis();
+  const valid = botToken && telegramBotId(botToken) ? botToken : null;
+  const redis = sharedRedis();
   const provider = createTelegramSupportProvider(valid);
   return createPlanService({
     enabled: plansEnabled(), now: Date.now,
-    store: redis && valid ? createRedisPlanStore(redis, planNamespace().prefix) : null,
+    store: redis && valid ? createRedisPlanStore(redis, planKeyPrefix()) : null,
     randomReference: () => randomBytes(24).toString("base64url"),
     provider: {
       createInvoice: input => provider.createInvoice(input),

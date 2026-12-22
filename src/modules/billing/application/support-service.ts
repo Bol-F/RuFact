@@ -1,6 +1,6 @@
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import { isStarsAmount, type StarsAmount, type SupportAvailability } from "../domain/support.ts";
-import { readBoundedText } from "../../../../lib/server/bounded-text.ts";
+import { isTelegramUserId, telegramBotId } from "#src/shared/telegram-identity.ts";
 
 export const SUPPORT_PENDING_USABLE_MS = 15 * 60 * 1000;
 export const SUPPORT_PENDING_RETENTION_SECONDS = 24 * 60 * 60;
@@ -101,17 +101,6 @@ export const supportPaymentCopy = {
   },
 } as const;
 
-export function isTelegramUserId(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value < 2 ** 52;
-}
-
-/** The non-secret numeric bot identity is stable when BotFather rotates its API token. */
-export function supportBotId(token: unknown): string | null {
-  if (typeof token !== "string") return null;
-  const match = /^([1-9]\d{4,15}):[A-Za-z0-9_-]{20,100}$/u.exec(token);
-  return match && isTelegramUserId(Number(match[1])) ? match[1] : null;
-}
-
 function validIdentifier(value: unknown, max: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= max && !/[\u0000-\u0020\u007f]/u.test(value);
 }
@@ -146,56 +135,11 @@ export function supportAvailabilityFromEnvironment(env: Record<string, string | 
   const webhookSecret = env.TELEGRAM_WEBHOOK_SECRET?.trim();
   const contactUrl = safeSupportContactUrl(env.SUPPORT_CONTACT_URL?.trim());
   return {
-    starsEnabled: env.SUPPORT_STARS_ENABLED === "true" && Boolean(supportBotId(token) &&
+    starsEnabled: env.SUPPORT_STARS_ENABLED === "true" && Boolean(telegramBotId(token) &&
       safeSupportContactUrl(redisUrl) && redisToken && secret && secret.length >= 32 && contactUrl &&
       webhookSecret && /^[A-Za-z0-9_-]{32,256}$/u.test(webhookSecret)),
     walletEnabled: false,
     contactUrl,
-  };
-}
-
-/** HTTP adapter is injectable so tests never contact Telegram or create real invoices. */
-export function createTelegramSupportProvider(botToken: string | null, fetchFn: typeof fetch = fetch): SupportProvider {
-  async function call(method: string, body: Record<string, unknown>, timeoutMs: number): Promise<unknown> {
-    if (!botToken || !supportBotId(botToken)) throw new SupportError("unavailable");
-    try {
-      const signal = AbortSignal.timeout(timeoutMs);
-      const response = await fetchFn(`https://api.telegram.org/bot${botToken}/${method}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-        signal, cache: "no-store", redirect: "error",
-      });
-      if (!response.ok) throw new SupportError("unavailable");
-      const data: unknown = JSON.parse(await readBoundedText(response, { maxBytes: 16_384, signal }));
-      if (!data || typeof data !== "object" || !("ok" in data) || data.ok !== true || !("result" in data)) throw new SupportError("unavailable");
-      return data.result;
-    } catch {
-      // Never propagate fetch URLs, provider bodies or Redis command arguments into logs.
-      throw new SupportError("unavailable");
-    }
-  }
-  return {
-    createInvoice: async input => {
-      const result = await call("createInvoiceLink", {
-        title: input.title, description: input.description, payload: input.payload,
-        provider_token: "", currency: "XTR", prices: [{ label: input.title, amount: input.amount }],
-        // No subscription, tips, delivery or personal payment credentials are requested.
-      }, 5000);
-      if (typeof result !== "string") throw new SupportError("unavailable");
-      return result;
-    },
-    answerPreCheckout: async (queryId, approved, errorMessage) => {
-      const result = await call("answerPreCheckoutQuery", {
-        pre_checkout_query_id: queryId, ok: approved,
-        ...(approved ? {} : { error_message: errorMessage }),
-      }, 3000);
-      if (result !== true) throw new SupportError("unavailable");
-    },
-    thank: async (chatId, text) => {
-      const result = await call("sendMessage", { chat_id: chatId, text, link_preview_options: { is_disabled: true } }, 5000);
-      if (!result || typeof result !== "object" || !("message_id" in result) ||
-          !Number.isSafeInteger(result.message_id) || Number(result.message_id) <= 0 || !("chat" in result) ||
-          !result.chat || typeof result.chat !== "object" || !("id" in result.chat) || result.chat.id !== chatId) throw new SupportError("unavailable");
-    },
   };
 }
 

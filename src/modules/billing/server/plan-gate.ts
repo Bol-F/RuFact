@@ -1,7 +1,8 @@
 import "server-only";
 
 import { limitsFor, type Entitlement } from "../domain/plans.ts";
-import { planNamespace, planRedis, paidDailyPool, plansEnabled, planEntitlementOf } from "./plans.ts";
+import { sharedRedis } from "#src/platform/redis.ts";
+import { paidDailyPool, planEntitlementOf, planKeyPrefix, plansEnabled } from "./plans.ts";
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 
 const WINDOW_MS = 5 * 60 * 1000;
@@ -21,7 +22,7 @@ function freeDailyLimit(env: Record<string, string | undefined> = process.env) {
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 
 async function count(key: string, ttlSeconds: number): Promise<number> {
-  const redis = planRedis();
+  const redis = sharedRedis();
   if (!redis) throw new Error("no redis");
   const value = await redis.eval(COUNT_SCRIPT, [key], [ttlSeconds]);
   if (typeof value !== "number" || !Number.isSafeInteger(value)) throw new Error("bad counter");
@@ -40,7 +41,7 @@ export async function consumePaidCheck(userId: number, entitlement: Entitlement,
   const pool = paidDailyPool();
   if (pool <= 0) return null;
   const limits = limitsFor(entitlement);
-  const { prefix } = planNamespace();
+  const prefix = planKeyPrefix();
   try {
     const window = await count(`${prefix}use:win:${userId}:${Math.floor(now / WINDOW_MS)}`, 600);
     const windowReset = (Math.floor(now / WINDOW_MS) + 1) * WINDOW_MS;
@@ -59,7 +60,7 @@ export async function consumePaidCheck(userId: number, entitlement: Entitlement,
 /** One more credit for the second search of a check that the paid pool already let in. Free checks pay nothing for it. */
 export async function takeFromPaidPool(now = Date.now()): Promise<Pick<AnalysisRateLimit, "allowed" | "configured">> {
   try {
-    return { allowed: await count(`${planNamespace().prefix}pool:${utcDay(now)}`, 172_800) <= paidDailyPool(), configured: true };
+    return { allowed: await count(`${planKeyPrefix()}pool:${utcDay(now)}`, 172_800) <= paidDailyPool(), configured: true };
   } catch {
     return { allowed: false, configured: false };
   }
@@ -70,7 +71,7 @@ export async function consumeFreeDaily(identifier: string, now = Date.now()): Pr
   if (!plansEnabled()) return null;
   const limit = freeDailyLimit();
   try {
-    const used = await count(`${planNamespace().prefix}free:day:${identifier}:${utcDay(now)}`, 172_800);
+    const used = await count(`${planKeyPrefix()}free:day:${identifier}:${utcDay(now)}`, 172_800);
     return verdict(used <= limit, limit, used, Date.parse(`${utcDay(now)}T00:00:00Z`) + 86_400_000);
   } catch {
     // Fail closed: the caller maps this to the existing "protection unavailable" answer instead of silent free access.

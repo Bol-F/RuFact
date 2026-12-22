@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isHistoryId, isHistoryKind } from "#src/modules/account/client/history-cloud.ts";
+import { isHistoryId, isHistoryKind } from "#src/modules/account/domain/history-payload.ts";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { historyService, signedInUser } from "#src/modules/account/server/history.ts";
 import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "#src/modules/account/server/session.ts";

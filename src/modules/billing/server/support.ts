@@ -1,28 +1,16 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
-import { Redis } from "@upstash/redis";
+import { randomBytes } from "node:crypto";
+import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
+import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
+import { telegramBotId } from "#src/shared/telegram-identity.ts";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { SupportAvailability } from "../domain/support.ts";
-import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
 import { createRedisSupportStore } from "../infrastructure/support-store.ts";
 import {
-  createSupportService, createTelegramSupportProvider, supportAvailabilityFromEnvironment, supportBotId, SupportError,
+  createSupportService, supportAvailabilityFromEnvironment, SupportError,
   type SupportPreCheckoutEvent, type SupportSuccessfulPaymentEvent,
 } from "../application/support-service.ts";
-
-let redisClient: Redis | undefined;
-
-function configuration() {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const validBotToken = botToken && supportBotId(botToken) ? botToken : null;
-  const credentials = redisCredentials();
-  const availability = supportAvailabilityFromEnvironment(process.env);
-  return {
-    botToken: validBotToken, credentials,
-    enabled: availability.starsEnabled,
-  };
-}
 
 export function getSupportAvailability(): SupportAvailability {
   // SUPPORT_WALLET_ENABLED cannot activate an unimplemented, unreviewed payment provider.
@@ -30,19 +18,15 @@ export function getSupportAvailability(): SupportAvailability {
 }
 
 function service() {
-  const config = configuration();
-  let store = null;
-  if (config.credentials && config.botToken) {
-    redisClient ??= new Redis({ ...config.credentials, retry: false, signal: () => AbortSignal.timeout(2500) });
-    const namespace = process.env.RATE_LIMIT_NAMESPACE?.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48) || "rufact";
-    // Stable across token rotation: delayed receipts/refunds belong to the bot, not its current credential.
-    const botFingerprint = createHash("sha256").update(supportBotId(config.botToken)!).digest("hex").slice(0, 16);
-    store = createRedisSupportStore(redisClient, `${namespace}:support:${botFingerprint}:`);
-  }
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const botId = telegramBotId(token);
+  const redis = botId ? sharedRedis() : null;
   return createSupportService({
-    enabled: config.enabled, store, now: Date.now,
+    enabled: getSupportAvailability().starsEnabled, now: Date.now,
+    // Stable across token rotation: delayed receipts/refunds belong to the bot, not its current credential.
+    store: redis && botId ? createRedisSupportStore(redis, identityKeyPrefix("support", botId)) : null,
     randomReference: () => randomBytes(24).toString("base64url"),
-    provider: createTelegramSupportProvider(config.botToken),
+    provider: createTelegramSupportProvider(token && botId ? token : null),
   });
 }
 
