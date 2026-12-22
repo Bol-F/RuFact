@@ -140,3 +140,32 @@ test("code only takes a confirmation away: it never makes a claim false and leav
     assert.deepEqual([result.assessment, result.explanation, result.downgraded], [assessment, "As the model said.", false]);
   }
 });
+
+// The page repeats the rumour word for word and then corrects it. Three ways: in the sentence, after it, and as a heading.
+const RUMOUR = {
+  uz: ["Maktablar 1-dekabrdan yopiladi.", "Tarmoqlarda «Maktablar 1-dekabrdan yopiladi» degan soxta xabar tarqaldi.", "Bu ma’lumot haqiqatga to‘g‘ri kelmaydi.", "Mish-mish: maktablar 1-dekabrdan yopiladi.", "Vazirlik buni saytida e’lon qildi."],
+  "uz-cyrl": ["Мактаблар 1-декабрдан ёпилади.", "Тармоқларда «Мактаблар 1-декабрдан ёпилади» деган сохта хабар тарқалди.", "Бу маълумот ҳақиқатга тўғри келмайди.", "Миш-миш: мактаблар 1-декабрдан ёпилади.", "Вазирлик буни сайтида эълон қилди."],
+  ru: ["Школы закроются с 1 декабря.", "В сети распространился фейк «Школы закроются с 1 декабря».", "Эта информация не соответствует действительности.", "Слух: школы закроются с 1 декабря.", "Министерство объявило об этом на сайте."],
+  en: ["Schools will close from 1 December.", "A fake post says \"Schools will close from 1 December\".", "This is false, the ministry said.", "Rumour: schools will close from 1 December.", "The ministry announced it on its site."],
+};
+test("a passage that its own page calls false confirms nothing, in every language", () => {
+  const reason = { uz: /noto‘g‘ri deb ataydi/u, "uz-cyrl": /noto‘g‘ri deb ataydi/u, ru: /называет их неверными/u, en: /calls them false/u };
+  for (const kind of KINDS) {
+    const [claim, inside, after, heading, plain] = RUMOUR[kind];
+    const words = claim.slice(0, -1);
+    falls(kind, reason[kind], claim, words, { content: `Kirish. ${inside} ${plain}` });
+    falls(kind, reason[kind], claim, claim, { content: `${claim} ${after}` });
+    falls(kind, reason[kind], claim, heading.slice(heading.indexOf(":") + 2), { content: `${heading} ${plain}` });
+    holds(kind, claim, claim, { content: `${claim} ${plain}` });
+    // The denial may be in another language than the claim.
+    falls(kind, reason[kind], claim, claim, { content: `${claim} This is not true.` });
+  }
+});
+
+test("a denial of something else, a rejected proposal and a claim about a denial leave the confirmation alone", () => {
+  holds("en", "Schools will close from 1 December.", "Schools will close from 1 December.", { content: "Schools will close from 1 December. Another report about exams was false." });
+  holds("uz", "Parlament 1-dekabrda taklifni rad etdi.", "Parlament 1-dekabr kuni taklifni rad etdi.");
+  holds("ru", "Министерство опровергло слухи о закрытии школ.", "Министерство опровергло слухи о закрытии школ.");
+  holds("en", "The ministry called the report about schools false.", "The ministry said the report about schools was false.");
+  holds("uz", "Vazirlik bu xabarni yolg‘on deb atadi.", "Vazirlik bu xabarni yolg‘on deb e’lon qildi.");
+});

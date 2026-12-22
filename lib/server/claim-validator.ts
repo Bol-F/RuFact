@@ -6,6 +6,7 @@ import type { AppLocale } from "../i18n";
 import { MAX_CLAIM_EVIDENCE } from "../claim-evidence.ts";
 import { agreeingDate, neighbouringDate } from "../verify/language/dates.ts";
 import { agreeingFigure } from "../verify/language/figures.ts";
+import { deniedByPage } from "../verify/language/denial.ts";
 import type { LanguagePack } from "../verify/language/index";
 import type { TavilyEvidence } from "./tavily-search";
 
@@ -38,6 +39,12 @@ const oppositeWords: Text<[string, string]> = {
   uz: (claim, source) => `Da’voda «${claim}» deyilgan, keltirilgan manba parchasida esa «${source}». Bu qarama-qarshi ma’no, shuning uchun da’vo tasdiqlanmadi.`,
   ru: (claim, source) => `В утверждении сказано «${claim}», а в цитате из источника — «${source}». Это противоположный смысл, поэтому утверждение не подтверждено.`,
   en: (claim, source) => `The claim says "${claim}", but the quoted source passage says "${source}". That is the opposite meaning, so the claim is not confirmed.`,
+};
+
+const calledFalseThere: Record<AppLocale, string> = {
+  uz: "Manba bu gapni keltirgan, lekin uning o‘zi buni noto‘g‘ri deb ataydi. Shuning uchun da’vo tasdiqlanmadi.",
+  ru: "Источник приводит эти слова, но сам называет их неверными. Поэтому утверждение не подтверждено.",
+  en: "The source repeats these words but calls them false itself. So the claim is not confirmed.",
 };
 
 const nothingQuoted: Record<AppLocale, string> = {
@@ -95,7 +102,7 @@ function citedPages(passages: readonly GeminiClaimEvidence[], evidence: TavilyEv
     .map(source => `${source.title} ${address ? `${source.url} ` : ""}${source.content}`).join(" ");
 }
 
-type Doubt = { why: "year" | "date" | "number" | "opposite"; text: Record<AppLocale, string> };
+type Doubt = { why: "year" | "date" | "number" | "opposite" | "denied"; text: Record<AppLocale, string> };
 const say = <Args extends unknown[]>(text: Text<Args>, ...args: Args): Record<AppLocale, string> =>
   ({ uz: text.uz(...args), ru: text.ru(...args), en: text.en(...args) });
 
@@ -103,6 +110,9 @@ const say = <Args extends unknown[]>(text: Text<Args>, ...args: Args): Record<Ap
 function doubtAbout(quote: string, cited: readonly GeminiClaimEvidence[], evidence: TavilyEvidence, pack: LanguagePack): { doubt: Doubt | null; onlyOnPage: boolean } {
   const passages = cited.map(passage => passage.quote);
   const words = passages.join(" ");
+  // One page that calls the claim false is enough: the model has then read a correction as a confirmation.
+  const page = (id: string) => evidence.sources.find(source => source.id === id)?.content ?? "";
+  if (cited.some(passage => deniedByPage(quote, passage.quote, page(passage.sourceId)))) return { doubt: { why: "denied", text: calledFalseThere }, onlyOnPage: false };
   // The model has called a claim supported although its year was wrong, so the year must be in the sources it quoted.
   const claimYears = yearsIn(quote);
   const quoted = yearsIn(`${words} ${ungrouped(words)}`);
