@@ -111,7 +111,7 @@ test("the header theme control is labelled, keyboard operable and fits narrow ph
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("profile text size keeps the draft, and the FAQ link opens the questions page", async ({ page }) => {
+test("profile text size keeps the draft, and the FAQ link leads to the questions", async ({ page }) => {
   await page.goto("/");
   const draft = "Toshkent";
   const input = page.locator("#analysis-text");
@@ -124,7 +124,8 @@ test("profile text size keeps the draft, and the FAQ link opens the questions pa
   await page.keyboard.press("Escape");
   await expect(profile).not.toBeVisible();
   await expect(input).toHaveValue(draft);
-  await page.locator('.site-footer a[href="/faq"]').click();
-  await expect(page).toHaveURL(/\/faq$/u);
-  await expect(page.locator("h1")).toBeVisible();
+  await page.locator('.site-footer a[href="/#questions"]').click();
+  await expect(page).toHaveURL(/\/#questions$/u);
+  await expect(page.locator("#questions h2")).toBeInViewport();
+  await expect(input).toHaveValue(draft);
 });

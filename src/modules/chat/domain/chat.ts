@@ -3,7 +3,7 @@ import type { GeminiSource } from "../../../../lib/gemini-review.ts";
 export interface ChatMessage { role: "user" | "assistant"; content: string }
 /** Pages the helper may point to. The model names an id; the address always comes from this list. */
 export const CHAT_PAGES = {
-  check: "/#analyzer", how: "/model", faq: "/faq", plans: "/plans", support: "/support", settings: "/profile", account: "/account", api: "/api-docs",
+  check: "/#analyzer", how: "/model", faq: "/#questions", plans: "/plans", support: "/support", settings: "/profile", account: "/account", api: "/api-docs",
 } as const;
 export type ChatPage = keyof typeof CHAT_PAGES;
 /** `toCheck` marks a question about a fact: the helper does not answer it, the check does. */

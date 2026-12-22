@@ -54,6 +54,10 @@ const nextConfig: NextConfig = {
     // URLs that resolve to the deployment's 404 page.
     unoptimized: true,
   },
+  async redirects() {
+    // The questions moved to the end of the main page. Old links and earlier bot answers still point here.
+    return [{ source: "/faq", destination: "/#questions", permanent: false }];
+  },
   async headers() {
     return [
       {

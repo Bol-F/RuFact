@@ -112,7 +112,6 @@ test("desktop analysis workflow and guidance", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Копировать отчёт" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Скачать .txt" })).toBeVisible();
 
-  await page.goto("/faq");
   await page.getByText("Почему в результате нет процента?", { exact: true }).click();
   await expect(page.getByText(/Метрики русской и английской моделей/u)).toBeVisible();
 
@@ -210,13 +209,14 @@ test("mobile layout, simplified menu and retained FAQ content", async ({ page },
   await page.getByRole("button", { name: "Открыть меню" }).click();
   await expect(mobileNavigation).toBeVisible();
   await expect(mobileNavigation.getByRole("link", { name: "Как это работает" })).toHaveCount(0);
-  await expect(mobileNavigation.getByRole("link", { name: "Вопросы и ответы" })).toHaveAttribute("href", "/faq");
+  await expect(mobileNavigation.getByRole("link", { name: "Вопросы и ответы" })).toHaveCount(0);
   await mobileNavigation.getByRole("link", { name: "О модели" }).click();
   await expect(page).toHaveURL(/\/model$/u);
   await expect(mobileNavigation).toBeHidden();
+  // The questions had a page of their own; its address leads to the end of the main page.
   await page.goto("/faq");
-  await expect(page).toHaveURL(/\/faq$/u);
-  await expect(page.getByRole("heading", { name: "Коротко о главном" })).toBeVisible();
+  await expect(page).toHaveURL(/\/#questions$/u);
+  await expect(page.getByRole("heading", { name: "Коротко о главном" })).toBeInViewport();
 
   if (process.env.CAPTURE_QA === "1") {
     await page.screenshot({

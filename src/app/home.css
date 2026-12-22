@@ -177,9 +177,9 @@
 .analysis-result:not(.result-empty) > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
 .result-heading { color: var(--muted); font-size: .9375rem; font-weight: 600; line-height: 1.3; }
 
-/* Questions page. */
-.home-guide { margin-bottom: 3rem; }
-.home-guide :is(h1, h2) { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1.1; letter-spacing: -.04em; }
+/* Questions and answers close the page. */
+.site-faq { margin-top: clamp(48px, 7vw, 88px); }
+.site-faq .page-band { padding-top: clamp(36px, 4.5vw, 56px); }
 .faq-sheet { padding: 4px clamp(18px, 3vw, 36px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--sheet-shadow); }
 .site-faq summary:hover { color: var(--brand); }
 .site-faq summary svg { flex-shrink: 0; transition: transform .2s; }

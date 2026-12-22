@@ -1,4 +1,5 @@
 import { AnalyzerWorkspace } from "@/components/AnalyzerWorkspace";
+import { Faq } from "#src/modules/site/ui/Faq.tsx";
 import { Footer } from "#src/modules/site/ui/Footer.tsx";
 import { Header } from "#src/modules/site/ui/Header.tsx";
 import "./home.css";
@@ -14,6 +15,7 @@ export default function Home() {
         <AnalyzerWorkspace
           geminiConfigured={isGeminiReviewConfigured()}
         />
+        <Faq />
       </main>
       <Footer />
     </div>

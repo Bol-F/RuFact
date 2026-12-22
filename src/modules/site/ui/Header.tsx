@@ -94,7 +94,6 @@ export function Header() {
     { label: copy.navigation.model, href: "/model" },
     { label: plansCopy[locale].nav, href: "/plans" },
     { label: copy.support.nav, href: "/support" },
-    { label: copy.navigation.faq, href: "/faq" },
   ];
 
   return (

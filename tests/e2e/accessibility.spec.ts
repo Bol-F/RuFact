@@ -10,7 +10,6 @@ const THEMES = ["light", "dark"] as const;
 const PAGES = [
   { path: "/", ready: "#hero-heading" },
   { path: "/model", ready: "h1" },
-  { path: "/faq", ready: "h1" },
   { path: "/chat", ready: "main textarea" },
   { path: "/support", ready: "h1" },
   { path: "/profile", ready: "#profile-heading" },

@@ -76,9 +76,10 @@ for (const locale of locales) {
       await changeLanguage(page, locale);
       await expectHealthyPage(page);
       const header = page.locator("header");
-      await expect(page.locator('.site-footer a[href="/faq"]')).toHaveCount(1);
+      await expect(page.locator('.site-footer a[href="/#questions"]')).toHaveCount(1);
+      await expect(header.locator('a[href*="questions"], a[href="/faq"]')).toHaveCount(0);
       await expect(page.locator("#how-it-works")).toHaveCount(0);
-      await expect(page.locator("#questions")).toHaveCount(0);
+      await expect(page.locator("main > :last-child")).toHaveAttribute("id", "questions");
       await expectChatCta(header.locator('a.header-chat:visible').first(), locale);
       await settleHome(page);
       await page.screenshot({ path: join(tmpdir(), `rufact-header-${locale}-${width}.png`), animations: "disabled", caret: "initial" });
@@ -88,6 +89,7 @@ for (const locale of locales) {
       await expect(navigation.getByRole("link", { name: copy.navigation.model, exact: true })).toHaveAttribute("href", "/model");
       await expect(navigation.getByRole("link", { name: copy.support.nav, exact: true })).toHaveAttribute("href", "/support");
       await expect(navigation.getByRole("link", { name: plansCopy[locale].nav, exact: true })).toHaveAttribute("href", "/plans");
+      await expect(navigation.getByRole("link", { name: copy.navigation.faq, exact: true })).toHaveCount(0);
       if (width < 500) {
         await page.screenshot({ path: join(tmpdir(), `rufact-header-menu-${locale}-${width}.png`), animations: "disabled", caret: "initial" });
       }
