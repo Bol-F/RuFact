@@ -60,7 +60,8 @@ test("a fact is not answered in the chat: its text goes to the check, which the 
   await changeLanguage(page, "en");
   await page.getByRole("textbox", { name: "Question for the helper" }).fill("2+2=5");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("I can’t say whether this is true or false", { exact: false })).toBeVisible();
+  // The first question of a run also waits for the development server to compile the chat route.
+  await expect(page.getByText("I can’t say whether this is true or false", { exact: false })).toBeVisible({ timeout: 15_000 });
   // The conversation, with its button, survives a refresh.
   await page.reload();
   await page.getByRole("link", { name: "Check this text", exact: true }).click();
