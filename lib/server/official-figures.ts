@@ -179,6 +179,7 @@ const finding = (page: EvidencePage | null): Finding => page ? { status: "found"
 
 export const rateProvider: EvidenceProvider = {
   id: "cbu-rate", role: "official",
+  concerns: question => rateAsked(question.text, dayOf(question)) !== null,
   find(question) {
     const asked = rateAsked(question.text, dayOf(question));
     return asked && askRate(asked.code, asked.date, question).then(answer => "failed" in answer ? { status: "failed", reason: answer.failed }
@@ -188,10 +189,11 @@ export const rateProvider: EvidenceProvider = {
 
 export const populationProvider: EvidenceProvider = {
   id: "population", role: "official",
+  // Latin or Cyrillic Uzbek: the words are looked for in both, the dates in the text as written.
+  concerns: ({ text }) => populationAsked(`${text}\n${cyrillicToLatin1995(text)}`),
   find(question) {
     const { text, language } = question;
-    // Latin or Cyrillic Uzbek: the words are looked for in both, the dates in the text as written.
-    if (!populationAsked(`${text}\n${cyrillicToLatin1995(text)}`)) return null;
+    if (!populationProvider.concerns?.(question)) return null;
     return table(POPULATION_URL, 24 * HOUR, body => populationPage(body, text, language) !== null, question)
       .then(answer => "failed" in answer ? { status: "failed", reason: answer.failed } : finding(populationPage(answer.page, text, language)));
   },

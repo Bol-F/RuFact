@@ -1,6 +1,6 @@
 import type { GeminiSource } from "../gemini-review";
 import { createAbortScope } from "./abort-scope.ts";
-import { readBoundedText } from "./bounded-text.ts";
+import { BodyTooLargeError, readBoundedText } from "./bounded-text.ts";
 import type { AppLocale } from "../i18n";
 import { safeSourceHref } from "../claim-evidence.ts";
 import type { SearchTopic } from "../search-topics";
@@ -52,6 +52,8 @@ export interface TavilyRequest {
   // Server-owned ranking hints; prefer keeps the wider web searchable.
   preferredDomains?: readonly string[];
   topic?: SearchTopic;
+  /** Told when the service itself is down or refuses everybody, whatever was asked. */
+  onOutage?: () => void;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -116,6 +118,7 @@ export async function requestTavilyEvidence({
   signal,
   preferredDomains,
   topic = "general",
+  onOutage,
 }: TavilyRequest): Promise<TavilySearchResult> {
   const abortScope = createAbortScope(signal, timeoutMs);
   const domains = preferredTopicDomains(topic, preferredDomains);
@@ -152,9 +155,13 @@ export async function requestTavilyEvidence({
     });
 
     if ([429, 432, 433].includes(response.status)) {
+      onOutage?.();
       return { ok: false, reason: "search-rate-limited" };
     }
-    if (!response.ok) return { ok: false, reason: "search-error" };
+    if (!response.ok) {
+      if (response.status >= 500) onOutage?.();
+      return { ok: false, reason: "search-error" };
+    }
 
     const rawPayload = await readBoundedText(response, {
       maxBytes: MAX_RESPONSE_BYTES,
@@ -172,7 +179,9 @@ export async function requestTavilyEvidence({
     return evidence
       ? { ok: true, evidence }
       : { ok: false, reason: "no-search-results" };
-  } catch {
+  } catch (error) {
+    // A visitor who left, a search given less than its usual time and an oversized page say nothing about the service.
+    if (!signal?.aborted && timeoutMs >= DEFAULT_TIMEOUT_MS && !(error instanceof BodyTooLargeError)) onOutage?.();
     return { ok: false, reason: "search-error" };
   } finally {
     abortScope.cleanup();

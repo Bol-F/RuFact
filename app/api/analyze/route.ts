@@ -6,6 +6,7 @@ import type {
 } from "@/lib/gemini-review";
 import {
   getGeminiAssessment,
+  getTableAssessment,
   isGeminiReviewConfigured,
 } from "@/lib/server/gemini-review";
 import { createMlServiceAuthorization } from "@/lib/server/ml-service-auth";
@@ -180,6 +181,10 @@ async function getRateLimitedGeminiAssessment(
   if (!isGeminiReviewConfigured()) {
     return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic);
   }
+
+  // Behind the same request limit as everything here, but before the search limits: it searches nothing.
+  const fromTable = await getTableAssessment(text, locale, { signal: request.signal });
+  if (fromTable) return fromTable;
 
   const sourceLimit = await gateSourceCheck({
     userId: readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret()),

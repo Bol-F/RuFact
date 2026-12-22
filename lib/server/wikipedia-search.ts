@@ -219,5 +219,6 @@ async function findPages({ text, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = fet
 /** The Uzbek encyclopedia, for Uzbek text only. */
 export const wikipediaProvider: EvidenceProvider = {
   id: "wikipedia", role: "reference",
+  concerns: ({ language }) => language === "uz",
   find: question => question.language === "uz" ? findPages(question) : null,
 };

@@ -8,7 +8,9 @@ import {
   DEFAULT_GEMINI_MODEL,
   type GeminiAssessment,
 } from "./gemini-review-core";
-import { requestAnalysisAssessment, type SecondSearch } from "./analysis-search";
+import { requestAnalysisAssessment } from "./analysis-search";
+import { checkLedger } from "./budget";
+import { createCircuit } from "./circuit";
 import { answerRate } from "./evidence/rate-answer";
 import { OFFICIAL_PROVIDERS } from "./official-figures";
 import { takeFromPaidPool } from "./plan-gate";
@@ -62,10 +64,10 @@ export function isGeminiReviewConfigured() {
 }
 
 /** On unless SECOND_SEARCH_ENABLED=false: a switch to save search credits without a new release. */
-function secondSearch(paid: boolean): SecondSearch | undefined {
-  if (process.env.SECOND_SEARCH_ENABLED?.trim().toLowerCase() === "false") return undefined;
-  return { model: BACKUP_GEMINI_MODEL, reserveCredit: () => reserveSecondSearch(paid ? takeFromPaidPool : undefined) };
-}
+const secondSearchOn = () => process.env.SECOND_SEARCH_ENABLED?.trim().toLowerCase() !== "false";
+
+/** Shared by the checks of one running instance. It knows services, never visitors or texts. */
+const circuit = createCircuit();
 
 /** Writes the counters once the answer is out. Outside a request there is no "after", so they are written at once. */
 function afterAnswer(work: () => Promise<void>) {
@@ -86,6 +88,23 @@ export interface AssessmentOptions {
   paid?: boolean;
 }
 
+/**
+ * The "fast" check: a text that only states an official rate is answered by the bank's own table. Callers ask this
+ * before they count a source check, because it takes no search credit and no model. Null: the usual check has to decide.
+ */
+export async function getTableAssessment(text: string, locale: AppLocale, { signal, postedOn, route = "web" }: Pick<AssessmentOptions, "postedOn" | "route"> & { signal?: AbortSignal } = {}): Promise<GeminiAssessment | null> {
+  const inputLanguage = detectTextLanguage(text);
+  const started = performance.now();
+  const answer = await answerRate({ text, language: inputLanguage === "unknown" ? locale : inputLanguage, signal, postedOn }, locale).catch(() => null);
+  if (!answer) return null;
+  const counters = telemetryBatch();
+  const ms = performance.now() - started;
+  counters.record("official", "decided", ms);
+  counters.record("check", `${route}-${languageLabel(inputLanguage, text)}-${answer.label.toLowerCase()}`, ms);
+  afterAnswer(counters.flush);
+  return answer;
+}
+
 export async function getGeminiAssessment(
   text: string,
   locale: AppLocale = "uz",
@@ -100,6 +119,11 @@ export async function getGeminiAssessment(
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   if (!tavilyApiKey) return unavailable("search-not-configured");
 
+  const deep = secondSearchOn();
+  const ledger = checkLedger(deep ? "deep" : "standard", {
+    first: () => reserveMonthlyCredit(),
+    further: () => reserveSecondSearch(paid ? takeFromPaidPool : undefined),
+  });
   const counters = telemetryBatch();
   const started = performance.now();
   const assessment = await requestAnalysisAssessment({
@@ -116,10 +140,10 @@ export async function getGeminiAssessment(
     wordingCheck: uzbekWordingCheck(),
     deadlineAt,
     postedOn,
-    reserveCredit: () => reserveMonthlyCredit(),
-    secondSearch: secondSearch(paid),
+    reserveCredit: ledger.reserve,
+    secondSearch: deep ? { model: BACKUP_GEMINI_MODEL, reserveCredit: ledger.reserve } : undefined,
     providers: OFFICIAL_PROVIDERS,
-    answerFromTable: answerRate,
+    circuit,
     record: counters.record,
     count: counters.count,
   });

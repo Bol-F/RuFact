@@ -3,7 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-import { RESERVE_CREDITS } from "./verify/budget.ts";
+import { RESERVE_CREDITS } from "./budget.ts";
 
 const DEFAULT_LIMIT = 10;
 const DEFAULT_WINDOW_SECONDS = 60;

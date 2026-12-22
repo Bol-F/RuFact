@@ -7,7 +7,7 @@ import { verificationRuntime } from "./verify";
 import { verify } from "./verify/pipeline";
 import { projectVerification } from "../verify/project";
 import { rateLimitTelegramSearch, reserveVerificationCredit } from "./rate-limit";
-import { getGeminiAssessment } from "./gemini-review";
+import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "./gemini-review";
 import { redisCredentials, rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "./telegram-ui";
@@ -125,6 +125,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
     // The check knows its own end a little before it is stopped, so it can still say why it has no answer.
     assess: (text, locale, postedOn) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000), undefined, undefined,
       { deadlineAt: performance.now() + 24_500, route: "bot", paid, postedOn }),
+    // With the source check switched off nothing is answered from a table either.
+    assessFree: async (text, locale, postedOn) => isGeminiReviewConfigured() ? getTableAssessment(text, locale, { postedOn, route: "bot", signal: AbortSignal.timeout(8_000) }) : null,
     verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
       const { flags, store, namespace } = runtime;
       const spend = async () => {

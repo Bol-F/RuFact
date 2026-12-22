@@ -3,6 +3,8 @@ import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
 import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "./gemini-review-core.ts";
+import type { CreditDecision } from "./budget.ts";
+import type { Circuit } from "./circuit.ts";
 import { askProviders, dayOf, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
 import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
 import { tashkentDate } from "../verify/temporal.ts";
@@ -10,7 +12,7 @@ import { findingOf, type ClaimDetail, type ClaimFinding } from "../verify/findin
 import { searchQuery } from "./search-query.ts";
 import { doubtfulContradictions } from "./second-judge.ts";
 import { mergeEvidence, nextLanguage, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "./second-search.ts";
-import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
+import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest, type TavilySearchResult } from "./tavily-search.ts";
 import { safeSourceHref } from "../claim-evidence.ts";
 import { languageLabel, recordTelemetry, type AmountSink, type TelemetrySink } from "./telemetry.ts";
 
@@ -54,6 +56,8 @@ export interface AnalysisAssessmentRequest {
    * that slow guards before the search shorten the check instead of pushing it past the point where the route is cut.
    */
   deadlineAt?: number;
+  /** Remembers which services have just failed several times in a row. They are left alone for a minute. */
+  circuit?: Circuit;
   /** Asked before every search. Anything but "ok" stops that search: no credit is spent that was not reserved. */
   reserveCredit?: () => Promise<CreditDecision>;
   /** The day the text was posted, when Telegram itself says so. Its "today" and "yesterday" count from that day. */
@@ -76,7 +80,7 @@ export interface SecondSearch {
   writeQuery?: (request: QueryRequest) => Promise<string | null>;
 }
 
-export type CreditDecision = "ok" | "used-up" | "unavailable";
+export type { CreditDecision } from "./budget.ts";
 
 /** The client accepts at most eight sources: six from the web search and two pages of a direct lookup. */
 const MAX_SOURCES = 8;
@@ -113,6 +117,7 @@ const GEMINI_MAX_MS = 24_000;
 const CHECK_MIN_MS = 6_000;
 /** The query, the search and the answer took about 5 s together when they were measured. */
 const SECOND_SEARCH_MIN_MS = 9_000;
+const SEARCH_SERVICE = "tavily";
 /** The search's own limit (`tavily-search.ts`). */
 const SEARCH_MAX_MS = 8_000;
 /** The fastest recorded answers take about 2 s. */
@@ -161,7 +166,7 @@ export function geminiTimeoutFor(elapsedMs: number) {
  */
 export async function requestAnalysisAssessment({
   text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
-  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch, compareEvents = false, findings, postedOn,
+  wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch, compareEvents = false, findings, postedOn, circuit,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
@@ -179,26 +184,36 @@ export async function requestAnalysisAssessment({
     tally(count, "coverage", `${languageLabel(searchLanguage, text)}-${fromTable.coverage}`, 1);
     return fromTable;
   }
-  if (reserveCredit) {
+  // A search that has just failed for everybody is not asked again at once, and no credit is taken for it.
+  const searchable = circuit?.allows(SEARCH_SERVICE) ?? true;
+  if (reserveCredit && searchable) {
     const credit = await reserveCredit().catch(() => "unavailable" as const);
     if (credit !== "ok") return refused(credit === "used-up" ? "search-rate-limited" : "search-error");
   }
   const today = dayOf(question);
   const route = evidenceRoute(text, today);
+  /** One search. The circuit is told how the service is; what only this question or this visitor caused is not counted. */
+  const searchFor = async (request: Pick<TavilyRequest, "text" | "locale" | "timeoutMs">) => {
+    const result = await requestAnalysisEvidence({
+      ...request, apiKey: tavilyApiKey, signal, topic, fetchImpl, onOutage: () => circuit?.report(SEARCH_SERVICE, false),
+    }, route);
+    if (result.ok || result.reason === "no-search-results") circuit?.report(SEARCH_SERVICE, true);
+    return result;
+  };
   const searchStart = performance.now();
   const left = () => Math.min(TOTAL_BUDGET_MS - (performance.now() - searchStart), untilDeadline());
   // Beside the search, so it costs no extra time. It never fails a check.
   const wording = inputLanguage === "uz" && wordingCheck ? wordingCheck(text, signal).catch(() => []) : undefined;
   // Also beside the search. Each has its own short time limit, and one that breaks is reported as failed.
-  const asked = askProviders(providers, question);
-  const search = await requestAnalysisEvidence({
-    text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl,
+  const asked = askProviders(providers, question, circuit);
+  const search: TavilySearchResult = searchable ? await searchFor({
+    text, locale: searchLanguage,
     ...(untilDeadline() - ANSWER_MIN_MS < SEARCH_MAX_MS ? { timeoutMs: Math.max(1, Math.floor(untilDeadline() - ANSWER_MIN_MS)) } : {}),
-  }, route);
+  }) : { ok: false, reason: "search-error" };
   const searchMs = performance.now() - searchStart;
   const language = languageLabel(searchLanguage, text);
-  tally(count, "credits", language, 1);
-  note(record, "search", search.ok ? "ok" : search.reason, searchMs);
+  if (searchable) tally(count, "credits", language, 1);
+  note(record, "search", search.ok ? "ok" : searchable ? search.reason : "paused", searchMs);
   const wordingWarnings = await wording;
   const { official, reference: pages, failed, outcomes } = await asked;
   for (const { id, outcome } of outcomes) note(record, "official", `${id}-${outcome}`, 0);
@@ -214,7 +229,16 @@ export async function requestAnalysisAssessment({
     const geminiStart = performance.now();
     let details: readonly ClaimDetail[] = [];
     const kept = (assessment: GeminiAssessment) => { detailsOf.set(assessment, details); return assessment; };
-    const ask = (last = false, askedModel = model) => requestGeminiAssessment({
+    const ask = async (last = false, askedModel = model) => {
+      const timeoutMs = Math.max(1, Math.min(geminiTimeoutFor(performance.now() - searchStart), Math.floor(untilDeadline())));
+      const answer = await askJudge(last, askedModel, timeoutMs);
+      const down = answer.status === "unavailable" && (answer.reason === "rate-limited" || answer.reason === "upstream-error" || answer.reason === "timeout");
+      // A visitor who left, or an answer given less than the usual time, says nothing about the model.
+      if (!down) circuit?.report(askedModel, true);
+      else if (!signal?.aborted && (answer.reason !== "timeout" || timeoutMs >= GEMINI_MIN_MS)) circuit?.report(askedModel, false);
+      return answer;
+    };
+    const askJudge = (last: boolean, askedModel: string, timeoutMs: number) => requestGeminiAssessment({
       text,
       apiKey: geminiApiKey,
       model: askedModel,
@@ -223,7 +247,7 @@ export async function requestAnalysisAssessment({
       signal,
       topic,
       fetchImpl,
-      timeoutMs: Math.max(1, Math.min(geminiTimeoutFor(performance.now() - searchStart), Math.floor(untilDeadline()))),
+      timeoutMs,
       uzbekSources: route.scope === "local",
       internationalSources: route.scope !== "local",
       wordingWarnings,
@@ -242,15 +266,17 @@ export async function requestAnalysisAssessment({
         if (seen.refusal) tally(count, "refused", seen.refusal, 1);
       },
     });
-    let assessment = await ask();
+    const spare = backupModel && backupModel !== model ? backupModel : undefined;
+    // A main model that has just failed several times is not waited for again: the backup answers at once.
+    let assessment = spare && circuit && !circuit.allows(model) ? refused("upstream-error") : await ask();
     // One more try, only while the budget still allows it. A broken reply is asked again. A model that is down or has
     // used up its limit is not: another model has its own limit, so the backup is asked, where there is one.
     let backup = "";
     if (assessment.status === "unavailable" && !signal?.aborted && left() >= GEMINI_MIN_MS) {
       const down = assessment.reason === "rate-limited" || assessment.reason === "upstream-error";
-      if (down && backupModel && backupModel !== model) {
+      if (down && spare) {
         backup = "backup-";
-        assessment = await ask(true, backupModel);
+        assessment = await ask(true, spare);
       } else if (assessment.reason === "invalid-response" || assessment.reason === "upstream-error") {
         assessment = await ask(true);
       }
@@ -283,6 +309,7 @@ export async function requestAnalysisAssessment({
       return result;
     };
     if (left() < SECOND_SEARCH_MIN_MS) return end("no-time");
+    if (circuit && !circuit.allows(SEARCH_SERVICE)) return end("paused");
     // The first writer is sometimes overloaded for a moment. The judge's model has its own limit and stands in once.
     let query: string | null = null;
     for (const writer of new Set([secondSearch.model, model])) {
@@ -294,10 +321,10 @@ export async function requestAnalysisAssessment({
     if (!query) return end("no-query");
     if (left() < CHECK_MIN_MS || signal?.aborted) return end("no-time");
     if (await secondSearch.reserveCredit().catch(() => "unavailable" as const) !== "ok") return end("no-credit");
-    const again = await requestAnalysisEvidence({
-      text: query, locale: next, apiKey: tavilyApiKey, signal, topic, fetchImpl,
+    const again = await searchFor({
+      text: query, locale: next,
       timeoutMs: Math.max(1, Math.min(SEARCH_MAX_MS, Math.floor(left() - ANSWER_MIN_MS))),
-    }, route);
+    });
     tally(count, "credits", language, 1);
     if (!again.ok) return end(again.reason);
     const second = await judge(mergeEvidence(found, again.evidence));

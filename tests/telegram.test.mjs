@@ -671,3 +671,22 @@ test("the day a channel published the post reaches the check, and a day nobody v
   await handleTelegramMessage({ ...message, updateId: 2 }, deps);
   assert.deepEqual(seen, ["2026-12-20", undefined]);
 });
+
+test("an answer from an official table counts as no source check, and only a request limit stands before it", async () => {
+  const { deps, assessed, limits, sent } = harness();
+  const asked = [];
+  deps.assessFree = async (text, locale, postedOn) => { asked.push([text, locale, postedOn]); return text.includes("kurs") ? assessment : null; };
+  await handleTelegramMessage({ ...message, text: "Dollar kursi 12 118 so‘m.", postedOn: "2026-12-19" }, deps);
+  assert.deepEqual(asked, [["Dollar kursi 12 118 so‘m.", "uz", "2026-12-19"]]);
+  assert.deepEqual([assessed.length, limits.map(limit => limit.internet)], [0, [false]]);
+  assert.match(sent[0].text, /https:\/\/example.org\/source/);
+  // Nothing in the table, or a table that breaks: the usual check, counted as usual.
+  await handleTelegramMessage({ ...message, updateId: 2 }, deps);
+  deps.assessFree = async () => { throw new Error("down"); };
+  await handleTelegramMessage({ ...message, updateId: 3 }, deps);
+  assert.deepEqual([assessed.length, limits.map(limit => limit.internet)], [2, [false, false, true, false, true]]);
+  deps.limit = async () => ({ allowed: false, configured: true });
+  deps.assessFree = async () => assert.fail("The request limit comes first");
+  await handleTelegramMessage({ ...message, updateId: 4 }, deps);
+  assert.equal(assessed.length, 2);
+});

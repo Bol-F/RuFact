@@ -350,6 +350,8 @@ export interface TelegramDependencies {
   /** The chat makes no web search, so it has limits of its own. Without them it counts as a check. */
   chatLimit?: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
   assess: (text: string, locale: AppLocale, postedOn?: string) => Promise<GeminiAssessment>;
+  /** An answer from an official table alone. It costs no search, so it is asked before a source check is counted. */
+  assessFree?: (text: string, locale: AppLocale, postedOn?: string) => Promise<GeminiAssessment | null>;
   /** V5 applies a separate per-user gate at the first paid operation, including optional extraction. */
   verify?: (text: string, locale: AppLocale, identifier: string, origin?: unknown) => Promise<GeminiAssessment>;
   chat?: (messages: ChatMessage[], locale: AppLocale) => Promise<ChatReply>;
@@ -515,7 +517,8 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
             const local = asChat ? localChatReply([{ role: "user", content: text }], locale, "telegram") : null;
             const calculation = !asChat ? evaluateArithmeticClaim(text) : null;
             const verifyClaim = !asChat && deps.verify;
-            const limit = local || calculation || verifyClaim ? { allowed: true, configured: true } : asChat && deps.chatLimit ? await deps.chatLimit(identifier) : await deps.limit(identifier, true);
+            const free = !asChat && !calculation ? await deps.assessFree?.(text, locale, message.postedOn).catch(() => null) ?? null : null;
+            const limit = local || calculation || free || verifyClaim ? { allowed: true, configured: true } : asChat && deps.chatLimit ? await deps.chatLimit(identifier) : await deps.limit(identifier, true);
             if (!limit.configured) throw new Error("Telegram protection unavailable");
             if (!limit.allowed) reply = botCopy[locale].limited;
             else {
@@ -536,6 +539,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
                   await deps.store.set(historyKey, JSON.stringify([...messages, { role: "assistant", content: result.text.slice(0, 2000) }].slice(-6)), 1800);
                 }
               } else if (calculation) reply = formatTelegramCalculation(calculation, locale);
+              else if (free) reply = formatTelegramAssessment(free, locale, message.forwardedFrom);
               else {
                 const origin = message.forwardedFrom?.origin;
                 const result = verifyClaim ? await verifyClaim(text, locale, identifier, origin)
