@@ -1,19 +1,19 @@
 import { timingSafeEqual } from "node:crypto";
-import type { AppLocale } from "../i18n";
-import type { GeminiAssessment } from "./gemini-review-core";
-import { escapeTelegramHtml, telegramButtonCommand, telegramNotice, telegramSupportCopy, telegramUi, isTelegramLoginRequest, telegramLoginCopy } from "./telegram-ui.ts";
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { GeminiAssessment } from "../../../../lib/server/gemini-review-core.ts";
+import { escapeTelegramHtml, telegramButtonCommand, telegramNotice, telegramSupportCopy, telegramUi, isTelegramLoginRequest, telegramLoginCopy } from "../copy/telegram-ui.ts";
 import { CHAT_PAGES, parseChatMessages, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "#src/modules/chat/domain/chat.ts";
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 import { chatPageLabel } from "#src/modules/chat/copy/chat-pages.ts";
-import { claimCopy } from "../claim-copy.ts";
-import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "../claim-evidence.ts";
-import type { GeminiClaim } from "../gemini-review";
-import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim, type ArithmeticClaimResult } from "../arithmetic.ts";
+import { claimCopy } from "../../../../lib/claim-copy.ts";
+import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "../../../../lib/claim-evidence.ts";
+import type { GeminiClaim } from "../../../../lib/gemini-review.ts";
+import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim, type ArithmeticClaimResult } from "../../../../lib/arithmetic.ts";
 import { isStarsAmount } from "#src/modules/billing/domain/support.ts";
-import { parseChannelForward, resolveTelegramOrigin } from "../verify/telegram-origin.ts";
-import { tashkentDate } from "../verify/temporal.ts";
-import { REGISTRY_ENTRIES } from "../verify/registry/registry.generated.ts";
-import type { RegistryEntry } from "../verify/registry/types";
+import { parseChannelForward, resolveTelegramOrigin } from "../../../../lib/verify/telegram-origin.ts";
+import { tashkentDate } from "../../../../lib/verify/temporal.ts";
+import { REGISTRY_ENTRIES } from "../../../../lib/verify/registry/registry.generated.ts";
+import type { RegistryEntry } from "../../../../lib/verify/registry/types.ts";
 
 interface ForwardPolicy {
   referenceDate: string;

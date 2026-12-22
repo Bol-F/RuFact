@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { handleTelegramMessage, handleTelegramPaymentUpdate, parseTelegramPaymentUpdate, parseTelegramUpdate } from "../lib/server/telegram-core.ts";
-import { telegramButtonCommand, telegramKeyboard, telegramSupportCopy } from "../lib/server/telegram-ui.ts";
+import { handleTelegramMessage, handleTelegramPaymentUpdate, parseTelegramPaymentUpdate, parseTelegramUpdate } from "#src/modules/telegram/application/bot.ts";
+import { telegramButtonCommand, telegramKeyboard, telegramSupportCopy } from "#src/modules/telegram/copy/telegram-ui.ts";
 import { createSupportService, supportPaymentCopy } from "#src/modules/billing/application/support-service.ts";
 import { createTelegramSupportProvider } from "#src/modules/billing/infrastructure/telegram-payments.ts";
 import { telegramCommandRegistrations } from "../scripts/telegram-commands.mjs";

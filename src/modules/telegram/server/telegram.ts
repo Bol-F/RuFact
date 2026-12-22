@@ -2,10 +2,10 @@ import "server-only";
 
 import { createHmac, createHash, randomUUID } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "./gemini-review";
-import { redisCredentials, rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
-import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
-import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "./telegram-ui";
+import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "../../../../lib/server/gemini-review.ts";
+import { redisCredentials, rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "../../../../lib/server/rate-limit.ts";
+import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "../application/bot.ts";
+import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
@@ -13,8 +13,8 @@ import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, han
 import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "#src/modules/billing/server/plans.ts";
 import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
 import { isPlanPayload } from "#src/modules/billing/application/plan-service.ts";
-import { readBooleanFlag } from "../verify/flags";
-import { tashkentDate } from "../verify/temporal";
+import { readBooleanFlag } from "../../../../lib/verify/flags.ts";
+import { tashkentDate } from "../../../../lib/verify/temporal.ts";
 
 /** Called only after the webhook authenticates the event and handles payment updates. */
 export function telegramForwardPolicy() {

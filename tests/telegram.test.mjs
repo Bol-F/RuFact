@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Redis } from "@upstash/redis";
-import { botCopy, formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, handleTelegramMessage, parseTelegramUpdate, verifyTelegramSecret } from "../lib/server/telegram-core.ts";
-import { isTelegramLoginRequest, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "../lib/server/telegram-ui.ts";
+import { botCopy, formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, handleTelegramMessage, parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/bot.ts";
+import { isTelegramLoginRequest, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
 
 const message = { updateId: 1, chatId: 123, messageId: 42, text: "Ўзбекистон пойтахти Тошкент.", language: "uz" };
