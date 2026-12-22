@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import dgram from "node:dgram";
 import dns from "node:dns";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { CHECK_CONTRACT_VERSION, CLAIM_STATUSES, CLAIM_VERDICTS, HEADLINES } from "../../lib/verify/contract.ts";
 import {
   CBU_RATES_URL,
@@ -29,55 +29,18 @@ import {
   tavilySearchBody,
   telegramForwardedPost,
 } from "./helpers/providers.mjs";
+import { placeOf, SERVER_LAYERS } from "./helpers/architecture.mjs";
+import { rel, resolveSpecifier, ROOT, specifiers, walk, withoutComments } from "./helpers/source-tree.mjs";
 import { findVerifyTests } from "../../scripts/run-verify-tests.mjs";
 
-const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
-
-function walk(directory, out = []) {
-  if (!existsSync(directory)) return out;
-  for (const name of readdirSync(directory).sort()) {
-    if (name === "node_modules" || name.startsWith(".")) continue;
-    const full = path.join(directory, name);
-    if (statSync(full).isDirectory()) walk(full, out);
-    else if (SOURCE_EXTENSIONS.includes(path.extname(name))) out.push(full);
-  }
-  return out;
-}
-
-const rel = (file) => path.relative(ROOT, file).split(path.sep).join("/");
-
-function withoutComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/(^|[^:\\"'`])\/\/[^\n]*/gu, "$1");
-}
-
-/** Every module specifier a file loads: static imports and re-exports, dynamic import() and require(). */
-function specifiers(source) {
-  const code = withoutComments(source);
-  const found = [];
-  const patterns = [
-    /(?:^|[\s;])(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+?\s+from\s+)?["']([^"']+)["']/gu,
-    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/gu,
-    /\brequire\s*\(\s*["']([^"']+)["']\s*\)/gu,
-  ];
-  for (const pattern of patterns) for (const m of code.matchAll(pattern)) found.push(m[1]);
-  return found;
-}
-
-function resolveSpecifier(fromFile, specifier) {
-  let base;
-  if (specifier.startsWith("@/")) base = path.join(ROOT, specifier.slice(2));
-  else if (specifier.startsWith(".")) base = path.resolve(path.dirname(fromFile), specifier);
-  else return null; // a package or a built-in
-  const candidates = [base, ...SOURCE_EXTENSIONS.map((ext) => base + ext), ...SOURCE_EXTENSIONS.map((ext) => path.join(base, `index${ext}`))];
-  return candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile()) ?? null;
-}
-
 const isUnder = (file, directory) => rel(file).startsWith(`${directory}/`);
+/** Server code: lib/server/** until it has moved, and the server layers of src/ after that. */
+const isServerFile = (file) => isUnder(file, "lib/server") || SERVER_LAYERS.includes(placeOf(rel(file))?.layer);
 const isClientFile = (source) => /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/u.test(source);
 
-test("client code never imports lib/server/**, directly or through other modules", () => {
-  const sources = ["app", "components", "hooks", "lib"].flatMap((directory) => walk(path.join(ROOT, directory)));
+test("client code never imports server code, directly or through other modules", () => {
+  const sources = ["app", "components", "hooks", "lib", "src"].map((directory) => path.join(ROOT, directory))
+    .filter((directory) => existsSync(directory)).flatMap(walk);
   const clientFiles = sources.filter((file) => isClientFile(readFileSync(file, "utf8")));
   assert.ok(clientFiles.length >= 20, `only ${clientFiles.length} client files found`);
   const reached = new Set();
@@ -92,17 +55,17 @@ test("client code never imports lib/server/**, directly or through other modules
         if (!target || seen.has(target)) continue;
         seen.set(target, file);
         reached.add(rel(target));
-        if (isUnder(target, "lib/server")) {
+        if (isServerFile(target)) {
           const chain = [target];
           for (let at = file; at; at = seen.get(at)) chain.unshift(at);
-          assert.fail(`client import chain reaches lib/server: ${chain.map(rel).join(" -> ")}`);
+          assert.fail(`client import chain reaches server code: ${chain.map(rel).join(" -> ")}`);
         }
         queue.push(target);
       }
     }
   }
-  // The walk really follows imports (relative and @/ aliases) into lib/.
-  assert.ok([...reached].some((file) => file.startsWith("lib/")), "no lib/ module reached from client code");
+  // The walk really follows imports (relative, @/ and #src/) beyond the components.
+  assert.ok(reached.size >= 60, `only ${reached.size} files reached from client code`);
 });
 
 test("lib/verify/** never imports lib/server/**, next/* or server-only, and never reads process.env", () => {
@@ -115,7 +78,7 @@ test("lib/verify/** never imports lib/server/**, next/* or server-only, and neve
       assert.ok(specifier !== "next" && !specifier.startsWith("next/"), `${rel(file)} imports ${specifier}`);
       assert.ok(!specifier.startsWith("node:"), `${rel(file)} imports ${specifier}: lib/verify stays pure`);
       const target = resolveSpecifier(file, specifier);
-      if (target) assert.ok(!isUnder(target, "lib/server"), `${rel(file)} imports ${rel(target)}`);
+      if (target) assert.ok(!isServerFile(target), `${rel(file)} imports ${rel(target)}`);
     }
     assert.ok(!/\bprocess\s*\.\s*env\b/u.test(withoutComments(source)), `${rel(file)} reads process.env; take env as a parameter`);
   }

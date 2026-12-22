@@ -1,6 +1,6 @@
 import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,7 @@ import { validateHistory } from "../../lib/verify/facts.ts";
 import { REGISTRY_ENTRIES } from "../../lib/verify/registry/registry.generated.ts";
 import { calendarDate } from "../../lib/verify/temporal.ts";
 import { compiled, reviewedDraft, today } from "./authority-fixtures.mjs";
+import { walk } from "./helpers/source-tree.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const unreviewed = (id) => {
@@ -222,15 +223,9 @@ test("every published fact passes the validator with the real registry", () => {
 });
 
 test("no runtime code loads the review folder", () => {
-  const offenders = [];
-  const walk = (directory) => {
-    for (const item of readdirSync(directory, { withFileTypes: true })) {
-      const full = path.join(directory, item.name);
-      if (item.isDirectory()) walk(full);
-      else if (/\.(?:[cm]?[jt]sx?)$/u.test(item.name) &&
-        /data\/review|fact-drafts|registry-evidence/u.test(readFileSync(full, "utf8"))) offenders.push(full);
-    }
-  };
-  for (const folder of ["app", "components", "hooks", "lib"]) walk(path.join(ROOT, folder));
+  const folders = ["app", "components", "hooks", "lib", "src"].map((folder) => path.join(ROOT, folder)).filter((folder) => existsSync(folder));
+  const files = folders.flatMap(walk);
+  assert.ok(files.length >= 180, `only ${files.length} source files read`);
+  const offenders = files.filter((file) => /data\/review|fact-drafts|registry-evidence/u.test(readFileSync(file, "utf8")));
   assert.deepEqual(offenders, []);
 });

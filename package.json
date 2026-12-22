@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#ml-artifacts/*": "./ml/artifacts/*"
+  },
   "scripts": {
     "dev": "next dev",
     "dev:ml": "uv run --project ml python -m uvicorn rufact_ml.main:app --app-dir ml/src --reload --reload-dir ml/src --port 8000",
@@ -19,7 +23,7 @@
     "test:api": "node --test --experimental-strip-types tests/api-client.test.mjs",
     "test:verdict": "node --test --experimental-strip-types tests/verdict.test.mjs",
     "test:routing": "node --test --experimental-strip-types tests/analysis-routing.test.mjs",
-    "test:body": "node --test --experimental-strip-types tests/bounded-text.test.mjs",
+    "test:body": "node --test --experimental-strip-types tests/bounded-text.test.mjs tests/text-limit.test.mjs",
     "test:artwork": "node --test --experimental-strip-types tests/artwork-assets.test.mjs",
     "test:claims": "node --test --experimental-strip-types tests/claim-corrections.test.mjs tests/claim-marks.test.mjs tests/claim-cover.test.mjs tests/claim-validator.test.mjs tests/claim-statements.test.mjs tests/check-budget.test.mjs tests/evaluate-claims.test.mjs",
     "test:arithmetic": "node --test --experimental-strip-types tests/arithmetic.test.mjs",
