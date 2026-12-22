@@ -294,7 +294,7 @@ export async function POST(request: Request) {
     text: normalizedText, locale, topic, mlConfigured: Boolean(mlEndpoint),
     useGemini: typeof useGemini === "boolean" ? useGemini : undefined,
   }, {
-    requestMl: (text, stop) => mlEndpoint ? requestMlPrediction(mlEndpoint, text, AbortSignal.any([request.signal, stop]))
+    requestMl: text => mlEndpoint ? requestMlPrediction(mlEndpoint, text, request.signal)
       : Promise.resolve({ ok: false as const }),
     getAssessment: (text, outputLocale, inputLanguage, topic = "general") =>
       getRateLimitedGeminiAssessment(request, text, outputLocale, inputLanguage, topic, deadlineAt),

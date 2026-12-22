@@ -14,19 +14,19 @@ const translations = {
     sections: ["Tekshiruv usullari", "O‘zbek tili", "Rus tili modeli", "Ingliz tili modeli"],
     back: "Matn tekshiruviga qaytish",
     title: "RuFact tekshiruv tizimi haqida",
-    intro: "RuFact da’volarni internet manbalari bilan solishtiradi va aniqlangan ziddiyatlarni tushuntiradi. Rus va ingliz tillarida alohida statistik modellar qo‘shimcha signal beradi; o‘zbekcha matn faqat Tavily va Gemini orqali tekshiriladi. AI chat faqat RuFact’dan foydalanishga yordam beradi, faktlarni tekshirmaydi.",
+    intro: "RuFact da’volarni internet manbalari bilan solishtiradi va aniqlangan ziddiyatlarni tushuntiradi. Uchala tildagi matn bir xil qoidalar bo‘yicha tekshiriladi. Rus va ingliz tillari uchun matn uslubini baholaydigan alohida statistik modellar ham bor, lekin ular manbalar bo‘yicha xulosaga ta’sir qilmaydi. AI chat faqat RuFact’dan foydalanishga yordam beradi, faktlarni tekshirmaydi.",
   },
   ru: {
     sections: ["Способы проверки", "Узбекский язык", "Русская модель", "Английская модель"],
     back: "К проверке текста",
     title: "О системе проверки RuFact",
-    intro: "RuFact сопоставляет утверждения с интернет-источниками и объясняет найденные противоречия. Отдельные русская и английская статистические модели дают дополнительный сигнал; узбекский текст проверяется только через Tavily и Gemini. AI-чат лишь помогает пользоваться RuFact и не проверяет факты.",
+    intro: "RuFact сопоставляет утверждения с интернет-источниками и объясняет найденные противоречия. Тексты на всех трёх языках проверяются по одним правилам. Для русского и английского есть и отдельные статистические модели стиля, но на вывод по источникам они не влияют. AI-чат лишь помогает пользоваться RuFact и не проверяет факты.",
   },
   en: {
     sections: ["Verification methods", "Uzbek language", "Russian model", "English model"],
     back: "Back to text checking",
     title: "About the RuFact verification system",
-    intro: "RuFact compares claims with internet sources and explains detected contradictions. Separate Russian and English statistical models give an extra signal; Uzbek text is checked only through Tavily and Gemini. The AI chat only helps you use RuFact; it does not check facts.",
+    intro: "RuFact compares claims with internet sources and explains detected contradictions. Texts in all three languages are checked by the same rules. There are also separate statistical models of writing style for Russian and English, but they have no part in a source-based conclusion. The AI chat only helps you use RuFact; it does not check facts.",
   },
 } as const;
 

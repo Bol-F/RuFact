@@ -11,7 +11,7 @@ import type { TextLanguage } from "../../lib/text-language";
 import { resolveAnalysis } from "../../lib/server/analysis-routing";
 import { requestAnalysisAssessment } from "../../lib/server/analysis-search";
 import { DEFAULT_GEMINI_MODEL } from "../../lib/server/gemini-review-core";
-import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE } from "../../lib/server/uzbek-sources";
+import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_PREFERRED_DOMAINS, WIDER_SOURCE_GUIDANCE } from "../../lib/server/uzbek-sources";
 import { consumeMemoryLimit } from "../../lib/server/rate-limit";
 
 const LATIN_TEXT = "Bu xabar rost emas va uning manbasi yo‘q.";
@@ -130,13 +130,15 @@ test("Latin and Cyrillic Uzbek go directly through Tavily then Gemini in every o
         const [search, review] = providers.calls.slice(before);
         expect(search.headers.authorization).toBe(`Bearer ${FAKE_TAVILY_KEY}`);
         expect(search.body).toMatchObject({ query: text, language: "uz", filter_by_language: false });
-        // Uzbek official and news sites are preferred, in every interface language.
-        expect(search.body.include_domains).toEqual([...UZBEK_PREFERRED_DOMAINS]);
+        // The preferred sites follow from the subject, in every interface language: Uzbek ones for a claim about
+        // Uzbekistan, those and the international ones for a text that names no place.
+        const local = text !== LATIN_TEXT && text !== CYRILLIC_TEXT;
+        expect(search.body.include_domains).toEqual([...(local ? UZBEK_PREFERRED_DOMAINS : WIDER_PREFERRED_DOMAINS)]);
         expect(search.body.include_domains_mode).toBe("prefer");
         expect(review.headers["x-goog-api-key"]).toBe(FAKE_GEMINI_KEY);
         const languageInstruction = (review.body.systemInstruction as { parts: { text: string }[] }).parts[0].text;
         expect(languageInstruction).toContain(locale === "en" ? "in English" : locale === "ru" ? "in Russian" : "in Uzbek");
-        expect(languageInstruction).toContain(UZBEK_SOURCE_GUIDANCE);
+        expect(languageInstruction).toContain(local ? UZBEK_SOURCE_GUIDANCE : WIDER_SOURCE_GUIDANCE);
         if (result.geminiReview?.status === "complete") {
           expect(result.geminiReview.sources).toEqual([{ id: "source-1", title: "Deterministic primary source", url: "https://example.org/uzbek-routing-source" }]);
         }
@@ -231,7 +233,23 @@ test("the guarded source assessment denies an exhausted budget before contacting
   }
 });
 
-test("supported Russian and English content still calls ML regardless of interface locale", async () => {
+test("a Russian or English source check never calls ML and never falls back to its label", async () => {
+  for (const mode of ["complete", "search-limited", "gemini-limited"] as const) {
+    const providers = await fakeProviders(mode);
+    try {
+      for (const text of ["Сегодня в Москве открылся новый городской парк.", "A new public park opened in London today."]) {
+        const result = await resolveAnalysis({ text, locale: "uz", useGemini: true, mlConfigured: true }, providers.deps);
+        expect(result.meta?.engine).toBe("unavailable");
+        expect(getPublicVerdict(result).basis).toBe(mode === "complete" ? "sources" : "unavailable");
+      }
+      expect(providers.mlCalls()).toBe(0);
+    } finally {
+      await providers.close();
+    }
+  }
+});
+
+test("supported Russian and English content still calls ML when no source check is asked for, regardless of interface locale", async () => {
   const providers = await fakeProviders();
   try {
     for (const text of ["Сегодня в Москве открылся новый городской парк.", "A new public park opened in London today."]) {

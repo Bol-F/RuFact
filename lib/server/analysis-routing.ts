@@ -14,8 +14,7 @@ interface AnalysisRoutingInput {
 }
 
 interface AnalysisRoutingDependencies {
-  /** The signal stops a request whose answer is no longer needed. */
-  requestMl: (text: string, signal: AbortSignal) => Promise<{ ok: true; payload: AnalysisResponse } | { ok: false }>;
+  requestMl: (text: string) => Promise<{ ok: true; payload: AnalysisResponse } | { ok: false }>;
   // Production supplies the rate-limited, server-authenticated wrapper, not raw provider fetches.
   getAssessment: (text: string, locale: AppLocale, inputLanguage: TextLanguage, topic?: SearchTopic) => Promise<GeminiAssessment>;
 }
@@ -33,20 +32,13 @@ export async function resolveAnalysis(
   // Uzbek has no statistical model. Its verification path is always Tavily → Gemini,
   // including requests from older clients which still send useGemini:false.
   const needsSources = isUzbek || input.useGemini === true;
-  const canRunMl = input.mlConfigured && (inputLanguage === "ru" || inputLanguage === "en");
-  const mlStop = new AbortController();
-  const noMl = { ok: false as const };
-  const mlRequest = canRunMl ? dependencies.requestMl(input.text, mlStop.signal).catch(() => noMl) : Promise.resolve(noMl);
+  // The wording model rates style, not facts. It is asked only when the caller wants no source check: beside one its
+  // answer could be read as a verdict, and when that check failed it used to be the only label left.
+  const canRunMl = !needsSources && input.mlConfigured && (inputLanguage === "ru" || inputLanguage === "en");
+  const mlResult = canRunMl ? await dependencies.requestMl(input.text).catch(() => ({ ok: false as const })) : { ok: false as const };
   const assessment = needsSources ? await dependencies.getAssessment(input.text, input.locale, inputLanguage, input.topic ?? "general").catch(() => ({
     status: "unavailable" as const, provider: "gemini" as const, reason: "upstream-error" as const,
   })) : null;
-  // A finished source check is the answer. The statistical model only adds to it, so its answer is used if it is
-  // already here and is not waited for: a sleeping model server used to add up to 8 s. Without a finished source
-  // check it is all there is, so it is waited for as before.
-  const mlResult = assessment?.status === "complete"
-    ? await Promise.race([mlRequest, new Promise<typeof noMl>(resolve => { setTimeout(() => resolve(noMl), 0); })])
-    : await mlRequest;
-  mlStop.abort();
   const result: AnalysisResponse = mlResult.ok ? {
     ...mlResult.payload,
     meta: mlResult.payload.meta ? { ...mlResult.payload.meta, inputLanguage }
@@ -63,8 +55,8 @@ export async function resolveAnalysis(
       : undefined,
     geminiReview: assessment.status === "unavailable" ? assessment : {
       ...assessment,
-      agreesWithPrimary: result.label === "UNSURE" || assessment.label === "UNSURE" ? null
-        : result.label === assessment.label,
+      // Part of the public format from the time when a wording model answered beside the sources.
+      agreesWithPrimary: null,
     },
   };
 }

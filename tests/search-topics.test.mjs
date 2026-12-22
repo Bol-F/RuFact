@@ -107,10 +107,11 @@ test("analysis routing forwards topic to sources without rewriting text, changin
         return { status: "unavailable", provider: "gemini", reason: "no-search-results" };
       },
     };
+    // The wording model is not asked beside a source check, whatever the topic.
     await resolveAnalysis({ text, locale: "en", topic, useGemini: true, mlConfigured: true }, deps);
-    assert.equal(mlCalls, 1); assert.equal(sourceCalls, 1);
+    assert.equal(mlCalls, 0); assert.equal(sourceCalls, 1);
     await resolveAnalysis({ text: "2+2=4", locale: "en", topic, useGemini: true, mlConfigured: true }, deps);
-    assert.equal(mlCalls, 1); assert.equal(sourceCalls, 1);
+    assert.equal(mlCalls, 0); assert.equal(sourceCalls, 1);
   }
 });
 

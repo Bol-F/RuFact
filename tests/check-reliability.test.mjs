@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getPublicVerdict } from "../lib/api.ts";
 import { resolveAnalysis } from "../lib/server/analysis-routing.ts";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
@@ -85,23 +86,22 @@ const complete = { status: "complete", provider: "gemini", label: "REAL" };
 const mlAnswer = { ok: true, payload: { label: "FAKE", confidence: 0.9, signals: [], evidence: [], meta: { engine: "ml", engineVersion: "1", language: "en" } } };
 const route = (requestMl, getAssessment) => resolveAnalysis({ text: ENGLISH, locale: "en", useGemini: true, mlConfigured: true }, { requestMl, getAssessment });
 
-test("a finished source check does not wait for the statistical model and stops its request", async () => {
-  let stop;
-  const result = await route((_text, signal) => { stop = signal; return new Promise(() => {}); }, async () => complete);
-  assert.equal(result.geminiReview.status, "complete");
-  assert.equal(result.meta.engine, "unavailable");
-  assert.equal(result.meta.externalSourcesChecked, true);
-  assert.equal(stop.aborted, true);
-});
-
-test("the statistical model's answer is still used when it is ready, or when the source check failed", async () => {
-  const ready = await route(async () => mlAnswer, async () => complete);
-  assert.equal(ready.meta.engine, "ml");
-  assert.equal(ready.geminiReview.agreesWithPrimary, false);
-  const slow = () => new Promise(resolve => setTimeout(() => resolve(mlAnswer), 30));
-  const failed = await route(slow, async () => ({ status: "unavailable", provider: "gemini", reason: "timeout" }));
-  assert.equal(failed.meta.engine, "ml");
-  assert.equal(failed.geminiReview.reason, "timeout");
+test("the statistical model is never asked beside a source check, whether that check finishes or fails", async () => {
+  let asked = 0;
+  const ml = async () => { asked += 1; return mlAnswer; };
+  const finished = await route(ml, async () => complete);
+  assert.deepEqual([finished.geminiReview.status, finished.geminiReview.agreesWithPrimary, finished.meta.externalSourcesChecked], ["complete", null, true]);
+  const failed = await route(ml, async () => ({ status: "unavailable", provider: "gemini", reason: "timeout" }));
+  const broken = await route(ml, async () => { throw new Error("down"); });
+  assert.deepEqual([failed.geminiReview.reason, broken.geminiReview.reason], ["timeout", "upstream-error"]);
+  for (const result of [finished, failed, broken]) {
+    assert.deepEqual([result.label, result.confidence, result.meta.engine], ["UNSURE", 0, "unavailable"]);
+  }
+  assert.equal(getPublicVerdict(failed).basis, "unavailable", "A failed check is not replaced by a style guess");
+  assert.equal(asked, 0);
+  // Somebody who asks for no source check still gets it.
+  const only = await resolveAnalysis({ text: ENGLISH, locale: "en", useGemini: false, mlConfigured: true }, { requestMl: ml, getAssessment: async () => complete });
+  assert.deepEqual([only.meta.engine, asked], ["ml", 1]);
 });
 
 test("several false claims are looked at again in one request, each with its own question", async (t) => {
