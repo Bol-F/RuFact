@@ -9,7 +9,8 @@ const WRONG = "Sherdor madrasasi 1599-1636 yillarda qurilgan.";
 const RIGHT = "Sherdor madrasasi 1619-1636 yillarda qurilgan.";
 
 /** One claim, judged by a stand-in for Gemini that quotes the source and says what it is told to. */
-async function check({ text, inputLanguage = "uz", locale = "uz", assessment = "SUPPORTED", quote = "Sherdor madrasasi 1619-1636 yillarda qurilgan." }) {
+async function check({ text, inputLanguage = "uz", locale = "uz", assessment = "SUPPORTED", quote = "Sherdor madrasasi 1619-1636 yillarda qurilgan.",
+  page = { title: "Sherdor", url: "https://uz.wikipedia.org/wiki/Sherdor", content: SOURCE }, extra = [] }) {
   const reply = {
     label: assessment === "SUPPORTED" ? "REAL" : "FAKE", certainty: "high", coverage: "complete",
     explanation: "Barcha ma’lumotlar manbalar bilan to‘liq tasdiqlandi.",
@@ -21,7 +22,7 @@ async function check({ text, inputLanguage = "uz", locale = "uz", assessment = "
     text, locale, inputLanguage, tavilyApiKey: "tvly-test-only-key", geminiApiKey: "gemini-test-only-key",
     model: DEFAULT_GEMINI_MODEL, record: () => {},
     fetchImpl: async (input) => String(input).startsWith("https://api.tavily.com/")
-      ? Response.json({ query: "q", results: [{ title: "Sherdor", url: "https://uz.wikipedia.org/wiki/Sherdor", content: SOURCE }] })
+      ? Response.json({ query: "q", results: [page, ...extra] })
       : Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(reply) }] } }] }),
   });
 }
@@ -49,6 +50,40 @@ test("a claim whose years are all quoted stays supported", async () => {
   assert.equal(result.label, "REAL");
   assert.equal(result.certainty, "high");
   assert.equal(result.warningSigns.length, 1);
+});
+
+// News names the day and not the year. The page itself still says which year it is about.
+const NEWS = "27-oktabrda Oliy Majlis Qonunchilik palatasiga saylov bo‘lib o‘tdi.";
+const DATED = "O‘zbekistonda parlament saylovi 2024-yil 27-oktabrda bo‘lib o‘tdi.";
+const newsCheck = (page = {}, extra = []) => check({ text: DATED, quote: NEWS, extra,
+  page: { title: "Saylov", url: "https://kun.uz/news/saylov", content: `${NEWS} Natijalar e’lon qilindi.`, ...page } });
+
+test("a year the quoted source names in its text, title or address confirms a claim, but not as the most certain kind", async () => {
+  for (const [where, page] of [
+    ["text", { content: `${NEWS} [...] Bu 2024-yilgi asosiy siyosiy voqea bo‘ldi.` }],
+    ["title", { title: "2024-yilgi parlament saylovi" }],
+    ["address", { url: "https://kun.uz/news/2024/10/28/saylov" }],
+  ]) {
+    const result = await newsCheck(page);
+    assert.equal(result.claims[0].assessment, "SUPPORTED", where);
+    assert.equal(result.label, "REAL", where);
+    assert.equal(result.certainty, "medium", where);
+  }
+});
+
+test("a year that the quoted source does not name still takes the confirmation away", async () => {
+  const other = { title: "Boshqa sahifa", url: "https://gov.uz/oz/2024/reja", content: "2024-yil uchun reja tasdiqlandi va e’lon qilindi." };
+  for (const [why, page, extra] of [
+    ["no year anywhere", {}, []],
+    ["another year", { url: "https://kun.uz/news/2020/01/05/saylov" }, []],
+    ["part of a longer number", { url: "https://kun.uz/news/120245" }, []],
+    ["only in a source that is not quoted", {}, [other]],
+  ]) {
+    const result = await newsCheck(page, extra);
+    assert.equal(result.claims[0].assessment, "UNVERIFIED", why);
+    assert.equal(result.label, "UNSURE", why);
+    assert.match(result.claims[0].explanation, /2024/u, why);
+  }
 });
 
 test("the year rule leaves other verdicts and other languages as they were", async () => {

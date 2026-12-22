@@ -68,7 +68,7 @@ interface ReviewRequest {
   referenceIds?: readonly string[];
   /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
   wordingWarnings?: readonly string[];
-  /** A claim stays SUPPORTED only if every year in it is in a quoted passage. */
+  /** A claim stays SUPPORTED only if every year in it is named by a source it quotes. */
   checkYears?: boolean;
   /**
    * The last answer that will be asked for. A verdict with no passage behind it is then kept as
@@ -82,10 +82,17 @@ const yearsIn = (text: string) => new Set(text.match(/(?<!\d)(?:1\d{3}|20\d{2})(
 // A source may group digits: "1 500" or "1,500" is the "1500" of a claim.
 const ungrouped = (text: string) => text.replace(/(?<=\d)[ \u00a0\u202f.,](?=\d{3}(?!\d))/gu, "");
 
+/** Every year in the title, address and text of the sources these passages were taken from. */
+function yearsNamedBy(passages: readonly { sourceId: string }[], evidence: TavilyEvidence) {
+  const cited = new Set(passages.map(passage => passage.sourceId));
+  const words = evidence.sources.filter(source => cited.has(source.id)).map(source => `${source.title} ${source.url} ${source.content}`).join(" ");
+  return yearsIn(`${words} ${ungrouped(words)}`);
+}
+
 const yearNotQuoted: Record<AppLocale, (years: string) => string> = {
-  uz: years => `Keltirilgan manba parchalarida matndagi yil topilmadi: ${years}. Shuning uchun da’vo tasdiqlanmadi.`,
-  ru: years => `В цитатах из источников нет года из текста: ${years}. Поэтому утверждение не подтверждено.`,
-  en: years => `The quoted source passages do not contain the year from the text: ${years}. So the claim is not confirmed.`,
+  uz: years => `Keltirilgan manbalarda matndagi yil topilmadi: ${years}. Shuning uchun da’vo tasdiqlanmadi.`,
+  ru: years => `В процитированных источниках нет года из текста: ${years}. Поэтому утверждение не подтверждено.`,
+  en: years => `The quoted sources do not contain the year from the text: ${years}. So the claim is not confirmed.`,
 };
 
 const oppositeWords: Record<AppLocale, (claim: string, source: string) => string> = {
@@ -509,12 +516,17 @@ function parseAssessment(
     reversed ||= exactDate !== null || figure !== null;
 
     // Gemini has called a claim supported although its year was wrong, so the year must be in the
-    // words it quoted. This only ever takes a confirmation away.
+    // sources it quoted. This only ever takes a confirmation away.
     const words = cited.map(passage => passage.quote).join(" ");
     const quoted = yearsIn(`${words} ${ungrouped(words)}`);
-    const missing = checkYears && judged === "SUPPORTED"
+    const unquotedYears = checkYears && judged === "SUPPORTED"
       ? [...yearsIn(quote)].filter(year => !quoted.has(year))
       : [];
+    // News names the day and leaves out the year: "27 October", "this year". The year may then stand anywhere in
+    // the source the passage came from. A year that source never names still takes the confirmation away.
+    const named = unquotedYears.length ? yearsNamedBy(cited, evidence) : quoted;
+    const missing = unquotedYears.filter(year => !named.has(year));
+    mended ||= unquotedYears.length > 0 && !missing.length;
     // The same for a negation: "joylashmagan" is not confirmed by a passage that says "joylashgan".
     const opposite = checkYears && judged === "SUPPORTED" && !missing.length
       ? oppositeWord(quote, cited.map(passage => passage.quote))
