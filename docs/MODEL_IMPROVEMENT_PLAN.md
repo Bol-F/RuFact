@@ -181,6 +181,47 @@ of the second search's language, and the exam.
 A post stays "unsure" as a whole even when its claim is confirmed: every word outside a quoted claim must be known
 filler. That is decision 4 in section 8.
 
+### 2026-12-22, branch `feat/unified-engine` (not merged, not deployed)
+
+One engine and one set of evidence rules for Uzbek, Russian and English, used by the website, the bot and the v2 API
+(which stays off). Built and compared **offline on the saved answers**. Nothing in this table was asked live.
+
+| 49 development claims per language, saved answers | Right | Wrong | Unsure | No answer |
+| --- | --- | --- | --- | --- |
+| Uzbek | 44 (90%) | 0 | 2 | 3 |
+| Russian, with the second look's results of 21 December | 44 (90%) | 1 | 3 | 1 |
+| English, the same | 44 (90%) | 0 | 4 | 1 |
+
+One right English answer fewer than the branch before it (45), and nothing else changed. The year rule, now asked of
+English too, turned `v2-n009-en` to "unsure": the page quoted for it never names the year. The owner accepted this loss
+with the plan. The point of the work was one standard for three languages. What should raise the figures (the second
+search for Russian and English) still has to be measured live. The second look's answers of 21 December were not saved,
+so the table command shows Russian 45 right and 2 wrong, English 44 right and 3 wrong, before that step. Of the three
+Uzbek claims without an answer, two have no saved answer for a step the code now takes.
+
+| Change | What the saved answers and tests show |
+| --- | --- |
+| Year, day, number and negation rules for every language | Of 80 true claims given a changed number, 79 are stopped. Changed years: Uzbek 13 of 15, Russian 16 of 16, English 15 of 15. An added "not": Russian 2 of 2, English 5 of 7 |
+| Sites chosen by subject, not by language | Searched once for 25 claims (25 credits), not judged yet |
+| Second search for Russian and English | Unit tests only. Not measured |
+| "He said it" and "it is true" answered apart | Unit tests only. Not measured on real quotations |
+| Comparing two events field by field, outdated and misleading claims | Built, **switched off** (`compareEvents`) until it passes on saved evidence |
+| A page that calls the quoted sentence false | Changes none of about 460 saved answers. Tests in four scripts |
+| Official rate answered from the bank's table | Unit tests. No search credit, no model |
+| One credit ledger, a pause for a failing service | Unit tests, parallel requests included |
+| The wording model no longer runs beside a source check | It had become the only label left when sources failed |
+
+Measured and **not adopted**: "a law or an office holder needs the responsible body or two independent sources". It
+would have taken away 9 of 20 correct verdicts (Uzbek 3, Russian 2, English 4) and prevented none of the wrong ones.
+
+To measure live, within the approved limits (54 of 150 search credits left until 31 December, 200 model calls a day):
+
+1. judge the 25 claims already searched with sites by subject; if they lose answers, go back to sites by language;
+2. record the second look for Russian and English, and the three Uzbek claims whose server was overloaded;
+3. the second search for Russian and English, and claims taken from Uzbek pages (about 35 credits);
+4. real quotations, the event comparison, and 12 questions about recent news (about 15 credits);
+5. the exam, once, from 1 January: 158 unseen facts in Uzbek and 50 each in Russian and English (about 335 credits).
+
 ## 5. Next steps, in order
 
 ### Step 0 — Measure (no change a user sees)
@@ -212,8 +253,8 @@ lower the daily cap for that month, because production alone may use about 930.
 2. **Keep what is valid after the retry**: retry first; only on the last attempt turn one bad claim into
    "not confirmed" instead of losing all claims.
 3. **Numbers and dates, in shadow mode first**: extend the year rule to money, percent and day-month dates.
-   Fire only when both sides can be read and the source states a different value. Needs Russian and
-   English month tables (now in `lib/server/claim-dates.ts`).
+   Fire only when both sides can be read and the source states a different value. Done for all
+   languages on 2026-12-22 (`lib/verify/language/`).
 4. **Today's date** given to the judge as a parameter (so recordings stay comparable).
 5. **Second look at FAKE**, only if the measured flip rate is material and the Gemini limits allow it.
 6. **Stronger judge for "unsure with the fact in the snippets"**: compare flash-lite thinking levels and
@@ -227,12 +268,12 @@ lower the daily cap for that month, because production alone may use about 930.
    refused since 2026-12-22; raise the 1,500-character cut.
 3. **Source dates** from Tavily (not rechecked), kept on the server.
 4. **Uzbek query form**: test the typed script against the converted one.
-5. **Second search**: done on 2026-12-22. Item 1 (focused query) too.
+5. **Second search**: done on 2026-12-22, for all three languages. Item 1 (focused query) too.
 
 ### Step 3 — Speed and waste
 
-1. **Stop waiting for the wording model** when a source check was asked for. Saves 8 s minus the source
-   time (about 5 s) when the model server is asleep. Simpler option: do not call it at all then.
+1. **Stop waiting for the wording model** when a source check was asked for. Done on 2026-12-22: it is not called
+   at all then.
 2. **Count repeats** with a keyed hash kept at most 24 hours. Decide on a cache only after the count.
 3. **"Nothing to check" counter** (greeting only, link only). It only counts until the owner decides.
 
@@ -245,14 +286,13 @@ lower the daily cap for that month, because production alone may use about 930.
 3. **Then** run the signs inside the Vercel function, so the check does not wait for the sleeping server.
 4. **Language detection**: add "other language" answers. Stop rule: no real Uzbek text may be lost,
    above all Uzbek typed in Cyrillic.
-5. **Russian and English wording model**: keep as a style note with honest numbers, or stop calling it.
-   Owner decision.
+5. **Russian and English wording model**: decided on 2026-12-22. It is not called beside a source check; the code stays.
 
 ## 6. Limits per check (to keep the free plans safe)
 
 | Per check | On the branch | Ceiling for this plan |
 | --- | --- | --- |
-| Search credits | 1, or 2 for an Uzbek text without a verdict | 2, the second one charged to the daily budget |
+| Search credits | 0 for a calculation or an official rate, 1, or 2 for a text without a verdict | 2, the second one charged to the daily budget |
 | Gemini calls | 1, or 2 after a bad answer. With a second search also 1 or 2 to write the query and 1 or 2 to judge again | as today |
 | Time | 26 s budget inside a 30 s route | unchanged |
 
@@ -263,7 +303,7 @@ look at "false" is one short request to a scoring model for all false claims tog
 
 - No more true/false training from wording alone, in any language.
 - No large local model on the free model server: it has 512 MB and already uses about 232 MB.
-- No switch-on of the v5 pipeline before two people review the source list.
+- No second pipeline: v5 was retired on 2026-12-22 ([`V5_PROGRESS.md`](V5_PROGRESS.md)).
 - No refund of the daily unit after a call whose outcome is unknown: it would remove the cap exactly when
   the provider is failing.
 
@@ -273,7 +313,7 @@ look at "false" is one short request to a scoring model for all false claims tog
 2. May a result or search results be cached across users, and for how long? (Today: no, by design.)
 3. May a "nothing to check" gate skip the search for Uzbek text? (Today Uzbek always goes to search.)
 4. What should a long post say when every checked claim is supported? (Today: plain "unsure".)
-5. Keep or retire the Russian and English wording model?
+5. Keep or retire the Russian and English wording model? (Decided: not beside a source check.)
 6. Send the permission email to Factchecknet.uz (the only real Uzbek fact-check archive).
 7. Terms to read: Gemini free tier uses the text to improve Google products; Vercel Hobby and paid plans;
    LIAR and Taiga are research-only data. Not rechecked.
@@ -282,7 +322,7 @@ look at "false" is one short request to a scoring model for all false claims tog
 
 | Item | File | Needs approval |
 | --- | --- | --- |
-| Stop waiting for the wording model | `docs/SECURITY.md` (one sentence) | yes |
+| Stop waiting for the wording model | `docs/SECURITY.md` (one sentence) | approved and done |
 | Cache, "nothing to check" gate, counters | `docs/SECURITY.md` | yes |
 | Any refund of a budget unit | `lib/server/rate-limit.ts` | yes |
 

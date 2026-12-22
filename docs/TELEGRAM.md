@@ -43,7 +43,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - `/new` or **New conversation**: clear context and keep chat active.
 - `/stop` or **End chat**: clear context and return to fact-check mode. `/check`, with or without text, also exits chat mode.
 - `/uz`, `/ru`, `/en`: save the response language for 30 days. Initially the bot uses Telegram's supported language or Uzbek.
-- Send or forward a text message: check it against online sources. A forwarded message is checked even while AI chat is on, and chat stays on.
+- Send or forward a text message: check it against online sources. A forwarded message is checked even while AI chat is on, and chat stays on. "Today" and "yesterday" in it mean the day Telegram says the original was posted, not the day it was forwarded. A text that is only an official Central Bank rate is answered from the bank's table and uses none of the user's checks.
 - `/check your text`: explicit text check.
 - `/privacy`: explain third-party processing and temporary storage.
 - `/forget`: remove language preference, chat mode and conversation context.
@@ -52,6 +52,16 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - `/terms`: voluntary support, receipt-retention and payment-confirmation notice.
 
 Maximum input: 5000 characters (Telegram's own message limit also applies). Captions are analyzed as text; images, voice, and document contents are not extracted by the bot. Each reply links to the website for file uploads. Private chats only; group, bot and unsupported updates are acknowledged without checking content.
+
+## Reviewed channels
+
+A forwarded post is a source only when its channel's numeric ID is in the reviewed registry (`data/registry`). A name, a handle or a check mark is not enough, and a `t.me` link in search results never counts. No channel has an ID yet, so no post counts yet. To look one up for the two reviewers, with the bot's token in the environment:
+
+```bash
+npm run review:registry -- --channel-id uz.cbu
+```
+
+It asks Telegram's `getChat` only about handles that the institution's own site links to. It prints a proposal and changes nothing. The bot, the website and the v2 API share one engine; `TELEGRAM_VERIFY_V5` no longer exists.
 
 ## Delivery, limits and storage
 

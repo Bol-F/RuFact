@@ -4,8 +4,9 @@
 как устроены серверные маршруты Next.js, модули `lib/`, поиск источников, языковая
 маршрутизация и Python ML-сервис, какие у них контракты и что нельзя ломать.
 
-- Состояние кода: коммит `8f557d3` (декабрь 2026). Ссылки `path:line` верны для него.
-  Если строка уехала, ищите по имени символа рядом со ссылкой.
+- Ссылки `path:line` верны для коммита `8f557d3` (декабрь 2026). Разделы 1, 3.3, 3.5, 4, 6, 7 и 13
+  обновлены для ветки `feat/unified-engine` (22 декабря 2026), где проверка по источникам одна для
+  сайта, бота и API v2. Если строка уехала, ищите по имени символа рядом со ссылкой.
 - Каждое утверждение здесь сверено с кодом. Пометка **[не подтверждено]** значит, что
   проверить это без платных вызовов или продакшена нельзя.
 - Next.js в этом репозитории 16.3: перед изменением кода читайте
@@ -27,7 +28,8 @@
 2. Маршрут проверки текста выбирается по **языку содержимого**, а не по языку интерфейса:
    - узбекский (латиница и кириллица) → только Tavily → Gemini, без ML и без ML JWT. Исключение —
      выключенная по умолчанию проверка формулировок (раздел 12.6);
-   - русский и английский → ML-классификатор, плюс источники, если клиент их запросил;
+   - русский и английский → источники, если клиент их запросил, по тем же правилам, что и
+     узбекский. ML-классификатор стиля работает, только когда проверки по источникам не просили;
    - `unknown` (мало текста, другая письменность) → без ML, источники только по запросу;
    - целое арифметическое равенство → точное вычисление, никаких внешних вызовов.
 3. Главный вывод для пользователя строит одна функция `getPublicVerdict`
@@ -103,11 +105,10 @@ Telegram ───────POST /api/telegram/webhook▶
    ни интернет-бюджета (`analysis-routing.ts:28-29`).
 2. `detectTextLanguage(text)` (`analysis-routing.ts:30`).
 3. `needsSources = isUzbek || useGemini === true` (`:34`);
-   `canRunMl = mlConfigured && (язык ru или en)` (`:35`).
-4. ML и источники запускаются параллельно. Любое исключение превращается в «недоступно», а
-   не в выдуманный результат. Если проверка по источникам завершилась, ответ ML берётся,
-   только когда он уже готов: его не ждут, запрос отменяется, а `meta.engine` становится
-   `unavailable`. Если проверка по источникам не удалась, ML ждут, как раньше.
+   `canRunMl = !needsSources && mlConfigured && (язык ru или en)`.
+4. Рядом с проверкой по источникам ML не запускается: оценка стиля читалась бы как вердикт, а
+   когда источники были недоступны, она оставалась единственной меткой. Любое исключение
+   превращается в «недоступно», а не в выдуманный результат.
 5. Сборка ответа (`:43-62`):
    - ML успешен → его ответ плюс `meta.inputLanguage`;
    - ML не запускался или упал → `label: UNSURE`, `confidence: 0`, `signals: []`,
@@ -115,7 +116,7 @@ Telegram ───────POST /api/telegram/webhook▶
      `uzbek-source-only-v1` для узбекского или `no-statistical-model` для остальных;
    - если источники запрашивались: `meta.externalSourcesChecked` равен `true` только при
      `status: complete`; к ответу добавляется `geminiReview`;
-     `agreesWithPrimary` равен `null`, если любая сторона `UNSURE`, иначе совпадение меток.
+     `agreesWithPrimary` всегда `null` (поле осталось в публичном формате).
 
 ### 3.4 Вызов ML (`requestMlPrediction`, `app/api/analyze/route.ts:101`)
 
@@ -130,28 +131,57 @@ Telegram ───────POST /api/telegram/webhook▶
   `resolveAnalysis` не смотрит на код и текст ошибки: пользователь просто видит
   результат без статистического сигнала.
 
-### 3.5 Источники (`getRateLimitedGeminiAssessment`, `app/api/analyze/route.ts:167`)
+### 3.5 Источники (`checkSources`, `lib/server/source-check.ts`)
+
+Сайт и API v2 приходят сюда, бот делает те же шаги в `lib/server/telegram.ts`. Проверить текст
+другим способом или мимо лимитов нельзя.
 
 - Если провайдеры не настроены, `getGeminiAssessment` сразу возвращает
   `not-configured` или `search-not-configured` и бюджет не тратится (`:174-176`,
   `lib/server/gemini-review.ts:54-58`).
-- Иначе сначала интернет-лимит: на клиента, затем общий дневной бюджет
+- Затем `getTableAssessment`: если весь текст — официальный курс на день, ответ даёт таблица ЦБ
+  (раздел 6). Поиска нет, поэтому лимит проверок не тратится; общий лимит запросов уже пройден.
+- Иначе интернет-лимит: на клиента, затем общий дневной бюджет
   (`lib/server/rate-limit.ts:247-252`). Отказ даёт `search-error` (защита не настроена) или
-  `search-rate-limited` (`route.ts:178-180`). ML при этом всё равно отрабатывает.
-- Затем `requestAnalysisAssessment` (`lib/server/analysis-search.ts:40`): один поиск
-  Tavily, потом одна генерация Gemini. Поиск всегда завершается до Gemini.
+  `search-rate-limited` (`route.ts:178-180`).
+- Затем `requestAnalysisAssessment` (`lib/server/analysis-search.ts`) — единственное ядро проверки:
+
+  ```text
+  таблица отвечает сама? ── да ──▶ ответ без поиска и модели
+        │ нет
+  кредит (budget.ts) + сервис не на паузе (circuit.ts)
+        │
+  поиск Tavily  ┬ рядом: таблицы, проверенные акты (evidence/*)
+        │       │
+  судья Gemini ─▶ проверка кодом (claim-validator.ts) ─▶ второй взгляд на «ложно»
+        │
+  вердикта нет, есть время и кредит? ─▶ второй поиск на другом языке ─▶ судья ещё раз
+        │
+  публичный ответ + ClaimFinding для каждого утверждения (API v2, измерения)
+  ```
+- **Один учёт кредитов** (`lib/server/budget.ts`). `checkLedger` знает, сколько поисков можно
+  проверке: `fast` 0, `standard` 1, `deep` 2, и считает кредит до ожидания, чтобы два
+  одновременных вызова не взяли его дважды.
+- **Пауза для сломанного сервиса** (`lib/server/circuit.ts`). Три сбоя подряд за 5 минут → минуту
+  сервис не спрашивают, потом пробуют один раз. Поиск на паузе — это `search-error` без кредита;
+  вместо основной модели сразу отвечает запасная. Память процесса, о посетителях ничего не знает.
 
 ## 4. Правила маршрутизации
 
 | Вход (язык содержимого) | ML (FastAPI) | Tavily → Gemini | Язык поиска | Предпочтение узбекских сайтов | `engineVersion` без ML |
 | --- | --- | --- | --- | --- | --- |
 | Целое равенство (`2+2=5`) | нет | нет | — | — | `arithmetic-v1` (`engine: calculation`) |
-| `uz` (латиница/кириллица) | RU/EN — **никогда**; `/uz-check` только при `UZBEK_STYLE_CHECK=true` | **всегда**, даже при `useGemini: false` | `uz` | да | `uzbek-source-only-v1` |
-| `ru`, `en` | да, если задан `ML_API_URL` | только при `useGemini: true` | язык текста | нет (только тематические) | `no-statistical-model` |
-| `unknown` | нет | только при `useGemini: true` | язык интерфейса | да, если интерфейс `uz` | `no-statistical-model` |
+| `uz` (латиница/кириллица) | RU/EN — **никогда**; `/uz-check` только при `UZBEK_STYLE_CHECK=true` | **всегда**, даже при `useGemini: false` | `uz` | по теме | `uzbek-source-only-v1` |
+| `ru`, `en` | только без проверки по источникам и если задан `ML_API_URL` | только при `useGemini: true` | язык текста | по теме | `no-statistical-model` |
+| `unknown` | нет | только при `useGemini: true` | язык интерфейса | по теме | `no-statistical-model` |
 
-Источники кода: `lib/server/analysis-routing.ts:30-35`, `lib/server/analysis-search.ts:45`,
-`lib/server/uzbek-sources.ts:14-16`.
+**Сайты выбираются по предмету, а не по языку** (`evidenceRoute`, `lib/server/evidence/route.ts`).
+Текст только об Узбекистане (страна, город, ведомство из реестра, сумма в сумах) предпочитает
+узбекские сайты; всё остальное — узбекские и международные. Одно и то же утверждение на трёх
+языках получает одни и те же сайты.
+
+Источники кода: `lib/server/analysis-routing.ts`, `lib/server/analysis-search.ts`,
+`lib/server/evidence/route.ts`, `lib/server/uzbek-sources.ts`.
 
 Важные детали:
 
@@ -250,18 +280,17 @@ Telegram ───────POST /api/telegram/webhook▶
   600 символов, как раньше. Обычное утверждение ищется дословно. Это решает, что искать, а не
   что проверять: судья по-прежнему читает весь текст.
 - Домены: `include_domains` с `include_domains_mode: "prefer"`, то есть ранжирование, а
-  не фильтр. Широкий веб тоже ищется. Список собирается из
-  `preferredSourceDomains` (`lib/server/uzbek-sources.ts`: для узбекского `president.uz`,
-  `gov.uz`, `lex.uz`, `kun.uz`, `daryo.uz`, `cbu.uz`, `stat.uz`; для русского и английского
-  те же сайты плюс `un.org`, `who.int`, `worldbank.org`, `reuters.com`, `apnews.com`,
-  `bbc.com`) и тематических доменов
+  не фильтр. Широкий веб тоже ищется. Список собирается из `evidenceRoute`
+  (`lib/server/uzbek-sources.ts`: для темы об Узбекистане `president.uz`, `gov.uz`, `lex.uz`,
+  `kun.uz`, `daryo.uz`, `cbu.uz`, `stat.uz`; для остальных тем те же сайты плюс `un.org`,
+  `who.int`, `worldbank.org`, `reuters.com`, `apnews.com`, `bbc.com`) и тематических доменов
   (`lib/server/search-topic-policy.ts:5-12`) без дублей (`:23-26`).
 - Страницы, которые никогда не считаются доказательством (`lib/server/excluded-sources.ts`):
   соцсети, видеохостинги и мессенджеры (в том числе весь `t.me`, включая официальные каналы),
   хостинги наборов данных и фотостоки. Они уходят в `exclude_domains` и ещё раз отсеиваются
   при разборе ответа, поэтому не попадают ни в модель, ни в интерфейс, чат и бота. Список
   действует для любого языка и темы. Если кроме них ничего не нашлось, это
-  `no-search-results`. Конвейер v5 (`lib/server/verify/`) этот список не использует.
+  `no-search-results`.
 - Разбор ответа (`:71-106`): не больше 6 источников, заголовок до 240 символов, URL до
   2048, только HTTPS без логина и пароля (`safeSourceHref`, `lib/claim-evidence.ts:8`),
   дубликаты URL отбрасываются, фрагмент обрезается до 1500 символов. ID источников
@@ -269,10 +298,21 @@ Telegram ───────POST /api/telegram/webhook▶
 - Ошибки: 429/432/433 → `search-rate-limited` (`:151-153`); другой не-OK, неверный JSON,
   таймаут 8 с, ответ больше 256 000 байт → `search-error`; пусто → `no-search-results`.
 
-### Официальные таблицы
+### Источники рядом с поиском (`lib/server/evidence/`)
 
-`requestOfficialPages` (`lib/server/official-figures.ts`) читает рядом с поиском две открытые
-таблицы, без ключа и без кредита:
+У каждого поставщика один интерфейс, `EvidenceProvider` (`provider.ts`): `found`, `nothing` или
+`failed` с причиной. «Ничего не нашлось» и «не удалось прочитать» — разные ответы: о таблице,
+которую не открыли, пользователю говорится прямо. `askProviders` спрашивает всех сразу и не
+бросает исключений. Соцсети по-прежнему не доказательство: `t.me` в выдаче отбрасывается.
+
+**Проверенные акты** (`reviewed-facts.ts`): суммы из законов (минимальная зарплата, БРВ, пенсия),
+которые два человека сверили с самим актом. Файл `data/facts/histories.json` пуст, пока записи не
+утверждены, поэтому сейчас ничего не меняется. Судья получает сумму, действовавшую в день, о
+котором говорит текст, и предыдущую (`reviewedActsRule`). Порядок утверждения:
+`data/review/README.md`.
+
+**Официальные таблицы** (`lib/server/official-figures.ts`) — две открытые таблицы, без ключа и без
+кредита:
 
 - курс доллара, евро и рубля на день из архива Центрального банка (`cbu.uz`). Нужны слово о
   курсе, сум и одна валюта; год или месяц без числа, две даты и будущая дата не подходят;
@@ -287,6 +327,13 @@ Telegram ───────POST /api/telegram/webhook▶
 из ячеек таблицы, ссылка ведёт на сами данные. Таблицы хранятся в памяти процесса по валюте и
 дате (прошедший день 24 ч, сегодняшний 1 ч), и только если их удалось разобрать. Любая ошибка, таймаут 2,5 с или другой формат
 ничего не добавляют. Если поиск ничего не дал, судья отвечает по одной таблице.
+
+Текст, в котором нет **ничего, кроме** официального курса на день, таблица решает сама
+(`answerRate`, `rate-answer.ts`): одно число сравнивается с другим, без модели и без кредита.
+Каждое слово текста должно быть известно коду; «почти», «вырос до», «не», название банка, другая
+страна, минус или число за 100 долларов возвращают текст на обычный путь. Расхождение меньше 1 %
+тоже решает судья.
+
 Другие наборы комитета не взяты: большинство кончается 2022–2023 годом, а годовой индекс цен
 не совпадает с инфляцией, которую комитет объявлял.
 
@@ -317,9 +364,12 @@ Telegram ───────POST /api/telegram/webhook▶
   вопрос. Слова пользователя стоят только в данных, не в вопросе. Счётчик `second-judge`:
   `kept`, `withdrawn`, `unavailable`. Включается полем `secondJudge` запроса.
   Доступность этих моделей у провайдера здесь **[не подтверждена]**.
-- Второй поиск на другом языке (`lib/server/second-search.ts`). О многих событиях мало
-  страниц на узбекском, и верное утверждение оставалось «не подтверждено». Поэтому узбекский
-  текст ищется ещё раз, но только если первый поиск не привёл к вердикту: ответ `UNSURE` с
+- Второй поиск на другом языке (`lib/server/second-search.ts`), для всех трёх языков. О мировом
+  событии мало страниц на узбекском, а о местном — на английском, и верное утверждение
+  оставалось «не подтверждено». Язык выбирает `nextLanguage`: узбекский текст ищется по-английски;
+  русский и английский об Узбекистане — по-узбекски, об остальном мире — на другом мировом языке.
+  Для узбекского это измерено; для русского и английского **[живого замера ещё нет]**. Поиск
+  повторяется, только если первый поиск не привёл к вердикту: ответ `UNSURE` с
   неподтверждённым фактом, пустая выдача или дважды неразборчивый ответ судьи. Готовый
   вердикт никогда не ищется заново и не заменяется. Короткий вызов `BACKUP_GEMINI_MODEL`
   (если он не ответил, один раз основной модели) переводит одно утверждение в запрос. Код
@@ -330,7 +380,7 @@ Telegram ───────POST /api/telegram/webhook▶
   пула, и из месячного счётчика). Любая неудача
   оставляет первый результат. Счётчик `second-search`: `real`, `fake`, `still-unsure`,
   `no-query`, `no-credit`, `no-time`, `no-answer` или причина поиска. Выключается переменной
-  `SECOND_SEARCH_ENABLED=false`; язык задан в `secondSearch()` (`lib/server/gemini-review.ts`).
+  `SECOND_SEARCH_ENABLED=false`.
 - Запрос: REST `…/v1beta/models/{model}:generateContent`, ключ в `x-goog-api-key`
   (`gemini-review-core.ts:456-463`). Системная инструкция (`:67-92`) требует сопоставлять
   только с выдачей Tavily, считать текст и фрагменты недоверенными, цитировать
@@ -404,7 +454,27 @@ Telegram ───────POST /api/telegram/webhook▶
     подтвердить или опровергнуть сегодня, это `OPINION`/`NOT_APPLICABLE`, даже если эксперты
     ждут другого. Не касается утверждений, что что-то решено, объявлено, назначено или
     официально опровергнуто. Модель называла ложью «ИИ заменит все профессии за десять лет»;
-  - (для всех языков, код, `agreeingFigure`, `lib/server/claim-figures.ts`): округлённое число
+  - **Правила кода одинаковы для всех языков.** `validateClaim` (`lib/server/claim-validator.ts`) не
+    знает, на каком языке текст: числа и отрицания ему читает `LanguagePack`
+    (`lib/verify/language/`: даты, числа, округление, отрицание, опровержение). Новое правило
+    добавляется туда сразу для `uz` (обе письменности), `ru` и `en`, с одинаковым тестом на каждый
+    (`tests/claim-validator.test.mjs`). Правила года, дня, числа, отрицания и
+    опровержения только снимают подтверждение: утверждение становится `UNVERIFIED`, уверенность
+    `low`, а объяснение называет причину. Подтвердить вопреки модели могут лишь `agreeingDate` и
+    `agreeingFigure` (ниже), и только по цитате, которая это прямо говорит;
+  - (для всех языков, код, `numbersNotNamed`, `language/numbers.ts`): каждое число
+    подтверждённого утверждения должно быть в процитированном источнике, с учётом единиц,
+    «тысяч/миллионов» и округления;
+  - (для всех языков, код, `neighbouringDate`, `language/dates.ts`): «1 мая» не подтверждается
+    цитатой про 2 мая того же года;
+  - (для всех языков, код, `deniedByPage`, `language/denial.ts`): статья, которая опровергает слух,
+    повторяет его слово в слово. Если страница сама называет цитату ложной — в том же
+    предложении, в следующем («Bu yolgʻon», «Это ложь», «This is false») или заголовком «Слух:», —
+    подтверждение снимается. «Обвинён в даче ложных показаний» правило не трогает;
+  - (для всех языков, `STATEMENT_RULE`, `lib/verify/finding.ts`): «министр сказал, что…» — два
+    вопроса: говорил ли он это и верно ли сказанное. Подтверждается только то, на что ответили
+    оба раза «да». Ответ «говорил» называется в объяснении и никогда не выдаётся за правду;
+  - (для всех языков, код, `agreeingFigure`, `lib/verify/language/figures.ts`): округлённое число
     не противоречит точному. Если модель назвала утверждение ложным, а её исправление — то же
     предложение, где одно число записано коротко («448,9 ming» вместо «448,978»), и это число
     есть в показанной цитате, опровержение снимается. Источник точнее утверждения — `SUPPORTED`;
@@ -412,9 +482,9 @@ Telegram ───────POST /api/telegram/webhook▶
     Одна сторона обязана иметь слово «тысяч/миллионов/миллиардов», расхождение не больше 1 %.
     Два обычных числа (годы, высоты, проценты) и числа-пределы («меньше», «больше») правило не
     трогает. Просьба в инструкции модели на том же утверждении не помогла (2026-12-21);
-  - (только узбекский, код, `oppositeWord`, `lib/server/claim-negation.ts`): если модель
+  - (для всех языков, код, `oppositeWord`, `lib/verify/language/negation.ts`): если модель
     назвала утверждение `SUPPORTED`, а слово утверждения и слово цитаты отличаются только
-    отрицанием `-ma-`/`-ма-` и стоят в одном месте предложения (общее соседнее слово:
+    отрицанием (`-ma-`/`-ма-`, «не», `not`) и стоят в одном месте предложения (общее соседнее слово:
     «oila joylashmagan alohida» и «oila joylashgan alohida»), утверждение становится
     `UNVERIFIED`. Правило только снимает подтверждение и никогда не называет утверждение
     ложным. Найдено на измерении 2026-12-21: модель подтвердила предложение с вставленным
@@ -438,8 +508,8 @@ Telegram ───────POST /api/telegram/webhook▶
     200 с контактом, не больше трёх одновременно. Контакт задаёт владелец в
     `RUFACT_REFERENCE_CONTACT` (https-адрес или почта); без него сервис себя не называет.
     После ответа 429 Википедию не спрашивают, пока не пройдёт названное ею время. Это
-    работает, только если вызывающий код передал `referenceLookup`. `lib/server/gemini-review.ts`
-    его не передаёт: слова запроса ушли бы новому получателю (Wikimedia), а тексты сайта о
+    работает, только если вызывающий код добавил её в `providers`. `lib/server/gemini-review.ts`
+    её не добавляет: слова запроса ушли бы новому получателю (Wikimedia), а тексты сайта о
     приватности называют только Tavily и Google Gemini. Включить на сайте — решение владельца
     (нужны правки этих текстов и `docs/SECURITY.md`). Сейчас его вызывает только
     `scripts/evaluate-claims.mjs` с `--reference`;
@@ -447,7 +517,7 @@ Telegram ───────POST /api/telegram/webhook▶
     утверждения и согласен с ним («30 апреля» при «в апреле») означает `SUPPORTED`, а не
     противоречие; другой год, месяц или день остаются противоречием. Это просьба к модели,
     и она её иногда не выполняет (проверка на сайте 2026-12-20), поэтому есть проверка кода;
-  - (для всех языков, код, `agreeingDate`, `lib/server/claim-dates.ts`): если модель назвала
+  - (для всех языков, код, `agreeingDate`, `lib/verify/language/dates.ts`): если модель назвала
     утверждение `CONTRADICTED`, а её собственное исправление — это то же утверждение, в
     котором изменена только дата на более точную (тот же год, тот же месяц, добавлен месяц
     или день), и эта дата есть в процитированном фрагменте, утверждение становится
@@ -459,7 +529,7 @@ Telegram ───────POST /api/telegram/webhook▶
     `2023-yilgacha`, since/before/until) никогда не считается «более точной»: «до 30 апреля
     2023» не делает верным «до 2023».
     Даты читаются на узбекском (латиница и кириллица), русском и английском;
-  - **только для узбекского текста** (`checkYears`): утверждение остаётся `SUPPORTED`, лишь
+  - (для всех языков, код, правило года в `claim-validator.ts`): утверждение остаётся `SUPPORTED`, лишь
     если каждый год (1000–2099, цифрами) из него назван источником, который процитирован
     (число с разделителем разрядов, «1 500» или «1,500», считается тем же «1500»). Год может
     стоять в самой цитате или в другом месте текста, в заголовке или в адресе этого же
@@ -609,13 +679,16 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | `INTERNET_RATE_LIMIT_MAX_REQUESTS`, `INTERNET_RATE_LIMIT_WINDOW_SECONDS` | `rate-limit.ts:70-80` | Tavily/Gemini на клиента: 5 за 300 с |
 | `INTERNET_DAILY_MAX_REQUESTS` | `rate-limit.ts:82-89` | общий бюджет Tavily/Gemini: 30 в сутки |
 | `INTERNET_MONTHLY_MAX_CREDITS` | `rate-limit.ts` (`reserveMonthlyCredit`) | кредиты поиска на календарный месяц для сайта и бота вместе, платные проверки тоже: 950 |
-| `SECOND_SEARCH_ENABLED` | `gemini-review.ts` (`secondSearch`) | второй поиск для узбекских текстов без вердикта: включён, пока не `false` |
+| `SECOND_SEARCH_ENABLED` | `gemini-review.ts` (`secondSearchOn`) | второй поиск для текстов без вердикта, на любом языке: включён, пока не `false` |
 | `CHAT_RATE_LIMIT_MAX_REQUESTS`, `CHAT_RATE_LIMIT_WINDOW_SECONDS`, `CHAT_DAILY_MAX_REQUESTS` | `rate-limit.ts` (`rateLimitChatRequest`) | чат: 5 за 300 с на клиента, 100 в сутки на всех |
 | `SUPPORT_STARS_ENABLED`, `SUPPORT_CONTACT_URL` | `support-core.ts:141-155` | Stars выключены по умолчанию |
 | `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:43-54` | 5 за 600 с, 100 в сутки |
 | `SUPPORT_WALLET_ENABLED` | — | зарезервирована, ничего не включает (`walletEnabled: false`, `support-core.ts:152`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | `telegram/webhook/route.ts:11-12` | бот и секрет вебхука |
 | `TELEGRAM_WEB_APP_URL` | `lib/server/telegram.ts:102` | HTTPS-ссылка на сайт в кнопках бота |
+| `TELEGRAM_FORWARD_ORIGIN_ENABLED` | `lib/server/telegram.ts` (`telegramForwardPolicy`) | только `true` показывает, из какого проверенного канала переслан пост; выключено |
+| `VERIFY_V5_ENABLED` | `lib/verify/flags.ts` | только `true` включает `/api/v2/check`; в production не включается никогда |
+| `VERIFY_RESULT_TTL_SECONDS` | `lib/verify/flags.ts` | сколько хранится результат v2: 3600 (от 60 до 86 400) |
 | `NODE_ENV` | `rate-limit.ts:125`, `:227` | `production` включает fail-closed |
 
 **FastAPI:**
@@ -796,17 +869,21 @@ npm run train:ml:en   # uv run --project ml rufact-train-en
    «проверка недоступна», а не довод за или против. Клиент отклоняет `UNSURE` с
    процентом (`lib/api.ts:596-599`). Тесты: `tests/analysis-routing.test.mjs:136`,
    `tests/verdict.test.mjs:64`, `:151`.
-3. **ML-оценка не выдаётся за проверенный факт.** Источники ведут главный вывод
+3. **ML-оценка не выдаётся за проверенный факт** и не запускается рядом с проверкой по
+   источникам. Источники ведут главный вывод
    (`getPublicVerdict`, `lib/api.ts:79-103`); проценты и сырые метки не показываются
    (`describeVerdict`). Не повышайте `confidence` искусственно и не показывайте ML-процент
    для источников. Тесты: `tests/verdict.test.mjs:25`, `:38`, `:80`, `:98`.
 4. **Нельзя подставлять модель чужого языка.** Ни русская, ни английская модель не
    оценивает узбекский или неизвестный текст; FastAPI отвечает 422.
    Тест: `ml/tests/test_api.py:172`.
-5. **Узбекский приоритет.** `uz` — язык по умолчанию и первый в списках; узбекские сайты
+5. **Одни правила для трёх языков.** Правило доказательств, которое действует только для одного
+   языка, не принимается: оно живёт в `lib/verify/language/` и проверяется на `uz`, `uz-cyrl`,
+   `ru` и `en`. Второго конвейера проверки нет: сайт, бот и API v2 вызывают одно ядро.
+   `uz` остаётся языком по умолчанию и первым в списках; узбекские сайты
    — предпочтение ранжирования (`prefer`), а не фильтр и не доказательство. Не добавляйте
    весь `t.me` (`lib/server/uzbek-sources.ts:1-4`). Тест:
-   `tests/analysis-search.test.mjs:38`.
+   `tests/verify/routing.test.mjs`.
 6. **Контракт v4 строгий.** URL только из Tavily, цитаты дословные, метку вычисляет
    сервер, лишние поля отклоняют ответ. При изменении схемы меняйте сервер
    (`gemini-review-core.ts`), клиентскую проверку (`lib/api.ts:316`) и
@@ -891,8 +968,8 @@ answer is sent (`after` from `next/server`), so they neither delay an answer nor
 the function is frozen. Two kinds:
 
 - counts, summed milliseconds and duration buckets per stage and outcome: `search`, `gemini`,
-  `official` (an official table was read), `second-judge`, `second-search`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
-  for example `web-uz-cyrl-unsure`;
+  `official` (what each table or reviewed act answered: `cbu-rate-found`, `population-timeout`), `second-judge`, `second-search`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
+  for example `web-uz-cyrl-unsure` (`api` for the v2 API);
 - amounts: `credits` per language, `tokens-in` and `tokens-out` for the main and the backup model,
   `refused` with the parser's reason (`claim-quote`, `passage`, ...), and `coverage`.
 
@@ -947,7 +1024,13 @@ Choose claims with `--split dev|exam` and `--lang uz|ru|en`.
   keeps the new Gemini answers beside the same search results. Without `--judge` or `--second-live` a replay is
   offline: any network call stops it. `--second` replays the scoring model's saved answers; a tape recorded before
   2026-12-22 has none, so its "false" rows are marked `exhausted` unless `--second-live` asks the model now.
-- `replay ... --again ru|en` adds the second search of an Uzbek claim. The first round comes from the tape, so two
+- `baseline [--before <tape>]` works offline and prints one table for all three languages from the saved answers. With
+  `--before` it also lists, claim by claim, what a change made right or wrong. Run it before every commit that touches
+  the check.
+- `replay ... --events` asks the judge to compare actor, action, place, date and number one by one and to name an
+  outdated or misleading claim. It is measured only here: the site does not ask for it yet (`compareEvents`).
+- `replay ... --again auto|uz|ru|en` adds the second search of a claim without a verdict; `auto` picks the language as
+  the site does. The first round comes from the tape, so two
   languages are compared on the same first answers. `--again-live` asks the second round now (up to one credit a
   claim, needs `--limit`); with `--hand` it uses the claim's own wording in that language and the pages already saved
   for it (no credit). The new tape keeps the second round under `again`, and a later replay needs no network.
@@ -971,8 +1054,7 @@ The model page (`/model`) quotes the measured accuracy of the whole check (26 of
 the e2e tests read it. These figures are typed in by hand: when a later measurement replaces them, change both
 components and `tests/e2e/rufact.spec.ts` together.
 
-The live path is the Uzbek production path. Russian and English checks also pass through the ML classifier in production;
-the script does not call it. The set measures the check on common facts, so it shows failures but cannot show that a
+The script runs the production path of all three languages. The set measures the check on common facts, so it shows failures but cannot show that a
 language is good on real news.
 
 ### First live run (2026-12-19)

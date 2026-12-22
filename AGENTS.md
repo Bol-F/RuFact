@@ -13,6 +13,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Before you change the server routes (`app/api/*`), `lib/server/*`, the language routing
 (`lib/text-language*.ts`) or the Python ML service in `ml/`, read
 [`docs/BACKEND_AND_ML.md`](docs/BACKEND_AND_ML.md). It covers the request flow, the routing
-rules (Uzbek goes only through Tavily and Gemini with no ML, Russian and English go to the ML
-classifier, `unknown` gets no ML), the contracts, the invariants you must not break, and how
+rules (one source check with the same evidence rules for Uzbek, Russian and English; the ML
+classifier rates style only when a Russian or English client asks for no source check, and never
+Uzbek), the contracts, the invariants you must not break, and how
 to run, test and retrain.
