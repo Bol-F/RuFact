@@ -104,8 +104,10 @@ Telegram ───────POST /api/telegram/webhook▶
 2. `detectTextLanguage(text)` (`analysis-routing.ts:30`).
 3. `needsSources = isUzbek || useGemini === true` (`:34`);
    `canRunMl = mlConfigured && (язык ru или en)` (`:35`).
-4. ML и источники запускаются параллельно через `Promise.all` (`:36-42`). Любое
-   исключение превращается в «недоступно», а не в выдуманный результат.
+4. ML и источники запускаются параллельно. Любое исключение превращается в «недоступно», а
+   не в выдуманный результат. Если проверка по источникам завершилась, ответ ML берётся,
+   только когда он уже готов: его не ждут, запрос отменяется, а `meta.engine` становится
+   `unavailable`. Если проверка по источникам не удалась, ML ждут, как раньше.
 5. Сборка ответа (`:43-62`):
    - ML успешен → его ответ плюс `meta.inputLanguage`;
    - ML не запускался или упал → `label: UNSURE`, `confidence: 0`, `signals: []`,
@@ -282,7 +284,9 @@ Telegram ───────POST /api/telegram/webhook▶
   противоречит ли ему выдача. Доля «contradict» меньше 0,2 → утверждение становится
   `UNVERIFIED`, замена не публикуется, цитаты остаются, уверенность `low`
   (`withdrawContradictions`). Модель может только снять «ложно», никогда не ставит вердикт.
-  Нет ответа, лимит или 4 с прошли → остаётся решение судьи. Счётчик `second-judge`:
+  Нет ответа, лимит или 4 с прошли → остаётся решение судьи. Несколько таких утверждений
+  спрашиваются одним запросом: выдача отправляется один раз, на каждое утверждение свой
+  вопрос. Слова пользователя стоят только в данных, не в вопросе. Счётчик `second-judge`:
   `kept`, `withdrawn`, `unavailable`. Включается полем `secondJudge` запроса.
   Доступность этих моделей у провайдера здесь **[не подтверждена]**.
 - Запрос: REST `…/v1beta/models/{model}:generateContent`, ключ в `x-goog-api-key`
@@ -562,6 +566,8 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | `EXTRACT_RATE_LIMIT_MAX_REQUESTS`, `EXTRACT_RATE_LIMIT_WINDOW_SECONDS` | `rate-limit.ts:58-68` | файлы: 4 за 60 с |
 | `INTERNET_RATE_LIMIT_MAX_REQUESTS`, `INTERNET_RATE_LIMIT_WINDOW_SECONDS` | `rate-limit.ts:70-80` | Tavily/Gemini на клиента: 5 за 300 с |
 | `INTERNET_DAILY_MAX_REQUESTS` | `rate-limit.ts:82-89` | общий бюджет Tavily/Gemini: 30 в сутки |
+| `INTERNET_MONTHLY_MAX_CREDITS` | `rate-limit.ts` (`reserveMonthlyCredit`) | кредиты поиска на календарный месяц для сайта и бота вместе, платные проверки тоже: 950 |
+| `CHAT_RATE_LIMIT_MAX_REQUESTS`, `CHAT_RATE_LIMIT_WINDOW_SECONDS`, `CHAT_DAILY_MAX_REQUESTS` | `rate-limit.ts` (`rateLimitChatRequest`) | чат: 5 за 300 с на клиента, 100 в сутки на всех |
 | `SUPPORT_STARS_ENABLED`, `SUPPORT_CONTACT_URL` | `support-core.ts:141-155` | Stars выключены по умолчанию |
 | `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:43-54` | 5 за 600 с, 100 в сутки |
 | `SUPPORT_WALLET_ENABLED` | — | зарезервирована, ничего не включает (`walletEnabled: false`, `support-core.ts:152`) |
@@ -836,12 +842,25 @@ npm run dev:ml     # FastAPI на :8000, читает .env.local
 
 ## Check timing counters
 
-`lib/server/telemetry.ts` records, best effort and without awaiting, one Redis hash per day
-(`<namespace>:telemetry:<YYYY-MM-DD>`, kept 35 days) with counts, summed milliseconds and
-duration buckets per stage (`search`, `gemini`) and outcome (`ok` or an unavailable reason).
-It never stores text, queries, quotes, URLs, tokens or addresses. Read it locally with
-`node --env-file=.env.local scripts/read-telemetry.mjs [days]`. The Gemini call gets the time
-the search left of a 26 s budget (8 to 24 s) instead of a fixed 15 s (`geminiTimeoutFor`).
+`lib/server/telemetry.ts` keeps one Redis hash per day (`<namespace>:telemetry:<YYYY-MM-DD>`,
+kept 35 days). The counters of a check are collected in memory and written together after the
+answer is sent (`after` from `next/server`), so they neither delay an answer nor get lost when
+the function is frozen. Two kinds:
+
+- counts, summed milliseconds and duration buckets per stage and outcome: `search`, `gemini`,
+  `second-judge`, and `check` for the whole check, whose outcome is `<web|bot>-<language>-<verdict>`,
+  for example `web-uz-cyrl-unsure`;
+- amounts: `credits` per language, `tokens-in` and `tokens-out` for the main and the backup model,
+  `refused` with the parser's reason (`claim-quote`, `passage`, ...), and `coverage`.
+
+It never stores text, queries, quotes, URLs, keys or addresses. Read it locally with
+`node --env-file=.env.local scripts/read-telemetry.mjs [days]`.
+
+One deadline covers the whole check. `app/api/analyze/route.ts` sets it when the request arrives
+(27 s; the function is cut at 30 s) and the bot sets 24.5 s. Slow guards before the search shorten
+the check: under 6 s left no search is made, under 3 s left no model is asked, and a retry needs
+8 s. Within it the Gemini call gets the time the search left of a 26 s budget (8 to 24 s,
+`geminiTimeoutFor`).
 
 ## Labelled claim set and scorer
 

@@ -26,7 +26,7 @@ A model can still make a mistake: it may answer a fact question as if it were ab
 
 The chat needs `GEMINI_REVIEW_ENABLED=true` and the server-only `GEMINI_API_KEY`; it does not need `TAVILY_API_KEY`. Production also requires Redis REST credentials and `RATE_LIMIT_HASH_SECRET`. Telegram uses its existing token and webhook secret. Never expose secrets with `NEXT_PUBLIC_`.
 
-The first model asked is `gemini-3.1-flash-lite` (`BACKUP_GEMINI_MODEL`), so that chatting does not use up the main model's daily requests for checks. If it fails or takes longer than 12 seconds, the configured `GEMINI_MODEL` is asked once. Free limits are counted per model and per Google project. The model request still counts towards the existing per-client and daily limits in `lib/server/rate-limit.ts` (by default 5 per 5 minutes and 30 a day for the website and the bot together); local answers do not.
+The first model asked is `gemini-3.1-flash-lite` (`BACKUP_GEMINI_MODEL`), so that chatting does not use up the main model's daily requests for checks. If it fails or takes longer than 12 seconds, the configured `GEMINI_MODEL` is asked once. Free limits are counted per model and per Google project. A model request counts towards the chat's own limits in `lib/server/rate-limit.ts` (`CHAT_RATE_LIMIT_MAX_REQUESTS`, by default 5 per 5 minutes per client, and `CHAT_DAILY_MAX_REQUESTS`, 100 a day for the website and the bot together); local answers do not. The chat makes no web search, so it takes nothing from the source checks.
 
 ## Data and safety
 

@@ -29,8 +29,11 @@ for (const [field, value] of totals) {
 }
 const all = new Map();
 for (const [key, e] of stages) all.set(key.split(":")[0], (all.get(key.split(":")[0]) ?? 0) + e.n);
+// These count an amount (credits, tokens, refused answers), so a mean duration would say nothing.
+const AMOUNTS = new Set(["credits", "tokens-in", "tokens-out", "refused", "coverage"]);
 console.log(`last ${days} day(s)`);
 for (const [key, e] of [...stages].sort()) {
   const share = ((e.n / all.get(key.split(":")[0])) * 100).toFixed(1);
+  if (AMOUNTS.has(key.split(":")[0])) { console.log(`${key.padEnd(28)} total=${e.n} share=${share}%`); continue; }
   console.log(`${key.padEnd(28)} n=${String(e.n).padStart(5)} share=${share}% mean=${e.n ? Math.round(e.ms / e.n) : 0}ms`, JSON.stringify(e.buckets));
 }

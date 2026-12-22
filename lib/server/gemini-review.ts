@@ -1,5 +1,7 @@
 import "server-only";
 
+import { after } from "next/server";
+
 import type { GeminiReviewUnavailable } from "../gemini-review";
 import {
   BACKUP_GEMINI_MODEL,
@@ -7,6 +9,8 @@ import {
   type GeminiAssessment,
 } from "./gemini-review-core";
 import { requestAnalysisAssessment } from "./analysis-search";
+import { reserveMonthlyCredit } from "./rate-limit";
+import { languageLabel, telemetryBatch } from "./telemetry";
 import { requestUzbekWarnings } from "./uzbek-style-core";
 import type { AppLocale } from "../i18n";
 import { detectTextLanguage, type TextLanguage } from "../text-language";
@@ -54,12 +58,28 @@ export function isGeminiReviewConfigured() {
   return isGeminiConfigured() && Boolean(process.env.TAVILY_API_KEY?.trim());
 }
 
+/** Writes the counters once the answer is out. Outside a request there is no "after", so they are written at once. */
+function afterAnswer(work: () => Promise<void>) {
+  try {
+    after(work);
+  } catch {
+    void work();
+  }
+}
+
+export interface AssessmentOptions {
+  /** On the `performance.now()` clock: when this check has to be over, counted from the arrival of the request. */
+  deadlineAt?: number;
+  route?: "web" | "bot";
+}
+
 export async function getGeminiAssessment(
   text: string,
   locale: AppLocale = "uz",
   signal?: AbortSignal,
   inputLanguage: TextLanguage = detectTextLanguage(text),
   topic: SearchTopic = "general",
+  { deadlineAt, route = "web" }: AssessmentOptions = {},
 ): Promise<GeminiAssessment> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!isEnabled() || !apiKey) return unavailable("not-configured");
@@ -67,7 +87,9 @@ export async function getGeminiAssessment(
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   if (!tavilyApiKey) return unavailable("search-not-configured");
 
-  return requestAnalysisAssessment({
+  const counters = telemetryBatch();
+  const started = performance.now();
+  const assessment = await requestAnalysisAssessment({
     text,
     locale,
     inputLanguage,
@@ -79,5 +101,13 @@ export async function getGeminiAssessment(
     secondJudge: true,
     signal,
     wordingCheck: uzbekWordingCheck(),
+    deadlineAt,
+    reserveCredit: () => reserveMonthlyCredit(),
+    record: counters.record,
+    count: counters.count,
   });
+  const verdict = assessment.status === "complete" ? assessment.label.toLowerCase() : "unavailable";
+  counters.record("check", `${route}-${languageLabel(inputLanguage, text)}-${verdict}`, performance.now() - started);
+  afterAnswer(counters.flush);
+  return assessment;
 }

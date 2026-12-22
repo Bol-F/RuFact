@@ -75,7 +75,15 @@ interface ReviewRequest {
    * "not confirmed" instead of losing the whole answer.
    */
   acceptUnquoted?: boolean;
+  /** Told once per answer what it cost and why it was refused, if it was. For counters: no text. */
+  observe?: (seen: JudgeSeen) => void;
 }
+
+export type JudgeRefusal = "shape" | "explanation" | "signs" | "claim-shape" | "claim-quote" | "passage" | "unquoted" | "correction" |
+  "whole-statement" | "left-out" | "no-json";
+export interface JudgeSeen { tokensIn: number; tokensOut: number; refusal?: JudgeRefusal }
+
+const amount = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0);
 
 // Years 1000-2099 written in digits.
 const yearsIn = (text: string) => new Set(text.match(/(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/g) ?? []);
@@ -380,9 +388,11 @@ function parseAssessment(
   checkYears: boolean,
   acceptUnquoted = false,
   referenceIds: readonly string[] = [],
+  /** Told why the answer was refused: one of a few fixed words, never anything from the text. */
+  refuse: (why: JudgeRefusal) => null = () => null,
 ): GeminiAssessmentComplete | null {
   if (!isRecord(value)) {
-    return null;
+    return refuse("shape");
   }
 
   const keys = Object.keys(value);
@@ -401,7 +411,7 @@ function parseAssessment(
     value.claims.length < 1 ||
     value.claims.length > MAX_CLAIMS
   ) {
-    return null;
+    return refuse("shape");
   }
 
   const explanation = value.explanation.trim();
@@ -409,13 +419,13 @@ function parseAssessment(
     explanation.length < 10 ||
     explanation.length > MAX_EXPLANATION_LENGTH
   ) {
-    return null;
+    return refuse("explanation");
   }
 
   const warningSigns: string[] = [];
   for (const item of value.warningSigns) {
     if (typeof item !== "string") {
-      return null;
+      return refuse("signs");
     }
     const normalized = item.trim();
     // A sign is a side note. One that is empty or too long is left out; it does not cost the whole check.
@@ -430,7 +440,7 @@ function parseAssessment(
   let mended = false;
   for (const [index, item] of value.claims.entries()) {
     if (!isRecord(item)) {
-      return null;
+      return refuse("claim-shape");
     }
 
     const claimKeys = Object.keys(item);
@@ -444,7 +454,7 @@ function parseAssessment(
       !isClaimAssessment(item.assessment) ||
       typeof item.explanation !== "string"
     ) {
-      return null;
+      return refuse("claim-shape");
     }
 
     const whole = isSingleShortStatement(sourceText);
@@ -465,22 +475,22 @@ function parseAssessment(
       claimExplanation.length > MAX_CLAIM_EXPLANATION_LENGTH ||
       !validPair
     ) {
-      return null;
+      return refuse("claim-quote");
     }
 
     // One passage that is not in its source is left out; the claim keeps the passages that are.
     const passages = readClaimEvidence(item.evidence, evidence.sources, true);
-    if (!passages || (item.kind === "OPINION" && passages.length !== 0)) return null;
+    if (!passages || (item.kind === "OPINION" && passages.length !== 0)) return refuse("passage");
     mended ||= readClaimEvidence(item.evidence, evidence.sources) === null;
     // The model knows that Uzbekistan's money is not the tenge, but no source it was given says so, and it
     // answers "false" with nothing quoted. A verdict needs a passage. The first such answer is refused, so
     // the model is asked once more; in the last answer the claim becomes "not confirmed", which is true,
     // where the user used to get no answer at all.
     const unquoted = (item.assessment === "SUPPORTED" || item.assessment === "CONTRADICTED") && passages.length === 0;
-    if (unquoted && !acceptUnquoted) return null;
+    if (unquoted && !acceptUnquoted) return refuse("unquoted");
     let correction: GeminiClaim["correction"] = null;
     if (item.correction !== null) {
-      if (item.kind !== "FACTUAL" || item.assessment !== "CONTRADICTED") return null;
+      if (item.kind !== "FACTUAL" || item.assessment !== "CONTRADICTED") return refuse("correction");
       // A replacement fact is optional. Its failure must not erase a separately
       // validated contradiction, but invalid replacements are never published.
       if (isRecord(item.correction) && Object.keys(item.correction).length === 2 &&
@@ -554,12 +564,12 @@ function parseAssessment(
   // For one short statement, reject entity-only quotes that omit its relationship.
   const original = sourceText.trim();
   if (isSingleShortStatement(original) &&
-    (claims.length !== 1 || claims[0].quote !== original)) return null;
+    (claims.length !== 1 || claims[0].quote !== original)) return refuse("whole-statement");
   const reach = claimReach(claims.map(claim => claim.quote), original);
   const omitted = value.coverage === "complete" && reach === "partial";
   // Keep strict short-clause validation. Longer posts may contain extra context,
   // so preserve validated evidence but limit the verdict to the quoted portions.
-  if (omitted && isShortClauseInput(original)) return null;
+  if (omitted && isShortClauseInput(original)) return refuse("left-out");
   // The model calls a post partly checked because "URGENT!!! ... send this to everyone" stayed outside its
   // quotations. When the quotations hold every word but such forgiven ones, nothing was left unchecked.
   const widened = value.coverage === "partial" && reach === "filler";
@@ -669,6 +679,7 @@ export async function requestGeminiAssessment({
   wordingWarnings = [],
   checkYears = false,
   acceptUnquoted = false,
+  observe,
 }: ReviewRequest): Promise<GeminiAssessment> {
   const abortScope = createAbortScope(signal, timeoutMs);
 
@@ -738,23 +749,27 @@ export async function requestGeminiAssessment({
       return unavailable(abortScope.signal.aborted ? "timeout" : "invalid-response");
     }
 
-    if (wasBlocked(payload)) {
-      return unavailable("blocked");
-    }
-
-    const textPayload = responseText(payload);
-    if (!textPayload) {
-      return unavailable("invalid-response");
-    }
-
-    let parsed: unknown;
+    const usage = isRecord(payload) && isRecord(payload.usageMetadata) ? payload.usageMetadata : {};
+    const seen: JudgeSeen = { tokensIn: amount(usage.promptTokenCount), tokensOut: amount(usage.candidatesTokenCount) + amount(usage.thoughtsTokenCount) };
+    const refuse = (why: JudgeRefusal) => { seen.refusal = why; return null; };
     try {
-      parsed = JSON.parse(textPayload);
-    } catch {
-      return unavailable("invalid-response");
-    }
+      if (wasBlocked(payload)) {
+        return unavailable("blocked");
+      }
 
-    return parseAssessment(parsed, model, text, evidence, locale, checkYears, acceptUnquoted, referenceIds) ?? unavailable("invalid-response");
+      const textPayload = responseText(payload);
+      let parsed: unknown;
+      try {
+        parsed = textPayload ? JSON.parse(textPayload) : refuse("no-json");
+      } catch {
+        parsed = refuse("no-json");
+      }
+      if (seen.refusal) return unavailable("invalid-response");
+
+      return parseAssessment(parsed, model, text, evidence, locale, checkYears, acceptUnquoted, referenceIds, refuse) ?? unavailable("invalid-response");
+    } finally {
+      observe?.(seen);
+    }
   } catch {
     return unavailable(abortScope.signal.aborted ? "timeout" : "upstream-error");
   } finally {

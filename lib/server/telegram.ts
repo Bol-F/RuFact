@@ -8,7 +8,7 @@ import { verify } from "./verify/pipeline";
 import { projectVerification } from "../verify/project";
 import { rateLimitTelegramSearch, reserveVerificationCredit } from "./rate-limit";
 import { getGeminiAssessment } from "./gemini-review";
-import { redisCredentials, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
+import { redisCredentials, rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "./rate-limit";
 import { handleTelegramMessage, handleTelegramPaymentUpdate, type TelegramMessage, type TelegramPaymentUpdate, type TelegramStore } from "./telegram-core";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "./telegram-ui";
 import { loginBotUsername } from "./history";
@@ -117,7 +117,10 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       // Private chats only: a positive chat id is the verified Telegram user id from the signed webhook.
       ? gateSourceCheck({ userId: message.chatId > 0 ? message.chatId : null, freeIdentifier: identifier, fallback: () => rateLimitTelegramInternet(identifier) })
       : rateLimitTelegramRequest(identifier),
-    assess: (text, locale) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000)),
+    chatLimit: rateLimitTelegramChat,
+    // The check knows its own end a little before it is stopped, so it can still say why it has no answer.
+    assess: (text, locale) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000), undefined, undefined,
+      { deadlineAt: performance.now() + 24_500, route: "bot" }),
     verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
       const { flags, store, namespace } = runtime;
       const spend = async () => {

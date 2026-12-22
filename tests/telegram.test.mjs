@@ -43,6 +43,20 @@ function harness() {
   return { deps, values, sent, assessed, limits, ttls, operations };
 }
 
+test("a chat question uses the chat's limit and never a check's, and stops when that limit is reached", async () => {
+  const { deps, limits, sent } = harness();
+  let asked = 0;
+  const chats = [];
+  deps.chat = async () => { asked += 1; return { status: "complete", text: "fixture", sources: [] }; };
+  deps.chatLimit = async identifier => { chats.push(identifier); return { allowed: chats.length < 2, configured: true }; };
+  await handleTelegramMessage({ ...message, text: "/chat Explain this public statement in detail" }, deps);
+  await handleTelegramMessage({ ...message, updateId: 2, text: "/chat Explain another public statement in detail" }, deps);
+  assert.deepEqual(chats, ["hashed-123", "hashed-123"]);
+  assert.deepEqual(limits.map(item => item.internet), [false, false]);
+  assert.equal(asked, 1);
+  assert.equal(sent.length, 2);
+});
+
 test("v5 has its own deferred internet gate, normal bot protection and chat limits still apply", async () => {
   const { deps, assessed, limits } = harness();
   const verified = [];

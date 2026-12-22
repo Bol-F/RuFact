@@ -342,6 +342,8 @@ export interface TelegramDependencies {
   userKey: (chatId: number) => string;
   lockToken: () => string;
   limit: (identifier: string, internet: boolean) => Promise<{ allowed: boolean; configured: boolean }>;
+  /** The chat makes no web search, so it has limits of its own. Without them it counts as a check. */
+  chatLimit?: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
   assess: (text: string, locale: AppLocale, origin?: unknown) => Promise<GeminiAssessment>;
   /** V5 applies a separate per-user gate at the first paid operation, including optional extraction. */
   verify?: (text: string, locale: AppLocale, identifier: string, origin?: unknown) => Promise<GeminiAssessment>;
@@ -508,7 +510,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
             const local = asChat ? localChatReply([{ role: "user", content: text }], locale, "telegram") : null;
             const calculation = !asChat ? evaluateArithmeticClaim(text) : null;
             const verifyClaim = !asChat && deps.verify;
-            const limit = local || calculation || verifyClaim ? { allowed: true, configured: true } : await deps.limit(identifier, true);
+            const limit = local || calculation || verifyClaim ? { allowed: true, configured: true } : asChat && deps.chatLimit ? await deps.chatLimit(identifier) : await deps.limit(identifier, true);
             if (!limit.configured) throw new Error("Telegram protection unavailable");
             if (!limit.allowed) reply = botCopy[locale].limited;
             else {

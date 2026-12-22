@@ -31,6 +31,8 @@ const MAX_ML_RESPONSE_BYTES = 128_000;
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" } as const;
 
 export const maxDuration = 30;
+/** The function is cut at 30 s, counted from the arrival of the request. Leaves room to start up and to answer. */
+const ANSWER_WITHIN_MS = 27_000;
 
 type MlSuccess = {
   ok: true;
@@ -104,7 +106,7 @@ function isAnalysisPayload(value: unknown): value is AnalysisResponse {
 async function requestMlPrediction(
   endpoint: string,
   text: string,
-  requestSignal?: AbortSignal,
+  requestSignal: AbortSignal,
 ): Promise<MlSuccess | MlFailure> {
   const abortScope = createAbortScope(requestSignal, ML_TIMEOUT_MS);
   const requestBody = JSON.stringify({ text, language: "auto" });
@@ -173,6 +175,7 @@ async function getRateLimitedGeminiAssessment(
   locale: AppLocale,
   inputLanguage: TextLanguage,
   topic: SearchTopic,
+  deadlineAt: number,
 ) {
   if (!isGeminiReviewConfigured()) {
     return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic);
@@ -186,10 +189,12 @@ async function getRateLimitedGeminiAssessment(
   if (!sourceLimit.configured) return unavailable("search-error");
   if (!sourceLimit.allowed) return unavailable("search-rate-limited");
 
-  return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic);
+  return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic, { deadlineAt, route: "web" });
 }
 
 export async function POST(request: Request) {
+  // The clock starts here, not at the search: the guards below may each wait for Redis.
+  const deadlineAt = performance.now() + ANSWER_WITHIN_MS;
   if (!isSameOriginRequest(request)) {
     return jsonResponse({ error: "Запрос отклонён." }, 403);
   }
@@ -289,9 +294,9 @@ export async function POST(request: Request) {
     text: normalizedText, locale, topic, mlConfigured: Boolean(mlEndpoint),
     useGemini: typeof useGemini === "boolean" ? useGemini : undefined,
   }, {
-    requestMl: text => mlEndpoint ? requestMlPrediction(mlEndpoint, text, request.signal)
+    requestMl: (text, stop) => mlEndpoint ? requestMlPrediction(mlEndpoint, text, AbortSignal.any([request.signal, stop]))
       : Promise.resolve({ ok: false as const }),
     getAssessment: (text, outputLocale, inputLanguage, topic = "general") =>
-      getRateLimitedGeminiAssessment(request, text, outputLocale, inputLanguage, topic),
+      getRateLimitedGeminiAssessment(request, text, outputLocale, inputLanguage, topic, deadlineAt),
   }));
 }

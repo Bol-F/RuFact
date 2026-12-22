@@ -1,3 +1,4 @@
+import type { GeminiReviewUnavailable } from "../gemini-review";
 import type { AppLocale } from "../i18n";
 import type { SearchTopic } from "../search-topics";
 import type { TextLanguage } from "../text-language";
@@ -6,7 +7,7 @@ import { doubtfulContradictions } from "./second-judge.ts";
 import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest } from "./tavily-search.ts";
 import type { ReferencePage, ReferenceRequest } from "./wikipedia-search.ts";
 import { safeSourceHref } from "../claim-evidence.ts";
-import { recordTelemetry, type TelemetrySink } from "./telemetry.ts";
+import { languageLabel, recordTelemetry, type AmountSink, type TelemetrySink } from "./telemetry.ts";
 import { preferredSourceDomains, prefersUzbekSources } from "./uzbek-sources.ts";
 
 /**
@@ -40,11 +41,22 @@ export interface AnalysisAssessmentRequest {
   fetchImpl?: TavilyRequest["fetchImpl"];
   /** Text-free counters; defaults to Redis, tests inject their own. */
   record?: TelemetrySink;
+  /** Text-free amounts: credits, tokens, refused answers, coverage. */
+  count?: AmountSink;
   /** Asked for Uzbek texts only: why the wording looks like a rumour or scam. */
   wordingCheck?: (text: string, signal?: AbortSignal) => Promise<string[]>;
   /** Asked for Uzbek texts only: encyclopedia pages the web search may have missed. */
   referenceLookup?: (request: ReferenceRequest) => Promise<ReferencePage[]>;
+  /**
+   * When the answer has to be ready, on the `performance.now()` clock. The caller sets it when its request arrives, so
+   * that slow guards before the search shorten the check instead of pushing it past the point where the route is cut.
+   */
+  deadlineAt?: number;
+  /** Asked before every search. Anything but "ok" stops that search: no credit is spent that was not reserved. */
+  reserveCredit?: () => Promise<CreditDecision>;
 }
+
+export type CreditDecision = "ok" | "used-up" | "unavailable";
 
 /** The client accepts at most eight sources: six from the web search and two reference pages. */
 const MAX_REFERENCE_PAGES = 2;
@@ -76,10 +88,24 @@ export function withReferencePages(evidence: TavilyEvidence, pages: readonly Ref
 const TOTAL_BUDGET_MS = 26_000;
 const GEMINI_MIN_MS = 8_000;
 const GEMINI_MAX_MS = 24_000;
+/** A search and an answer do not fit into less. A check that starts so late would only spend a credit. */
+const CHECK_MIN_MS = 6_000;
+/** The search's own limit (`tavily-search.ts`). */
+const SEARCH_MAX_MS = 8_000;
+/** The fastest recorded answers take about 2 s. */
+const ANSWER_MIN_MS = 3_000;
 
 function note(record: TelemetrySink, ...args: Parameters<TelemetrySink>) {
   try {
     record(...args);
+  } catch {
+    // Counters never change an answer.
+  }
+}
+
+function tally(count: AmountSink | undefined, ...args: Parameters<AmountSink>) {
+  try {
+    count?.(...args);
   } catch {
     // Counters never change an answer.
   }
@@ -97,23 +123,38 @@ export function geminiTimeoutFor(elapsedMs: number) {
  * the model is told about the Uzbek ranking only when the search used it.
  */
 export async function requestAnalysisAssessment({
-  text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry,
-  wordingCheck, referenceLookup, backupModel, secondJudge = false,
+  text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
+  wordingCheck, referenceLookup, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit,
 }: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
+  const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
+  /** What the caller still allows, whatever this check has used itself. */
+  const untilDeadline = () => deadlineAt - performance.now();
+  if (untilDeadline() < CHECK_MIN_MS) return refused("timeout");
+  if (reserveCredit) {
+    const credit = await reserveCredit().catch(() => "unavailable" as const);
+    if (credit !== "ok") return refused(credit === "used-up" ? "search-rate-limited" : "search-error");
+  }
   // Search in the text's own language; the interface language only stands in
   // when the text's language is unknown.
   const searchLanguage = inputLanguage === "unknown" ? locale : inputLanguage;
   const searchStart = performance.now();
+  const left = () => Math.min(TOTAL_BUDGET_MS - (performance.now() - searchStart), untilDeadline());
   // Beside the search, so it costs no extra time. It never fails a check.
   const wording = inputLanguage === "uz" && wordingCheck ? wordingCheck(text, signal).catch(() => []) : undefined;
   // Also beside the search. It has its own short time limit and gives nothing rather than fail.
   const reference = inputLanguage === "uz" && referenceLookup ? referenceLookup({ text, signal, fetchImpl }).catch(() => []) : undefined;
-  const search = await requestAnalysisEvidence({ text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl });
+  const search = await requestAnalysisEvidence({
+    text, locale: searchLanguage, apiKey: tavilyApiKey, signal, topic, fetchImpl,
+    ...(untilDeadline() - ANSWER_MIN_MS < SEARCH_MAX_MS ? { timeoutMs: Math.max(1, Math.floor(untilDeadline() - ANSWER_MIN_MS)) } : {}),
+  });
   const searchMs = performance.now() - searchStart;
+  const language = languageLabel(searchLanguage, text);
+  tally(count, "credits", language, 1);
   note(record, "search", search.ok ? "ok" : search.reason, searchMs);
-  if (!search.ok) return { status: "unavailable", provider: "gemini", reason: search.reason };
+  if (!search.ok) return refused(search.reason);
   const wordingWarnings = await wording;
   const evidence = withReferencePages(search.evidence, (await reference) ?? []);
+  if (untilDeadline() < ANSWER_MIN_MS) return refused("timeout");
   const geminiStart = performance.now();
   const ask = (last = false, askedModel = model) => requestGeminiAssessment({
     text,
@@ -124,21 +165,27 @@ export async function requestAnalysisAssessment({
     signal,
     topic,
     fetchImpl,
-    timeoutMs: geminiTimeoutFor(performance.now() - searchStart),
+    timeoutMs: Math.max(1, Math.min(geminiTimeoutFor(performance.now() - searchStart), Math.floor(untilDeadline()))),
     uzbekSources: prefersUzbekSources(searchLanguage),
     internationalSources: !prefersUzbekSources(searchLanguage),
     wordingWarnings,
     referenceIds: evidence.sources.slice(search.evidence.sources.length).map(source => source.id),
     checkYears: inputLanguage === "uz",
     acceptUnquoted: last,
+    observe: seen => {
+      const name = askedModel === model ? "main" : "backup";
+      tally(count, "tokens-in", name, seen.tokensIn);
+      tally(count, "tokens-out", name, seen.tokensOut);
+      if (seen.refusal) tally(count, "refused", seen.refusal, 1);
+    },
   });
   let assessment = await ask();
   // One more try, only while the budget still allows it. A broken reply is asked again. A model that is down or has
   // used up its limit is not: another model has its own limit, so the backup is asked, where there is one.
   let backup = "";
-  if (assessment.status === "unavailable" && !signal?.aborted && TOTAL_BUDGET_MS - (performance.now() - searchStart) >= GEMINI_MIN_MS) {
-    const refused = assessment.reason === "rate-limited" || assessment.reason === "upstream-error";
-    if (refused && backupModel && backupModel !== model) {
+  if (assessment.status === "unavailable" && !signal?.aborted && left() >= GEMINI_MIN_MS) {
+    const down = assessment.reason === "rate-limited" || assessment.reason === "upstream-error";
+    if (down && backupModel && backupModel !== model) {
       backup = "backup-";
       assessment = await ask(true, backupModel);
     } else if (assessment.reason === "invalid-response" || assessment.reason === "upstream-error") {
@@ -146,12 +193,13 @@ export async function requestAnalysisAssessment({
     }
   }
   note(record, "gemini", `${backup}${assessment.status === "unavailable" ? assessment.reason : "ok"}`, performance.now() - geminiStart);
+  if (assessment.status === "complete") tally(count, "coverage", `${language}-${assessment.coverage}`, 1);
   // Only a "false" is looked at again, and only while there is time. No answer keeps the judge's verdict.
-  const left = TOTAL_BUDGET_MS - (performance.now() - searchStart);
-  if (secondJudge && assessment.status === "complete" && assessment.label === "FAKE" && left > 1_000 && !signal?.aborted) {
+  const judgeMs = left();
+  if (secondJudge && assessment.status === "complete" && assessment.label === "FAKE" && judgeMs > 1_000 && !signal?.aborted) {
     const started = performance.now();
     const { doubtful, asked, answered } = await doubtfulContradictions(assessment, {
-      evidence, apiKey: geminiApiKey, today: new Date().toISOString().slice(0, 10), timeoutMs: left, signal, fetchImpl,
+      evidence, apiKey: geminiApiKey, today: new Date().toISOString().slice(0, 10), timeoutMs: judgeMs, signal, fetchImpl,
     });
     note(record, "second-judge", answered < asked ? "unavailable" : doubtful.length ? "withdrawn" : "kept", performance.now() - started);
     return withdrawContradictions(assessment, doubtful, locale);

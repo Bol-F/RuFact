@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
 import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { CONTRADICTION_FLOOR, contradictionShare, SECOND_JUDGE_MODEL } from "../lib/server/second-judge.ts";
+import { CONTRADICTION_FLOOR, contradictionShares, SECOND_JUDGE_MODEL } from "../lib/server/second-judge.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const KEY = "gemini-test-only-key";
@@ -80,7 +80,7 @@ test("only a false verdict is looked at again, and only where the caller asks fo
 
 test("a stopped check does not wait for the scoring model", async () => {
   const stop = new AbortController(); stop.abort();
-  const share = await contradictionShare({ claim: CLAIM, evidence: { query: "q", sources: [{ id: "source-1", ...source }] }, apiKey: KEY, today: "2026-12-21", signal: stop.signal,
+  const shares = await contradictionShares({ claims: [CLAIM], evidence: { query: "q", sources: [{ id: "source-1", ...source }] }, apiKey: KEY, today: "2026-12-21", signal: stop.signal,
     fetchImpl: async (_url, init) => { init.signal.throwIfAborted(); return Response.json({}); } });
-  assert.equal(share, null);
+  assert.deepEqual(shares, [null]);
 });

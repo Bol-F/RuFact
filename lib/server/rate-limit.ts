@@ -3,6 +3,8 @@ import { createHash, createHmac } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+import { RESERVE_CREDITS } from "./verify/budget.ts";
+
 const DEFAULT_LIMIT = 10;
 const DEFAULT_WINDOW_SECONDS = 60;
 const DEFAULT_EXTRACT_LIMIT = 4;
@@ -10,13 +12,21 @@ const DEFAULT_EXTRACT_WINDOW_SECONDS = 60;
 const DEFAULT_INTERNET_LIMIT = 5;
 const DEFAULT_INTERNET_WINDOW_SECONDS = 300;
 const DEFAULT_INTERNET_DAILY_LIMIT = 30;
+/**
+ * Tavily's free plan gives 1,000 credits a calendar month. The free checks cannot reach this (30 a day), but plan
+ * holders draw from a pool of their own, so without one ceiling over all of them the site could run out mid-month.
+ */
+const DEFAULT_INTERNET_MONTHLY_CREDITS = 950;
+const DEFAULT_CHAT_LIMIT = 5;
+const DEFAULT_CHAT_WINDOW_SECONDS = 300;
+const DEFAULT_CHAT_DAILY_LIMIT = 100;
 const DEFAULT_SUPPORT_LIMIT = 5;
 const DEFAULT_SUPPORT_WINDOW_SECONDS = 600;
 const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
 const RATE_LIMIT_TIMEOUT_MS = 3_000;
 
-type RateLimitScope = "analyze" | "extract" | "internet" | "internet-global" | "telegram" | "support" | "support-global" | "verify-result";
+type RateLimitScope = "analyze" | "extract" | "internet" | "internet-global" | "chat" | "chat-global" | "telegram" | "support" | "support-global" | "verify-result";
 
 interface MemoryWindow {
   count: number;
@@ -33,6 +43,7 @@ export interface AnalysisRateLimit {
 
 const memoryWindows = new Map<string, MemoryWindow>();
 const distributedLimiters = new Map<string, Ratelimit>();
+let creditRedis: Redis | undefined;
 
 function positiveInteger(value: string | undefined, fallback: number) {
   const parsed = Number.parseInt(value ?? "", 10);
@@ -83,6 +94,18 @@ function rateLimitSettings(scope: RateLimitScope) {
         process.env.INTERNET_RATE_LIMIT_WINDOW_SECONDS,
         DEFAULT_INTERNET_WINDOW_SECONDS,
       ),
+    };
+  }
+  if (scope === "chat") {
+    return {
+      limit: positiveInteger(process.env.CHAT_RATE_LIMIT_MAX_REQUESTS, DEFAULT_CHAT_LIMIT),
+      windowSeconds: positiveInteger(process.env.CHAT_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_CHAT_WINDOW_SECONDS),
+    };
+  }
+  if (scope === "chat-global") {
+    return {
+      limit: positiveInteger(process.env.CHAT_DAILY_MAX_REQUESTS, DEFAULT_CHAT_DAILY_LIMIT),
+      windowSeconds: 86_400,
     };
   }
   if (scope === "internet-global") {
@@ -171,15 +194,19 @@ export function consumeMemoryLimit(
   };
 }
 
+const safeNamespace = (value: string | undefined) => value?.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48);
+
+/** Provider accounts may be shared by several deployments: their common counters then share a namespace too. */
+const providerNamespace = () => safeNamespace(process.env.PROVIDER_BUDGET_NAMESPACE) || safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact";
+
 function getDistributedLimiter(
   scope: RateLimitScope,
   limit: number,
   windowSeconds: number,
 ) {
-  const sharedAccount = scope === "internet-global" ? process.env.PROVIDER_BUDGET_NAMESPACE?.trim() : undefined;
-  const namespace = sharedAccount?.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48) ||
-    process.env.RATE_LIMIT_NAMESPACE?.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 48) ||
-    "rufact";
+  const namespace = scope === "internet-global" || scope === "chat-global"
+    ? providerNamespace()
+    : safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact";
   const cacheKey = `${namespace}:${scope}:${limit}:${windowSeconds}`;
   const existing = distributedLimiters.get(cacheKey);
   if (existing) return existing;
@@ -194,7 +221,7 @@ function getDistributedLimiter(
       signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS),
     }),
     limiter:
-      scope === "internet-global" || scope === "support-global"
+      scope === "internet-global" || scope === "support-global" || scope === "chat-global"
         ? Ratelimit.fixedWindow(limit, `${windowSeconds} s`)
         : Ratelimit.slidingWindow(limit, `${windowSeconds} s`),
     prefix: `${namespace}:${scope}`,
@@ -268,6 +295,41 @@ export async function rateLimitInternetRequest(request: Request) {
   if (!perClient.configured || !perClient.allowed) return perClient;
 
   return rateLimitRequest(request, "internet-global", "daily-provider-budget");
+}
+
+/**
+ * Takes one search credit from the month's allowance, for every search of the site and the bot: free, paid and second.
+ * Call it before the search. A credit is not given back, because a search that failed may still have been charged.
+ */
+export async function reserveMonthlyCredit(now = Date.now()): Promise<"ok" | "used-up" | "unavailable"> {
+  const limit = positiveInteger(process.env.INTERNET_MONTHLY_MAX_CREDITS, DEFAULT_INTERNET_MONTHLY_CREDITS);
+  const month = new Date(now).toISOString().slice(0, 7);
+  const key = `${providerNamespace()}:credits:month:${month}`;
+  const credentials = redisCredentials();
+  if (!credentials) {
+    if (process.env.NODE_ENV === "production") return "unavailable";
+    return consumeMemoryLimit(key, now, limit, 32 * 86_400).allowed ? "ok" : "used-up";
+  }
+  try {
+    creditRedis ??= new Redis({ ...credentials, retry: false, signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS) });
+    return Number(await creditRedis.eval(RESERVE_CREDITS, [key], [limit, 32 * 86_400])) === 1 ? "ok" : "used-up";
+  } catch {
+    return "unavailable";
+  }
+}
+
+/** The chat answers without a web search, so it has its own limits and takes nothing from the checks. */
+export async function rateLimitChatRequest(request: Request) {
+  const perClient = await rateLimitRequest(request, "chat");
+  if (!perClient.configured || !perClient.allowed) return perClient;
+  return rateLimitRequest(request, "chat-global", "daily-chat-budget");
+}
+
+export async function rateLimitTelegramChat(identifier: string) {
+  const request = new Request("https://telegram.invalid");
+  const perUser = await rateLimitRequest(request, "chat", `telegram:${identifier}`);
+  if (!perUser.configured || !perUser.allowed) return perUser;
+  return rateLimitRequest(request, "chat-global", "daily-chat-budget");
 }
 
 // The identity comes only from a verified Telegram webhook, never a client header.
