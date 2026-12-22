@@ -123,7 +123,7 @@ Later the same day:
 
 Uzbek Wikipedia search was measured and left off: 29 of 49 right with it, 28 of 49 without.
 
-### 2026-12-22, branch `feat/uzbek-evidence` (not merged, not deployed)
+### 2026-12-22, branch `feat/uzbek-evidence` (live since 22 December as part of the next one)
 
 Right answers on the 49 Uzbek development claims, second look at "false" included. "Wrong" was 0 in every row.
 Rows 3 to 6 leave out one claim whose server was overloaded in one of the runs, so that all four are compared on the
@@ -181,7 +181,11 @@ of the second search's language, and the exam.
 A post stays "unsure" as a whole even when its claim is confirmed: every word outside a quoted claim must be known
 filler. That is decision 4 in section 8.
 
-### 2026-12-22, branch `feat/unified-engine` (not merged, not deployed)
+### 2026-12-22, branch `feat/unified-engine` (live since 22 December, `206c62d`)
+
+On the owner's word it went live before the live measurements listed below. Right after the release the site answered one
+Uzbek, one Russian and two English questions correctly (one of them from the bank's table). That shows it works, not how
+accurate it is. The version before it is `f4fe2fd`.
 
 One engine and one set of evidence rules for Uzbek, Russian and English, used by the website, the bot and the v2 API
 (which stays off). Built and compared **offline on the saved answers**. Nothing in this table was asked live.
