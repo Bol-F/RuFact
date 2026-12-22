@@ -1,0 +1,49 @@
+{
+  "id": "uz.imv",
+  "officialDomain": {
+    "value": "gov.uz/imv",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/all_ministry/1",
+        "kind": "link",
+        "target": "https://gov.uz/imv"
+      }
+    ]
+  },
+  "responsibleBody": {
+    "url": "https://gov.uz/oz/imv",
+    "kind": "official-site",
+    "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi",
+    "namesRegisteredBody": true
+  },
+  "ownershipStatements": [
+    {
+      "url": "https://gov.uz/oz/imv",
+      "kind": "official-site",
+      "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi",
+      "namesRegisteredBody": true
+    },
+    {
+      "url": "https://gov.uz/oz/imv",
+      "kind": "site-name",
+      "quote": "Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "201122919",
+  "pages": [
+    {
+      "url": "https://gov.uz/oz/imv",
+      "finalUrl": "https://gov.uz/oz/imv",
+      "retrievedAt": "2026-12-22",
+      "title": "Özbekiston Respublikasi Iqtisodiyot va moliya vazirligi"
+    },
+    {
+      "url": "https://gov.uz/oz/all_ministry/1",
+      "finalUrl": "https://gov.uz/oz/all_ministry/1",
+      "retrievedAt": "2026-12-22",
+      "title": "Vazirliklar"
+    }
+  ],
+  "failedPages": []
+}

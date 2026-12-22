@@ -1,0 +1,55 @@
+{
+  "id": "uz.president",
+  "officialDomain": {
+    "value": "president.uz",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/pages/state_authority",
+        "kind": "link",
+        "target": "https://president.uz/oz"
+      }
+    ]
+  },
+  "responsibleBody": {
+    "url": "https://president.uz/oz",
+    "kind": "copyright",
+    "quote": "© 2026 O‘zbekiston Respublikasi Prezidentining rasmiy veb-sayti",
+    "namesRegisteredBody": true
+  },
+  "ownershipStatements": [
+    {
+      "url": "https://president.uz/oz",
+      "kind": "official-site",
+      "quote": "O‘zbekiston Respublikasi Prezidentining rasmiy veb-sayti",
+      "namesRegisteredBody": true
+    },
+    {
+      "url": "https://president.uz/oz",
+      "kind": "copyright",
+      "quote": "© 2026 O‘zbekiston Respublikasi Prezidentining rasmiy veb-sayti",
+      "namesRegisteredBody": true
+    },
+    {
+      "url": "https://president.uz/oz",
+      "kind": "official-site",
+      "quote": "Shavkat Mirziyoyev Oʻzbekiston Respublikasi Prezidenti – Prezidentning rasmiy sayti. O'zbekiston Prezidenti Shavkat Mirziyoyev haqida ma'lumot",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "not confirmed",
+  "pages": [
+    {
+      "url": "https://president.uz/",
+      "finalUrl": "https://president.uz/oz",
+      "retrievedAt": "2026-12-22",
+      "title": "Shavkat Mirziyoyev - O'zbekiston Respublikasi Prezidenti"
+    },
+    {
+      "url": "https://gov.uz/oz/pages/state_authority",
+      "finalUrl": "https://gov.uz/oz/pages/state_authority",
+      "retrievedAt": "2026-12-22",
+      "title": "Davlat hokimiyati"
+    }
+  ],
+  "failedPages": []
+}

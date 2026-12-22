@@ -1,0 +1,38 @@
+{
+  "id": "uz.senate",
+  "officialDomain": {
+    "value": "senat.uz",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/pages/state_authority",
+        "kind": "link",
+        "target": "http://senat.uz/"
+      }
+    ]
+  },
+  "responsibleBody": "not confirmed",
+  "ownershipStatements": [
+    {
+      "url": "https://senat.uz/",
+      "kind": "site-name",
+      "quote": "Oliy Majlis Senati",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "not confirmed",
+  "pages": [
+    {
+      "url": "https://senat.uz/",
+      "finalUrl": "https://senat.uz/",
+      "retrievedAt": "2026-12-22",
+      "title": "Oʼzbekiston Respublikasi Oliy Majlisi Senati"
+    },
+    {
+      "url": "https://gov.uz/oz/pages/state_authority",
+      "finalUrl": "https://gov.uz/oz/pages/state_authority",
+      "retrievedAt": "2026-12-22",
+      "title": "Davlat hokimiyati"
+    }
+  ],
+  "failedPages": []
+}

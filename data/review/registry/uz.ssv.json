@@ -1,0 +1,49 @@
+{
+  "id": "uz.ssv",
+  "officialDomain": {
+    "value": "gov.uz/ssv",
+    "linkedFrom": [
+      {
+        "url": "https://gov.uz/oz/all_ministry/1",
+        "kind": "link",
+        "target": "https://gov.uz/ssv/"
+      }
+    ]
+  },
+  "responsibleBody": {
+    "url": "https://gov.uz/oz/ssv",
+    "kind": "official-site",
+    "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Soğliqni saqlaş vazirligi",
+    "namesRegisteredBody": true
+  },
+  "ownershipStatements": [
+    {
+      "url": "https://gov.uz/oz/ssv",
+      "kind": "official-site",
+      "quote": "Rasmiy vebsayt: Özbekiston Respublikasi Soğliqni saqlaş vazirligi",
+      "namesRegisteredBody": true
+    },
+    {
+      "url": "https://gov.uz/oz/ssv",
+      "kind": "site-name",
+      "quote": "Özbekiston Respublikasi Soğliqni saqlaş vazirligi",
+      "namesRegisteredBody": true
+    }
+  ],
+  "taxId": "200935974",
+  "pages": [
+    {
+      "url": "https://gov.uz/oz/ssv",
+      "finalUrl": "https://gov.uz/oz/ssv",
+      "retrievedAt": "2026-12-22",
+      "title": "Özbekiston Respublikasi Soğliqni saqlaş vazirligi"
+    },
+    {
+      "url": "https://gov.uz/oz/all_ministry/1",
+      "finalUrl": "https://gov.uz/oz/all_ministry/1",
+      "retrievedAt": "2026-12-22",
+      "title": "Vazirliklar"
+    }
+  ],
+  "failedPages": []
+}
