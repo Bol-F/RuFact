@@ -228,7 +228,12 @@ fixed, each with a test that fails on the older code:
 - in the v2 API (off), a cancelled check could keep its result and a finished one could not be deleted;
 - a visitor's text, a page address or a page could imitate the markers inside the prompts of the two judges.
 
-Not covered: the live services, deployment settings, `npm audit`, Semgrep and CodeQL.
+`npm audit` (production packages, 22 December) names four: `next` 16.3.8 (two critical advisories), `undici` and `zod`
+(high), `semver` (moderate). The branch adds no package, so `main` has the same ones. The two critical faults cannot be
+reached here: a production build answers `/_next/image` with 404, the installed `sharp` is the fixed 0.35.5, and no code
+uses `use cache`. The upgrade (16.4.5 or later clears every `next` entry) is separate work.
+
+Not covered: the live services, deployment settings, Semgrep and CodeQL.
 
 To measure live, within the approved limits (54 of 150 search credits left until 31 December, 200 model calls a day):
 
