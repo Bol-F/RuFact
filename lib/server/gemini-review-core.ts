@@ -543,8 +543,11 @@ function parseAssessment(
       ? [...yearsIn(quote)].filter(year => !quoted.has(year))
       : [];
     // News names the day and leaves out the year: "27 October", "this year". The year may then stand anywhere in
-    // the source the passage came from. A year that source never names still takes the confirmation away.
-    const named = unquotedYears.length ? yearsNamedBy(cited, evidence) : quoted;
+    // the source the passage came from. A year that source never names still takes the confirmation away, and so does
+    // a passage that names another year itself: "on 5 September 2023" says nothing about 2024, whatever the page's date.
+    const claimYears = yearsIn(quote);
+    const silent = [...quoted].every(year => claimYears.has(year));
+    const named = unquotedYears.length && silent ? yearsNamedBy(cited, evidence) : quoted;
     const missing = unquotedYears.filter(year => !named.has(year));
     mended ||= unquotedYears.length > 0 && !missing.length;
     // The same for a negation: "joylashmagan" is not confirmed by a passage that says "joylashgan".
@@ -608,11 +611,16 @@ function parseAssessment(
   };
 }
 
+/** A page must not be able to open a source block of its own, or to end the untrusted part of the prompt. */
+const withoutMarkers = (text: string) => text
+  .replace(/\[(\s*source\s*-\s*\d)/giu, "($1")
+  .replace(/-{2,}(\s*(?:BEGIN|END)\s+UNTRUSTED)/giu, "$1");
+
 function formatEvidence(evidence: TavilyEvidence) {
   return evidence.sources
     .map(
       (source) =>
-        `[${source.id}] ${source.title}\nURL: ${source.url}\nФрагмент: ${source.content}`,
+        `[${source.id}] ${withoutMarkers(source.title).replace(/\s+/gu, " ")}\nURL: ${source.url}\nФрагмент: ${withoutMarkers(source.content)}`,
     )
     .join("\n\n");
 }

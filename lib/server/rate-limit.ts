@@ -39,6 +39,8 @@ export interface AnalysisRateLimit {
   limit: number;
   remaining: number;
   reset: number;
+  /** Set when a plan holder's check was counted in the paid pool, so that its second search is counted there too. */
+  paid?: boolean;
 }
 
 const memoryWindows = new Map<string, MemoryWindow>();
@@ -297,12 +299,20 @@ export async function rateLimitInternetRequest(request: Request) {
   return rateLimitRequest(request, "internet-global", "daily-provider-budget");
 }
 
+/** Unset means the default. Zero stops every search, and a value that is no number must never mean "the full default". */
+function monthlyCredits(value = process.env.INTERNET_MONTHLY_MAX_CREDITS?.trim()): number | null {
+  if (!value) return DEFAULT_INTERNET_MONTHLY_CREDITS;
+  return /^\d{1,7}$/u.test(value) ? Number(value) : null;
+}
+
 /**
  * Takes one search credit from the month's allowance, for every search of the site and the bot: free, paid and second.
  * Call it before the search. A credit is not given back, because a search that failed may still have been charged.
  */
 export async function reserveMonthlyCredit(now = Date.now()): Promise<"ok" | "used-up" | "unavailable"> {
-  const limit = positiveInteger(process.env.INTERNET_MONTHLY_MAX_CREDITS, DEFAULT_INTERNET_MONTHLY_CREDITS);
+  const limit = monthlyCredits();
+  if (limit === null) return "unavailable";
+  if (limit === 0) return "used-up";
   const month = new Date(now).toISOString().slice(0, 7);
   const key = `${providerNamespace()}:credits:month:${month}`;
   const credentials = redisCredentials();
@@ -318,12 +328,14 @@ export async function reserveMonthlyCredit(now = Date.now()): Promise<"ok" | "us
   }
 }
 
+const sharedDay = () => rateLimitRequest(new Request("https://second-search.invalid"), "internet-global", "daily-provider-budget");
+
 /**
  * One more search inside a check that was already let in. The check's own guard counted one search, so this one takes
- * a credit from the same shared daily allowance and from the month's.
+ * a credit from the same daily allowance as the check, shared or paid, and from the month's.
  */
-export async function reserveSecondSearch() {
-  const day = await rateLimitRequest(new Request("https://second-search.invalid"), "internet-global", "daily-provider-budget");
+export async function reserveSecondSearch(takeFromDay: () => Promise<Pick<AnalysisRateLimit, "allowed" | "configured">> = sharedDay) {
+  const day = await takeFromDay();
   if (!day.configured) return "unavailable" as const;
   return day.allowed ? reserveMonthlyCredit() : "used-up" as const;
 }

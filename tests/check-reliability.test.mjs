@@ -183,6 +183,26 @@ test("the chat has its own limits and takes nothing from the checks", async () =
   });
 });
 
+test("a monthly ceiling of zero stops every search, and an unreadable one never means the default", async () => {
+  for (const [value, expected] of [["0", "used-up"], ["-5", "unavailable"], ["off", "unavailable"], ["9e9", "unavailable"], ["", "ok"], [undefined, "ok"]]) {
+    await withEnv({ ...NO_REDIS, NODE_ENV: "test", PROVIDER_BUDGET_NAMESPACE: "ceiling", INTERNET_MONTHLY_MAX_CREDITS: value }, async () => {
+      assert.equal(await reserveMonthlyCredit(), expected, String(value));
+    });
+  }
+});
+
+test("a plan holder's second search is counted in the pool that let the check in", async () => {
+  await withEnv({ ...NO_REDIS, NODE_ENV: "test", PROVIDER_BUDGET_NAMESPACE: "second-paid", INTERNET_DAILY_MAX_REQUESTS: "1000", INTERNET_MONTHLY_MAX_CREDITS: "1" }, async () => {
+    let asked = 0;
+    const pool = (allowed, configured = true) => async () => { asked += 1; return { allowed, configured }; };
+    assert.equal(await reserveSecondSearch(pool(false)), "used-up");
+    assert.equal(await reserveSecondSearch(pool(false, false)), "unavailable");
+    assert.equal(await reserveSecondSearch(pool(true)), "ok", "A refused pool took nothing from the month");
+    assert.equal(await reserveSecondSearch(pool(true)), "used-up", "The month's ceiling holds for plan holders too");
+    assert.equal(asked, 4);
+  });
+});
+
 test("a second search takes a credit from the day's shared allowance and from the month's", async () => {
   const from = (address) => new Request("https://rufact.test", { headers: { "x-forwarded-for": address } });
   await withEnv({ ...NO_REDIS, NODE_ENV: "test", PROVIDER_BUDGET_NAMESPACE: "second-day", INTERNET_DAILY_MAX_REQUESTS: "43", INTERNET_MONTHLY_MAX_CREDITS: "900" }, async () => {

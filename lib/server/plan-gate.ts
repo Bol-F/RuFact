@@ -50,9 +50,18 @@ export async function consumePaidCheck(userId: number, entitlement: Entitlement,
     if (day > limits.dailyChecks) return verdict(false, limits.dailyChecks, day, dayReset);
     const used = await count(`${prefix}pool:${utcDay(now)}`, 172_800);
     if (used > pool) return verdict(false, pool, used, dayReset);
-    return verdict(true, limits.dailyChecks, day, dayReset);
+    return { ...verdict(true, limits.dailyChecks, day, dayReset), paid: true };
   } catch {
     return null;
+  }
+}
+
+/** One more credit for the second search of a check that the paid pool already let in. Free checks pay nothing for it. */
+export async function takeFromPaidPool(now = Date.now()): Promise<Pick<AnalysisRateLimit, "allowed" | "configured">> {
+  try {
+    return { allowed: await count(`${planNamespace().prefix}pool:${utcDay(now)}`, 172_800) <= paidDailyPool(), configured: true };
+  } catch {
+    return { allowed: false, configured: false };
   }
 }
 

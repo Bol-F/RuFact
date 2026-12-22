@@ -77,7 +77,8 @@ interface OfficialRequest {
   now?: () => number;
 }
 
-async function table(url: string, keepMs: number, { signal, timeoutMs = TIMEOUT_MS, fetchImpl = fetch, now = Date.now }: OfficialRequest): Promise<unknown> {
+/** `usable` says whether the answer is a table we can read. Only such an answer is kept: a passing fault is asked again. */
+async function table(url: string, keepMs: number, usable: (page: unknown) => boolean, { signal, timeoutMs = TIMEOUT_MS, fetchImpl = fetch, now = Date.now }: OfficialRequest): Promise<unknown> {
   const known = cache.get(url);
   if (known && known.until > now()) return known.page;
   const scope = createAbortScope(signal, timeoutMs);
@@ -85,6 +86,7 @@ async function table(url: string, keepMs: number, { signal, timeoutMs = TIMEOUT_
     const response = await fetchImpl(url, { method: "GET", cache: "no-store", redirect: "error", signal: scope.signal, headers: { Accept: "application/json" } });
     if (!response.ok) { await response.body?.cancel().catch(() => {}); return null; }
     const page: unknown = JSON.parse(await readBoundedText(response, { maxBytes: MAX_RESPONSE_BYTES, signal: scope.signal }));
+    if (!usable(page)) return null;
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value as string);
     cache.set(url, { until: now() + keepMs, page });
     return page;
@@ -165,8 +167,8 @@ export async function requestOfficialPages(request: OfficialRequest): Promise<Re
   const people = populationAsked(both);
   if (!rate && !people) return [];
   const [rates, population] = await Promise.all([
-    rate ? table(rateUrl(rate.code, rate.date), rate.date < today ? 24 * HOUR : HOUR, request) : null,
-    people ? table(POPULATION_URL, 24 * HOUR, request) : null,
+    rate ? table(rateUrl(rate.code, rate.date), rate.date < today ? 24 * HOUR : HOUR, body => ratePage(body, rate.code, rate.date, language) !== null, request) : null,
+    people ? table(POPULATION_URL, 24 * HOUR, body => populationPage(body, text, language) !== null, request) : null,
   ]);
   return [
     ...(rate ? [ratePage(rates, rate.code, rate.date, language)] : []),

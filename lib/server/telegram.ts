@@ -108,19 +108,23 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       signal: AbortSignal.timeout(2000), cache: "no-store",
     });
   };
+  let paid = false;
   const loginOn = Boolean(sessionSecret() && loginBotUsername());
   return handleTelegramMessage(message, {
     store: createStore(botToken),
     userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
     lockToken: randomUUID,
-    limit: (identifier, internet) => internet
+    limit: async (identifier, internet) => {
+      if (!internet) return rateLimitTelegramRequest(identifier);
       // Private chats only: a positive chat id is the verified Telegram user id from the signed webhook.
-      ? gateSourceCheck({ userId: message.chatId > 0 ? message.chatId : null, freeIdentifier: identifier, fallback: () => rateLimitTelegramInternet(identifier) })
-      : rateLimitTelegramRequest(identifier),
+      const decision = await gateSourceCheck({ userId: message.chatId > 0 ? message.chatId : null, freeIdentifier: identifier, fallback: () => rateLimitTelegramInternet(identifier) });
+      paid = decision.paid === true;
+      return decision;
+    },
     chatLimit: rateLimitTelegramChat,
     // The check knows its own end a little before it is stopped, so it can still say why it has no answer.
     assess: (text, locale) => getGeminiAssessment(text, locale, AbortSignal.timeout(25_000), undefined, undefined,
-      { deadlineAt: performance.now() + 24_500, route: "bot" }),
+      { deadlineAt: performance.now() + 24_500, route: "bot", paid }),
     verify: !runtime ? undefined : async (text, locale, identifier, forwardOrigin) => {
       const { flags, store, namespace } = runtime;
       const spend = async () => {

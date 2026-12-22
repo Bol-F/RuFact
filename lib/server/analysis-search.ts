@@ -148,7 +148,7 @@ export async function requestAnalysisAssessment({
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
   const untilDeadline = () => deadlineAt - performance.now();
-  if (untilDeadline() < CHECK_MIN_MS) return refused("timeout");
+  if (signal?.aborted || untilDeadline() < CHECK_MIN_MS) return refused("timeout");
   if (reserveCredit) {
     const credit = await reserveCredit().catch(() => "unavailable" as const);
     if (credit !== "ok") return refused(credit === "used-up" ? "search-rate-limited" : "search-error");

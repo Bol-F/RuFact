@@ -122,3 +122,15 @@ test("Gemini is told that a more exact date that agrees is support, and a differ
   assert.ok(instruction.includes(AGREEING_DETAIL_RULE));
   assert.match(AGREEING_DETAIL_RULE, /different year, month or day still is one/u);
 });
+
+test("a passage that names another year is not mended by the year in the page's address", async () => {
+  const text = "Toshkentda metro bekati 2024-yil 5-sentabrda ochildi.";
+  const page = (quote) => ({ title: "Metro", url: "https://kun.uz/news/2024/01/12/metro", content: `${quote} Bekat shahar markazida.` });
+  const other = "Toshkentda metro bekati 2023-yil 5-sentabrda ochildi.";
+  const result = await check({ text, quote: other, page: page(other) });
+  assert.deepEqual([result.label, result.claims[0].assessment], ["UNSURE", "UNVERIFIED"]);
+  assert.match(result.claims[0].explanation, /2024/u);
+  // A passage without any year is still mended, as before.
+  const silent = "Toshkentda metro bekati 5-sentabrda ochildi.";
+  assert.equal((await check({ text, quote: silent, page: page(silent) })).label, "REAL");
+});

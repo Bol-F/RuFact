@@ -10,6 +10,7 @@ import {
 } from "./gemini-review-core";
 import { requestAnalysisAssessment, type SecondSearch } from "./analysis-search";
 import { requestOfficialPages } from "./official-figures";
+import { takeFromPaidPool } from "./plan-gate";
 import { reserveMonthlyCredit, reserveSecondSearch } from "./rate-limit";
 import { languageLabel, telemetryBatch } from "./telemetry";
 import { requestUzbekWarnings } from "./uzbek-style-core";
@@ -60,9 +61,9 @@ export function isGeminiReviewConfigured() {
 }
 
 /** On unless SECOND_SEARCH_ENABLED=false: a switch to save search credits without a new release. */
-function secondSearch(): SecondSearch | undefined {
+function secondSearch(paid: boolean): SecondSearch | undefined {
   if (process.env.SECOND_SEARCH_ENABLED?.trim().toLowerCase() === "false") return undefined;
-  return { language: "ru", model: BACKUP_GEMINI_MODEL, reserveCredit: reserveSecondSearch };
+  return { language: "ru", model: BACKUP_GEMINI_MODEL, reserveCredit: () => reserveSecondSearch(paid ? takeFromPaidPool : undefined) };
 }
 
 /** Writes the counters once the answer is out. Outside a request there is no "after", so they are written at once. */
@@ -78,6 +79,8 @@ export interface AssessmentOptions {
   /** On the `performance.now()` clock: when this check has to be over, counted from the arrival of the request. */
   deadlineAt?: number;
   route?: "web" | "bot";
+  /** The check was counted in the paid pool, so a second search is counted there too. */
+  paid?: boolean;
 }
 
 export async function getGeminiAssessment(
@@ -86,7 +89,7 @@ export async function getGeminiAssessment(
   signal?: AbortSignal,
   inputLanguage: TextLanguage = detectTextLanguage(text),
   topic: SearchTopic = "general",
-  { deadlineAt, route = "web" }: AssessmentOptions = {},
+  { deadlineAt, route = "web", paid = false }: AssessmentOptions = {},
 ): Promise<GeminiAssessment> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!isEnabled() || !apiKey) return unavailable("not-configured");
@@ -110,7 +113,7 @@ export async function getGeminiAssessment(
     wordingCheck: uzbekWordingCheck(),
     deadlineAt,
     reserveCredit: () => reserveMonthlyCredit(),
-    secondSearch: secondSearch(),
+    secondSearch: secondSearch(paid),
     officialLookup: requestOfficialPages,
     record: counters.record,
     count: counters.count,

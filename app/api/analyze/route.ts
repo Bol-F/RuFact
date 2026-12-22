@@ -189,7 +189,7 @@ async function getRateLimitedGeminiAssessment(
   if (!sourceLimit.configured) return unavailable("search-error");
   if (!sourceLimit.allowed) return unavailable("search-rate-limited");
 
-  return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic, { deadlineAt, route: "web" });
+  return getGeminiAssessment(text, locale, request.signal, inputLanguage, topic, { deadlineAt, route: "web", paid: sourceLimit.paid });
 }
 
 export async function POST(request: Request) {
