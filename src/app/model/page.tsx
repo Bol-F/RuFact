@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { ModelPageContent } from "@/components/ModelPageContent";
+import { Header } from "#src/modules/site/ui/Header.tsx";
+import { Footer } from "#src/modules/site/ui/Footer.tsx";
+import { ModelPageContent } from "#src/modules/model-info/ui/ModelPageContent.tsx";
 
 export const metadata: Metadata = {
   title: "RuFact tekshiruv tizimi haqida",

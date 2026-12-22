@@ -6,7 +6,7 @@ import { accountCopy } from "@/lib/account-copy";
 import { signedInHere, subscribeSignedIn } from "@/lib/history-cloud";
 import { useAvatar } from "@/hooks/useAvatar";
 import { AvatarPicture } from "./AvatarPicture";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const subscribe = () => () => undefined;
 const accountOn = () => document.documentElement.dataset.account === "on";

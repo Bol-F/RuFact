@@ -1,10 +1,10 @@
 "use client";
 
 import { LoaderCircle, Paperclip, Trash2 } from "lucide-react";
-import { DOCUMENT_ACCEPT } from "@/lib/document-upload";
+import { DOCUMENT_ACCEPT } from "#src/modules/documents/client/document-upload.ts";
 import { TopicControl } from "./TopicControl";
 import type { SearchTopic } from "@/lib/search-topics";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 interface TextAnalyzerProps {
   text: string;

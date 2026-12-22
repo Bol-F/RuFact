@@ -1,7 +1,7 @@
 import { Calculator } from "lucide-react";
 import type { AnalysisResponse } from "@/lib/api";
 import { verdictCopy } from "@/lib/verdict-copy";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 /** Mathematical equality is checked by a bounded exact parser, not a text model. */
 export function CalculationPanel({ result }: { result: AnalysisResponse }) {

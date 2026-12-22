@@ -4,7 +4,7 @@ import { AlertTriangle, Clock, RefreshCw, Square, WifiOff } from "lucide-react";
 import { useEffect, useState, type Ref } from "react";
 import type { AnalysisErrorKind } from "@/lib/api";
 import { resultStateCopy } from "@/lib/result-state-copy";
-import { useLanguage } from "../LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 export interface AnalysisFailure {
   kind: AnalysisErrorKind;

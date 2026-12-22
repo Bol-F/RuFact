@@ -9,7 +9,7 @@ import { claimAssessmentCopy } from "@/lib/claim-copy";
 import type { AppLocale } from "@/lib/i18n";
 import { methodNoteOf } from "@/lib/verdict-copy";
 import type { VerdictPresentation, VerdictTone } from "@/lib/verdict-presentation";
-import { GirihSeal } from "../GirihStar";
+import { GirihSeal } from "#src/shared/ui/GirihStar.tsx";
 import { CLAIM_STATE, STATE_ORDER } from "./claim-state";
 
 const ACCENT: Record<VerdictTone, string> = {

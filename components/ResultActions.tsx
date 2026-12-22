@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import type { AnalysisResponse } from "@/lib/api";
 import { buildAnalysisReport } from "@/lib/analysis-report";
 import { checkResultCopy } from "@/lib/check-result-copy";
-import { copyText } from "@/lib/copy-text";
+import { copyText } from "#src/shared/client/copy-text.ts";
 import { describeVerdict } from "@/lib/verdict-presentation";
-import { useFeedback } from "./FeedbackProvider";
-import { useLanguage } from "./LanguageProvider";
+import { useFeedback } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 interface ResultActionsProps {
   result: AnalysisResponse;

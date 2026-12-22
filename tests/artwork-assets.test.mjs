@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import sharp from "sharp";
-import { HERO_ARTWORK, artworkSrcSet, HIDDEN_ARTWORK_PIXEL } from "../lib/hero-artwork.ts";
+import { HERO_ARTWORK, artworkSrcSet, HIDDEN_ARTWORK_PIXEL } from "#src/modules/site/domain/hero-artwork.ts";
 
 test("immutable artwork URLs match their bytes, dimensions and responsive variants", async () => {
   for (const [locale, artwork] of Object.entries(HERO_ARTWORK)) {

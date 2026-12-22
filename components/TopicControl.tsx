@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { SEARCH_TOPICS, type SearchTopic } from "@/lib/search-topics";
 import { topicCopy } from "@/lib/topic-copy";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 export function TopicControl({ value, onChange, disabled = false }: { value: SearchTopic; onChange: (topic: SearchTopic) => void; disabled?: boolean }) {
   const id = useId();

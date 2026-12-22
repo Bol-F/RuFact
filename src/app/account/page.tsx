@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AccountContent } from "@/components/AccountContent";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { Footer } from "#src/modules/site/ui/Footer.tsx";
+import { Header } from "#src/modules/site/ui/Header.tsx";
 import { loginBotUsername } from "@/lib/server/history";
 
 export const metadata: Metadata = { title: "RuFact · Hisob va tarix", robots: { index: false } };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { limitText } from "../lib/server/text-limit.ts";
+import { limitText } from "#src/modules/documents/domain/text-limit.ts";
 
 test("short text is returned unchanged", () => {
   assert.deepEqual(limitText("abc", 10), { text: "abc", truncated: false });

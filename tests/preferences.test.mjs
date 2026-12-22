@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { DEFAULT_PREFERENCES, PREFERENCES_BOOT_SCRIPT, PREFERENCES_STORAGE_KEY, LEGACY_TEXT_SIZE_KEY, parsePreferences, serializePreferences } from "../lib/preferences.ts";
+import { DEFAULT_PREFERENCES, PREFERENCES_BOOT_SCRIPT, PREFERENCES_STORAGE_KEY, LEGACY_TEXT_SIZE_KEY, parsePreferences, serializePreferences } from "#src/shared/client/preferences.ts";
 
 test("device preferences use bounded defaults and migrate the old reading size", () => {
   assert.deepEqual(parsePreferences(null), DEFAULT_PREFERENCES);

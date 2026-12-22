@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { MAX_DOCUMENT_BYTES } from "@/lib/document-upload";
+import { MAX_DOCUMENT_BYTES } from "#src/modules/documents/client/document-upload.ts";
 import {
   rateLimitExtractRequest,
   rateLimitHeaders,
 } from "@/lib/server/rate-limit";
-import { limitText } from "@/lib/server/text-limit";
+import { limitText } from "#src/modules/documents/domain/text-limit.ts";
 
 const MAX_MULTIPART_BYTES = MAX_DOCUMENT_BYTES + 256 * 1024;
 const MAX_EXTRACTED_CHARACTERS = 5_000;

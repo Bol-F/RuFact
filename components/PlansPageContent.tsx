@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { localeTags } from "@/lib/i18n";
 import { plansCopy } from "@/lib/plans-copy";
 import { signOutHere } from "@/lib/sign-out";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin } from "./TelegramLogin";
 
 type PlanId = "plus" | "pro" | "ultra";

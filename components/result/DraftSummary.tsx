@@ -1,4 +1,4 @@
-import { useLanguage } from "../LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const labels = {
   uz: { words: "So‘zlar", paragraphs: "Xatboshilar", reading: "O‘qish vaqti", seconds: "soniya", minutes: "daqiqa", ready: "Matn tekshiruvga tayyor", idle: "Matn kutilmoqda" },

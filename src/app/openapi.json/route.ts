@@ -1,4 +1,4 @@
-import { openApiDocument } from "@/lib/api-docs";
+import { openApiDocument } from "#src/modules/api-docs/domain/api-docs.ts";
 
 export const dynamic = "force-static";
 

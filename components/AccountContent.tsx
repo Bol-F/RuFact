@@ -7,7 +7,7 @@ import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "@/lib/chat-
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint, type CloudHistory, type HistoryKind } from "@/lib/history-cloud";
 import { localeTags } from "@/lib/i18n";
 import { signOutHere } from "@/lib/sign-out";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin";
 
 function send(path: string, body: unknown) {

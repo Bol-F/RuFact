@@ -9,13 +9,13 @@ import { cloudHistoryOn, saveToAccount } from "@/lib/history-cloud";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { takeCheckDraft } from "@/lib/check-draft";
-import { extractDocumentText } from "@/lib/document-upload";
+import { extractDocumentText } from "#src/modules/documents/client/document-upload.ts";
 import { localeTags, type AppLocale } from "@/lib/i18n";
 import { resultStateCopy } from "@/lib/result-state-copy";
 import { AnalysisResult, retryWaitSeconds, type AnalysisFailure, type AnalysisStatus } from "./AnalysisResult";
 import { TextAnalyzer } from "./TextAnalyzer";
-import { useLanguage } from "./LanguageProvider";
-import { usePreferences } from "./PreferencesProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
+import { usePreferences } from "#src/shared/ui/PreferencesProvider.tsx";
 import type { SearchTopic } from "@/lib/search-topics";
 import type { TextLanguage } from "@/lib/text-language";
 

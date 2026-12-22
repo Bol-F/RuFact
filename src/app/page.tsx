@@ -1,8 +1,8 @@
 import { AnalyzerWorkspace } from "@/components/AnalyzerWorkspace";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { Footer } from "#src/modules/site/ui/Footer.tsx";
+import { Header } from "#src/modules/site/ui/Header.tsx";
 import "./home.css";
-import { Hero } from "@/components/Hero";
+import { Hero } from "#src/modules/site/ui/Hero.tsx";
 import { isGeminiReviewConfigured } from "@/lib/server/gemini-review";
 
 export default function Home() {

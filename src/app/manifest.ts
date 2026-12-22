@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { THEME_COLORS } from "@/lib/preferences";
+import { THEME_COLORS } from "#src/shared/client/preferences.ts";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

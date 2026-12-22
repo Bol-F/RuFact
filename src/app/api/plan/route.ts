@@ -5,7 +5,7 @@ import { createPlanInvoice, planEntitlementOf, plansEnabled } from "@/lib/server
 import { PlanError } from "@/lib/server/plans-core";
 import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
 import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "@/lib/server/session";
-import { isStrictSameOrigin } from "@/lib/server/strict-origin";
+import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };

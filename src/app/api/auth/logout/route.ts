@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isStrictSameOrigin } from "@/lib/server/strict-origin";
+import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { clearedSessionCookieHeader } from "@/lib/server/session";
 
 export const runtime = "nodejs";

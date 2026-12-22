@@ -8,7 +8,7 @@ import { chatPageLabel } from "../lib/chat-pages.ts";
 import { chatInstructions, readChatAnswer, requestAiChat } from "../lib/server/ai-chat-core.ts";
 import { claimReply, localChatReply } from "../lib/chat-local.ts";
 import { parseChatSession, serializeChatSession } from "../lib/chat-session.ts";
-import { profileCopy } from "../lib/profile-copy.ts";
+import { profileCopy } from "#src/modules/profile/copy/profile-copy.ts";
 import { verdictCopy } from "../lib/verdict-copy.ts";
 
 const LOCALES = ["uz", "ru", "en"];

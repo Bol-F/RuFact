@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { ApiDocsContent } from "@/components/ApiDocsContent";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { ApiDocsContent } from "#src/modules/api-docs/ui/ApiDocsContent.tsx";
+import { Footer } from "#src/modules/site/ui/Footer.tsx";
+import { Header } from "#src/modules/site/ui/Header.tsx";
 
 export const metadata: Metadata = {
   title: "RuFact · API",

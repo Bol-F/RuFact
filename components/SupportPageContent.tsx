@@ -3,10 +3,10 @@
 import { ArrowLeft, ArrowRight, Check, Clock3, ExternalLink, LoaderCircle, LockKeyhole, MessageSquareText, Send, Share2, ShieldCheck, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { copyText } from "@/lib/copy-text";
+import { copyText } from "#src/shared/client/copy-text.ts";
 import { isStarsAmount, STARS_AMOUNTS, STARS_MAX_AMOUNT, STARS_MIN_AMOUNT, type StarsAmount, type SupportAvailability } from "@/lib/support";
-import { useFeedback } from "./FeedbackProvider";
-import { useLanguage } from "./LanguageProvider";
+import { useFeedback } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const PUBLIC_SITE_URL = "https://rufact.vercel.app/";
 const GITHUB_URL = "https://github.com/Bol-F/RuFact";

@@ -6,7 +6,7 @@ import { claimCopy } from "@/lib/claim-copy";
 import { resolveClaimEvidence } from "@/lib/claim-evidence";
 import type { GeminiClaim, GeminiClaimAssessment, GeminiSource } from "@/lib/gemini-review";
 import type { AppLocale } from "@/lib/i18n";
-import { GirihSeal } from "../GirihStar";
+import { GirihSeal } from "#src/shared/ui/GirihStar.tsx";
 import { StateLabel } from "./claim-state";
 import { claimRowId } from "./ProofText";
 import { SourceCard } from "./SourceCard";

@@ -4,7 +4,7 @@ import { ChevronDown, TextSearch } from "lucide-react";
 import type { AnalysisResponse } from "@/lib/api";
 import { verdictCopy } from "@/lib/verdict-copy";
 import { styleSignalQuotes } from "@/lib/verdict-presentation";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 interface StyleSignalDetailsProps {
   result: AnalysisResponse;

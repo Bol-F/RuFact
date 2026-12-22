@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Header } from "@/components/Header";
+import { Header } from "#src/modules/site/ui/Header.tsx";
 import { AiChat } from "@/components/AiChat";
 import "./chat.css";
 

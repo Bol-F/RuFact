@@ -1,0 +1,41 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ProfileSettings } from "./ProfileSettings.tsx";
+
+export function ProfileDialog({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
+  const [restoreDisabled, setRestoreDisabled] = useState(false);
+  useEffect(() => {
+    const element = dialog.current;
+    const overflow = document.body.style.overflow;
+    element?.showModal();
+    document.body.style.overflow = "hidden";
+    const analyzer = document.getElementById("analyzer");
+    const updateBusy = () => setRestoreDisabled(analyzer?.getAttribute("aria-busy") === "true");
+    const observer = new MutationObserver(updateBusy);
+    if (analyzer) observer.observe(analyzer, { attributes: true, attributeFilter: ["aria-busy"] });
+    updateBusy();
+    return () => {
+      observer.disconnect();
+      element?.close();
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+  return <dialog ref={dialog} data-testid="profile-dialog" aria-labelledby="profile-heading"
+    onCancel={event => { event.preventDefault(); onClose(); }}
+    onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose(); } }}
+    className="profile-dialog">
+    <ProfileSettings onClose={onClose} restoreDisabled={restoreDisabled} onRestore={item => {
+      if (document.getElementById("analyzer")) {
+        if (document.getElementById("analyzer")?.getAttribute("aria-busy") === "true") return;
+        const event = new CustomEvent("rufact-history-restore", { detail: item.id, cancelable: true });
+        if (!window.dispatchEvent(event)) return;
+      }
+      else router.push(`/?history=${encodeURIComponent(item.id)}#analyzer`);
+      onClose();
+    }} />
+  </dialog>;
+}

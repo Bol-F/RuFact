@@ -8,7 +8,7 @@ import { describeVerdict } from "@/lib/verdict-presentation";
 import { CalculationPanel } from "./CalculationPanel";
 import { ResultActions } from "./ResultActions";
 import { StyleSignalDetails } from "./StyleSignalDetails";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { DraftSummary } from "./result/DraftSummary";
 import { PendingState } from "./result/PendingState";
 import { SourceReview } from "./result/SourceReview";

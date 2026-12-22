@@ -3,7 +3,7 @@ import { isHistoryId, isHistoryKind } from "@/lib/history-cloud";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { historyService, signedInUser } from "@/lib/server/history";
 import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "@/lib/server/session";
-import { isStrictSameOrigin } from "@/lib/server/strict-origin";
+import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };

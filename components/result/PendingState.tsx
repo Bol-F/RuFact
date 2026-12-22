@@ -3,9 +3,9 @@
 import { Square } from "lucide-react";
 import { useEffect, useId, useState, type Ref } from "react";
 import { resultStateCopy } from "@/lib/result-state-copy";
-import { CHECK_STATE_EVENT } from "@/lib/mascot";
-import { GirihStar } from "../GirihStar";
-import { useLanguage } from "../LanguageProvider";
+import { CHECK_STATE_EVENT } from "#src/modules/mascot/client/mascot.ts";
+import { GirihStar } from "#src/shared/ui/GirihStar.tsx";
+import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 interface PendingStateProps {
   onCancel?: () => void;

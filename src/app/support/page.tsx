@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { Footer } from "#src/modules/site/ui/Footer.tsx";
+import { Header } from "#src/modules/site/ui/Header.tsx";
 import { SupportPageContent } from "@/components/SupportPageContent";
 import { getSupportAvailability } from "@/lib/server/support";
 import "./support.css";

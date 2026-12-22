@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Literata, Onest } from "next/font/google";
-import { FeedbackProvider } from "@/components/FeedbackProvider";
-import { LanguageProvider } from "@/components/LanguageProvider";
-import { Mascot } from "@/components/Mascot";
-import { PreferencesProvider } from "@/components/PreferencesProvider";
-import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "@/lib/preferences";
+import { FeedbackProvider } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
+import { LanguageProvider } from "#src/shared/ui/LanguageProvider.tsx";
+import { Mascot } from "#src/modules/mascot/ui/Mascot.tsx";
+import { PreferencesProvider } from "#src/shared/ui/PreferencesProvider.tsx";
+import { PREFERENCES_BOOT_SCRIPT, THEME_COLORS } from "#src/shared/client/preferences.ts";
 import { historyAvailable } from "@/lib/server/history";
 import "./globals.css";
 import "./shared-ui.css";

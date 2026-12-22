@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MASCOT_DEFAULTS, parseMascot } from "../lib/mascot.ts";
+import { MASCOT_DEFAULTS, parseMascot } from "#src/modules/mascot/client/mascot.ts";
 
 test("mascot settings are off by default and ignore unknown or broken values", () => {
   assert.deepEqual(parseMascot(null), MASCOT_DEFAULTS);
