@@ -38,7 +38,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", sync);
   }, []);
 
-  // The inline boot script (app/layout.tsx) applies saved values before the
+  // The inline boot script (src/app/layout.tsx) applies saved values before the
   // first paint. This keeps them applied afterwards, including after React's
   // development remount resets attributes on <html>. Until the saved values
   // are read, it leaves the boot script's attributes alone.

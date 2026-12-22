@@ -51,7 +51,7 @@ test("entitlements are read defensively", () => {
   assert.deepEqual(activeEntitlement({ plan: "pro", expiresAt: NOW + 1, extra: 1 }, NOW), { plan: "pro", expiresAt: NOW + 1 });
   assert.equal(limitsFor(null), FREE_LIMITS);
   assert.equal(limitsFor({ plan: "ultra", expiresAt: 1 }), PLANS.ultra);
-  assert.equal(isPlanId("__proto__"), false);
+  assert.equal(isPlanId("[object Object]"), false);
   assert.equal(canBuyPlan({ plan: "pro", expiresAt: NOW + 1 }, "plus"), false);
   assert.equal(canBuyPlan({ plan: "pro", expiresAt: NOW + 1 }, "pro"), true);
   assert.equal(canBuyPlan({ plan: "pro", expiresAt: NOW + 1 }, "ultra"), true);

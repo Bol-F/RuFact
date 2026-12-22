@@ -9,7 +9,7 @@ import { redisCredentials, rateLimitAnalysisRequest, rateLimitIdentifier, rateLi
 import { checkSources } from "../source-check";
 import { handleCheck, type CheckStore } from "./http";
 
-/** The function is cut at 30 s. The same window as the website's check (`app/api/analyze/route.ts`). */
+/** The function is cut at 30 s. The same window as the website's check (`src/app/api/analyze/route.ts`). */
 const WINDOW_MS = 27_000;
 
 export async function checkEndpoint(request: Request, id?: string) {

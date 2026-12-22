@@ -42,7 +42,7 @@ export function serializePreferences(preferences: Preferences) {
 }
 
 /**
- * Runs before the first paint (see app/layout.tsx) so a saved theme, reading
+ * Runs before the first paint (see src/app/layout.tsx) so a saved theme, reading
  * font or text size never flashes. It only copies allow-listed values.
  */
 export const PREFERENCES_BOOT_SCRIPT = `(function(){try{var d=document.documentElement,s=localStorage,p=null;try{p=JSON.parse(s.getItem(${JSON.stringify(PREFERENCES_STORAGE_KEY)})||"null")}catch(e){}if(!p||typeof p!=="object"||p.version!==1)p={};var a=function(n,v,l){if(typeof v==="string"&&l.indexOf(v)>=0)d.setAttribute(n,v)};a("data-theme",p.theme,${JSON.stringify(THEMES)});a("data-font",p.font,${JSON.stringify(FONT_STYLES)});var z=${JSON.stringify(TEXT_SIZES)};a("data-text-size",z.indexOf(p.textSize)>=0?p.textSize:s.getItem(${JSON.stringify(LEGACY_TEXT_SIZE_KEY)}),z)}catch(e){}})()`;

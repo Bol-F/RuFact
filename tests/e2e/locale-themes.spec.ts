@@ -124,7 +124,7 @@ test("all languages share one geometry and typography", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// Light and dark values of the ink, brand and primary-action tokens (app/globals.css).
+// Light and dark values of the ink, brand and primary-action tokens (src/app/globals.css).
 const THEME_COLORS = {
   light: { ink: "rgb(21, 26, 52)", brand: "rgb(28, 79, 156)", primary: "rgb(18, 34, 61)", primaryInk: "rgb(255, 255, 255)" },
   dark: { ink: "rgb(231, 233, 237)", brand: "rgb(157, 191, 255)", primary: "rgb(217, 189, 126)", primaryInk: "rgb(18, 34, 61)" },

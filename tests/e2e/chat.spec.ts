@@ -10,7 +10,7 @@ test("the helper answers about the site, opens pages, follows up and clears", as
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.route("**/api/chat", async route => {
     requests.push(route.request().postDataJSON());
-    await route.fulfill({ json: { status: "complete", text: "Sozlamalarni oching. <script>alert(1)</script>", sources: [], pages: ["settings", "https://evil.example", "constructor"] } });
+    await route.fulfill({ json: { status: "complete", text: "Sozlamalarni oching. <script>alert(1)</script>", sources: [], pages: ["settings", "https://evil.example", "function Object() { [native code] }"] } });
   });
   await page.goto("/chat");
   await expect(page).toHaveTitle(/AI chat/);

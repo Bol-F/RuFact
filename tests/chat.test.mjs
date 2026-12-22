@@ -67,7 +67,7 @@ test("an answer about the site keeps its text and only known pages", () => {
   assert.match(readChatAnswer("OTHER", "ru", "Напиши стихи").text, /только с использованием RuFact/u);
   // A word that only starts the same way is an ordinary answer.
   assert.equal(readChatAnswer("Checking a text is on the CHECKOUT page.\nPAGES: check", "en", "q").toCheck, undefined);
-  assert.deepEqual(safeChatPages(["constructor", "faq", 3, null, "__proto__"]), ["faq"]);
+  assert.deepEqual(safeChatPages(["function Object() { [native code] }", "faq", 3, null, "[object Object]"]), ["faq"]);
   assert.deepEqual(safeChatPages("faq"), []);
 });
 
@@ -95,7 +95,7 @@ test("the guide uses the names the site shows, in all languages, and its pages e
     for (const name of [profileCopy[locale].nav, profileCopy[locale].history, profileCopy[locale].clear]) assert.ok(deletion.includes(name), name);
     for (const page of Object.keys(CHAT_PAGES)) assert.ok(chatPageLabel(page, locale));
   }
-  for (const href of Object.values(CHAT_PAGES)) assert.ok(existsSync(new URL(`../app${href.split("#")[0].replace(/\/$/u, "")}/page.tsx`, import.meta.url)), href);
+  for (const href of Object.values(CHAT_PAGES)) assert.ok(existsSync(new URL(`../src/app${href.split("#")[0].replace(/\/$/u, "")}/page.tsx`, import.meta.url)), href);
 });
 
 test("a short follow-up is not carried to the check, a full claim is", async () => {

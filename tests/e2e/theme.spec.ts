@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { chooseProfileOption, openProfile } from "./helpers/language";
 
 const STORAGE_KEY = "rufact.preferences.v1";
-// --backdrop and --page in each theme (app/globals.css).
+// --backdrop and --page in each theme (src/app/globals.css).
 const BACKDROP = { light: "rgb(243, 243, 241)", dark: "rgb(12, 14, 17)" } as const;
 const PAGE = { light: "rgb(243, 243, 241)", dark: "rgb(18, 20, 24)" } as const;
 
