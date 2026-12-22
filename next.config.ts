@@ -44,6 +44,10 @@ const securityHeaders = [{ key: "Content-Security-Policy", value: contentSecurit
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Off: it writes standing orders for coding agents into AGENTS.md and can stop `next dev` and `next build`.
+    agentUpgrade: false,
+  },
   images: {
     // The current Vercel deployment does not expose /_next/image.
     // Serve the already-local public assets directly instead of generating
