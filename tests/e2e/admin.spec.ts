@@ -102,7 +102,10 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await form.getByRole("button", { name: "Saqlash" }).click();
   const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
   await expect(item).toContainText("Hozir saytda");
+  // On a phone the form is far below the list, so the page goes to the answer.
   await expect(list.getByRole("status")).toContainText("Saqlandi");
+  await expect(list.getByRole("status")).toBeInViewport();
+  await expect(list.getByRole("heading", { name: "Bayramlar" })).toBeFocused();
   expect((await published()).map(({ to }) => to)).toEqual([day(2)]);
 
   await item.getByRole("button", { name: `O‘zgartirish: ${NAMES.uz}` }).click();
@@ -112,8 +115,9 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeVisible();
   expect((await published()).map(({ to }) => to)).toEqual([day(5)]);
 
-  await item.getByRole("switch").click();
+  await item.getByRole("switch").press("Space");
   await expect(item).toContainText("Yoqilmagan");
+  await expect(item.getByRole("switch")).toBeFocused();
   expect(await published(), "switched off").toEqual([]);
   await item.getByRole("switch").click();
   await expect(item).toContainText("Hozir saytda");
@@ -127,6 +131,23 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(item).toHaveCount(0);
   expect(await published(), "deleted").toEqual([]);
   await expect(page.locator(".admin-log")).toContainText(`O‘chirildi: ${NAMES.uz}`);
+});
+
+test("a change that failed says so in view, and keeps what was typed", async ({ page, context }) => {
+  await context.addCookies(adminCookies);
+  await page.goto("/admin");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form");
+  await page.route("**/api/admin/holidays", route => route.fulfill({ status: 503, json: { error: "unavailable" } }));
+  await form.getByRole("radio", { name: "Hilol va yulduzlar" }).check();
+  await form.getByLabel("English").fill(NAMES.en);
+  await form.getByLabel("Birinchi kun").fill(day(0));
+  await form.getByLabel("Oxirgi kun").fill(day(1));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(list.getByRole("alert")).toContainText("Saqlanmadi");
+  await expect(list.getByRole("alert")).toBeInViewport();
+  await expect(form.getByRole("radio", { name: "Hilol va yulduzlar" })).toBeChecked();
+  await expect(form.getByLabel("English")).toHaveValue(NAMES.en);
+  await expect(form.getByLabel("Oxirgi kun")).toHaveValue(day(1));
 });
 
 test("the panel passes automated accessibility checks in every language and both themes", async ({ page, context }) => {

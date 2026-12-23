@@ -75,9 +75,9 @@ days have to be entered every year.
 ### What visitors get
 
 `/holidays.json` holds the names, the decoration and the days of holidays that are switched on and running or
-starting within 14 days. No ids, no drafts and nothing about the admin are in it. It is built once and served from
-the CDN like a file, so visitors cost no server work and no database command. A change in the panel has it built again (`revalidatePath`); otherwise that
-happens at most every five minutes.
+starting within 14 days. No ids, no drafts and nothing about the admin are in it. It is built once and served from the
+CDN like a file, so visitors cost no server work and no database command. A change in the panel has it built again
+(`revalidatePath`); otherwise that happens at most every five minutes.
 
 No answer, a broken answer or no database means an ordinary page without a decoration, never an error.
 

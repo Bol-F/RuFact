@@ -55,6 +55,8 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
       const known = copy.errors[answer.error as keyof typeof copy.errors];
       setMessage({ text: known ?? copy.errors.other, failed: true });
     }
+    // The message stands at the top of the list, which on a phone is far above the form. A switch shows its own answer.
+    if (!answer.problems && !(answer.holidays && request.action === "switch")) listTitle.current?.focus();
     return answer;
   }
 
@@ -67,9 +69,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
   async function remove(holiday: Holiday) {
     const answer = await change({ action: "remove", id: holiday.id });
     setRemoving(null);
-    if (!answer.holidays) return;
-    if (editing?.id === holiday.id) openForm(null);
-    listTitle.current?.focus();
+    if (answer.holidays && editing?.id === holiday.id) openForm(null);
   }
 
   return (
@@ -98,8 +98,9 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
                     </div>
                     <label className="admin-switch">
                       <span className="sr-only">{copy.showFor(name)}</span>
-                      <input type="checkbox" role="switch" checked={holiday.on} disabled={busy}
-                        onChange={event => void change({ action: "switch", id: holiday.id, on: event.target.checked })} />
+                      {/* Not disabled while busy: that would take the keyboard's place on the page away. */}
+                      <input type="checkbox" role="switch" checked={holiday.on}
+                        onChange={event => { if (!busy) void change({ action: "switch", id: holiday.id, on: event.target.checked }); }} />
                     </label>
                   </div>
                   {/* The server and the browser may put different spaces around the dash. */}

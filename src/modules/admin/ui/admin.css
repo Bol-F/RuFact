@@ -7,7 +7,8 @@
 }
 .admin-sheets h2 { font-size: 1.1875rem; letter-spacing: -.02em; }
 .admin-sheets h2:focus { outline: none; }
-.admin-message:empty { display: none; }
+/* Takes no room while empty, but stays known to screen readers, which then read out what appears in it. */
+.admin-message:empty { position: absolute; }
 .account-page .admin-message { font-weight: 600; color: var(--supported); }
 .account-page :is(.admin-message[data-failed], .admin-problem) { font-weight: 600; color: var(--contradicted); }
 
