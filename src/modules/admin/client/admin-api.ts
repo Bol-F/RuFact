@@ -13,8 +13,8 @@ export async function changeHolidays(change: HolidayRequest): Promise<HolidayAns
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify(change),
     });
-    // Signed out in another tab: the server no longer knows this browser as the admin's.
-    if (response.status === 404) return { error: "confirm" };
+    // Signed out in another tab: to the server this browser is a stranger now.
+    if (response.status === 404) return { error: "signedOut" };
     return await response.json() as HolidayAnswer;
   } catch { return { error: "other" }; }
 }

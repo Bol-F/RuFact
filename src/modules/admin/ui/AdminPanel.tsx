@@ -1,13 +1,16 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { localeTags } from "@/lib/i18n";
 import { nothingPreviewed, previewed, setPreview, subscribePreview } from "#src/modules/holidays/client/preview.ts";
+import { setSchedule } from "#src/modules/holidays/client/schedule.ts";
 import { decorationNames } from "#src/modules/holidays/copy/holiday-copy.ts";
 import { holidayStatus, type Decoration, type Holiday } from "#src/modules/holidays/domain/holiday.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { changeHolidays, type HolidayRequest } from "../client/admin-api.ts";
+import { keepDraft, keptDraft } from "../client/draft.ts";
 import { adminCopy } from "../copy/admin-copy.ts";
 import type { AdminLogEntry } from "../domain/admin-log.ts";
 import { HolidayForm } from "./HolidayForm.tsx";
@@ -25,9 +28,10 @@ const focusOnArrival = (button: HTMLButtonElement | null) => button?.focus();
 export function AdminPanel({ holidays: initial, log: initialLog, today }: { holidays: Holiday[]; log: AdminLogEntry[]; today: string }) {
   const { locale } = useLanguage();
   const copy = adminCopy[locale];
+  const router = useRouter();
   const [holidays, setHolidays] = useState(initial);
   const [log, setLog] = useState(initialLog);
-  const [editing, setEditing] = useState<Holiday | null>(null);
+  const [editing, setEditing] = useState<Holiday | null>(() => keptDraft()?.holiday ?? null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -49,11 +53,15 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
     if (answer.holidays) {
       setHolidays(answer.holidays);
       if (answer.log) setLog(answer.log);
+      // The admin's own pages follow at once. For everybody else the server has the public file built again.
+      setSchedule(answer.holidays);
+      // Without this, going back to the panel later would bring up the list from before the change.
+      router.refresh();
       setMessage({ text: request.action === "remove" ? copy.removed : copy.saved, failed: false });
       if (request.action === "save") openForm(null);
     } else if (!answer.problems) {
-      const known = copy.errors[answer.error as keyof typeof copy.errors];
-      setMessage({ text: known ?? copy.errors.other, failed: true });
+      const texts: Partial<Record<string, string>> = { ...copy.errors, unavailable: copy.unavailable };
+      setMessage({ text: texts[answer.error ?? "other"] ?? copy.errors.other, failed: true });
     }
     // The message stands at the top of the list, which on a phone is far above the form. A switch shows its own answer.
     if (!answer.problems && !(answer.holidays && request.action === "switch")) listTitle.current?.focus();
@@ -62,6 +70,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
 
   /** An empty form, or one filled with a holiday. The key makes React start it afresh. */
   function openForm(holiday: Holiday | null) {
+    keepDraft(holiday && { holiday, fields: holiday });
     setEditing(holiday);
     setFormKey(key => key + 1);
   }
@@ -137,7 +146,8 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
 
         <section className="account-panel admin-editor" aria-labelledby="admin-form">
           <h2 id="admin-form" ref={formTitle} tabIndex={-1}>{editing ? copy.changeTitle : copy.add}</h2>
-          <HolidayForm key={formKey} holiday={editing} busy={busy} onSave={change} onCancel={() => openForm(null)} onPreview={previewOnPage} />
+          <HolidayForm key={formKey} holiday={editing} busy={busy} onSave={change} onPreview={previewOnPage}
+            onCancel={() => { openForm(null); formTitle.current?.focus(); }} />
         </section>
 
         {log.length ? (

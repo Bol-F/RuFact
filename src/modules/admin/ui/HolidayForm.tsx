@@ -11,9 +11,11 @@ import {
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { adminCopy } from "../copy/admin-copy.ts";
 import type { HolidayAnswer, HolidayRequest } from "../client/admin-api.ts";
+import { keepDraft, keptDraft, type HolidayFields } from "../client/draft.ts";
 
 const FIELDS = ["decoration", ...HOLIDAY_LOCALES, "from", "to"] as const satisfies readonly HolidayField[];
 const noNames: HolidayNames = { uz: "", ru: "", en: "" };
+const emptyForm: HolidayFields = { decoration: null, names: noNames, from: "", to: "", on: true };
 const sameNames = (a: HolidayNames, b: HolidayNames) => HOLIDAY_LOCALES.every(locale => a[locale].trim() === b[locale]);
 
 /** Adds a holiday, or changes the one it was opened with. */
@@ -28,18 +30,21 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
   const copy = adminCopy[locale];
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
-  const [decoration, setDecoration] = useState<Decoration | null>(holiday?.decoration ?? null);
-  const [names, setNames] = useState(holiday?.names ?? noNames);
-  const [from, setFrom] = useState(holiday?.from ?? "");
-  const [to, setTo] = useState(holiday?.to ?? "");
-  const [on, setOn] = useState(holiday?.on ?? true);
+  const [fields, setFields] = useState<HolidayFields>(() => keptDraft()?.fields ?? holiday ?? emptyForm);
+  const { decoration, names, from, to, on } = fields;
   const [problems, setProblems] = useState<HolidayProblems>({});
   const preview = useSyncExternalStore(subscribePreview, previewed, nothingPreviewed);
 
+  function fill(part: Partial<HolidayFields>) {
+    const next = { ...fields, ...part };
+    setFields(next);
+    keepDraft({ holiday, fields: next });
+  }
+
   function choose(next: Decoration) {
     // A suggested name follows the decoration until the admin writes something else.
-    if (sameNames(names, decoration ? suggestedNames[decoration] : noNames)) setNames(suggestedNames[next]);
-    setDecoration(next);
+    const untouched = sameNames(names, decoration ? suggestedNames[decoration] : noNames);
+    fill({ decoration: next, names: untouched ? suggestedNames[next] : names });
   }
 
   function show(found: HolidayProblems) {
@@ -87,7 +92,7 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
           <div key={value} className="admin-field">
             <label htmlFor={`${id}-${value}`}>{languageNames[value]}</label>
             <input id={`${id}-${value}`} name={value} type="text" lang={localeTags[value]} autoComplete="off" maxLength={MAX_NAME_LENGTH}
-              value={names[value]} onChange={event => setNames({ ...names, [value]: event.target.value })} {...described(value)} />
+              value={names[value]} onChange={event => fill({ names: { ...names, [value]: event.target.value } })} {...described(value)} />
             {problem(value)}
           </div>
         ))}
@@ -96,12 +101,12 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
       <div className="admin-days">
         <div className="admin-field">
           <label htmlFor={`${id}-from`}>{copy.from}</label>
-          <input id={`${id}-from`} name="from" type="date" value={from} onChange={event => setFrom(event.target.value)} {...described("from", `${id}-days`)} />
+          <input id={`${id}-from`} name="from" type="date" value={from} onChange={event => fill({ from: event.target.value })} {...described("from", `${id}-days`)} />
           {problem("from")}
         </div>
         <div className="admin-field">
           <label htmlFor={`${id}-to`}>{copy.to}</label>
-          <input id={`${id}-to`} name="to" type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} {...described("to", `${id}-days`)} />
+          <input id={`${id}-to`} name="to" type="date" min={from || undefined} value={to} onChange={event => fill({ to: event.target.value })} {...described("to", `${id}-days`)} />
           {problem("to")}
         </div>
         <p id={`${id}-days`}>{copy.daysNote}</p>
@@ -109,7 +114,7 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
 
       <label className="admin-switch">
         {copy.show}
-        <input type="checkbox" role="switch" checked={on} onChange={event => setOn(event.target.checked)} />
+        <input type="checkbox" role="switch" checked={on} onChange={event => fill({ on: event.target.checked })} />
       </label>
 
       <div className="admin-actions">

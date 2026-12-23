@@ -95,6 +95,8 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(page.locator('.holiday[data-decoration="dragon"]')).toHaveCount(1);
   expect(await published(), "a preview is not published").toEqual([]);
   await bar.getByRole("link", { name: "Panelga qaytish" }).click();
+  await expect(form.getByRole("radio", { name: "Qizil ajdar" }), "looking at the preview loses nothing").toBeChecked();
+  await expect(form.getByLabel("English")).toHaveValue("Chinese New Year");
   await bar.getByRole("button", { name: "To‘xtatish" }).click();
   await expect(page.locator(".holiday, .holiday-preview")).toHaveCount(0);
 
@@ -114,7 +116,23 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(list.getByRole("status")).toBeInViewport();
   await expect(list.getByRole("heading", { name: "Bayramlar" })).toBeFocused();
   expect((await published()).map(({ to }) => to)).toEqual([day(2)]);
+  await expect(form.getByLabel("English"), "ready for the next holiday").toHaveValue("");
 
+  // The admin follows the site's own links to look at it. Nothing is loaded afresh on the way, and it shows all the same.
+  await page.evaluate(() => Object.assign(window, { samePage: true }));
+  const lookAtSite = async (decorations: number) => {
+    await page.locator('.site-header a[href="/"]').first().click();
+    await expect(page.locator("#analysis-text")).toBeVisible();
+    await expect(page.locator('.holiday[data-decoration="snow"]')).toHaveCount(decorations);
+    await page.goBack();
+    await expect(item, "the list is up to date after going back").toContainText(decorations ? "Hozir saytda" : "Yoqilmagan");
+    expect(await page.evaluate(() => "samePage" in window)).toBe(true);
+  };
+  await lookAtSite(1);
+
+  await item.getByRole("button", { name: `O‘zgartirish: ${NAMES.uz}` }).click();
+  await form.getByRole("button", { name: "Bekor qilish" }).click();
+  await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeFocused();
   await item.getByRole("button", { name: `O‘zgartirish: ${NAMES.uz}` }).click();
   await expect(page.getByRole("heading", { name: "Bayramni o‘zgartirish" })).toBeFocused();
   await form.getByLabel("Oxirgi kun").fill(day(5));
@@ -126,6 +144,7 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(item).toContainText("Yoqilmagan");
   await expect(item.getByRole("switch")).toBeFocused();
   expect(await published(), "switched off").toEqual([]);
+  await lookAtSite(0);
   await item.getByRole("switch").click();
   await expect(item).toContainText("Hozir saytda");
 
@@ -144,14 +163,21 @@ test("a change that failed says so in view, and keeps what was typed", async ({ 
   await context.addCookies(adminCookies);
   await page.goto("/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
-  await page.route("**/api/admin/holidays", route => route.fulfill({ status: 503, json: { error: "unavailable" } }));
   await form.getByRole("radio", { name: "Hilol va yulduzlar" }).check();
   await form.getByLabel("English").fill(NAMES.en);
   await form.getByLabel("Birinchi kun").fill(day(0));
   await form.getByLabel("Oxirgi kun").fill(day(1));
-  await form.getByRole("button", { name: "Saqlash" }).click();
-  await expect(list.getByRole("alert")).toContainText("Saqlanmadi");
-  await expect(list.getByRole("alert")).toBeInViewport();
+  for (const [answer, words] of [
+    [{ status: 503, json: { error: "unavailable" } }, "Ma’lumotlar bazasi javob bermayapti"],
+    [{ status: 401, json: { error: "confirm" } }, "Telegram orqali qayta tasdiqlang"],
+    [{ status: 404, body: "" }, "Hisob sahifasida qayta kiring"],
+    [null, "Saqlanmadi"],
+  ] as const) {
+    await page.route("**/api/admin/holidays", route => answer ? route.fulfill(answer) : route.abort());
+    await form.getByRole("button", { name: "Saqlash" }).click();
+    await expect(list.getByRole("alert")).toContainText(words);
+    await expect(list.getByRole("alert")).toBeInViewport();
+  }
   await expect(form.getByRole("radio", { name: "Hilol va yulduzlar" })).toBeChecked();
   await expect(form.getByLabel("English")).toHaveValue(NAMES.en);
   await expect(form.getByLabel("Oxirgi kun")).toHaveValue(day(1));
