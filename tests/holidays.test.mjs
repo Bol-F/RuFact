@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { Redis } from "@upstash/redis";
 import { createHolidayService } from "#src/modules/holidays/application/holiday-service.ts";
+import { createPublicSchedule, READS_PER_MINUTE } from "#src/modules/holidays/application/public-schedule.ts";
 import {
   holidayOn, holidayStatus, isDay, MAX_HOLIDAYS, msUntilNextTashkentDay, parseHoliday, parseSchedule, publicSchedule, readHoliday, tashkentDay,
 } from "#src/modules/holidays/domain/holiday.ts";
@@ -127,4 +128,57 @@ test("the number of holidays is limited, and broken stored values are skipped", 
   await store.put("BAD ID", winter);
   assert.equal((await service.list()).length, MAX_HOLIDAYS);
   assert.equal(parseHoliday("holiday-1", "text"), null);
+});
+
+test("requests that get past the stored copy cannot use up the database", async () => {
+  let reads = 0, stored = withIds([winter]), down = false;
+  const schedule = createPublicSchedule(async () => { reads += 1; if (down) throw new Error("down"); return stored; });
+  const start = Date.parse("2026-12-26T10:00:00Z");
+  const answers = await Promise.all(Array.from({ length: 200 }, (_, index) => schedule(start + index)));
+  assert.equal(reads, READS_PER_MINUTE);
+  for (const answer of answers) assert.deepEqual(answer, [shownPart(winter)], "above the limit they share the last answer");
+
+  stored = [];
+  assert.deepEqual(await schedule(start + 60_000), [], "a minute later the list is read again");
+  assert.equal(reads, READS_PER_MINUTE + 1);
+  // Next.js keeps its last good copy only when it is told about the failure.
+  down = true;
+  await assert.rejects(schedule(start + 60_001), /down/u);
+  down = false;
+  assert.deepEqual(await schedule(start + 60_002), []);
+});
+
+test("a page left open follows the calendar, with or without an answer at midnight, and shows the admin a change at once", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.parse("2026-12-31T18:58:00Z") });
+  const party = shownPart({ ...winter, decoration: "fireworks", from: "2027-01-01", to: "2027-01-01" });
+  let requests = 0, reply = async () => Response.json({ holidays: [party] });
+  t.mock.method(globalThis, "fetch", () => { requests += 1; return reply(); });
+  globalThis.window = globalThis;
+  t.after(() => { delete globalThis.window; });
+  const { holidayNow, setSchedule, subscribeHoliday } = await import("#src/modules/holidays/client/schedule.ts");
+  const shown = [];
+  subscribeHoliday(() => shown.push(holidayNow()?.decoration ?? null));
+  const pass = async ms => { t.mock.timers.tick(ms); for (let turn = 0; turn < 20; turn += 1) await null; await new Promise(resolve => setImmediate(resolve)); };
+
+  await pass(5_000);
+  assert.deepEqual([requests, holidayNow()], [1, null], "the day before");
+  reply = async () => { throw new TypeError("no network"); };
+  await pass(2 * 60_000);
+  assert.deepEqual([requests, holidayNow()?.decoration], [2, "fireworks"], "the list looks ahead, so the first day needs no answer");
+  await pass(24 * 60 * 60_000);
+  assert.deepEqual([requests, holidayNow()], [3, null], "and neither does the end");
+
+  // An answer that was asked for before the admin's change must not undo it.
+  let late;
+  reply = () => new Promise(resolve => { late = () => resolve(Response.json({ holidays: [] })); });
+  await pass(24 * 60 * 60_000);
+  const [draft, snow] = withIds([{ ...dragon, from: "2027-01-03", on: false }, { ...winter, from: "2027-01-02", to: "2027-01-09" }]);
+  setSchedule([draft]);
+  assert.equal(holidayNow(), null, "the panel's list has drafts in it");
+  setSchedule([draft, snow]);
+  assert.equal(holidayNow()?.decoration, "snow");
+  late();
+  await pass(0);
+  assert.equal(holidayNow()?.decoration, "snow");
+  assert.deepEqual(shown.filter((value, index) => value !== shown[index - 1]), [null, "fireworks", null, "snow"]);
 });
