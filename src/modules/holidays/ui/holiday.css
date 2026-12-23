@@ -1,0 +1,152 @@
+/*
+ * Holiday decorations. They are drawn above the navy band and the page colour but behind every sheet and every word, take
+ * no clicks, and move only through transform, translate, rotate and opacity, so the browser never lays the page out again.
+ * The base rules are the still picture; movement is added only for people who have not asked for less of it.
+ */
+.holiday { --column: min(1080px, 90%); --deep: calc(var(--band, 380px) + 280px); position: absolute; z-index: -1; inset: 0 0 auto; height: min(100svh, 900px); overflow: hidden; pointer-events: none; }
+.holiday-shapes { position: absolute; width: 0; height: 0; }
+
+/* The band paints its own ground inside a closed layer. During a holiday the layers open, so that the drawing fits between ground and text. */
+html[data-holiday] body { background: var(--page); }
+html[data-holiday] .paper-shell { isolation: auto; background: none; }
+html[data-holiday] :is(.site-hero, .page-band) { isolation: auto; }
+
+/* ---------- Things that fall ---------- */
+.holiday-fall > i { position: absolute; top: 0; left: var(--x); width: var(--size); height: var(--size); opacity: var(--strength); translate: 0 calc(var(--rest) * var(--deep)); }
+.holiday-fall svg { display: block; width: 100%; height: 100%; }
+/* On a phone the sheet covers all but the band, so the fall ends just below it. */
+@media (max-width: 767px) {
+  .holiday { --deep: calc(var(--band, 264px) + 40px); }
+  .holiday-fall > i:nth-child(n + 25) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-fall > i { animation: holiday-fall var(--time) linear var(--late) infinite; }
+  .holiday-fall > i > * { animation: holiday-turn calc(var(--time) * .8) ease-in-out var(--late) infinite alternate; }
+  .holiday[data-away="true"] * { animation-play-state: paused; }
+}
+@keyframes holiday-fall {
+  from { translate: 0 -40px; opacity: 0; }
+  8%, 72% { opacity: var(--strength); }
+  to { translate: var(--drift) var(--deep); opacity: 0; }
+}
+@keyframes holiday-turn { from { transform: translateX(-9px) rotate(0); } to { transform: translateX(9px) rotate(var(--turn)); } }
+
+/* ---------- New Year ---------- */
+[data-decoration="snow"] .holiday-fall > i { border-radius: 50%; color: light-dark(#a9bedf, #dfe9fb); }
+[data-decoration="snow"] .holiday-fall > i:empty { background: currentColor; }
+[data-decoration="snow"] .holiday-fall svg { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
+.holiday-lights { --string: var(--room, 1); position: absolute; top: calc(var(--top, 76px) - 1px); left: 0; width: calc(100% / var(--string)); height: 64px; transform: scale(var(--string)); transform-origin: 0 0; }
+.holiday-lights[data-lit] { opacity: .8; }
+/* On a phone the crystals pass behind the introduction, so they are fainter there. */
+@media (max-width: 767px) {
+  .holiday-lights { --string: .6; }
+  [data-decoration="snow"] .holiday-fall > i:not(:empty) { --strength: .42 !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-lights[data-lit] { animation: holiday-glow 3.6s ease-in-out infinite alternate; }
+  .holiday-lights[data-lit="1"] { animation-delay: -3.6s; }
+}
+@keyframes holiday-glow { from { opacity: .25; } to { opacity: 1; } }
+
+@media print { .holiday, .holiday-preview { display: none; } }
+@media (forced-colors: active) { .holiday { display: none; } }
+
+/* ---------- The bar the admin sees during a preview ---------- */
+.holiday-preview {
+  position: fixed; z-index: 45; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; width: max-content; max-width: calc(100vw - 24px); padding: 8px 20px;
+  border-radius: 14px; background: var(--navy); color: var(--on-navy); box-shadow: var(--shadow-raised), 0 0 0 1px rgb(255 255 255 / .16); --focus: var(--on-navy);
+}
+.holiday-preview :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; border-radius: 8px; color: var(--brass-ink); font-weight: 600; }
+
+/* ---------- The site's star takes part in the other holidays, so the main page puts its own emblem away ---------- */
+html[data-holiday]:not([data-holiday="snow"]) .hero-emblem { display: none; }
+/* A point in the free half of the band. `--room` is 1 where the band is high enough and smaller where it is not. */
+.holiday-pearl { position: absolute; top: calc(var(--top, 76px) + var(--space, 280px) / 2); right: calc((100% - var(--column)) / 2 + 138px); width: 0; height: 0; scale: var(--room, 1); }
+/* Tablets have less room, and phones only the corner beside the title. */
+@media (max-width: 959px) { .holiday-pearl { top: calc(var(--top, 76px) + 74px); right: 112px; scale: .6; } }
+@media (max-width: 699px) { .holiday-pearl { top: calc(var(--top, 66px) + 38px); right: 70px; scale: .36; } }
+
+/* ---------- Chinese New Year ---------- */
+.holiday-pearl > svg { position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; fill: none; stroke: var(--brass); stroke-width: 2.2; }
+.holiday-dragon > i { position: absolute; }
+.holiday-dragon svg { display: block; position: absolute; left: -30px; top: -34px; }
+.holiday-dragon [data-part="tail"] svg { left: -62px; }
+.holiday-dragon [data-part="head"] svg { left: -46px; top: -62px; }
+.holiday-lantern { position: absolute; top: var(--top, 76px); transform-origin: 50% 0; }
+.holiday-lantern[data-side="left"] { left: calc((100% - var(--column)) / 4 - 40px); }
+.holiday-lantern[data-side="right"] { right: calc((100% - var(--column)) / 4 - 40px); }
+@media (max-width: 1239px) { .holiday-lantern { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-lantern { animation: holiday-sway 6s ease-in-out infinite alternate; }
+  .holiday-lantern[data-side="right"] { animation-delay: -3s; }
+}
+@keyframes holiday-sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+
+/* ---------- Navruz ---------- */
+[data-decoration="blossom"] .holiday-fall svg { fill: light-dark(#f2b3bd, #f6c3cb); }
+.holiday-branch { position: absolute; top: calc(var(--top, 76px) - 6px); right: 0; transform-origin: 100% 0; }
+@media (min-width: 1600px) { .holiday-branch { scale: 1.2; } }
+@media (max-width: 1239px) { .holiday-branch { scale: .8; } }
+/* On narrow screens only the flowering tip of the branch shows; the rest is past the edge. */
+@media (max-width: 959px) { .holiday-branch { right: -92px; scale: .62; } }
+@media (max-width: 699px) { .holiday-branch { right: -94px; scale: .42; } }
+@media (max-width: 767px) { [data-decoration="blossom"] .holiday-fall > i:nth-child(n + 11) { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .holiday-branch { animation: holiday-breeze 9s ease-in-out infinite alternate; } }
+@keyframes holiday-breeze { from { rotate: -1deg; } to { rotate: 1.2deg; } }
+
+/* ---------- Independence Day ---------- */
+.holiday-burst { position: absolute; width: calc(var(--wide) * var(--room, 1)); aspect-ratio: 1; translate: 50% -50%; top: calc(var(--top, 76px) + var(--space, 280px) * var(--y)); right: calc((100% - var(--column)) / 2 + var(--x)); }
+.holiday-burst svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.holiday-burst[data-place="main"] { --wide: 236px; --x: 138px; --y: .5; }
+.holiday-burst[data-place="left"] { --wide: 150px; --x: 352px; --y: .4; }
+.holiday-burst[data-place="right"] { --wide: 164px; --x: -62px; --y: .32; }
+.holiday-burst[data-place="far"] { --wide: 110px; --x: 262px; --y: .86; }
+.holiday-burst[data-place="low"] { --wide: 124px; --x: 1160px; --y: .62; }
+@media (max-width: 1239px) { .holiday-burst:is([data-place="right"], [data-place="low"]) { display: none; } }
+@media (max-width: 959px) {
+  .holiday-burst { width: var(--wide); right: var(--x); top: calc(var(--top, 66px) + var(--y)); }
+  .holiday-burst[data-place="main"] { --wide: 136px; --x: 92px; --y: 76px; }
+  .holiday-burst[data-place="left"] { --wide: 84px; --x: 186px; --y: 48px; }
+  .holiday-burst[data-place="right"] { display: block; --wide: 66px; --x: 36px; --y: 124px; }
+  .holiday-burst[data-place="far"] { --wide: 62px; --x: 168px; --y: 122px; }
+}
+@media (max-width: 699px) {
+  .holiday-burst[data-place="main"] { --wide: 84px; --x: 46px; --y: 40px; }
+  .holiday-burst[data-place="left"] { --wide: 58px; --x: 102px; --y: 30px; }
+  .holiday-burst[data-place="right"] { --wide: 40px; --x: 22px; --y: 62px; }
+  .holiday-burst[data-place="far"] { --wide: 38px; --x: 82px; --y: 66px; }
+}
+/* The still picture shows the bursts at different moments. */
+.holiday-burst[data-place="left"] { scale: .8; opacity: .85; }
+.holiday-burst[data-place="far"] { scale: .7; opacity: .7; }
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-burst { animation: holiday-bloom 8s var(--late) infinite; }
+  .holiday-burst svg + svg { animation: holiday-embers 8s var(--late) infinite; }
+}
+/* One slow bloom, then rest. Brightness never jumps: it rises for more than half a second and fades for two. */
+@keyframes holiday-bloom {
+  0% { scale: .1; opacity: 0; animation-timing-function: cubic-bezier(.16, .8, .3, 1); }
+  8% { opacity: 1; }
+  45% { scale: 1; opacity: 1; animation-timing-function: ease-in-out; }
+  72%, 100% { scale: 1.06; opacity: 0; }
+}
+@keyframes holiday-embers { 0%, 38% { transform: none; animation-timing-function: ease-in; } 72%, 100% { transform: translateY(6%) scale(1.04); } }
+
+/* ---------- Hayit ---------- */
+.holiday-sky { position: absolute; top: var(--top, 76px); left: 0; right: 0; height: var(--space, 280px); }
+.holiday-sky > i { position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size); border-radius: 50%; background: #e7d6ab; opacity: .55; }
+.holiday-hanging { position: absolute; top: var(--top, 76px); right: calc((100% - var(--column)) / 2 + 138px); width: 0; height: 0; scale: var(--room, 1); }
+.holiday-hanging > span { position: absolute; left: var(--x); top: 0; width: var(--size); height: calc(var(--length) + var(--size)); margin-left: calc(var(--size) / -2); transform-origin: 50% 0; }
+.holiday-hanging > span::before { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: calc(var(--length) + 3px); background: #8d7a50; }
+.holiday-hanging > span svg { position: absolute; bottom: 0; width: 100%; height: var(--size); fill: #12223d; stroke: #dcc083; stroke-width: 6; }
+.holiday-crescent { position: absolute; left: -100px; top: 0; transform-origin: 46% 0; }
+@media (max-width: 1239px) { .holiday-hanging > span:nth-child(n + 5) { display: none; } }
+@media (max-width: 959px) { .holiday-hanging { right: 92px; scale: .6; } .holiday-hanging > span:nth-child(-n + 2) { display: none; } }
+@media (max-width: 699px) { .holiday-hanging { right: 42px; scale: .33; } .holiday-sky { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-sky > i { animation: holiday-twinkle 7s ease-in-out var(--late) infinite alternate; }
+  .holiday-hanging > span { animation: holiday-sway 7s ease-in-out var(--late) infinite alternate; }
+  .holiday-crescent { animation: holiday-sway 9s ease-in-out -4s infinite alternate; }
+}
+@keyframes holiday-twinkle { from { opacity: .12; } to { opacity: .85; } }

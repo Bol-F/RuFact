@@ -11,6 +11,7 @@ import { MASCOT_DEFAULTS, writeMascot } from "#src/modules/mascot/client/mascot.
 import { profileCopy } from "../copy/profile-copy.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { LanguageSwitcher } from "#src/shared/ui/LanguageSwitcher.tsx";
+import { HolidaySwitch } from "#src/modules/holidays/ui/HolidaySwitch.tsx";
 import { MascotSettings } from "#src/modules/mascot/ui/MascotSettings.tsx";
 import { usePreferences } from "#src/shared/ui/PreferencesProvider.tsx";
 
@@ -197,6 +198,7 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
                 const Icon = themeIcons[value];
                 return <span title={copy.themeNotes[value]}><Icon size={16} aria-hidden="true" />{copy.themes[value]}</span>;
               }} />
+            <HolidaySwitch />
           </div>
           <HistorySettings {...historyProps} />
           <details className="settings-more" data-testid="profile-more">
