@@ -139,7 +139,8 @@ substitute for a reviewed financial backup/reconciliation procedure.
   sliding invoice limits, and a fixed-window daily budget each for the support
   page, the plans and the bot, so that visitors without a sign-in cannot use up
   the other two; no AI quota use. One Telegram account gets a tenth of the plans'
-  day and a tenth of the bot's, so that nobody can use one up alone.
+  day and a tenth of the bot's: at the default of 100 it takes ten accounts to use
+  one up. An attempt counts even if Telegram fails to create the invoice.
   A request is validated before it is counted, so a malformed one costs nothing.
   Production rate-limit timeouts/Redis errors fail closed.
 - Existing constant-time webhook secret check occurs before body parsing.

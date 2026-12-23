@@ -6,7 +6,7 @@ export const botCopy = {
     forgotten: "Til, chat rejimi va suhbat konteksti o‘chirildi.",
     unsupported: "Matn yuboring yoki matnli xabarni forward qiling. Fayl yuklash uchun saytni oching.",
     tooLong: "Matn 5000 belgidan oshmasligi kerak. Uni qismlarga bo‘lib yuboring.",
-    limited: "So‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.",
+    limited: "So‘rovlar limiti tugadi. Keyinroq qayta urinib ko‘ring.",
     unavailable: "Manbalarni hozir tekshirib bo‘lmadi. Bu matn rost yoki yolg‘on degani emas. Keyinroq qayta urinib ko‘ring.",
     sources: "Manbalar", claims: "Da’volar", title: "RuFact · Manbalar bo‘yicha tekshiruv", open: "RuFact saytini ochish",
     disclaimer: "Baho topilgan manbalarga asoslanadi. Muhim da’volarni asl manbada tekshiring.",

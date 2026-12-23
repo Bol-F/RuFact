@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { getTranslations } from "../lib/i18n.ts";
@@ -225,9 +226,12 @@ test("one Telegram account gets ten invoices a day for plans and ten in the bot,
       if (await ask(1, count)) own += 1;
       later(120_000);
     }
+    // The last moment of the day: the account still has none, and nobody else has lost one.
+    later(DAY - 600_000 - 99 * 120_000 - 1);
+    if (await ask(1, 200)) own += 1;
     for (let count = 100; count < 200; count += 1) if (await ask(count, count)) others += 1;
     assert.deepEqual([own, others], [10, 90], way);
-    later(DAY);
+    later(1);
     assert.equal(await ask(1, 200), true, `${way}: the account gets invoices again the next day`);
   }
 });
@@ -245,15 +249,17 @@ test("an account's share of the day follows SUPPORT_DAILY_LIMIT, and is never ze
 
 test("the support page, the plans and the bot are each wired to their own budget", async () => {
   // These files need the framework, so the tests cannot load them and read them instead.
-  for (const [file, limiter] of [
+  for (const [file, limiter, ...identity] of [
     ["src/app/api/support/stars/route.ts", "rateLimitSupportRequest"],
-    ["src/app/api/plan/route.ts", "rateLimitPlanRequest"],
-    ["src/modules/telegram/server/telegram.ts", "rateLimitTelegramSupport"],
+    ["src/app/api/plan/route.ts", "rateLimitPlanRequest", "return readSession(readCookie(request.headers.get(\"cookie\"), SESSION_COOKIE), Date.now(), sessionSecret());"],
+    ["src/modules/telegram/server/telegram.ts", "rateLimitTelegramSupport", "userKey: id => createHmac(\"sha256\", secret || \"local-telegram-development\").update(String(id)).digest(\"hex\"),",
+      "if (process.env.NODE_ENV === \"production\" && (!secret || secret.length < 32)) throw"],
   ]) {
     const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     assert.match(source, new RegExp(`\\blimit: ${limiter},`, "u"), file);
     const named = source.match(/\brateLimit(?:SupportRequest|PlanRequest|TelegramSupport)\b/gu);
     assert.deepEqual([...new Set(named)], [limiter], `${file} names no other invoice budget`);
+    for (const line of identity) assert.ok(source.includes(line), `${file} no longer has: ${line}`);
   }
 });
 
@@ -326,6 +332,21 @@ test("in production every way has a counter of its own in Redis, and a broken or
   assert.deepEqual(used("support-global"), [4, 4, 4], "three counters, and none of them saw another way's requests");
   assert.deepEqual(used("support-account"), [2, 2, 2, 2], "one for each of the two buyers and the two payers, none for the support page");
   assert.ok([...perDay.keys(), ...sliding.keys()].every(key => !/198\.51|192\.0|7000000/u.test(key)), "addresses and account ids are stored as keyed hashes only");
+  const hashed = value => createHmac("sha256", settings.RATE_LIMIT_HASH_SECRET).update(value).digest("hex");
+  for (const [counters, start] of [[sliding, `support:support:${hashed("192.0.2.1")}:`], [perDay, `support-account:support-account:plans:${hashed("telegram:7000000001")}:`],
+    [perDay, "support-account:support-account:bot:payer-1:"]]) {
+    assert.ok([...counters.keys()].some(key => key.startsWith(`invoice-test:${start}`)), start);
+  }
+
+  // Without a strong secret nobody can be told apart, so nobody gets an invoice. The bot's route refuses before it counts.
+  for (const secret of ["", "too-short"]) {
+    process.env.RATE_LIMIT_HASH_SECRET = secret;
+    for (const way of ["support page", "plans"]) {
+      const answer = await invoiceWays[way](6);
+      assert.deepEqual([answer.configured, answer.allowed], [false, false], `${way} with the secret "${secret}"`);
+    }
+  }
+  process.env.RATE_LIMIT_HASH_SECRET = settings.RATE_LIMIT_HASH_SECRET;
 
   // One counter that fails is enough to close the door, whichever it is.
   for (const [scope, closed] of [[":support-account:", ["plans", "bot"]], [":support-global:", Object.keys(invoiceWays)]]) {

@@ -367,7 +367,7 @@ export async function rateLimitTelegramInternet(identifier: string) {
  * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
  * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot. Where the
  * Telegram account is known, it gets only a part of that day. Counting stops at the first refusal, so a refused request
- * takes nothing from the others.
+ * takes nothing from the counters after it. A request that passed stays counted, even if no invoice comes of it.
  */
 async function rateLimitInvoice(
   way: "site" | "plans" | "bot",
@@ -386,7 +386,7 @@ async function rateLimitInvoice(
 /** The support page, where nobody has to sign in. */
 export const rateLimitSupportRequest = (request: Request) => rateLimitInvoice("site", request);
 
-/** Buying a plan. The account is the one of the signed session cookie, and only its keyed hash is stored. */
+/** Buying a plan. The account is the one of the signed session cookie; the counter's key holds only its keyed hash. */
 export const rateLimitPlanRequest = (request: Request, telegramUserId: number) =>
   rateLimitInvoice("plans", request, { account: identifierFor(request, `telegram:${telegramUserId}`) });
 
