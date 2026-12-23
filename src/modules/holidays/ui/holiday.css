@@ -7,7 +7,7 @@
 .holiday-shapes { position: absolute; width: 0; height: 0; }
 
 /* The band paints its own ground inside a closed layer. During a holiday the layers open, so that the drawing fits between ground and text. */
-html[data-holiday] body { background: var(--page); }
+html[data-holiday] body { background: var(--page); color: var(--ink); }
 html[data-holiday] .paper-shell { isolation: auto; background: none; }
 html[data-holiday] :is(.site-hero, .page-band) { isolation: auto; }
 

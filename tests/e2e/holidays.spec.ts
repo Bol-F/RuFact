@@ -78,6 +78,25 @@ test("a page reads the schedule once, as a file, and starts no work on the serve
   }
 });
 
+test("a drawing that cannot be loaded is left out, and the page keeps what was typed", async ({ page }) => {
+  let typed = () => {}, connected = true, lost = 0;
+  const ready = new Promise<void>(resolve => { typed = resolve; });
+  await mockHoliday(page, "snow");
+  await page.route("**/holidays.json", async route => { await ready; await route.fallback(); });
+  await page.route("**/_next/**", route => { if (connected) return route.fallback(); lost += 1; return route.abort(); });
+  await page.goto("/");
+  await settled(page);
+  await page.locator("#analysis-text").fill("Toshkent poytaxt");
+  // The connection breaks just before the schedule arrives, and stays broken when the browser tries the drawing again.
+  connected = false;
+  typed();
+  await expect.poll(() => lost).toBeGreaterThan(0);
+  await page.waitForTimeout(1_500);
+  await expect(page.locator("#analysis-text")).toHaveValue("Toshkent poytaxt");
+  await expect(page.locator(".site-header")).toBeVisible();
+  await expect(layer(page)).toHaveCount(0);
+});
+
 test("a visitor can switch decorations off for good and back on", async ({ page }) => {
   await mockHoliday(page, "snow");
   await page.goto("/profile");
@@ -94,6 +113,46 @@ test("a visitor can switch decorations off for good and back on", async ({ page 
   await page.goto("/profile");
   await setting.click();
   await expect(layer(page)).toHaveCount(1);
+});
+
+test("outside a holiday the switch stays while it is being used, and the default settings switch decorations on", async ({ page }) => {
+  await mockHoliday(page, null);
+  await page.goto("/profile");
+  await settled(page);
+  const setting = page.getByRole("switch", { name: "Bayram bezagi" });
+  await expect(setting).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem("rufact.holidays", "off"));
+  await page.reload();
+  await setting.press("Space");
+  await expect(setting).toBeChecked();
+  await expect(setting).toBeFocused();
+  await setting.press("Space");
+  await expect(setting).not.toBeChecked();
+  await page.getByTestId("profile-more").locator("summary").click();
+  await page.getByRole("button", { name: "Standart sozlamalar" }).click();
+  await expect(page.getByText("Standart sozlamalar tiklandi.")).toBeVisible();
+  await expect(setting).toBeChecked();
+});
+
+test("the “not found” page stays readable when the site’s theme is not the device’s", async ({ page }) => {
+  await mockHoliday(page, "snow");
+  for (const [theme, device] of [["dark", "light"], ["light", "dark"]] as const) {
+    await page.addInitScript(value => {
+      localStorage.setItem("rufact.preferences.v1", JSON.stringify({ version: 1, font: "original", textSize: "normal", theme: value, topic: "general" }));
+    }, theme);
+    await page.emulateMedia({ colorScheme: device });
+    await page.goto("/no-such-page");
+    await expect(layer(page)).toHaveCount(1);
+    const { text, ink, top } = await page.evaluate(() => {
+      const sample = document.body.appendChild(document.createElement("i"));
+      sample.style.color = "var(--ink)";
+      const colours = { text: getComputedStyle(document.querySelector("h1")!).color, ink: getComputedStyle(sample).color, top: document.querySelector(".holiday-lights")!.getBoundingClientRect().top };
+      sample.remove();
+      return colours;
+    });
+    expect(text, `${theme} site on a ${device} device`).toBe(ink);
+    expect(top, "this page has no header the lights could hang from").toBeLessThanOrEqual(0);
+  }
 });
 
 test("the page is plain outside the holiday, in the chat, and when the schedule cannot be read", async ({ page }) => {

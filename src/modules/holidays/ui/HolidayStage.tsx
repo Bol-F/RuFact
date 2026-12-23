@@ -24,7 +24,8 @@ export function HolidayStage({ decoration, motion, children }: { decoration: Dec
     const layer = stage.current;
     const header = document.querySelector<HTMLElement>(".site-header");
     const band = document.querySelector<HTMLElement>(".site-hero, .page-band");
-    if (!layer || !header) return;
+    if (!layer) return;
+    if (!header) { layer.style.setProperty("--top", "0px"); return; } // "Page not found" has no header.
     const measure = () => {
       const top = header.offsetHeight, bottom = band ? band.offsetTop + band.offsetHeight : top + 240;
       // The first sheet of the page rests on the band and hides its last 32 pixels.

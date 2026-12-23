@@ -11,6 +11,7 @@ import { MASCOT_DEFAULTS, writeMascot } from "#src/modules/mascot/client/mascot.
 import { profileCopy } from "../copy/profile-copy.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { LanguageSwitcher } from "#src/shared/ui/LanguageSwitcher.tsx";
+import { setDecorationsWanted } from "#src/modules/holidays/client/holiday-switch.ts";
 import { HolidaySwitch } from "#src/modules/holidays/ui/HolidaySwitch.tsx";
 import { MascotSettings } from "#src/modules/mascot/ui/MascotSettings.tsx";
 import { usePreferences } from "#src/shared/ui/PreferencesProvider.tsx";
@@ -230,7 +231,7 @@ export function ProfileSettings({ onClose, ...historyProps }: HistoryProps & { o
             </div>
             <MascotSettings />
             <div className="settings-reset">
-              <button type="button" disabled={!ready} onClick={() => { resetPreferences(); writeMascot(MASCOT_DEFAULTS); setReset(true); }}
+              <button type="button" disabled={!ready} onClick={() => { resetPreferences(); writeMascot(MASCOT_DEFAULTS); setDecorationsWanted(true); setReset(true); }}
                 className="focus-ring">
                 <RotateCcw size={16} aria-hidden="true" />{copy.reset}
               </button>
