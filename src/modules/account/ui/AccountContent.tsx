@@ -129,7 +129,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
               <p>{copy.adminText}</p>
               {panelReturn && botUsername
                 ? <TelegramLogin botUsername={botUsername} returned={panelReturn} onUsed={forgetReturned} onSignedIn={openPanel} onError={() => setFailed(true)} />
-                : <a className="header-signin focus-ring" href="/admin">{copy.adminOpen}</a>}
+                : <a className="account-primary focus-ring inline-flex items-center" href="/admin">{copy.adminOpen}</a>}
             </section>
           ) : null}
 
