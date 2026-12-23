@@ -639,10 +639,26 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
   `getGeminiAssessment` (`telegram-core.ts:439-440`). Режим чата: `getAiChatReply` (помощник; факты отправляет в `/check`).
   `busy` даёт 503, чтобы Telegram повторил доставку (`route.ts:55`).
 
+### Панель и праздники (`src/app/api/admin/holidays`, `src/app/api/holidays`)
+
+- `POST /api/admin/holidays` меняет праздники. Первым идёт вопрос, кто пришёл (`adminAccessFor`,
+  `src/modules/admin/server/admin.ts`): не администратор получает пустой 404 на любой метод, администратор без свежего
+  входа — 401. Потом origin → тип → размер → лимит 120 в минуту → поля.
+- `POST /api/auth/telegram` (`src/modules/account/server/sign-in-http.ts`) сначала проверяет подпись Telegram и только
+  потом считает вход, отдельно для каждого аккаунта: `rateLimitTelegramRequest`, 10 в минуту. Не ставьте туда
+  `rateLimitSupportRequest`: у него общий со счетами дневной бюджет, и посторонний мог бы занять все входы на день.
+- `GET /api/holidays` — публичное расписание. Оно собирается один раз и отдаётся из CDN (`force-static`,
+  `revalidate = 300`), поэтому посетитель не вызывает ни одной команды Redis. После изменения в панели
+  `revalidatePath` собирает его заново. Не читайте в этом маршруте cookie и заголовки: он станет личным для каждого.
+- Новая страница или маршрут для администратора обязаны вызвать `adminAccessFor` раньше всего остального;
+  `tests/admin.test.mjs` падает, если это забыли.
+- Правила, API, ключи и украшения: [`ADMIN.md`](ADMIN.md).
+
 ## 10. Безопасность
 
 | Мера | Где |
 | --- | --- |
+| панель администратора: номер Telegram из переменной сервера, свой cookie на 12 часов, 404 для всех остальных | `src/modules/admin/application/admin-access.ts` |
 | same-origin и Fetch Metadata для браузерных маршрутов | `analyze/route.ts:60`, `extract/route.ts:42`, `chat/route.ts:21`, `support-http.ts:26` |
 | лимиты Upstash: sliding window на клиента, fixed window для общих дневных бюджетов | `lib/server/rate-limit.ts:163-194` |
 | fail-closed в production: нет Redis, нет `RATE_LIMIT_HASH_SECRET` длиной от 32 символов или Redis не ответил вовремя → `configured: false` → 503 | `rate-limit.ts:121-132`, `:196-230` |
@@ -689,6 +705,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | `telegram/webhook/route.ts:11-12` | бот и секрет вебхука |
 | `TELEGRAM_WEB_APP_URL` | `lib/server/telegram.ts:102` | HTTPS-ссылка на сайт в кнопках бота |
 | `TELEGRAM_FORWARD_ORIGIN_ENABLED` | `lib/server/telegram.ts` (`telegramForwardPolicy`) | только `true` показывает, из какого проверенного канала переслан пост; выключено |
+| `ADMIN_TELEGRAM_IDS` | `src/modules/admin/server/admin.ts` | номера Telegram через запятую; пусто или с ошибкой → панель не открывается ни у кого |
 | `VERIFY_V5_ENABLED` | `lib/verify/flags.ts` | только `true` включает `/api/v2/check`; в production не включается никогда |
 | `VERIFY_RESULT_TTL_SECONDS` | `lib/verify/flags.ts` | сколько хранится результат v2: 3600 (от 60 до 86 400) |
 | `NODE_ENV` | `rate-limit.ts:125`, `:227` | `production` включает fail-closed |
