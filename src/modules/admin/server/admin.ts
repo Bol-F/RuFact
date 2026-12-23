@@ -17,7 +17,7 @@ const shared = globalThis as typeof globalThis & { rufactAdminMemory?: AdminStor
 /** Null when there is no database. Development and the browser tests then use memory; in production the panel stays shut. */
 export function adminStore(): AdminStore | null {
   const redis = sharedRedis();
-  if (redis) return createRedisAdminStore(redis, `${keyNamespace()}:admin:`);
+  if (redis) return createRedisAdminStore(redis, keyNamespace());
   return process.env.NODE_ENV === "production" ? null : shared.rufactAdminMemory ??= createMemoryAdminStore();
 }
 

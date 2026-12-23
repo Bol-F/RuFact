@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { TEST_ADMIN_ID, TEST_BOT_TOKEN, TEST_SESSION_SECRET } from "./tests/e2e/helpers/admin";
 
 const inheritedEnvironment = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] =>
@@ -19,7 +20,10 @@ const testServiceEnvironment = {
     UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "",
     KV_REST_API_URL: "", KV_REST_API_TOKEN: "",
   } : {}),
-  TELEGRAM_BOT_TOKEN: "playwright-bot-token-not-for-live-traffic",
+  TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
+  TELEGRAM_BOT_USERNAME: "rufact_playwright_bot",
+  SESSION_SECRET: TEST_SESSION_SECRET,
+  ADMIN_TELEGRAM_IDS: String(TEST_ADMIN_ID),
   TELEGRAM_WEBHOOK_SECRET: "playwright-telegram-webhook-secret-at-least-32-chars",
   ML_API_JWT_SECRET: "playwright-only-service-secret-with-at-least-32-bytes",
   RATE_LIMIT_HASH_SECRET:

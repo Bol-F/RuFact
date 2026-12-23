@@ -12,7 +12,7 @@ const shared = globalThis as typeof globalThis & { rufactHolidayMemory?: Holiday
 /** Null when there is no database. Development and the browser tests then keep holidays in memory; production never does. */
 export function holidayService(): HolidayService | null {
   const redis = sharedRedis();
-  const store = redis ? createRedisHolidayStore(redis, `${keyNamespace()}:holidays`)
+  const store = redis ? createRedisHolidayStore(redis, keyNamespace())
     : process.env.NODE_ENV === "production" ? null : shared.rufactHolidayMemory ??= createMemoryHolidayStore();
   return store && createHolidayService({ store, newId: randomUUID });
 }

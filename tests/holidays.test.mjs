@@ -83,7 +83,7 @@ for (const [name, open] of [
   ["the database", t => {
     const database = createFakeUpstash();
     t.mock.method(globalThis, "fetch", database.fetch);
-    return { store: createRedisHolidayStore(new Redis({ url: "https://redis.example.invalid", token: "fake", retry: false }), "site:holidays"), database };
+    return { store: createRedisHolidayStore(new Redis({ url: "https://redis.example.invalid", token: "fake", retry: false }), "site"), database };
   }],
 ]) {
   test(`holidays are added, changed, switched and removed in ${name}`, async t => {

@@ -94,7 +94,7 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
   const clock = { now: START };
   const database = createFakeUpstash({ now: () => clock.now });
   t.mock.method(globalThis, "fetch", database.fetch);
-  const store = createRedisAdminStore(new Redis({ url: "https://redis.example.invalid", token: "fake", retry: false }), "site:admin:");
+  const store = createRedisAdminStore(new Redis({ url: "https://redis.example.invalid", token: "fake", retry: false }), "site");
   const { sessions } = sessionsAt(clock, store);
   const token = await sessions.open(ADMIN, "telegram-hash");
   assert.equal(await sessions.isOpen(sessions.read(token)), true);
@@ -117,6 +117,10 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
   assert.equal(await store.allow(ADMIN), false);
   clock.now += 60_000;
   assert.equal(await store.allow(ADMIN), true);
+
+  // Written out on purpose: under other names, open sessions and the log would no longer be found.
+  assert.deepEqual([...new Set(database.commands.map(([, key]) => key.replace(/[0-9a-f]{64}/u, "<hash>")))],
+    ["site:admin:login:<hash>", "site:admin:session:<hash>", "site:admin:log", "site:admin:rate:777"]);
 
   clock.now = START;
   await sessions.close(token);

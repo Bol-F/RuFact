@@ -1,0 +1,162 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Cookie } from "@playwright/test";
+import { mockAccount, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID } from "./helpers/admin";
+import { day } from "./helpers/holidays";
+
+// The panel says these things and nothing else on the site does.
+const PANEL_WORDS = /Boshqaruv paneli|Панель управления|Admin panel|Bayram qo‘shing|Telegram orqali tasdiqlang/u;
+const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
+const NAMES = { uz: "Sinov kuni", ru: "Пробный день", en: "Trial day" };
+
+// The admin signs in once per browser: sign-ins are limited, and the limit has to stay as it is on the live site.
+test.describe.configure({ mode: "serial" });
+let adminCookies: Cookie[] = [];
+
+test("a stranger and an ordinary account get “not found” from the panel and from every method of its API", async ({ page, context, baseURL }) => {
+  for (const visitor of ["signed out", "signed in"]) {
+    if (visitor === "signed in") await signedInAs(context, TEST_VISITOR_ID, baseURL!);
+    const response = await page.goto("/admin");
+    expect(response?.status(), visitor).toBe(404);
+    expect(await response!.text(), visitor).not.toMatch(PANEL_WORDS);
+    await expect(page.locator("body")).not.toContainText(PANEL_WORDS);
+    await expect(page).not.toHaveTitle(/Admin/u);
+    for (const method of METHODS) {
+      const answer = await context.request.fetch("/api/admin/holidays", {
+        method, headers: { origin: baseURL!, "sec-fetch-site": "same-origin", "content-type": "application/json" },
+        data: method === "GET" || method === "HEAD" ? undefined : { action: "save", holiday: { names: NAMES, decoration: "snow", from: day(0), to: day(1), on: true } },
+      });
+      expect(answer.status(), `${visitor}, ${method}`).toBe(404);
+      expect(await answer.text(), `${visitor}, ${method}`).toBe("");
+    }
+  }
+  await mockAccount(page, TEST_VISITOR_ID, false);
+  await page.goto("/account");
+  await expect(page.locator("#account-settings")).toBeVisible();
+  await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
+});
+
+test("the admin’s old sign-in is not enough; a fresh one through Telegram opens the panel", async ({ page, context, baseURL }) => {
+  await signedInAs(context, TEST_ADMIN_ID, baseURL!);
+  const gate = await page.goto("/admin");
+  expect(gate?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Telegram orqali tasdiqlang" })).toBeVisible();
+  await expect(page.locator(".admin-list, .admin-form")).toHaveCount(0);
+  expect((await context.request.post("/api/admin/holidays", {
+    headers: { origin: baseURL!, "sec-fetch-site": "same-origin" }, data: { action: "remove", id: "holiday-1" },
+  })).status()).toBe(401);
+
+  // Data signed for somebody else must not switch the account that is signed in.
+  await mockAccount(page, TEST_ADMIN_ID, true);
+  await page.goto(`/account?${telegramReturn(TEST_VISITOR_ID, "Somebody")}`);
+  await expect(page.getByRole("link", { name: "Panelni ochish" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Somebody/u })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/account$/u);
+
+  await page.goto(`/account?${telegramReturn(TEST_ADMIN_ID, "Sinovchi")}`);
+  await page.getByRole("button", { name: "Sinovchi sifatida kirish" }).click();
+  await expect(page).toHaveURL(/\/admin$/u);
+  await expect(page.getByRole("heading", { name: "Boshqaruv paneli" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeVisible();
+
+  adminCookies = await context.cookies();
+  const cookie = adminCookies.find(({ name }) => name === "rufact_admin");
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict" });
+  expect(cookie!.expires * 1000 - Date.now()).toBeLessThanOrEqual(12 * 60 * 60 * 1000);
+});
+
+test("the admin adds, previews, changes, switches off and deletes a holiday, and visitors see it only when it is on", async ({ page, context }) => {
+  await context.addCookies(adminCookies);
+  await page.goto("/admin");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form");
+  const published = async () => ((await (await context.request.get("/api/holidays")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
+
+  // Everything wrong is named at its field, and the cursor goes to the first one.
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(form.getByText("Bezakni tanlang.")).toBeVisible();
+  await expect(form.getByText("Nomini yozing.")).toHaveCount(3);
+  await expect(form.getByText("Sanani tanlang.")).toHaveCount(2);
+  await expect(form.getByRole("radio", { name: "Qor va chiroqlar" })).toBeFocused();
+
+  await form.getByRole("radio", { name: "Qizil ajdar" }).check();
+  await expect(form.getByLabel("English")).toHaveValue("Chinese New Year");
+  await form.getByRole("button", { name: "Ko‘rib chiqish" }).click();
+  await expect(page.locator('.holiday[data-decoration="dragon"]')).toHaveCount(1);
+  const bar = page.locator(".holiday-preview");
+  await bar.getByRole("link", { name: "Bosh sahifada ko‘rish" }).click();
+  await expect(page).toHaveURL(/\/$/u);
+  await expect(page.locator('.holiday[data-decoration="dragon"]')).toHaveCount(1);
+  expect(await published(), "a preview is not published").toEqual([]);
+  await bar.getByRole("link", { name: "Panelga qaytish" }).click();
+  await bar.getByRole("button", { name: "To‘xtatish" }).click();
+  await expect(page.locator(".holiday, .holiday-preview")).toHaveCount(0);
+
+  await form.getByRole("radio", { name: "Qor va chiroqlar" }).check();
+  await form.getByLabel("O‘zbekcha").fill(NAMES.uz);
+  await form.getByLabel("Русский").fill(NAMES.ru);
+  await form.getByLabel("English").fill(NAMES.en);
+  await form.getByLabel("Birinchi kun").fill(day(0));
+  await form.getByLabel("Oxirgi kun").fill(day(-3));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(form.getByText("Oxirgi kun birinchi kundan oldin bo‘lmasin.")).toBeVisible();
+  await form.getByLabel("Oxirgi kun").fill(day(2));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
+  await expect(item).toContainText("Hozir saytda");
+  await expect(list.getByRole("status")).toContainText("Saqlandi");
+  expect((await published()).map(({ to }) => to)).toEqual([day(2)]);
+
+  await item.getByRole("button", { name: `O‘zgartirish: ${NAMES.uz}` }).click();
+  await expect(page.getByRole("heading", { name: "Bayramni o‘zgartirish" })).toBeFocused();
+  await form.getByLabel("Oxirgi kun").fill(day(5));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeVisible();
+  expect((await published()).map(({ to }) => to)).toEqual([day(5)]);
+
+  await item.getByRole("switch").click();
+  await expect(item).toContainText("Yoqilmagan");
+  expect(await published(), "switched off").toEqual([]);
+  await item.getByRole("switch").click();
+  await expect(item).toContainText("Hozir saytda");
+
+  await item.getByRole("button", { name: `O‘chirish: ${NAMES.uz}` }).click();
+  await expect(item.getByRole("button", { name: "Bekor qilish" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(item.getByRole("button", { name: `O‘chirish: ${NAMES.uz}` })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await item.getByRole("button", { name: "Ha, o‘chirilsin" }).click();
+  await expect(item).toHaveCount(0);
+  expect(await published(), "deleted").toEqual([]);
+  await expect(page.locator(".admin-log")).toContainText(`O‘chirildi: ${NAMES.uz}`);
+});
+
+test("the panel passes automated accessibility checks in every language and both themes", async ({ page, context }) => {
+  await context.addCookies(adminCookies);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [locale, theme, title] of [["uz", "light", "Boshqaruv paneli"], ["ru", "dark", "Панель управления"], ["en", "light", "Admin panel"]] as const) {
+    await page.addInitScript(([language, colours]) => {
+      localStorage.setItem("rufact.locale.v1", language);
+      localStorage.setItem("rufact.preferences.v1", JSON.stringify({ version: 1, font: "original", textSize: "normal", theme: colours, topic: "general" }));
+    }, [locale, theme] as const);
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].target.join(" ")}`), `${locale}, ${theme}`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+});
+
+test("signing out closes the panel on the server too, even for a copy of the cookies", async ({ page, context, baseURL }) => {
+  await context.addCookies(adminCookies);
+  await mockAccount(page, TEST_ADMIN_ID, true);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Chiqish" }).click();
+  await expect.poll(async () => (await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
+  expect((await context.request.get("/admin")).status()).toBe(404);
+
+  await context.addCookies(adminCookies);
+  const answer = await context.request.post("/api/admin/holidays", {
+    headers: { origin: baseURL!, "sec-fetch-site": "same-origin" }, data: { action: "remove", id: "holiday-1" },
+  });
+  expect(answer.status()).toBe(401);
+});

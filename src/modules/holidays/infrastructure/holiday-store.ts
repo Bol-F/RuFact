@@ -2,7 +2,8 @@ import type { Redis } from "@upstash/redis";
 import type { HolidayStore } from "../application/holiday-service.ts";
 
 /** One hash holds every holiday, so the public list costs a single command. */
-export function createRedisHolidayStore(redis: Redis, key: string): HolidayStore {
+export function createRedisHolidayStore(redis: Redis, namespace: string): HolidayStore {
+  const key = `${namespace}:holidays`;
   return {
     all: async () => await redis.hgetall<Record<string, unknown>>(key) ?? {},
     async put(id, holiday) { await redis.hset(key, { [id]: holiday }); },

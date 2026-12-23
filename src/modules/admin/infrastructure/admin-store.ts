@@ -11,8 +11,8 @@ export interface AdminStore extends AdminSessionStore {
   latestLog(count: number): Promise<AdminLogEntry[]>;
 }
 
-export function createRedisAdminStore(redis: Redis, prefix: string): AdminStore {
-  const log = `${prefix}log`;
+export function createRedisAdminStore(redis: Redis, namespace: string): AdminStore {
+  const prefix = `${namespace}:admin:`, log = `${prefix}log`;
   return {
     claimLogin: async (login, seconds) => await redis.set(`${prefix}login:${login}`, 1, { nx: true, ex: seconds }) === "OK",
     async open(session, admin, seconds) { await redis.set(`${prefix}session:${session}`, admin, { ex: seconds }); },

@@ -1,0 +1,29 @@
+import { createHash, createHmac } from "node:crypto";
+import type { BrowserContext, Page } from "@playwright/test";
+import { issueSession, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
+
+// Made-up values that playwright.config.ts gives to the test server. None of them exists anywhere else.
+export const TEST_BOT_TOKEN = "playwright-bot-token-not-for-live-traffic";
+export const TEST_SESSION_SECRET = "playwright-only-session-secret-with-at-least-32-bytes";
+export const TEST_ADMIN_ID = 777000111;
+export const TEST_VISITOR_ID = 777000222;
+
+/** What the bot's button brings back to the site, signed the way Telegram signs it. */
+export function telegramReturn(id: number, name: string) {
+  const fields: Record<string, string> = { id: String(id), first_name: name, auth_date: String(Math.floor(Date.now() / 1000)) };
+  const signed = Object.keys(fields).sort().map(key => `${key}=${fields[key]}`).join("\n");
+  const key = createHash("sha256").update(TEST_BOT_TOKEN).digest();
+  return new URLSearchParams({ ...fields, hash: createHmac("sha256", key).update(signed).digest("hex") });
+}
+
+/** The ordinary 400-day sign-in, without the panel's own. */
+export async function signedInAs(context: BrowserContext, id: number, baseURL: string) {
+  await context.addCookies([{ name: SESSION_COOKIE, value: issueSession(id, Date.now(), TEST_SESSION_SECRET), url: baseURL, httpOnly: true, sameSite: "Lax" }]);
+}
+
+/** The test server runs without a database, so the account page needs its answer from here. */
+export async function mockAccount(page: Page, id: number, admin: boolean) {
+  await page.route("**/api/history", route => route.fulfill({
+    json: { available: true, signedIn: true, id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
+  }));
+}
