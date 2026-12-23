@@ -93,7 +93,7 @@ Somebody can deliberately ask past that copy, and each such request reaches the 
 most ten times a minute and answers everything above that from its last read (`application/public-schedule.ts`).
 
 When the database does not answer, `createPublicSchedule` throws on purpose: Next.js then keeps the last good copy and asks
-again later. Only a build gets an empty list instead, because it has no earlier copy and must not fail over a decoration. In
+again later. Only a build and the development server get an empty list instead: they have no earlier copy to keep. In
 the browser, a page left open starts and ends a holiday from the list it already has. No list at all, a broken answer or a
 drawing that cannot be loaded means an ordinary page without a decoration, never an error.
 

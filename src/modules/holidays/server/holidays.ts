@@ -21,7 +21,7 @@ export function holidayService(): HolidayService | null {
 }
 
 const schedule = createPublicSchedule(async () => await holidayService()?.list() ?? [], {
-  building: process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD,
+  noCopy: process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD,
   // Without a database there is nothing to protect, and the browser tests ask more often.
   limit: redisCredentials() ? READS_PER_MINUTE : Infinity,
 });

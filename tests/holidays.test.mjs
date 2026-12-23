@@ -152,13 +152,13 @@ test("a database that does not answer never empties the list visitors have", asy
   let down = true;
   const list = async () => { if (down) throw new Error("down"); return withIds([winter]); };
   const now = Date.parse("2026-12-26T10:00:00Z");
-  const running = createPublicSchedule(list), building = createPublicSchedule(list, { building: true });
+  const live = createPublicSchedule(list), build = createPublicSchedule(list, { noCopy: true });
   // Next.js keeps its last good copy only when it is told about the failure. A build has no copy and must not fail.
-  await assert.rejects(running(now), /down/u);
-  assert.deepEqual(await building(now), []);
+  await assert.rejects(live(now), /down/u);
+  assert.deepEqual(await build(now), []);
   down = false;
-  assert.deepEqual(await running(now), [shownPart(winter)]);
-  assert.deepEqual(await building(now), [shownPart(winter)]);
+  assert.deepEqual(await live(now), [shownPart(winter)]);
+  assert.deepEqual(await build(now), [shownPart(winter)]);
 });
 
 test("a page left open follows the calendar, with or without an answer at midnight, and shows the admin a change at once", async t => {
