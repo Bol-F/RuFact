@@ -1,6 +1,7 @@
 "use client";
 
 import { HolidayStage, scatter, vars } from "./HolidayStage.tsx";
+import { falling, type Motion } from "./motion.ts";
 
 const FLAKES = 69;
 const ARMS = [0, 60, 120, 180, 240, 300];
@@ -11,15 +12,21 @@ const flakes = Array.from({ length: FLAKES }, (_, index) => {
   const depth = scatter(index, 0.618), across = scatter(index, 0.7549), fallen = scatter(index, 0.5698);
   const seconds = crystal ? 23 - depth * 8 : 28 - depth * 9;
   return {
+    seconds, ahead: fallen * seconds,
     shape: crystal ? `#flake-${index % 2}` : null,
     style: vars({
       "--x": `${(crystal ? (across < 0.2 ? across * 50 : 45 + (across - 0.2) * 67) : across * 100).toFixed(1)}%`,
-      "--size": `${(crystal ? 14 + depth * 14 : 3 + depth * 4.5).toFixed(1)}px`, "--time": `${seconds.toFixed(1)}s`,
-      "--late": `${(-fallen * seconds).toFixed(1)}s`, "--rest": fallen.toFixed(3), "--drift": `${((depth - 0.35) * 80).toFixed(0)}px`,
-      "--turn": `${index % 4 < 2 ? 200 : -200}deg`, "--strength": (0.55 + depth * 0.4).toFixed(2),
+      "--size": `${(crystal ? 14 + depth * 14 : 3 + depth * 4.5).toFixed(1)}px`, "--rest": fallen.toFixed(3),
+      "--drift": `${((depth - 0.35) * 80).toFixed(0)}px`, "--turn": `${index % 4 < 2 ? 200 : -200}deg`, "--strength": (0.55 + depth * 0.4).toFixed(2),
     }),
   };
 });
+
+const motion: Motion[] = [
+  ...falling(flakes, flakes.filter(({ shape }) => shape)),
+  // Neighbouring bulbs take turns.
+  { pieces: "[data-lit]", paces: [{ seconds: 3.6, ahead: 0 }, { seconds: 3.6, ahead: 3.6 }], frames: [{ opacity: 0.25 }, { opacity: 1 }], sway: true },
+];
 
 const COLOURS = ["#ffdf9b", "#f08d76", "#a9caff", "#ffdf9b", "#9fdcb8"];
 /** One swag of the string: five bulbs on a hanging cable, 260 wide. */
@@ -57,7 +64,7 @@ function Lights({ lit }: { lit: 0 | 1 | null }) {
 
 export function SnowScene() {
   return (
-    <HolidayStage decoration="snow">
+    <HolidayStage decoration="snow" motion={motion}>
       <svg className="holiday-shapes">
         <symbol id="flake-0" viewBox="-50 -50 100 100">
           {ARMS.map(turn => <path key={turn} transform={`rotate(${turn})`} d="M0 0V-46M0-17 12-28M0-17-12-28M0-31 9-39M0-31-9-39" />)}

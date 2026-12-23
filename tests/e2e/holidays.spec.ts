@@ -36,6 +36,14 @@ for (const decoration of DECORATIONS) {
     expect(await places()).toEqual(plain);
     expect(await moving(page)).toBeGreaterThan(0);
 
+    // The graphics side moves everything alone. One movement it cannot take over would make the page redo its styles 60 times a second.
+    const metrics = await page.context().newCDPSession(page);
+    await metrics.send("Performance.enable");
+    const styleRuns = async () => (await metrics.send("Performance.getMetrics")).metrics.find(({ name }) => name === "RecalcStyleCount")!.value;
+    const before = await styleRuns();
+    await page.waitForTimeout(500);
+    expect(await styleRuns() - before).toBeLessThan(10);
+
     // The topmost thing under any point is always the page, never the decoration.
     const covered = await page.evaluate(() => {
       const points: string[] = [];

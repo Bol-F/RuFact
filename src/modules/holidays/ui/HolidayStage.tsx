@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Decoration } from "../domain/holiday.ts";
+import { movingPieces, type Motion } from "./motion.ts";
 import "./holiday.css";
 
 export const vars = (values: Record<`--${string}`, string | number>) => values as CSSProperties;
@@ -15,7 +16,7 @@ export const scatter = (index: number, step: number) => (0.5 + index * step) % 1
  * and scrolls away with the page. `--top` is the lower edge of the header, `--band` the lower edge of the navy band, and
  * `--space` the free height between them.
  */
-export function HolidayStage({ decoration, children }: { decoration: Decoration; children: ReactNode }) {
+export function HolidayStage({ decoration, motion, children }: { decoration: Decoration; motion: readonly Motion[]; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
@@ -37,11 +38,31 @@ export function HolidayStage({ decoration, children }: { decoration: Decoration;
     const size = new ResizeObserver(measure);
     size.observe(header);
     if (band) size.observe(band);
-    // Out of sight, the drawing stands still.
-    const sight = new IntersectionObserver(([entry]) => { layer.dataset.away = String(!entry.isIntersecting); });
-    sight.observe(layer);
-    return () => { size.disconnect(); sight.disconnect(); };
+    return () => size.disconnect();
   }, [pathname]);
+
+  // The drawing moves only for people who have not asked for less movement, and only while it can be seen.
+  useEffect(() => {
+    const layer = stage.current;
+    if (!layer) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let running: Animation[] = [];
+    const stop = () => { for (const animation of running) animation.cancel(); };
+    const update = () => {
+      const pieces = calm.matches ? [] : movingPieces(layer, motion);
+      if (pieces.length === running.length) return;
+      stop();
+      running = pieces.map(({ piece, frames, timing }) => piece.animate(frames, timing));
+    };
+    const sight = new IntersectionObserver(([entry]) => { for (const animation of running) if (entry.isIntersecting) animation.play(); else animation.pause(); });
+    // Small screens leave pieces out, so a window that gets wider or narrower may need others.
+    const size = new ResizeObserver(update);
+    update();
+    sight.observe(layer);
+    size.observe(layer);
+    calm.addEventListener("change", update);
+    return () => { sight.disconnect(); size.disconnect(); calm.removeEventListener("change", update); stop(); };
+  }, [motion]);
 
   useEffect(() => {
     document.documentElement.dataset.holiday = decoration;

@@ -245,12 +245,14 @@ function filesUnder(folder) {
   return readdirSync(folder, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
     .map(entry => `${entry.parentPath}/${entry.name}`.replaceAll("\\", "/"));
 }
+/** Git on Windows may write other line ends. */
+const sourceOf = file => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 
 test("every admin page and every admin route asks for the admin first", () => {
   const routes = filesUnder("src/app/api/admin");
   assert.ok(routes.length >= 1);
   for (const file of routes) {
-    const source = readFileSync(file, "utf8");
+    const source = sourceOf(file);
     assert.match(file, /\/route\.ts$/u, `${file}: only routes live here`);
     assert.match(source, /access: adminAccessFor\b/u, `${file} does not pass the admin check to its handler`);
     assert.doesNotMatch(source, /export (?:async )?(?:function|const|let|var) (?:GET|HEAD|OPTIONS|POST|PUT|PATCH|DELETE)\b/u, `${file} exports a method of its own`);
@@ -261,7 +263,7 @@ test("every admin page and every admin route asks for the admin first", () => {
   const pages = filesUnder("src/app/admin");
   assert.ok(pages.length >= 1);
   for (const file of pages) {
-    const source = readFileSync(file, "utf8");
+    const source = sourceOf(file);
     assert.match(file, /\/page\.tsx$/u, `${file}: a layout or a loading page would show something before the check`);
     const check = source.indexOf("await adminAccessFor("), refusal = source.indexOf("notFound()");
     assert.ok(check > 0 && refusal > check, `${file} does not refuse strangers`);

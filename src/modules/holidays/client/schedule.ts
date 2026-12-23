@@ -10,7 +10,8 @@ export const noHoliday = () => null;
 async function refresh() {
   let next: PublicHoliday | null = null;
   try {
-    const response = await fetch("/api/holidays", { credentials: "omit", priority: "low" });
+    // "no-cache" asks the server whether the browser's copy is still right; an old copy would show yesterday's holiday.
+    const response = await fetch("/api/holidays", { credentials: "omit", cache: "no-cache", priority: "low" });
     if (response.ok) next = holidayOn(parseSchedule(await response.json()), tashkentDay(Date.now()));
   } catch { /* No answer means no decoration. */ }
   shown = next;

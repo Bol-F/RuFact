@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { GirihStar } from "#src/shared/ui/GirihStar.tsx";
 import { behind, dragonPath, place } from "./dragon-path.ts";
 import { HolidayStage } from "./HolidayStage.tsx";
+import { SWING, type Motion } from "./motion.ts";
 
 const RED = "#d5362c", DEEP = "#a3211c", GOLD = "#edc36a", CREAM = "#fbe6b4";
 const PACE = 34;
@@ -11,6 +11,19 @@ const PLATES = 24, GAP = 14.5, NECK = 25;
 const way = dragonPath(134, 84, 6);
 /** How far round the head is in the still picture: over the star, looking right. */
 const START = 0.8;
+
+/** The parts from the tail to the head, so that the head lies on top, each with its distance behind the head. */
+const parts: { kind: "tail" | "head" | number; distance: number }[] = [
+  { kind: "tail", distance: NECK + (PLATES - 1) * GAP + 8 },
+  ...Array.from({ length: PLATES }, (_, index) => PLATES - 1 - index).map(plate => ({ kind: plate, distance: NECK + plate * GAP })),
+  { kind: "head", distance: 0 },
+];
+const round = way.length / PACE;
+const motion: Motion[] = [
+  { pieces: ".holiday-lantern", paces: [{ seconds: 6, ahead: 0 }, { seconds: 6, ahead: 3 }], frames: SWING, sway: true },
+  // Every part walks the same way; only the head start differs.
+  { pieces: ".holiday-dragon > i", paces: parts.map(({ distance }) => ({ seconds: round, ahead: (1 + START - distance / way.length) * round })), frames: way.steps.map(step => ({ transform: place(step) })) },
+];
 
 /** Body height from the neck to the tip of the tail. */
 const girth = (plate: number) => {
@@ -79,47 +92,31 @@ function Head() {
 
 function Lantern({ side }: { side: "left" | "right" }) {
   return (
-    <svg className="holiday-lantern" data-side={side} viewBox="0 0 80 190" width="80" height="190">
-      <path d="M40 0V62M40 128V136" stroke={GOLD} strokeWidth="1.6" />
-      <ellipse cx="40" cy="95" rx="36" ry="30" fill={RED} />
-      <path d="M40 65V125M40 65C18 70 18 120 40 125C62 120 62 70 40 65M40 65C2 74 2 116 40 125C78 116 78 74 40 65" fill="none" stroke={DEEP} strokeWidth="1.4" />
-      <path d="M27 60h26v6H27zM27 124h26v6H27z" fill={GOLD} />
-      <path d="M31 136h18v5H31zM33 141v34M36.5 141v40M40 141v44M43.5 141v40M47 141v34" fill={GOLD} stroke={GOLD} strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
+    <div className="holiday-lantern" data-side={side}>
+      <svg viewBox="0 0 80 190" width="80" height="190">
+        <path d="M40 0V62M40 128V136" stroke={GOLD} strokeWidth="1.6" />
+        <ellipse cx="40" cy="95" rx="36" ry="30" fill={RED} />
+        <path d="M40 65V125M40 65C18 70 18 120 40 125C62 120 62 70 40 65M40 65C2 74 2 116 40 125C78 116 78 74 40 65" fill="none" stroke={DEEP} strokeWidth="1.4" />
+        <path d="M27 60h26v6H27zM27 124h26v6H27z" fill={GOLD} />
+        <path d="M31 136h18v5H31zM33 141v34M36.5 141v40M40 141v44M43.5 141v40M47 141v34" fill={GOLD} stroke={GOLD} strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    </div>
   );
 }
 
 export function DragonScene() {
-  const dragon = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const parts = [...dragon.current?.children ?? []] as HTMLElement[];
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const frames = way.steps.map(step => ({ transform: place(step) }));
-    const duration = way.length / PACE * 1000;
-    let running: Animation[] = [];
-    const update = () => {
-      for (const animation of running) animation.cancel();
-      // Every part walks the same way; only the head start differs. The browser moves them without this thread.
-      running = calm.matches ? [] : parts.map(part =>
-        part.animate(frames, { duration, iterations: Infinity, delay: (Number(part.dataset.behind) / way.length - START - 1) * duration }));
-    };
-    update();
-    calm.addEventListener("change", update);
-    return () => { calm.removeEventListener("change", update); for (const animation of running) animation.cancel(); };
-  }, []);
-
-  const part = (distance: number) => ({ "data-behind": distance, style: { transform: place(behind(way.steps, way.length, START, distance)) } });
   return (
-    <HolidayStage decoration="dragon">
+    <HolidayStage decoration="dragon" motion={motion}>
       <Lantern side="left" />
       <Lantern side="right" />
       <div className="holiday-pearl">
         <GirihStar ring />
-        <div ref={dragon} className="holiday-dragon">
-          <i data-part="tail" {...part(NECK + (PLATES - 1) * GAP + 8)}><Tail /></i>
-          {Array.from({ length: PLATES }, (_, index) => PLATES - 1 - index).map(index => <i key={index} {...part(NECK + index * GAP)}><Plate index={index} /></i>)}
-          <i data-part="head" {...part(0)}><Head /></i>
+        <div className="holiday-dragon">
+          {parts.map(({ kind, distance }) => (
+            <i key={kind} data-part={kind} style={{ transform: place(behind(way.steps, way.length, START, distance)) }}>
+              {kind === "tail" ? <Tail /> : kind === "head" ? <Head /> : <Plate index={kind} />}
+            </i>
+          ))}
         </div>
       </div>
     </HolidayStage>

@@ -1,7 +1,7 @@
 /*
  * Holiday decorations. They are drawn above the navy band and the page colour but behind every sheet and every word, take
- * no clicks, and move only through transform, translate, rotate and opacity, so the browser never lays the page out again.
- * The base rules are the still picture; movement is added only for people who have not asked for less of it.
+ * no clicks, and move only through transform, translate, rotate, scale and opacity, so the browser never lays the page out
+ * again. These rules are the still picture; motion.ts adds the movement for people who have not asked for less of it.
  */
 .holiday { --column: min(1080px, 90%); --deep: calc(var(--band, 380px) + 280px); position: absolute; z-index: -1; inset: 0 0 auto; height: min(100svh, 900px); overflow: hidden; pointer-events: none; }
 .holiday-shapes { position: absolute; width: 0; height: 0; }
@@ -19,17 +19,6 @@ html[data-holiday] :is(.site-hero, .page-band) { isolation: auto; }
   .holiday { --deep: calc(var(--band, 264px) + 40px); }
   .holiday-fall > i:nth-child(n + 25) { display: none; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .holiday-fall > i { animation: holiday-fall var(--time) linear var(--late) infinite; }
-  .holiday-fall > i > * { animation: holiday-turn calc(var(--time) * .8) ease-in-out var(--late) infinite alternate; }
-  .holiday[data-away="true"] * { animation-play-state: paused; }
-}
-@keyframes holiday-fall {
-  from { translate: 0 -40px; opacity: 0; }
-  8%, 72% { opacity: var(--strength); }
-  to { translate: var(--drift) var(--deep); opacity: 0; }
-}
-@keyframes holiday-turn { from { transform: translateX(-9px) rotate(0); } to { transform: translateX(9px) rotate(var(--turn)); } }
 
 /* ---------- New Year ---------- */
 [data-decoration="snow"] .holiday-fall > i { border-radius: 50%; color: light-dark(#a9bedf, #dfe9fb); }
@@ -42,11 +31,6 @@ html[data-holiday] :is(.site-hero, .page-band) { isolation: auto; }
   .holiday-lights { --string: .6; }
   [data-decoration="snow"] .holiday-fall > i:not(:empty) { --strength: .42 !important; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .holiday-lights[data-lit] { animation: holiday-glow 3.6s ease-in-out infinite alternate; }
-  .holiday-lights[data-lit="1"] { animation-delay: -3.6s; }
-}
-@keyframes holiday-glow { from { opacity: .25; } to { opacity: 1; } }
 
 @media print { .holiday, .holiday-preview { display: none; } }
 @media (forced-colors: active) { .holiday { display: none; } }
@@ -77,11 +61,6 @@ html[data-holiday]:not([data-holiday="snow"]) .hero-emblem { display: none; }
 .holiday-lantern[data-side="left"] { left: calc((100% - var(--column)) / 4 - 40px); }
 .holiday-lantern[data-side="right"] { right: calc((100% - var(--column)) / 4 - 40px); }
 @media (max-width: 1239px) { .holiday-lantern { display: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .holiday-lantern { animation: holiday-sway 6s ease-in-out infinite alternate; }
-  .holiday-lantern[data-side="right"] { animation-delay: -3s; }
-}
-@keyframes holiday-sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
 
 /* ---------- Navruz ---------- */
 [data-decoration="blossom"] .holiday-fall svg { fill: light-dark(#f2b3bd, #f6c3cb); }
@@ -92,8 +71,6 @@ html[data-holiday]:not([data-holiday="snow"]) .hero-emblem { display: none; }
 @media (max-width: 959px) { .holiday-branch { right: -92px; scale: .62; } }
 @media (max-width: 699px) { .holiday-branch { right: -94px; scale: .42; } }
 @media (max-width: 767px) { [data-decoration="blossom"] .holiday-fall > i:nth-child(n + 11) { display: none; } }
-@media (prefers-reduced-motion: no-preference) { .holiday-branch { animation: holiday-breeze 9s ease-in-out infinite alternate; } }
-@keyframes holiday-breeze { from { rotate: -1deg; } to { rotate: 1.2deg; } }
 
 /* ---------- Independence Day ---------- */
 .holiday-burst { position: absolute; width: calc(var(--wide) * var(--room, 1)); aspect-ratio: 1; translate: 50% -50%; top: calc(var(--top, 76px) + var(--space, 280px) * var(--y)); right: calc((100% - var(--column)) / 2 + var(--x)); }
@@ -120,18 +97,6 @@ html[data-holiday]:not([data-holiday="snow"]) .hero-emblem { display: none; }
 /* The still picture shows the bursts at different moments. */
 .holiday-burst[data-place="left"] { scale: .8; opacity: .85; }
 .holiday-burst[data-place="far"] { scale: .7; opacity: .7; }
-@media (prefers-reduced-motion: no-preference) {
-  .holiday-burst { animation: holiday-bloom 8s var(--late) infinite; }
-  .holiday-burst svg + svg { animation: holiday-embers 8s var(--late) infinite; }
-}
-/* One slow bloom, then rest. Brightness never jumps: it rises for more than half a second and fades for two. */
-@keyframes holiday-bloom {
-  0% { scale: .1; opacity: 0; animation-timing-function: cubic-bezier(.16, .8, .3, 1); }
-  8% { opacity: 1; }
-  45% { scale: 1; opacity: 1; animation-timing-function: ease-in-out; }
-  72%, 100% { scale: 1.06; opacity: 0; }
-}
-@keyframes holiday-embers { 0%, 38% { transform: none; animation-timing-function: ease-in; } 72%, 100% { transform: translateY(6%) scale(1.04); } }
 
 /* ---------- Hayit ---------- */
 .holiday-sky { position: absolute; top: var(--top, 76px); left: 0; right: 0; height: var(--space, 280px); }
@@ -141,12 +106,11 @@ html[data-holiday]:not([data-holiday="snow"]) .hero-emblem { display: none; }
 .holiday-hanging > span::before { content: ""; position: absolute; left: 50%; top: 0; width: 1px; height: calc(var(--length) + 3px); background: #8d7a50; }
 .holiday-hanging > span svg { position: absolute; bottom: 0; width: 100%; height: var(--size); fill: #12223d; stroke: #dcc083; stroke-width: 6; }
 .holiday-crescent { position: absolute; left: -100px; top: 0; transform-origin: 46% 0; }
-@media (max-width: 1239px) { .holiday-hanging > span:nth-child(n + 5) { display: none; } }
+@media (max-width: 1239px) {
+  .holiday-hanging > span:nth-child(n + 5) { display: none; }
+  /* The text reaches further across here, and a spark above a letter would look like an accent. */
+  .holiday-sky { left: 40%; }
+  .holiday-sky > i:nth-child(6n + 1) { display: none; }
+}
 @media (max-width: 959px) { .holiday-hanging { right: 92px; scale: .6; } .holiday-hanging > span:nth-child(-n + 2) { display: none; } }
 @media (max-width: 699px) { .holiday-hanging { right: 42px; scale: .33; } .holiday-sky { display: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .holiday-sky > i { animation: holiday-twinkle 7s ease-in-out var(--late) infinite alternate; }
-  .holiday-hanging > span { animation: holiday-sway 7s ease-in-out var(--late) infinite alternate; }
-  .holiday-crescent { animation: holiday-sway 9s ease-in-out -4s infinite alternate; }
-}
-@keyframes holiday-twinkle { from { opacity: .12; } to { opacity: .85; } }
