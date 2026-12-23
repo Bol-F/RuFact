@@ -69,6 +69,14 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await page.goto("/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   const published = async () => ((await (await context.request.get("/holidays.json")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
+  const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
+
+  // An attempt that failed halfway may have left its holiday behind.
+  for (let left = await item.count(); left > 0; left -= 1) {
+    await item.first().getByRole("button", { name: /^O‘chirish/u }).click();
+    await item.first().getByRole("button", { name: "Ha, o‘chirilsin" }).click();
+    await expect(item).toHaveCount(left - 1);
+  }
 
   // Everything wrong is named at its field, and the cursor goes to the first one.
   await form.getByRole("button", { name: "Saqlash" }).click();
@@ -100,7 +108,6 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(form.getByText("Oxirgi kun birinchi kundan oldin bo‘lmasin.")).toBeVisible();
   await form.getByLabel("Oxirgi kun").fill(day(2));
   await form.getByRole("button", { name: "Saqlash" }).click();
-  const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
   await expect(item).toContainText("Hozir saytda");
   // On a phone the form is far below the list, so the page goes to the answer.
   await expect(list.getByRole("status")).toContainText("Saqlandi");
