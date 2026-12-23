@@ -68,7 +68,7 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await context.addCookies(adminCookies);
   await page.goto("/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
-  const published = async () => ((await (await context.request.get("/api/holidays")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
+  const published = async () => ((await (await context.request.get("/holidays.json")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
 
   // Everything wrong is named at its field, and the cursor goes to the first one.
   await form.getByRole("button", { name: "Saqlash" }).click();

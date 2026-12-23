@@ -7,7 +7,7 @@ release is needed.
 The panel stores nothing about visitors. Accounts and their activity are a second part, which is not built yet.
 
 - Code: `src/modules/admin` (who gets in, the panel) and `src/modules/holidays` (rules, storage, drawings).
-- Pages and routes: `src/app/admin`, `src/app/api/admin/holidays`, `src/app/api/holidays`.
+- Pages and routes: `src/app/admin`, `src/app/api/admin/holidays`, `src/app/holidays.json`.
 
 ## Switching it on
 
@@ -53,9 +53,9 @@ every admin route asks it first, and a unit test fails when a new one does not.
 - The admin is also held to 120 requests a minute.
 
 The 404 hides the panel's data, not its existence. Next.js names the script files of the page even in the 404 answer, so a
-curious person can find out that a panel exists and read its interface code. Methods that no browser uses, such as TRACE,
-get an error page of Next.js there instead of a 404. The code holds no data and no secret, and the protection does not
-rest on it.
+curious person can find out that a panel exists and read its interface code. That code holds no data and no secret, and
+the protection does not rest on it. Methods that no browser uses, such as TRACE, get an error from Next.js itself instead
+of the 404.
 
 ## Holidays
 
@@ -74,9 +74,9 @@ days have to be entered every year.
 
 ### What visitors get
 
-`GET /api/holidays` returns the names, the decoration and the days of holidays that are switched on and running or
-starting within 14 days. It returns no ids, no drafts and nothing about the admin. The answer is built once and served from
-the CDN: visitors cost no database command. A change in the panel has it built again (`revalidatePath`); otherwise that
+`/holidays.json` holds the names, the decoration and the days of holidays that are switched on and running or
+starting within 14 days. No ids, no drafts and nothing about the admin are in it. It is built once and served from
+the CDN like a file, so visitors cost no server work and no database command. A change in the panel has it built again (`revalidatePath`); otherwise that
 happens at most every five minutes.
 
 No answer, a broken answer or no database means an ordinary page without a decoration, never an error.
@@ -100,7 +100,7 @@ security headers stay as they are.
 Rules every decoration keeps:
 
 - It lies behind the text, lets every click through and is hidden from screen readers.
-- It moves nothing on the page and scrolls away with it. The chat and the panel stay plain.
+- It moves nothing on the page and scrolls away with it. The chat stays plain, and so does the panel outside a preview.
 - With "reduce motion" it is a still picture. The switch in the settings removes it.
 - Nothing flashes.
 - It loads only on its own holiday and weighs 3 to 5 KB. On other days the site carries about 5 KB for the schedule and the

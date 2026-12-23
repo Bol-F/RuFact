@@ -13,7 +13,7 @@ function guarded(request: Request) {
     holidays: holidayService,
     log: async entry => { await adminStore()?.writeLog(entry); },
     latest: async () => await adminStore()?.latestLog(ADMIN_LOG_SHOWN) ?? [],
-    changed: () => revalidatePath("/api/holidays"),
+    changed: () => revalidatePath("/holidays.json"),
     now: Date.now,
   });
 }

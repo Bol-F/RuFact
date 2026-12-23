@@ -64,6 +64,20 @@ for (const decoration of DECORATIONS) {
   });
 }
 
+test("a page reads the schedule once, as a file, and starts no work on the server", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/") || pathname.endsWith(".json")) asked.push(pathname);
+  });
+  await mockHoliday(page, "crescent");
+  for (const path of ["/", "/model"]) {
+    await page.goto(path);
+    await expect(layer(page)).toHaveCount(1);
+    expect(asked.splice(0), path).toEqual(["/holidays.json"]);
+  }
+});
+
 test("a visitor can switch decorations off for good and back on", async ({ page }) => {
   await mockHoliday(page, "snow");
   await page.goto("/profile");
@@ -73,7 +87,7 @@ test("a visitor can switch decorations off for good and back on", async ({ page 
   await setting.click();
   await expect(layer(page)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-holiday", /./u);
-  const answered = page.waitForResponse("**/api/holidays");
+  const answered = page.waitForResponse("**/holidays.json");
   await page.goto("/");
   await answered;
   await expect(layer(page)).toHaveCount(0);
@@ -84,7 +98,7 @@ test("a visitor can switch decorations off for good and back on", async ({ page 
 
 test("the page is plain outside the holiday, in the chat, and when the schedule cannot be read", async ({ page }) => {
   const visit = async (path: string) => {
-    const answered = page.waitForResponse("**/api/holidays");
+    const answered = page.waitForResponse("**/holidays.json");
     await page.goto(path);
     await answered;
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
@@ -100,7 +114,7 @@ test("the page is plain outside the holiday, in the chat, and when the schedule 
   await page.goto("/profile");
   await expect(layer(page)).toHaveCount(1);
   for (const answer of [{ status: 500, body: "" }, { status: 200, contentType: "application/json", body: "{\"holidays\":7}" }, { status: 200, body: "<html>" }]) {
-    await page.route("**/api/holidays", route => route.fulfill(answer));
+    await page.route("**/holidays.json", route => route.fulfill(answer));
     await visit("/");
     await expect(layer(page)).toHaveCount(0);
     await expect(page.locator("#hero-heading")).toBeVisible();

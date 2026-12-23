@@ -9,7 +9,7 @@ export const holidayNames = { uz: "Sinov bayrami", ru: "Пробный праз�
 
 /** Answers the public schedule with one holiday, or with none. */
 export async function mockHoliday(page: Page, decoration: Decoration | null, from = day(-1), to = day(1)) {
-  await page.route("**/api/holidays", route => route.fulfill({
+  await page.route("**/holidays.json", route => route.fulfill({
     json: { holidays: decoration ? [{ names: holidayNames, decoration, from, to }] : [] },
   }));
 }
