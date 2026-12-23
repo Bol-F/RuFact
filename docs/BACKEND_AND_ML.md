@@ -626,10 +626,11 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 проверки полей: иначе сломанные запросы тратят дневной бюджет счетов. `POST /api/plan`
 (`plan-http.ts` рядом) держится того же порядка. Дневной бюджет у страницы поддержки, тарифов
 и бота свой (`rateLimitInvoice` в `lib/server/rate-limit.ts`): вход на `/support` не нужен, и
-посторонний не должен занимать счета остальных. Новому пути к счёту дайте свой бюджет. Включение
+посторонний не должен занимать день остальных. Новому пути к счёту дайте свой бюджет. Включение
 требует `SUPPORT_STARS_ENABLED=true` и полной конфигурации бота, Redis, секретов и
-контакта (`supportAvailabilityFromEnvironment`, `lib/server/support-core.ts:141`).
-Денежные гарантии описаны в [`SUPPORT.md`](SUPPORT.md) и `SECURITY.md:150-189`.
+контакта (`supportAvailabilityFromEnvironment`, `src/modules/billing/application/support-service.ts:130`).
+Денежные гарантии описаны в [`SUPPORT.md`](SUPPORT.md) и в разделе «Telegram Stars» файла
+[`SECURITY.md`](SECURITY.md).
 
 ### `POST /api/telegram/webhook` (`app/api/telegram/webhook/route.ts`)
 

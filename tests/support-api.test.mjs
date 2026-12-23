@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { getTranslations } from "../lib/i18n.ts";
 import { supportCopy } from "../lib/support-copy.ts";
@@ -148,8 +149,13 @@ test("unsafe invoice redirects never leave the server", async () => {
   }
 });
 
+const DAY = 86_400_000;
+const started = Date.now();
 let testDay = 0;
-/** The real counters with their documented limits, in memory: no database, and a day that no other test has used. */
+/**
+ * The real counters with their documented limits, in memory: no database, and days that no other test has used.
+ * Returns a function that lets time pass.
+ */
 function memoryCounters(t) {
   for (const name of ["NODE_ENV", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN",
     "SUPPORT_RATE_LIMIT_MAX", "SUPPORT_RATE_LIMIT_WINDOW_SECONDS", "SUPPORT_DAILY_LIMIT"]) {
@@ -157,9 +163,10 @@ function memoryCounters(t) {
     delete process.env[name];
     t.after(() => { if (before !== undefined) process.env[name] = before; });
   }
-  testDay += 2;
-  const now = Date.now() + testDay * 86_400_000;
+  testDay += 5;
+  let now = started + testDay * DAY;
   t.mock.method(Date, "now", () => now);
+  return milliseconds => { now += milliseconds; };
 }
 const visitor = (address, body) => request(body, { "x-forwarded-for": address });
 
@@ -183,9 +190,9 @@ test("broken requests are not counted, so they cannot use up the day's invoices"
 });
 
 test("visitors without a sign-in cannot use up the invoices of signed-in buyers and of the bot", async t => {
-  memoryCounters(t);
+  const later = memoryCounters(t);
   const ask = address => handleSupportStarsRequest(visitor(address), dependencies({ limit: rateLimitSupportRequest }));
-  // Correct requests, five from each of 20 addresses: no limit per address is reached, but the day of the support page is.
+  // Correct requests, five from each of 20 addresses: each stays within its own limit, and together they use up the day.
   for (let count = 0; count < 100; count += 1) assert.equal((await ask(`198.51.100.${count % 20}`)).status, 200);
   const late = await ask("203.0.113.7");
   assert.equal(late.status, 429);
@@ -197,6 +204,23 @@ test("visitors without a sign-in cannot use up the invoices of signed-in buyers 
   });
   const plan = await handlePlanInvoiceRequest(buyer, { ...dependencies(), signedInUser: () => 42, limit: rateLimitPlanRequest });
   assert.equal(plan.status, 200, "a signed-in buyer still gets one");
+
+  later(DAY);
+  assert.equal((await ask("203.0.113.7")).status, 200, "the support page has invoices again the next day");
+});
+
+test("the support page, the plans and the bot are each wired to their own budget", async () => {
+  // These files need the framework, so the tests cannot load them and read them instead.
+  for (const [file, limiter] of [
+    ["src/app/api/support/stars/route.ts", "rateLimitSupportRequest"],
+    ["src/app/api/plan/route.ts", "rateLimitPlanRequest"],
+    ["src/modules/telegram/server/telegram.ts", "rateLimitTelegramSupport"],
+  ]) {
+    const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.match(source, new RegExp(`\\blimit: ${limiter},`, "u"), file);
+    const named = source.match(/\brateLimit(?:SupportRequest|PlanRequest|TelegramSupport)\b/gu);
+    assert.deepEqual([...new Set(named)], [limiter], `${file} names no other invoice budget`);
+  }
 });
 
 const invoiceWays = {
@@ -206,7 +230,7 @@ const invoiceWays = {
 };
 
 test("the support page, the plans and the bot each have 100 invoices a day, and five in ten minutes for one client", async t => {
-  memoryCounters(t);
+  const later = memoryCounters(t);
   // Side by side: two ways that shared a budget would both end at 50.
   const allowed = Object.fromEntries(Object.keys(invoiceWays).map(way => [way, 0]));
   for (let count = 0; count < 120; count += 1) {
@@ -214,15 +238,32 @@ test("the support page, the plans and the bot each have 100 invoices a day, and 
   }
   assert.deepEqual(allowed, { "support page": 100, plans: 100, bot: 100 });
 
-  memoryCounters(t);
+  later(2 * DAY);
   for (const [way, ask] of Object.entries(invoiceWays)) {
     const answers = [];
     for (let count = 0; count < 6; count += 1) answers.push((await ask(1)).allowed);
-    assert.deepEqual(answers, [true, true, true, true, true, false], way);
+    later(599_999);
+    answers.push((await ask(1)).allowed);
+    later(1);
+    answers.push((await ask(1)).allowed);
+    assert.deepEqual(answers, [true, true, true, true, true, false, false, true], way);
+    // The two refusals took nothing from the day: six invoices are gone, and 94 other clients still get one.
+    let others = 0;
+    for (let count = 2; count < 122; count += 1) if ((await ask(count)).allowed) others += 1;
+    assert.equal(others, 94, way);
   }
 });
 
-test("in production every way has a counter of its own in Redis, and a silent Redis closes all of them", async t => {
+test("one address has five requests in all for the support page and the plans", async t => {
+  memoryCounters(t);
+  const answers = [];
+  for (let count = 0; count < 4; count += 1) {
+    for (const limit of [rateLimitSupportRequest, rateLimitPlanRequest]) answers.push((await limit(visitor("203.0.113.40"))).allowed);
+  }
+  assert.deepEqual(answers, [true, true, true, true, true, false, false, false]);
+});
+
+test("in production every way has a counter of its own in Redis, and a broken or silent Redis closes all of them", async t => {
   memoryCounters(t);
   const settings = { NODE_ENV: "production", UPSTASH_REDIS_REST_URL: "https://redis.invalid", UPSTASH_REDIS_REST_TOKEN: "test-only",
     RATE_LIMIT_HASH_SECRET: "test-support-hmac-secret-at-least-32-characters", RATE_LIMIT_NAMESPACE: "invoice-test" };
@@ -232,9 +273,10 @@ test("in production every way has a counter of its own in Redis, and a silent Re
     t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
   }
   const counters = new Map();
-  let silent = false;
+  let redis = "works";
   t.mock.method(globalThis, "fetch", async (_url, init) => {
-    if (silent) throw new Error("no answer");
+    if (redis === "broken") throw new Error("no connection");
+    if (redis === "silent") return new Promise(() => {});
     // Stands in for both limiter scripts: the daily one names a single key, the one per client names two.
     return Response.json(JSON.parse(init.body).map(([, , names, key, ...rest]) => {
       const used = (counters.get(key) ?? 0) + 1, limit = Number(rest[names - 1]);
@@ -249,9 +291,20 @@ test("in production every way has a counter of its own in Redis, and a silent Re
   assert.deepEqual(daily.map(([, used]) => used), [4, 4, 4], "three counters, and none of them saw another way's requests");
   assert.ok([...counters.keys()].every(key => !/198\.51|192\.0/u.test(key)), "addresses are stored as keyed hashes only");
 
-  silent = true;
+  redis = "broken";
   for (const [way, ask] of Object.entries(invoiceWays)) {
     const answer = await ask(3);
+    assert.deepEqual([answer.configured, answer.allowed], [false, false], way);
+  }
+
+  // Without any answer the library lets a request pass after three seconds; the site must not.
+  redis = "silent";
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const [way, ask] of Object.entries(invoiceWays)) {
+    const waiting = ask(4);
+    await new Promise(setImmediate);
+    t.mock.timers.tick(3_000);
+    const answer = await waiting;
     assert.deepEqual([answer.configured, answer.allowed], [false, false], way);
   }
 });

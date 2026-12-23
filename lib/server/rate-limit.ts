@@ -367,7 +367,7 @@ export async function rateLimitTelegramInternet(identifier: string) {
 
 /**
  * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
- * separate day, so that visitors without a sign-in cannot use up what signed-in buyers and the bot need.
+ * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot.
  */
 async function rateLimitInvoice(way: "site" | "plans" | "bot", request: Request, identifier?: string) {
   const perClient = await rateLimitRequest(request, "support", identifier);

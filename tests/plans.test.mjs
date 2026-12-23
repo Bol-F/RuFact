@@ -182,7 +182,7 @@ test("a plan invoice belongs to the signed-in account, whatever the body says", 
   }
 });
 
-test("a plan request that cannot become an invoice is refused before it is counted", async () => {
+test("a plan request is counted only after its origin, sign-in, size and plan were checked", async () => {
   const cases = [
     [403, planRequest(undefined, { origin: "https://elsewhere.example" })],
     [403, planRequest(undefined, { "sec-fetch-site": "cross-site" })],
@@ -199,6 +199,17 @@ test("a plan request that cannot become an invoice is refused before it is count
     assert.equal((await handlePlanInvoiceRequest(source, deps)).status, status, `case ${index}`);
     assert.deepEqual(deps.calls, [], `case ${index}`);
   }
+});
+
+test("a plan request whose body never arrives ends after three seconds and is not counted", async t => {
+  const deadline = new AbortController(), waits = [];
+  t.mock.method(AbortSignal, "timeout", milliseconds => { waits.push(milliseconds); return deadline.signal; });
+  const deps = routeDependencies();
+  const waiting = handlePlanInvoiceRequest(new Request(planRequest(), { body: new ReadableStream(), duplex: "half" }), deps);
+  assert.deepEqual(waits, [3_000]);
+  deadline.abort();
+  assert.equal((await waiting).status, 400);
+  assert.deepEqual(deps.calls, []);
 });
 
 test("a used-up limit, a silent database and a failed invoice give no link and no details", async () => {
