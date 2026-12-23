@@ -619,10 +619,12 @@ Telegram ───────POST /api/telegram/webhook▶
 ### `POST /api/support/stars` (`app/api/support/stars/route.ts`)
 
 Добровольная поддержка Telegram Stars, выключена по умолчанию. Логика в
-`handleSupportStarsRequest` (`lib/server/support-http.ts:23`): только POST, `Origin`
+`handleSupportStarsRequest` (`src/modules/billing/server/support-http.ts:23`): только POST, `Origin`
 **обязателен** и равен origin запроса, `Sec-Fetch-Site` только `same-origin` (`:26-30`),
-JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 байт и 3 с (`:48-49`), ровно
-`{ amount, locale }` (`:56-59`), URL счёта строго `https://t.me/$…` (`:62`). Включение
+JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`), ровно `{ amount, locale }`
+(`:48-51`), лимит (`:52-60`), URL счёта строго `https://t.me/$…` (`:63`). Не ставьте лимит выше
+проверки полей: иначе сломанные запросы тратят дневной бюджет счетов. `POST /api/plan`
+(`plan-http.ts` рядом) держится того же порядка. Включение
 требует `SUPPORT_STARS_ENABLED=true` и полной конфигурации бота, Redis, секретов и
 контакта (`supportAvailabilityFromEnvironment`, `lib/server/support-core.ts:141`).
 Денежные гарантии описаны в [`SUPPORT.md`](SUPPORT.md) и `SECURITY.md:150-189`.

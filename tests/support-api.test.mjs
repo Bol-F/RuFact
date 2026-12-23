@@ -147,6 +147,40 @@ test("unsafe invoice redirects never leave the server", async () => {
   }
 });
 
+let testDay = 0;
+/** The real counters with their documented limits, in memory: no database, and a day that no other test has used. */
+function memoryCounters(t) {
+  for (const name of ["NODE_ENV", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN",
+    "SUPPORT_RATE_LIMIT_MAX", "SUPPORT_RATE_LIMIT_WINDOW_SECONDS", "SUPPORT_DAILY_LIMIT"]) {
+    const before = process.env[name];
+    delete process.env[name];
+    t.after(() => { if (before !== undefined) process.env[name] = before; });
+  }
+  testDay += 2;
+  const now = Date.now() + testDay * 86_400_000;
+  t.mock.method(Date, "now", () => now);
+}
+const visitor = (address, body) => request(body, { "x-forwarded-for": address });
+
+test("broken requests are not counted, so they cannot use up the day's invoices", async t => {
+  memoryCounters(t);
+  let counted = 0;
+  const limit = source => { counted += 1; return rateLimitSupportRequest(source); };
+  const broken = [
+    ["{", 400], ["", 400], [{ amount: 0, locale: "en" }, 400], [{ amount: 10, locale: "unknown" }, 400],
+    [{ amount: 10, locale: "en", paid: true }, 400], [" ".repeat(1200), 413],
+  ];
+  // More than the budget of a day, each from an address of its own, so no limit per address stands in the way.
+  for (let count = 0; count < 150; count += 1) {
+    const [body, status] = broken[count % broken.length];
+    const deps = dependencies({ limit });
+    assert.equal((await handleSupportStarsRequest(visitor(`198.51.100.${count}`, body), deps)).status, status, `broken request ${count + 1}`);
+    assert.equal(deps.calls.length, 0);
+  }
+  assert.equal((await handleSupportStarsRequest(visitor("203.0.113.7"), dependencies({ limit }))).status, 200, "the next visitor gets an invoice");
+  assert.equal(counted, 1, "only the request that could become an invoice was counted");
+});
+
 test("production invoice limits never fall back to local memory when Redis is missing", async () => {
   const keys = ["NODE_ENV", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN", "RATE_LIMIT_HASH_SECRET"];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));

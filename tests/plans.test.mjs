@@ -3,6 +3,7 @@ import test from "node:test";
 import { PLANS, PLAN_IDS, FREE_LIMITS, activeEntitlement, canBuyPlan, isPlanId, limitsFor } from "#src/modules/billing/domain/plans.ts";
 import { parseTelegramPaymentUpdate } from "#src/modules/telegram/application/updates.ts";
 import { createPlanService, planReference, isPlanPayload, PLAN_PAYLOAD_PREFIX, PlanError } from "#src/modules/billing/application/plan-service.ts";
+import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
 
 const ref = "A".repeat(32);
 const NOW = 1_000_000;
@@ -150,4 +151,70 @@ test("refund service messages are parsed only from private chats with XTR", () =
   assert.equal(parseTelegramPaymentUpdate(update({ currency: "USD" })).kind, "ignored_payment");
   assert.equal(parseTelegramPaymentUpdate(update({ telegram_payment_charge_id: "" })).kind, "ignored_payment");
   assert.equal(parseTelegramPaymentUpdate(update({}, { id: -100, type: "group" })).kind, "ignored_payment");
+});
+
+// ---------- The invoice route ----------
+const SITE = "https://rufact.example";
+function planRequest(body = { plan: "plus", locale: "en" }, headers = {}) {
+  return new Request(`${SITE}/api/plan`, {
+    method: "POST", headers: { host: "rufact.example", origin: SITE, "content-type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+function routeDependencies(overrides = {}) {
+  const calls = [];
+  return {
+    calls, signedInUser: () => 42, enabled: () => true,
+    limit: async () => { calls.push("counted"); return { allowed: true, configured: true }; },
+    createInvoice: async input => { calls.push(input); return { url: "https://t.me/$mock_plan" }; },
+    ...overrides,
+  };
+}
+
+test("a plan invoice belongs to the signed-in account, whatever the body says", async () => {
+  for (const [body, locale] of [[{ plan: "pro", locale: "en", telegramUserId: 7, stars: 1 }, "en"], [{ plan: "pro", locale: "xx" }, "ru"]]) {
+    const deps = routeDependencies();
+    const response = await handlePlanInvoiceRequest(planRequest(body), deps);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { url: "https://t.me/$mock_plan" });
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(deps.calls, ["counted", { plan: "pro", locale, telegramUserId: 42 }]);
+  }
+});
+
+test("a plan request that cannot become an invoice is refused before it is counted", async () => {
+  const cases = [
+    [403, planRequest(undefined, { origin: "https://elsewhere.example" })],
+    [403, planRequest(undefined, { "sec-fetch-site": "cross-site" })],
+    [401, planRequest(), { signedInUser: () => null }],
+    [503, planRequest(), { enabled: () => false }],
+    [413, planRequest(" ".repeat(1_001))],
+    [413, planRequest(" ".repeat(1_001), { "content-length": "1" })],
+    [400, planRequest("")],
+    [400, planRequest("{")],
+    ...[null, [], 42, {}, { plan: "gold" }, { plan: "PLUS" }, { plan: ["plus"] }].map(body => [400, planRequest(body)]),
+  ];
+  for (const [index, [status, source, overrides]] of cases.entries()) {
+    const deps = routeDependencies(overrides);
+    assert.equal((await handlePlanInvoiceRequest(source, deps)).status, status, `case ${index}`);
+    assert.deepEqual(deps.calls, [], `case ${index}`);
+  }
+});
+
+test("a used-up limit, a silent database and a failed invoice give no link and no details", async () => {
+  const refuses = answer => ({ limit: answer, createInvoice: () => assert.fail("an invoice in spite of the limit") });
+  const fails = error => ({ createInvoice: async () => { throw error; } });
+  for (const [status, overrides] of [
+    [429, refuses(async () => ({ allowed: false, configured: true }))],
+    [503, refuses(async () => ({ allowed: false, configured: false }))],
+    [503, refuses(async () => { throw new Error("SECRET"); })],
+    [409, fails(new PlanError("not-allowed"))], [400, fails(new PlanError("invalid-input"))],
+    [503, fails(new PlanError("disabled"))], [503, fails(new PlanError("unavailable"))], [503, fails(new Error("SECRET"))],
+  ]) {
+    const response = await handlePlanInvoiceRequest(planRequest(), routeDependencies(overrides));
+    assert.equal(response.status, status);
+    const answer = await response.json();
+    assert.deepEqual(Object.keys(answer), ["error"]);
+    assert.doesNotMatch(answer.error, /SECRET/u);
+  }
 });

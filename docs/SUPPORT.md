@@ -137,6 +137,7 @@ substitute for a reviewed financial backup/reconciliation procedure.
   body-read deadline.
 - HMAC IP identity for web and verified Telegram identity for bot. Separate
   sliding invoice limits and shared fixed-window daily budget; no AI quota use.
+  A request is validated before it is counted, so a malformed one costs nothing.
   Production rate-limit timeouts/Redis errors fail closed.
 - Existing constant-time webhook secret check occurs before body parsing.
   Payment updates are dispatched before ordinary message/AI budgets. Malformed
