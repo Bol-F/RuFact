@@ -6,14 +6,23 @@ export const READS_PER_MINUTE = 10;
 /**
  * The list every visitor gets. Requests that get past the stored copy of `/holidays.json` would each cost a database
  * command, so one server reads the list only this often; above that, they share the last answer.
+ *
+ * While the site runs, a database that does not answer has to be an error here: Next.js then keeps the last good copy and
+ * asks again, but it would store an empty list and take the decoration down for everybody. Only a build gets the empty
+ * list, because it has no earlier copy and must not fail over a decoration.
  */
-export function createPublicSchedule(list: () => Promise<Holiday[]>) {
+export function createPublicSchedule(list: () => Promise<Holiday[]>, { building = false, limit = READS_PER_MINUTE } = {}) {
   let minute = 0, reads = 0;
   let latest: Promise<Holiday[]> | undefined;
   return async (now: number): Promise<PublicHoliday[]> => {
     const current = Math.floor(now / 60_000);
     if (current !== minute) { minute = current; reads = 0; }
-    if (!latest || reads < READS_PER_MINUTE) { reads += 1; latest = list(); }
-    return publicSchedule(await latest, tashkentDay(now));
+    if (!latest || reads < limit) { reads += 1; latest = list(); }
+    try {
+      return publicSchedule(await latest, tashkentDay(now));
+    } catch (error) {
+      if (building) return [];
+      throw error;
+    }
   };
 }

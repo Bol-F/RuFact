@@ -131,8 +131,8 @@ test("the number of holidays is limited, and broken stored values are skipped", 
 });
 
 test("requests that get past the stored copy cannot use up the database", async () => {
-  let reads = 0, stored = withIds([winter]), down = false;
-  const schedule = createPublicSchedule(async () => { reads += 1; if (down) throw new Error("down"); return stored; });
+  let reads = 0, stored = withIds([winter]);
+  const schedule = createPublicSchedule(async () => { reads += 1; return stored; });
   const start = Date.parse("2026-12-26T10:00:00Z");
   const answers = await Promise.all(Array.from({ length: 200 }, (_, index) => schedule(start + index)));
   assert.equal(reads, READS_PER_MINUTE);
@@ -141,16 +141,29 @@ test("requests that get past the stored copy cannot use up the database", async 
   stored = [];
   assert.deepEqual(await schedule(start + 60_000), [], "a minute later the list is read again");
   assert.equal(reads, READS_PER_MINUTE + 1);
-  // Next.js keeps its last good copy only when it is told about the failure.
-  down = true;
-  await assert.rejects(schedule(start + 60_001), /down/u);
+  // The development server has no database, and the browser tests ask it more often.
+  reads = 0;
+  const unlimited = createPublicSchedule(async () => { reads += 1; return stored; }, { limit: Infinity });
+  for (let index = 0; index < 3 * READS_PER_MINUTE; index += 1) await unlimited(start);
+  assert.equal(reads, 3 * READS_PER_MINUTE);
+});
+
+test("a database that does not answer never empties the list visitors have", async () => {
+  let down = true;
+  const list = async () => { if (down) throw new Error("down"); return withIds([winter]); };
+  const now = Date.parse("2026-12-26T10:00:00Z");
+  const running = createPublicSchedule(list), building = createPublicSchedule(list, { building: true });
+  // Next.js keeps its last good copy only when it is told about the failure. A build has no copy and must not fail.
+  await assert.rejects(running(now), /down/u);
+  assert.deepEqual(await building(now), []);
   down = false;
-  assert.deepEqual(await schedule(start + 60_002), []);
+  assert.deepEqual(await running(now), [shownPart(winter)]);
+  assert.deepEqual(await building(now), [shownPart(winter)]);
 });
 
 test("a page left open follows the calendar, with or without an answer at midnight, and shows the admin a change at once", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.parse("2026-12-31T18:58:00Z") });
-  const party = shownPart({ ...winter, decoration: "fireworks", from: "2027-01-01", to: "2027-01-01" });
+  const party = shownPart({ ...winter, decoration: "fireworks", from: "2027-01-01", to: "2027-01-02" });
   let requests = 0, reply = async () => Response.json({ holidays: [party] });
   t.mock.method(globalThis, "fetch", () => { requests += 1; return reply(); });
   globalThis.window = globalThis;
@@ -165,13 +178,15 @@ test("a page left open follows the calendar, with or without an answer at midnig
   reply = async () => { throw new TypeError("no network"); };
   await pass(2 * 60_000);
   assert.deepEqual([requests, holidayNow()?.decoration], [2, "fireworks"], "the list looks ahead, so the first day needs no answer");
+  reply = async () => new Response("", { status: 500 });
   await pass(24 * 60 * 60_000);
-  assert.deepEqual([requests, holidayNow()], [3, null], "and neither does the end");
+  assert.deepEqual([requests, holidayNow()?.decoration], [3, "fireworks"], "a server error takes nothing down");
 
   // An answer that was asked for before the admin's change must not undo it.
   let late;
   reply = () => new Promise(resolve => { late = () => resolve(Response.json({ holidays: [] })); });
   await pass(24 * 60 * 60_000);
+  assert.deepEqual([requests, holidayNow()], [4, null], "the end does not wait for the answer");
   const [draft, snow] = withIds([{ ...dragon, from: "2027-01-03", on: false }, { ...winter, from: "2027-01-02", to: "2027-01-09" }]);
   setSchedule([draft]);
   assert.equal(holidayNow(), null, "the panel's list has drafts in it");
