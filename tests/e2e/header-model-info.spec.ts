@@ -187,13 +187,16 @@ test("the menu opens the plans page, which says nothing is on sale", async ({ pa
 });
 
 test("the plans page offers no plan below the active one, because the server refuses it", async ({ page }) => {
-  let current: (typeof PLAN_IDS)[number] | null = null;
+  let current: (typeof PLAN_IDS)[number] | null = "pro";
   await page.route("**/api/plan", route => route.request().method() === "GET" ? route.fulfill({ json: {
     enabled: true, durationDays: 30, free: FREE_LIMITS, plans: PLAN_IDS.map(id => ({ id, ...PLANS[id] })), signedIn: true,
-    current: current && { plan: current, expiresAt: Date.UTC(2099, 0, 1) }, limits: FREE_LIMITS,
+    current: current && { plan: current, expiresAt: Date.UTC(2098, 11, 15, 12) }, limits: FREE_LIMITS,
   } }) : route.abort());
   await page.goto("/plans");
+  // Not every browser knows the Uzbek month names; without them it would print "2098 M12 15".
+  await expect(page.locator(".plan-active")).toHaveText(plansCopy.uz.current.replace("{plan}", "Pro").replace("{date}", "15/12/2098"));
   await changeLanguage(page, "en");
+  await expect(page.locator(".plan-active")).toContainText("15 December 2098");
   const cards = page.getByTestId("plans-grid").getByRole("listitem").filter({ hasNot: page.getByRole("heading", { name: plansCopy.en.free }) });
   for (const [plan, lower] of [[null, 0], ["plus", 0], ["pro", 1], ["ultra", 2]] as const) {
     current = plan;

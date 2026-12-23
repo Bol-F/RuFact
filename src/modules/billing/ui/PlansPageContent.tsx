@@ -95,7 +95,9 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
     load();
   }
 
-  const date = status?.current ? new Intl.DateTimeFormat(localeTags[locale], { dateStyle: "long" }).format(new Date(status.current.expiresAt)) : "";
+  // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
+  const dates = locale === "uz" ? new Intl.DateTimeFormat("en-GB", { dateStyle: "short" }) : new Intl.DateTimeFormat(localeTags[locale], { dateStyle: "long" });
+  const date = status?.current ? dates.format(new Date(status.current.expiresAt)) : "";
 
   return (
     <div className="plans-page content-gutter">
