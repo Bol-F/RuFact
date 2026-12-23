@@ -365,19 +365,24 @@ export async function rateLimitTelegramInternet(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "internet-global", "daily-provider-budget");
 }
 
-// Invoice creation has its own budget; payments never consume the AI/search allowance.
-export async function rateLimitSupportRequest(request: Request) {
-  const perClient = await rateLimitRequest(request, "support");
+/**
+ * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
+ * separate day, so that visitors without a sign-in cannot use up what signed-in buyers and the bot need.
+ */
+async function rateLimitInvoice(way: "site" | "plans" | "bot", request: Request, identifier?: string) {
+  const perClient = await rateLimitRequest(request, "support", identifier);
   if (!perClient.configured || !perClient.allowed) return perClient;
-  return rateLimitRequest(request, "support-global", "daily-invoice-budget");
+  return rateLimitRequest(request, "support-global", `daily-invoice-budget:${way}`);
 }
 
-export async function rateLimitTelegramSupport(identifier: string) {
-  const request = new Request("https://telegram.invalid");
-  const perUser = await rateLimitRequest(request, "support", `telegram:${identifier}`);
-  if (!perUser.configured || !perUser.allowed) return perUser;
-  return rateLimitRequest(request, "support-global", "daily-invoice-budget");
-}
+/** The support page, where nobody has to sign in. */
+export const rateLimitSupportRequest = (request: Request) => rateLimitInvoice("site", request);
+
+/** Buying a plan, after the sign-in was checked. */
+export const rateLimitPlanRequest = (request: Request) => rateLimitInvoice("plans", request);
+
+export const rateLimitTelegramSupport = (identifier: string) =>
+  rateLimitInvoice("bot", new Request("https://telegram.invalid"), `telegram:${identifier}`);
 
 export function rateLimitHeaders(result: AnalysisRateLimit) {
   const headers: Record<string, string> = {

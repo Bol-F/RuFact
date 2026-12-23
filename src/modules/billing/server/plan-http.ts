@@ -19,7 +19,7 @@ const refuse = (error: string, status: number) => Response.json({ error }, { sta
 
 /**
  * Creates an invoice link for the signed-in Telegram user. The amount is chosen by the server from the plan id.
- * Like the Stars route, it counts a request only when that request can become an invoice.
+ * Like the Stars route, it checks all it can without the database first, and only then counts the request.
  */
 export async function handlePlanInvoiceRequest(request: Request, deps: PlanHttpDependencies): Promise<Response> {
   if (!isStrictSameOrigin(request)) return refuse("Запрос отклонён.", 403);

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { FREE_LIMITS, PLANS, PLAN_DURATION_DAYS, PLAN_IDS, limitsFor } from "#src/modules/billing/domain/plans.ts";
 import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
 import { createPlanInvoice, planEntitlementOf, plansEnabled } from "#src/modules/billing/server/plans.ts";
-import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
+import { rateLimitPlanRequest } from "@/lib/server/rate-limit";
 import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 
 export const runtime = "nodejs";
@@ -33,7 +33,7 @@ export function POST(request: Request) {
   return handlePlanInvoiceRequest(request, {
     signedInUser: currentUser,
     enabled: plansEnabled,
-    limit: rateLimitSupportRequest,
+    limit: rateLimitPlanRequest,
     createInvoice: createPlanInvoice,
   });
 }

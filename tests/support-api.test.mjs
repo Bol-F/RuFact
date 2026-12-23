@@ -6,7 +6,8 @@ import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "#src/modules/
 
 import { handleSupportStarsRequest } from "#src/modules/billing/server/support-http.ts";
 import { SupportError } from "#src/modules/billing/application/support-service.ts";
-import { rateLimitSupportRequest, rateLimitTelegramSupport } from "../lib/server/rate-limit.ts";
+import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
+import { rateLimitPlanRequest, rateLimitSupportRequest, rateLimitTelegramSupport } from "../lib/server/rate-limit.ts";
 
 function request(body = { amount: 100, locale: "uz" }, headers = {}, method = "POST") {
   return new Request("https://rufact.example/api/support/stars", {
@@ -181,6 +182,80 @@ test("broken requests are not counted, so they cannot use up the day's invoices"
   assert.equal(counted, 1, "only the request that could become an invoice was counted");
 });
 
+test("visitors without a sign-in cannot use up the invoices of signed-in buyers and of the bot", async t => {
+  memoryCounters(t);
+  const ask = address => handleSupportStarsRequest(visitor(address), dependencies({ limit: rateLimitSupportRequest }));
+  // Correct requests, five from each of 20 addresses: no limit per address is reached, but the day of the support page is.
+  for (let count = 0; count < 100; count += 1) assert.equal((await ask(`198.51.100.${count % 20}`)).status, 200);
+  const late = await ask("203.0.113.7");
+  assert.equal(late.status, 429);
+  assert.equal(late.headers.get("retry-after"), "86400");
+
+  assert.equal((await rateLimitTelegramSupport("bot-user")).allowed, true, "the bot still makes invoices");
+  const buyer = new Request("https://rufact.example/api/plan", {
+    method: "POST", headers: { host: "rufact.example", origin: "https://rufact.example", "x-forwarded-for": "203.0.113.8" }, body: '{"plan":"plus"}',
+  });
+  const plan = await handlePlanInvoiceRequest(buyer, { ...dependencies(), signedInUser: () => 42, limit: rateLimitPlanRequest });
+  assert.equal(plan.status, 200, "a signed-in buyer still gets one");
+});
+
+const invoiceWays = {
+  "support page": count => rateLimitSupportRequest(visitor(`198.51.100.${count}`)),
+  plans: count => rateLimitPlanRequest(visitor(`192.0.2.${count}`)),
+  bot: count => rateLimitTelegramSupport(`payer-${count}`),
+};
+
+test("the support page, the plans and the bot each have 100 invoices a day, and five in ten minutes for one client", async t => {
+  memoryCounters(t);
+  // Side by side: two ways that shared a budget would both end at 50.
+  const allowed = Object.fromEntries(Object.keys(invoiceWays).map(way => [way, 0]));
+  for (let count = 0; count < 120; count += 1) {
+    for (const [way, ask] of Object.entries(invoiceWays)) if ((await ask(count)).allowed) allowed[way] += 1;
+  }
+  assert.deepEqual(allowed, { "support page": 100, plans: 100, bot: 100 });
+
+  memoryCounters(t);
+  for (const [way, ask] of Object.entries(invoiceWays)) {
+    const answers = [];
+    for (let count = 0; count < 6; count += 1) answers.push((await ask(1)).allowed);
+    assert.deepEqual(answers, [true, true, true, true, true, false], way);
+  }
+});
+
+test("in production every way has a counter of its own in Redis, and a silent Redis closes all of them", async t => {
+  memoryCounters(t);
+  const settings = { NODE_ENV: "production", UPSTASH_REDIS_REST_URL: "https://redis.invalid", UPSTASH_REDIS_REST_TOKEN: "test-only",
+    RATE_LIMIT_HASH_SECRET: "test-support-hmac-secret-at-least-32-characters", RATE_LIMIT_NAMESPACE: "invoice-test" };
+  for (const [name, value] of Object.entries(settings)) {
+    const before = process.env[name];
+    process.env[name] = value;
+    t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
+  }
+  const counters = new Map();
+  let silent = false;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    if (silent) throw new Error("no answer");
+    // Stands in for both limiter scripts: the daily one names a single key, the one per client names two.
+    return Response.json(JSON.parse(init.body).map(([, , names, key, ...rest]) => {
+      const used = (counters.get(key) ?? 0) + 1, limit = Number(rest[names - 1]);
+      counters.set(key, used);
+      return { result: [names === 1 ? used : limit - used, limit] };
+    }));
+  });
+  for (const ask of Object.values(invoiceWays)) {
+    for (const count of [1, 2]) assert.deepEqual([(await ask(count)).configured, (await ask(count)).allowed], [true, true]);
+  }
+  const daily = [...counters].filter(([key]) => key.startsWith("invoice-test:support-global:"));
+  assert.deepEqual(daily.map(([, used]) => used), [4, 4, 4], "three counters, and none of them saw another way's requests");
+  assert.ok([...counters.keys()].every(key => !/198\.51|192\.0/u.test(key)), "addresses are stored as keyed hashes only");
+
+  silent = true;
+  for (const [way, ask] of Object.entries(invoiceWays)) {
+    const answer = await ask(3);
+    assert.deepEqual([answer.configured, answer.allowed], [false, false], way);
+  }
+});
+
 test("production invoice limits never fall back to local memory when Redis is missing", async () => {
   const keys = ["NODE_ENV", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN", "RATE_LIMIT_HASH_SECRET"];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
@@ -188,7 +263,7 @@ test("production invoice limits never fall back to local memory when Redis is mi
     for (const key of keys) delete process.env[key];
     process.env.NODE_ENV = "production";
     process.env.RATE_LIMIT_HASH_SECRET = "test-support-hmac-secret-at-least-32-characters";
-    for (const result of [await rateLimitSupportRequest(request()), await rateLimitTelegramSupport("test-payer-hmac")]) {
+    for (const result of [await rateLimitSupportRequest(request()), await rateLimitPlanRequest(request()), await rateLimitTelegramSupport("test-payer-hmac")]) {
       assert.equal(result.configured, false);
       assert.equal(result.allowed, false);
     }
