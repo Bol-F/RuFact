@@ -13,7 +13,8 @@ The panel stores nothing about visitors. Accounts and their activity are a secon
 
 1. Sign in on the site and open `/account`. It shows your Telegram ID, a number.
 2. In Vercel, Settings → Environment Variables, add `ADMIN_TELEGRAM_IDS` with that number, for Production.
-3. Redeploy. Vercel gives a changed variable only to new deployments.
+3. Redeploy with "Use existing Build Cache" ticked, and wait until the deployment is Ready. Vercel gives a changed variable
+   only to new deployments.
 4. Open `/account` again and press "Open the panel". Because you signed in before the number was there, it asks for a
    confirmation in Telegram once.
 
@@ -23,7 +24,7 @@ The panel also needs what the sign-in needs: `SESSION_SECRET`, `TELEGRAM_BOT_TOK
 Turn on two-step verification in Telegram (Settings → Privacy and Security). Whoever takes over the admin's Telegram
 account can open the panel.
 
-**To take the panel away from somebody**, remove the number from the variable and redeploy. Vercel keeps earlier
+**To take the panel away from somebody**, remove the number from the variable, redeploy and wait until it is Ready. Vercel keeps earlier
 deployments at addresses of their own, with the settings they were built with and the same database. So check that
 Deployment Protection is on for the project, or delete those deployments.
 
@@ -32,6 +33,8 @@ is not enough.
 
 **Lost a phone or computer?** If Telegram was signed in there, first end that device's session in Telegram (Settings →
 Devices). Otherwise whoever has it can confirm again. Then open the panel in another browser and confirm there.
+Telegram may refuse to end other sessions for about a day after you sign in on a new device. Until then, take your number out
+of the variable and redeploy.
 
 ## Who gets in
 
