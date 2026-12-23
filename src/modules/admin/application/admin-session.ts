@@ -25,7 +25,7 @@ const digest = (value: string) => createHash("sha256").update(value, "utf8").dig
 /**
  * Admin sessions. The cookie carries a random number under its own signature key, and the server remembers one session
  * for each admin. So the panel is open in one browser at a time: a new confirmation closes the earlier session, and
- * signing out ends it for every copy of the cookie, not only when the cookie runs out.
+ * signing out there ends it for every copy of the cookie, not only when the cookie runs out.
  */
 export function createAdminSessions({ store, secret, now }: { store: AdminSessionStore; secret: string; now: () => number }) {
   const key = Buffer.from(hkdfSync("sha256", secret, "", "rufact-admin-session-v1", 32));
@@ -56,9 +56,10 @@ export function createAdminSessions({ store, secret, now }: { store: AdminSessio
     async isOpen(ticket: AdminTicket): Promise<boolean> {
       return await store.sessionOf(ticket.id) === ticket.session;
     },
+    /** Whoever kept a copy of a replaced cookie must not be able to close the panel that replaced it. */
     async close(token: unknown): Promise<void> {
       const ticket = read(token);
-      if (ticket) await store.close(ticket.id);
+      if (ticket && await store.sessionOf(ticket.id) === ticket.session) await store.close(ticket.id);
     },
   };
 }

@@ -59,7 +59,7 @@ test("an admin session needs its own signature, runs out after 12 hours, and end
   await sessions.close("not a token");
 });
 
-test("the panel is open in one browser at a time, and signing out closes every copy", async () => {
+test("the panel is open in one browser at a time, and signing out there closes every copy of its cookie", async () => {
   const { sessions } = sessionsAt();
   const open = async token => sessions.isOpen(sessions.read(token));
   const first = await sessions.open(ADMIN, "computer"), colleague = await sessions.open(SECOND_ADMIN, "colleague");
@@ -69,7 +69,9 @@ test("the panel is open in one browser at a time, and signing out closes every c
   assert.equal(await open(colleague), true, "another admin's panel stays open");
 
   await sessions.close(first);
-  assert.equal(await open(second), false, "signing out in any browser closes the panel everywhere");
+  assert.equal(await open(second), true, "whoever kept the replaced cookie cannot close the new panel with it");
+  await sessions.close(second);
+  assert.equal(await open(second), false, "signing out where the panel is open closes it for every copy");
   assert.equal(await open(colleague), true);
 });
 

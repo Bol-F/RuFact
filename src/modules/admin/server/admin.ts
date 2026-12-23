@@ -52,10 +52,14 @@ export async function adminCookieAfterSignIn(userId: number, loginHash: string):
     if (!token) return null;
     await store.writeLog({ at: Date.now(), admin: userId, action: "sign-in" });
     return cookie(token, ADMIN_SESSION_SECONDS);
-  } catch { return null; }
+  } catch {
+    // The admin only sees the question again, so the server's log has to say why.
+    console.error("The admin session could not be stored.");
+    return null;
+  }
 }
 
-/** Closes the panel on the server as well, for every browser. Returns the header that clears the cookie, or null when there is none. */
+/** Closes this browser's panel on the server as well, so that a copied cookie stops working. Returns the header that clears the cookie, or null when there is none. */
 export async function endAdminSession(cookieHeader: string | null): Promise<string | null> {
   const token = readCookie(cookieHeader, ADMIN_COOKIE);
   if (token === null) return null;
