@@ -26,7 +26,7 @@ const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
 const RATE_LIMIT_TIMEOUT_MS = 3_000;
 
-type RateLimitScope = "analyze" | "extract" | "internet" | "internet-global" | "chat" | "chat-global" | "telegram" | "support" | "support-global" | "verify-result";
+type RateLimitScope = "analyze" | "extract" | "internet" | "internet-global" | "chat" | "chat-global" | "telegram" | "support" | "support-account" | "support-global" | "verify-result";
 
 interface MemoryWindow {
   count: number;
@@ -65,11 +65,10 @@ function rateLimitSettings(scope: RateLimitScope) {
       windowSeconds: positiveInteger(process.env.SUPPORT_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_SUPPORT_WINDOW_SECONDS),
     };
   }
-  if (scope === "support-global") {
-    return {
-      limit: positiveInteger(process.env.SUPPORT_DAILY_LIMIT, DEFAULT_SUPPORT_DAILY_LIMIT),
-      windowSeconds: 86_400,
-    };
+  if (scope === "support-global" || scope === "support-account") {
+    const daily = positiveInteger(process.env.SUPPORT_DAILY_LIMIT, DEFAULT_SUPPORT_DAILY_LIMIT);
+    // One Telegram account gets a tenth of the day, rounded up: 10 of 100.
+    return { limit: scope === "support-account" ? Math.ceil(daily / 10) : daily, windowSeconds: 86_400 };
   }
   if (scope === "telegram") {
     return { limit: 10, windowSeconds: 60 };
@@ -149,8 +148,7 @@ export function clientAddress(request: Request) {
   return forwarded || request.headers.get("x-real-ip")?.trim() || "local";
 }
 
-function identifierFor(request: Request) {
-  const address = clientAddress(request);
+function identifierFor(request: Request, client = clientAddress(request)) {
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
 
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) {
@@ -158,8 +156,8 @@ function identifierFor(request: Request) {
   }
 
   return secret
-    ? createHmac("sha256", secret).update(address, "utf8").digest("hex")
-    : createHash("sha256").update(address, "utf8").digest("hex");
+    ? createHmac("sha256", secret).update(client, "utf8").digest("hex")
+    : createHash("sha256").update(client, "utf8").digest("hex");
 }
 
 /** Hashed client identity for per-client counters kept outside this module (plan gate). */
@@ -223,7 +221,7 @@ function getDistributedLimiter(
       signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS),
     }),
     limiter:
-      scope === "internet-global" || scope === "support-global" || scope === "chat-global"
+      scope === "internet-global" || scope === "support-global" || scope === "support-account" || scope === "chat-global"
         ? Ratelimit.fixedWindow(limit, `${windowSeconds} s`)
         : Ratelimit.slidingWindow(limit, `${windowSeconds} s`),
     prefix: `${namespace}:${scope}`,
@@ -367,22 +365,33 @@ export async function rateLimitTelegramInternet(identifier: string) {
 
 /**
  * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
- * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot.
+ * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot. Where the
+ * Telegram account is known, it gets only a part of that day. Counting stops at the first refusal, so a refused request
+ * takes nothing from the others.
  */
-async function rateLimitInvoice(way: "site" | "plans" | "bot", request: Request, identifier?: string) {
-  const perClient = await rateLimitRequest(request, "support", identifier);
+async function rateLimitInvoice(
+  way: "site" | "plans" | "bot",
+  request: Request,
+  { client, account }: { client?: string; account?: string | null } = {},
+) {
+  const perClient = await rateLimitRequest(request, "support", client);
   if (!perClient.configured || !perClient.allowed) return perClient;
+  if (way !== "site") {
+    const perAccount = await rateLimitRequest(request, "support-account", `${way}:${account}`);
+    if (!perAccount.configured || !perAccount.allowed) return perAccount;
+  }
   return rateLimitRequest(request, "support-global", `daily-invoice-budget:${way}`);
 }
 
 /** The support page, where nobody has to sign in. */
 export const rateLimitSupportRequest = (request: Request) => rateLimitInvoice("site", request);
 
-/** Buying a plan, after the sign-in was checked. */
-export const rateLimitPlanRequest = (request: Request) => rateLimitInvoice("plans", request);
+/** Buying a plan. The account is the one of the signed session cookie, and only its keyed hash is stored. */
+export const rateLimitPlanRequest = (request: Request, telegramUserId: number) =>
+  rateLimitInvoice("plans", request, { account: identifierFor(request, `telegram:${telegramUserId}`) });
 
 export const rateLimitTelegramSupport = (identifier: string) =>
-  rateLimitInvoice("bot", new Request("https://telegram.invalid"), `telegram:${identifier}`);
+  rateLimitInvoice("bot", new Request("https://telegram.invalid"), { client: `telegram:${identifier}`, account: identifier });
 
 export function rateLimitHeaders(result: AnalysisRateLimit) {
   const headers: Record<string, string> = {

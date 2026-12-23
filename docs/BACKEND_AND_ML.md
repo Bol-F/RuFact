@@ -626,7 +626,8 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 проверки полей: иначе сломанные запросы тратят дневной бюджет счетов. `POST /api/plan`
 (`plan-http.ts` рядом) держится того же порядка. Дневной бюджет у страницы поддержки, тарифов
 и бота свой (`rateLimitInvoice` в `lib/server/rate-limit.ts`): вход на `/support` не нужен, и
-посторонний не должен занимать день остальных. Новому пути к счёту дайте свой бюджет. Включение
+посторонний не должен занимать день остальных. Известный аккаунт Telegram получает десятую часть
+дня (`support-account`). Новому пути к счёту дайте свой бюджет. Включение
 требует `SUPPORT_STARS_ENABLED=true` и полной конфигурации бота, Redis, секретов и
 контакта (`supportAvailabilityFromEnvironment`, `src/modules/billing/application/support-service.ts:130`).
 Денежные гарантии описаны в [`SUPPORT.md`](SUPPORT.md) и в разделе «Telegram Stars» файла
@@ -689,7 +690,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 | `SECOND_SEARCH_ENABLED` | `gemini-review.ts` (`secondSearchOn`) | второй поиск для текстов без вердикта, на любом языке: включён, пока не `false` |
 | `CHAT_RATE_LIMIT_MAX_REQUESTS`, `CHAT_RATE_LIMIT_WINDOW_SECONDS`, `CHAT_DAILY_MAX_REQUESTS` | `rate-limit.ts` (`rateLimitChatRequest`) | чат: 5 за 300 с на клиента, 100 в сутки на всех |
 | `SUPPORT_STARS_ENABLED`, `SUPPORT_CONTACT_URL` | `support-core.ts:141-155` | Stars выключены по умолчанию |
-| `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:62-73` | 5 за 600 с; в сутки по 100 у страницы поддержки, тарифов и бота |
+| `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:62-72` | 5 за 600 с; в сутки по 100 у страницы поддержки, тарифов и бота, из них одному аккаунту Telegram по 10 у тарифов и у бота |
 | `SUPPORT_WALLET_ENABLED` | — | зарезервирована, ничего не включает (`walletEnabled: false`, `support-core.ts:152`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | `telegram/webhook/route.ts:11-12` | бот и секрет вебхука |
 | `TELEGRAM_WEB_APP_URL` | `lib/server/telegram.ts:102` | HTTPS-ссылка на сайт в кнопках бота |

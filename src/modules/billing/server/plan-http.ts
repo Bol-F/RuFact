@@ -9,7 +9,8 @@ interface PlanHttpDependencies {
   /** The Telegram account of a valid session cookie, or null. */
   signedInUser: (request: Request) => number | null;
   enabled: () => boolean;
-  limit: (request: Request) => Promise<Pick<AnalysisRateLimit, "allowed" | "configured">>;
+  /** Counts one invoice request, both for the address it comes from and for the signed-in account. */
+  limit: (request: Request, telegramUserId: number) => Promise<Pick<AnalysisRateLimit, "allowed" | "configured">>;
   createInvoice: (input: { plan: PlanId; locale: AppLocale; telegramUserId: number }) => Promise<{ url: string }>;
 }
 
@@ -38,7 +39,7 @@ export async function handlePlanInvoiceRequest(request: Request, deps: PlanHttpD
   if (!isPlanId(plan)) return refuse("Неверный тариф.", 400);
 
   try {
-    const limit = await deps.limit(request);
+    const limit = await deps.limit(request, telegramUserId);
     if (!limit.configured) return refuse("Оплата временно недоступна.", 503);
     if (!limit.allowed) return refuse("Слишком много запросов.", 429);
     const { url } = await deps.createInvoice({ plan, locale: isAppLocale(locale) ? locale : "ru", telegramUserId });

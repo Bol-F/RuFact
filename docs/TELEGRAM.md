@@ -80,7 +80,8 @@ Transport delivery is at-least-once: a crash after Telegram accepts a reply but 
 Use the same bot token, secret webhook and Redis. New server-only settings are
 `SUPPORT_STARS_ENABLED=false`, `SUPPORT_CONTACT_URL` (a real monitored HTTPS help
 contact), `SUPPORT_RATE_LIMIT_MAX=5`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS=600`,
-`SUPPORT_DAILY_LIMIT=100` (the bot has this many invoices a day to itself) and reserved
+`SUPPORT_DAILY_LIMIT=100` (the bot has this many invoices a day to itself, and one account gets
+a tenth of them) and reserved
 `SUPPORT_WALLET_ENABLED=false`.
 Strong webhook and rate-limit secrets, Redis credentials and a support contact
 are all required before readiness can turn true. The optional AI keys/ML service

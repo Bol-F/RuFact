@@ -165,7 +165,7 @@ function routeDependencies(overrides = {}) {
   const calls = [];
   return {
     calls, signedInUser: () => 42, enabled: () => true,
-    limit: async () => { calls.push("counted"); return { allowed: true, configured: true }; },
+    limit: async (_request, account) => { calls.push(`counted for ${account}`); return { allowed: true, configured: true }; },
     createInvoice: async input => { calls.push(input); return { url: "https://t.me/$mock_plan" }; },
     ...overrides,
   };
@@ -178,7 +178,7 @@ test("a plan invoice belongs to the signed-in account, whatever the body says", 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { url: "https://t.me/$mock_plan" });
     assert.equal(response.headers.get("cache-control"), "private, no-store");
-    assert.deepEqual(deps.calls, ["counted", { plan: "pro", locale, telegramUserId: 42 }]);
+    assert.deepEqual(deps.calls, ["counted for 42", { plan: "pro", locale, telegramUserId: 42 }]);
   }
 });
 
