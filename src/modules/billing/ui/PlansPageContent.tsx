@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { localeTags } from "@/lib/i18n";
 import { plansCopy } from "../copy/plans-copy.ts";
+import { canBuyPlan } from "../domain/plans.ts";
 import { signOutHere } from "#src/modules/account/client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin } from "#src/modules/account/ui/TelegramLogin.tsx";
@@ -130,11 +131,12 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
                   <p className="plan-sub">{plan.windowChecks} {copy.checks} {copy.perWindow}</p>
                   <p className="plan-sub">{status.durationDays} {copy.days}</p>
                   {active && <p className="plan-active"><Check size={14} aria-hidden="true" />{copy.current.replace("{plan}", planName(plan.id)).replace("{date}", date)}</p>}
-                  {status.enabled && status.signedIn && (
+                  {/* The server refuses a plan below the active one, and the refused click would still count as an invoice request. */}
+                  {status.enabled && status.signedIn && (canBuyPlan(status.current, plan.id) ? (
                     <button type="button" className="plans-buy focus-ring" disabled={busy !== null} onClick={() => void buy(plan.id)}>
                       {busy === plan.id ? copy.creating : copy.buy.replace("{plan}", planName(plan.id)).replace("{stars}", String(plan.stars))}
                     </button>
-                  )}
+                  ) : <p className="plan-sub">{copy.errorHigher}</p>)}
                 </li>
               );
             })}

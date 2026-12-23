@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { chatCopy } from "#src/modules/chat/copy/chat-copy.ts";
 import { getTranslations } from "../../lib/i18n";
 import { plansCopy } from "#src/modules/billing/copy/plans-copy.ts";
+import { FREE_LIMITS, PLANS, PLAN_IDS } from "#src/modules/billing/domain/plans.ts";
 import { changeLanguage, chooseProfileOption, openProfile, type Locale } from "./helpers/language";
 
 // Browser plugin not available. Use the repository's isolated Playwright fixture;
@@ -183,6 +184,27 @@ test("the menu opens the plans page, which says nothing is on sale", async ({ pa
   await expect(page.getByRole("button", { name: /Stars/u })).toHaveCount(0);
   const onPlans = await openNavigation(page);
   await expect(onPlans.locator('a[href="/plans"]')).toHaveAttribute("aria-current", "page");
+});
+
+test("the plans page offers no plan below the active one, because the server refuses it", async ({ page }) => {
+  let current: (typeof PLAN_IDS)[number] | null = null;
+  await page.route("**/api/plan", route => route.request().method() === "GET" ? route.fulfill({ json: {
+    enabled: true, durationDays: 30, free: FREE_LIMITS, plans: PLAN_IDS.map(id => ({ id, ...PLANS[id] })), signedIn: true,
+    current: current && { plan: current, expiresAt: Date.UTC(2099, 0, 1) }, limits: FREE_LIMITS,
+  } }) : route.abort());
+  await page.goto("/plans");
+  await changeLanguage(page, "en");
+  const cards = page.getByTestId("plans-grid").getByRole("listitem").filter({ hasNot: page.getByRole("heading", { name: plansCopy.en.free }) });
+  for (const [plan, lower] of [[null, 0], ["plus", 0], ["pro", 1], ["ultra", 2]] as const) {
+    current = plan;
+    await page.reload();
+    await expect(cards).toHaveCount(3);
+    for (const [index, id] of PLAN_IDS.entries()) {
+      await expect(cards.nth(index).getByRole("heading")).toHaveText(id, { ignoreCase: true });
+      await expect(cards.nth(index).getByRole("button")).toHaveCount(index < lower ? 0 : 1);
+      await expect(cards.nth(index).getByText(plansCopy.en.errorHigher)).toHaveCount(index < lower ? 1 : 0);
+    }
+  }
 });
 
 test("chat call to action is keyboard accessible and has an active state", async ({ page }, testInfo) => {
