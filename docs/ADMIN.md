@@ -27,8 +27,11 @@ account can open the panel.
 deployments at addresses of their own, with the settings they were built with and the same database. So check that
 Deployment Protection is on for the project, or delete those deployments.
 
-**Left the panel open somewhere, or lost the device?** Confirm in another browser. That closes the earlier one. Signing out
-in the other browser is not enough.
+**Left the panel open somewhere?** Confirm in another browser. That closes the earlier one. Signing out in the other browser
+is not enough.
+
+**Lost a phone or computer?** If Telegram was signed in there, first end that device's session in Telegram (Settings →
+Devices). Otherwise whoever has it can confirm again. Then open the panel in another browser and confirm there.
 
 ## Who gets in
 
@@ -37,7 +40,7 @@ in the other browser is not enough.
 | Not signed in, or signed in without being the admin | "page not found", 404 | empty 404 |
 | The admin with the ordinary sign-in only | asks for a confirmation in Telegram | 401 |
 | The admin, confirmed in the last 12 hours | the panel | works |
-| The admin while the database does not answer | "the database isn't answering" | 503 |
+| The admin, confirmed in the last 12 hours, while the database does not answer | "the database isn't answering" | 503 |
 
 The server decides this on every request, in `adminAccessFor` (`src/modules/admin/server/admin.ts`). Every admin page and
 every admin route asks it first, and a unit test fails when a new one does not.
@@ -89,13 +92,14 @@ CDN like a file, so opening a page costs no server work and no database command.
 Somebody can deliberately ask past that copy, and each such request reaches the server. So one server reads the list at
 most ten times a minute and answers everything above that from its last read (`application/public-schedule.ts`).
 
-When the database does not answer, `holidaySchedule` throws on purpose: Next.js then keeps the last good copy and asks
+When the database does not answer, `createPublicSchedule` throws on purpose: Next.js then keeps the last good copy and asks
 again later. Only a build gets an empty list instead, because it has no earlier copy and must not fail over a decoration. In
 the browser, a page left open starts and ends a holiday from the list it already has. No list at all, a broken answer or a
 drawing that cannot be loaded means an ordinary page without a decoration, never an error.
 
-Everybody can switch decorations off in the site's settings (`/profile`). The choice stays in that browser
-(`rufact.holidays` in its storage) and is not sent anywhere.
+Everybody can switch decorations off in the site's settings (`/profile`). The switch is there during a holiday, and at any
+time for those who have switched them off. The choice stays in that browser (`rufact.holidays` in its storage) and is not
+sent anywhere.
 
 ## Decorations
 
