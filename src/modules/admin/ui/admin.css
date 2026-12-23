@@ -1,0 +1,55 @@
+/* The admin panel: the account page's band and sheets, a list beside its form. */
+.page-band--overlap + .admin-sheets { position: relative; margin-top: -40px; }
+.admin-sheets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 960px) {
+  .admin-sheets { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .admin-editor { grid-area: 1 / 2 / span 2; }
+}
+.admin-sheets h2 { font-size: 1.1875rem; letter-spacing: -.02em; }
+.admin-sheets h2:focus { outline: none; }
+.admin-message:empty { display: none; }
+.account-page .admin-message { font-weight: 600; color: var(--supported); }
+.account-page :is(.admin-message[data-failed], .admin-problem) { font-weight: 600; color: var(--contradicted); }
+
+.admin-list > ul { width: 100%; }
+.admin-list > ul > li { padding-block: 16px 8px; border-top: 1px solid var(--line); border-bottom: 0; overflow-wrap: anywhere; }
+.admin-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+.admin-row h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+.admin-list li p { font-size: .9375rem; line-height: 1.5; }
+.admin-list li .admin-status { font-size: .8125rem; font-weight: 600; }
+.admin-list li[data-status="shown"] .admin-status { color: var(--supported); }
+.admin-actions, .admin-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.admin-list :is(.admin-actions, .admin-confirm) { margin: 4px 0 0 -8px; }
+.admin-confirm p { flex-basis: 100%; margin: 6px 8px 0; font-weight: 600; }
+.admin-sheets .admin-confirm p { color: var(--ink); }
+.admin-confirm button:first-of-type { color: var(--contradicted); }
+
+.admin-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; width: 100%; }
+.admin-form fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+.admin-form legend { padding-bottom: 8px; font-weight: 600; }
+.admin-choices label { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--line); cursor: pointer; }
+.admin-choices label:last-child { border-bottom: 1px solid var(--line); }
+.admin-choices input { width: 20px; height: 20px; flex: none; }
+.admin-form fieldset > .account-action { margin-left: -8px; }
+.admin-form .account-action:disabled { color: var(--muted); cursor: default; }
+.admin-field { display: grid; gap: 4px; min-width: 0; }
+.admin-field label { font-size: .875rem; color: var(--muted); }
+.admin-field input { width: 100%; min-width: 0; min-height: 44px; padding-inline: 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 1rem; }
+.admin-field input[aria-invalid] { border-color: var(--contradicted); box-shadow: inset 0 0 0 1px var(--contradicted); }
+.admin-form input:focus-visible, .admin-switch input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.account-page .admin-problem { font-size: .875rem; }
+.admin-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.admin-days > p { grid-column: 1 / -1; font-size: .875rem; }
+@media (max-width: 420px) { .admin-days { grid-template-columns: minmax(0, 1fr); } }
+
+.admin-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.admin-switch input { width: 44px; height: 26px; flex: none; padding: 3px; appearance: none; border-radius: 20px; background: var(--field); cursor: pointer; transition: background-color .18s; }
+.admin-switch input::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: translate .18s; }
+.admin-switch input:checked { background: var(--brand); }
+.admin-switch input:checked::before { translate: 18px 0; }
+@media (forced-colors: active) { .admin-switch input { appearance: auto; } .admin-switch input::before { display: none; } }
+
+.admin-log li { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: .9375rem; }
+.admin-log li:last-child { border-bottom: 0; }
+.admin-log time { min-width: 9.5rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 559px) { .admin-log time { flex-basis: 100%; } }

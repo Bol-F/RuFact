@@ -1,0 +1,70 @@
+import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { HolidayProblem, HolidayStatus } from "#src/modules/holidays/domain/holiday.ts";
+import type { AdminAction } from "../domain/admin-log.ts";
+
+interface AdminCopy {
+  title: string; intro: string; back: string;
+  confirmTitle: string; confirmText: string; unavailable: string; signInFailed: string;
+  holidays: string; none: string; status: Record<HolidayStatus, string>;
+  show: string; showFor: (name: string) => string; preview: string; stop: string; change: string; remove: string;
+  confirmRemove: (name: string) => string; yesRemove: string; cancel: string;
+  add: string; changeTitle: string; decoration: string; names: string; from: string; to: string; daysNote: string; save: string;
+  saved: string; removed: string;
+  problems: Record<HolidayProblem, string>;
+  errors: Record<"confirm" | "limited" | "full" | "missing" | "other", string>;
+  log: string; actions: Record<AdminAction, string>;
+}
+
+export const adminCopy: Record<AppLocale, AdminCopy> = {
+  uz: {
+    title: "Boshqaruv paneli", intro: "Bayram qo‘shing: bezakni tanlang va kunlarini belgilang. Sayt uni Toshkent vaqti bo‘yicha o‘zi ko‘rsatadi va o‘zi olib tashlaydi.", back: "Hisobga qaytish",
+    confirmTitle: "Telegram orqali tasdiqlang", confirmText: "Panel har 12 soatda yangi tasdiqni so‘raydi. Shunda ochiq qolgan qurilmangizdan boshqa odam panelga kira olmaydi.",
+    unavailable: "Ma’lumotlar bazasi javob bermayapti. Birozdan keyin sahifani yangilang.", signInFailed: "Tasdiqlab bo‘lmadi. Sahifani yangilab, qayta urinib ko‘ring.",
+    holidays: "Bayramlar", none: "Hali bayram yo‘q. Birinchisini quyida qo‘shing.",
+    status: { shown: "Hozir saytda", covered: "Hozir boshqa bayram ko‘rinadi", planned: "Rejalashtirilgan", ended: "Tugagan", off: "Yoqilmagan" },
+    show: "Saytda ko‘rsatish", showFor: name => `${name}: saytda ko‘rsatish`, preview: "Ko‘rib chiqish", stop: "To‘xtatish", change: "O‘zgartirish", remove: "O‘chirish",
+    confirmRemove: name => `“${name}” o‘chirilsinmi? Uni qaytarib bo‘lmaydi.`, yesRemove: "Ha, o‘chirilsin", cancel: "Bekor qilish",
+    add: "Bayram qo‘shish", changeTitle: "Bayramni o‘zgartirish", decoration: "Bezak", names: "Bayram nomi", from: "Birinchi kun", to: "Oxirgi kun", daysNote: "Toshkent vaqti bilan, ikkala kun ham kiradi.", save: "Saqlash",
+    saved: "Saqlandi. Sayt besh daqiqa ichida yangilanadi.", removed: "O‘chirildi. Sayt besh daqiqa ichida yangilanadi.",
+    problems: { choose: "Bezakni tanlang.", empty: "Nomini yozing.", long: "Ko‘pi bilan 60 ta belgi yozing.", date: "Sanani tanlang.", order: "Oxirgi kun birinchi kundan oldin bo‘lmasin.", length: "Bayram 120 kundan uzoq bo‘lmasin." },
+    errors: {
+      confirm: "12 soat tugadi. Sahifani yangilang va Telegram orqali qayta tasdiqlang.", limited: "Amallar juda ko‘p. Bir daqiqadan keyin qayta urinib ko‘ring.", full: "40 ta bayram bor. Yangisi uchun eskisini o‘chiring.",
+      missing: "Bu bayram o‘chirib bo‘lingan. Sahifani yangilang.", other: "Saqlanmadi. Internetni tekshirib, qayta urinib ko‘ring.",
+    },
+    log: "Oxirgi amallar", actions: { "sign-in": "Panelga kirildi", "holiday-add": "Qo‘shildi", "holiday-change": "O‘zgartirildi", "holiday-on": "Yoqildi", "holiday-off": "To‘xtatib qo‘yildi", "holiday-remove": "O‘chirildi" },
+  },
+  ru: {
+    title: "Панель управления", intro: "Добавьте праздник: выберите оформление и дни. Сайт сам покажет его и сам уберёт, по ташкентскому времени.", back: "В аккаунт",
+    confirmTitle: "Подтвердите вход через Telegram", confirmText: "Панель просит новое подтверждение каждые 12 часов. Так никто другой не войдёт в неё с устройства, которое вы оставили открытым.",
+    unavailable: "База данных не отвечает. Обновите страницу чуть позже.", signInFailed: "Не удалось подтвердить. Обновите страницу и попробуйте снова.",
+    holidays: "Праздники", none: "Праздников пока нет. Добавьте первый ниже.",
+    status: { shown: "Сейчас на сайте", covered: "Сейчас показан другой праздник", planned: "Запланирован", ended: "Завершён", off: "Выключен" },
+    show: "Показывать на сайте", showFor: name => `${name}: показывать на сайте`, preview: "Посмотреть", stop: "Остановить", change: "Изменить", remove: "Удалить",
+    confirmRemove: name => `Удалить «${name}»? Вернуть его будет нельзя.`, yesRemove: "Да, удалить", cancel: "Отмена",
+    add: "Добавить праздник", changeTitle: "Изменить праздник", decoration: "Оформление", names: "Название праздника", from: "Первый день", to: "Последний день", daysNote: "По ташкентскому времени, оба дня включительно.", save: "Сохранить",
+    saved: "Сохранено. Сайт обновится в течение пяти минут.", removed: "Удалено. Сайт обновится в течение пяти минут.",
+    problems: { choose: "Выберите оформление.", empty: "Введите название.", long: "Не больше 60 символов.", date: "Укажите дату.", order: "Последний день не может быть раньше первого.", length: "Праздник не может длиться больше 120 дней." },
+    errors: {
+      confirm: "12 часов прошли. Обновите страницу и снова подтвердите вход через Telegram.", limited: "Слишком много действий. Попробуйте через минуту.", full: "Уже 40 праздников. Удалите старый, чтобы добавить новый.",
+      missing: "Этот праздник уже удалён. Обновите страницу.", other: "Не сохранено. Проверьте интернет и попробуйте снова.",
+    },
+    log: "Последние действия", actions: { "sign-in": "Вход в панель", "holiday-add": "Добавлен", "holiday-change": "Изменён", "holiday-on": "Включён", "holiday-off": "Выключен", "holiday-remove": "Удалён" },
+  },
+  en: {
+    title: "Admin panel", intro: "Add a holiday: choose its decoration and its days. The site puts it up and takes it down by itself, on Tashkent time.", back: "Back to account",
+    confirmTitle: "Confirm with Telegram", confirmText: "The panel asks for a fresh confirmation every 12 hours, so nobody else can enter it from a device you left open.",
+    unavailable: "The database isn’t answering. Reload the page in a little while.", signInFailed: "That didn’t work. Reload the page and try again.",
+    holidays: "Holidays", none: "No holidays yet. Add the first one below.",
+    status: { shown: "On the site now", covered: "Another holiday is showing", planned: "Planned", ended: "Ended", off: "Off" },
+    show: "Show on the site", showFor: name => `${name}: show on the site`, preview: "Preview", stop: "Stop", change: "Change", remove: "Delete",
+    confirmRemove: name => `Delete “${name}”? It can’t be brought back.`, yesRemove: "Yes, delete", cancel: "Cancel",
+    add: "Add a holiday", changeTitle: "Change the holiday", decoration: "Decoration", names: "Holiday name", from: "First day", to: "Last day", daysNote: "Tashkent time, both days included.", save: "Save",
+    saved: "Saved. The site updates within five minutes.", removed: "Deleted. The site updates within five minutes.",
+    problems: { choose: "Choose a decoration.", empty: "Enter a name.", long: "Use 60 characters or fewer.", date: "Choose a date.", order: "The last day can’t be before the first.", length: "A holiday can last 120 days at most." },
+    errors: {
+      confirm: "The 12 hours are over. Reload the page and confirm with Telegram again.", limited: "Too many actions. Try again in a minute.", full: "There are already 40 holidays. Delete an old one to add another.",
+      missing: "This holiday was already deleted. Reload the page.", other: "That wasn’t saved. Check your connection and try again.",
+    },
+    log: "Latest actions", actions: { "sign-in": "Signed in to the panel", "holiday-add": "Added", "holiday-change": "Changed", "holiday-on": "Switched on", "holiday-off": "Switched off", "holiday-remove": "Deleted" },
+  },
+};

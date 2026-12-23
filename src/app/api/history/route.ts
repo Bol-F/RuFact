@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isHistoryId, isHistoryKind } from "#src/modules/account/domain/history-payload.ts";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { historyService, signedInUser } from "#src/modules/account/server/history.ts";
+import { isAdmin } from "#src/modules/admin/server/admin.ts";
 import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "#src/modules/account/server/session.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
@@ -17,7 +18,10 @@ export async function GET(request: Request) {
   if (!service || userId === null) return json({ available: Boolean(service), signedIn: false, ...empty });
   try {
     if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
-    const response = json({ available: true, signedIn: true, avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId) });
+    const response = json({
+      available: true, signedIn: true, id: userId, admin: isAdmin(userId) || undefined,
+      avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId),
+    });
     // Stay signed in until logging out: every visit renews the cookie.
     const token = readCookie(request.headers.get("cookie"), SESSION_COOKIE)!;
     if (sessionNeedsRenewal(token, Date.now())) {

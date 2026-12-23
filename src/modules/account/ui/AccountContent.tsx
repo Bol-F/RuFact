@@ -11,6 +11,10 @@ import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin.tsx";
 
+/** A full load on purpose: it drops the wider sign-in security policy of this page. */
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination
+const openPanel = () => window.location.assign("/admin");
+
 function send(path: string, body: unknown) {
   return fetch(path, {
     method: "POST", credentials: "same-origin", cache: "no-store",
@@ -45,6 +49,8 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
   const [returned, forgetReturned] = useTelegramReturn();
 
   const needsSignIn = Boolean(history?.available && !history.signedIn);
+  // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account is used here.
+  const panelReturn = history?.admin && returned?.data.id === String(history.id) ? returned : null;
 
   async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
     // Turns written before consent, or just deleted, must not be uploaded by the next message.
@@ -113,8 +119,19 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
                 </div>
               ) : <button type="button" className="account-action focus-ring" onClick={() => setConfirming(true)}>{copy.turnOff}</button>
             ) : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
+            <p>{copy.id} {history.id}</p>
             <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
           </section>
+
+          {history.admin ? (
+            <section className="account-panel" aria-labelledby="account-admin">
+              <h2 id="account-admin">{copy.admin}</h2>
+              <p>{copy.adminText}</p>
+              {panelReturn && botUsername
+                ? <TelegramLogin botUsername={botUsername} returned={panelReturn} onUsed={forgetReturned} onSignedIn={openPanel} onError={() => setFailed(true)} />
+                : <a className="header-signin focus-ring" href="/admin">{copy.adminOpen}</a>}
+            </section>
+          ) : null}
 
           {history.enabled ? (
             <>

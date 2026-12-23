@@ -13,6 +13,10 @@ export interface CloudChat { id: string; at: number; turns: ChatTurn[] }
 export interface CloudHistory {
   available: boolean;
   signedIn: boolean;
+  /** The person's own numeric Telegram ID, shown only to them. */
+  id?: number;
+  /** Set for the site's admin only: the account page then links to the panel, which checks again by itself. */
+  admin?: true;
   /** This account's picture, see src/modules/account/domain/avatar.ts. */
   avatar?: string;
   enabled: boolean;
