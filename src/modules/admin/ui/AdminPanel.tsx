@@ -50,6 +50,9 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
     setMessage(null);
     const answer = await changeHolidays(request);
     setBusy(false);
+    const draft = keptDraft();
+    // While a slow save was on its way, the admin opened another holiday in the form: leave it and the keyboard alone.
+    const elsewhere = request.action === "save" && draft?.holiday?.id !== request.id;
     if (answer.holidays) {
       setHolidays(answer.holidays);
       if (answer.log) setLog(answer.log);
@@ -58,13 +61,18 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
       // Without this, going back to the panel later would bring up the list from before the change.
       router.refresh();
       setMessage({ text: request.action === "remove" ? copy.removed : copy.saved, failed: false });
-      if (request.action === "save") openForm(null);
+      if (request.action === "save" && !elsewhere) openForm(null);
+      // Otherwise the next "Save" would undo this switch.
+      if (request.action === "switch" && draft?.holiday?.id === request.id) {
+        keepDraft({ ...draft, fields: { ...draft.fields, on: request.on } });
+        setFormKey(key => key + 1);
+      }
     } else if (!answer.problems) {
-      const texts: Partial<Record<string, string>> = { ...copy.errors, unavailable: copy.unavailable };
+      const texts: Partial<Record<string, string>> = copy.errors;
       setMessage({ text: texts[answer.error ?? "other"] ?? copy.errors.other, failed: true });
     }
     // The message stands at the top of the list, which on a phone is far above the form. A switch shows its own answer.
-    if (!answer.problems && !(answer.holidays && request.action === "switch")) listTitle.current?.focus();
+    if (!answer.problems && !elsewhere && !(answer.holidays && request.action === "switch")) listTitle.current?.focus();
     return answer;
   }
 
@@ -78,7 +86,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
   async function remove(holiday: Holiday) {
     const answer = await change({ action: "remove", id: holiday.id });
     setRemoving(null);
-    if (answer.holidays && editing?.id === holiday.id) openForm(null);
+    if (answer.holidays && keptDraft()?.holiday?.id === holiday.id) openForm(null);
   }
 
   return (

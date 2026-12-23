@@ -11,7 +11,7 @@ interface AdminCopy {
   add: string; changeTitle: string; decoration: string; names: string; from: string; to: string; daysNote: string; save: string;
   saved: string; removed: string;
   problems: Record<HolidayProblem, string>;
-  errors: Record<"confirm" | "signedOut" | "limited" | "full" | "missing" | "other", string>;
+  errors: Record<"confirm" | "signedOut" | "unavailable" | "limited" | "full" | "missing" | "other", string>;
   log: string; actions: Record<AdminAction, string>;
 }
 
@@ -28,8 +28,8 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
     saved: "Saqlandi. Sayt besh daqiqa ichida yangilanadi.", removed: "O‘chirildi. Sayt besh daqiqa ichida yangilanadi.",
     problems: { choose: "Bezakni tanlang.", empty: "Nomini yozing.", long: "Ko‘pi bilan 60 ta belgi yozing.", date: "Sanani tanlang.", order: "Oxirgi kun birinchi kundan oldin bo‘lmasin.", length: "Bayram 120 kundan uzoq bo‘lmasin." },
     errors: {
-      confirm: "Panel yopildi: 12 soat tugadi yoki u boshqa brauzerda ochildi. Sahifani yangilang va Telegram orqali qayta tasdiqlang.", signedOut: "Siz hisobdan chiqqansiz. Hisob sahifasida qayta kiring.", limited: "Amallar juda ko‘p. Bir daqiqadan keyin qayta urinib ko‘ring.", full: "40 ta bayram bor. Yangisi uchun eskisini o‘chiring.",
-      missing: "Bu bayram o‘chirib bo‘lingan. Sahifani yangilang.", other: "Saqlanmadi. Internetni tekshirib, qayta urinib ko‘ring.",
+      confirm: "Panel yopildi: 12 soat tugadi yoki u boshqa brauzerda ochildi. Sahifani yangilang va Telegram orqali qayta tasdiqlang.", signedOut: "Siz hisobdan chiqqansiz. Hisob sahifasida qayta kiring.", unavailable: "Ma’lumotlar bazasi javob bermayapti. Birozdan keyin qayta urinib ko‘ring.", limited: "Amallar juda ko‘p. Bir daqiqadan keyin qayta urinib ko‘ring.", full: "40 ta bayram bor. Yangisi uchun eskisini o‘chiring.",
+      missing: "Bu bayram allaqachon o‘chirilgan. Sahifani yangilang.", other: "Saqlanmadi. Internetni tekshirib, qayta urinib ko‘ring.",
     },
     log: "Oxirgi amallar", actions: { "sign-in": "Panelga kirildi", "holiday-add": "Qo‘shildi", "holiday-change": "O‘zgartirildi", "holiday-on": "Yoqildi", "holiday-off": "To‘xtatib qo‘yildi", "holiday-remove": "O‘chirildi" },
   },
@@ -45,7 +45,7 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
     saved: "Сохранено. Сайт обновится в течение пяти минут.", removed: "Удалено. Сайт обновится в течение пяти минут.",
     problems: { choose: "Выберите оформление.", empty: "Введите название.", long: "Не больше 60 символов.", date: "Укажите дату.", order: "Последний день не может быть раньше первого.", length: "Праздник не может длиться больше 120 дней." },
     errors: {
-      confirm: "Панель закрылась: прошло 12 часов или её открыли в другом браузере. Обновите страницу и снова подтвердите вход через Telegram.", signedOut: "Вы вышли из аккаунта. Войдите снова на странице аккаунта.", limited: "Слишком много действий. Попробуйте через минуту.", full: "Уже 40 праздников. Удалите старый, чтобы добавить новый.",
+      confirm: "Панель закрылась: прошло 12 часов или её открыли в другом браузере. Обновите страницу и снова подтвердите вход через Telegram.", signedOut: "Вы вышли из аккаунта. Войдите снова на странице аккаунта.", unavailable: "База данных не отвечает. Попробуйте ещё раз чуть позже.", limited: "Слишком много действий. Попробуйте через минуту.", full: "Уже 40 праздников. Удалите старый, чтобы добавить новый.",
       missing: "Этот праздник уже удалён. Обновите страницу.", other: "Не сохранено. Проверьте интернет и попробуйте снова.",
     },
     log: "Последние действия", actions: { "sign-in": "Вход в панель", "holiday-add": "Добавлен", "holiday-change": "Изменён", "holiday-on": "Включён", "holiday-off": "Выключен", "holiday-remove": "Удалён" },
@@ -62,7 +62,7 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
     saved: "Saved. The site updates within five minutes.", removed: "Deleted. The site updates within five minutes.",
     problems: { choose: "Choose a decoration.", empty: "Enter a name.", long: "Use 60 characters or fewer.", date: "Choose a date.", order: "The last day can’t be before the first.", length: "A holiday can last 120 days at most." },
     errors: {
-      confirm: "The panel has closed: the 12 hours are over, or it was opened in another browser. Reload the page and confirm with Telegram again.", signedOut: "You have signed out. Sign in again on the account page.", limited: "Too many actions. Try again in a minute.", full: "There are already 40 holidays. Delete an old one to add another.",
+      confirm: "The panel has closed: the 12 hours are over, or it was opened in another browser. Reload the page and confirm with Telegram again.", signedOut: "You have signed out. Sign in again on the account page.", unavailable: "The database isn’t answering. Try again in a little while.", limited: "Too many actions. Try again in a minute.", full: "There are already 40 holidays. Delete an old one to add another.",
       missing: "This holiday was already deleted. Reload the page.", other: "That wasn’t saved. Check your connection and try again.",
     },
     log: "Latest actions", actions: { "sign-in": "Signed in to the panel", "holiday-add": "Added", "holiday-change": "Changed", "holiday-on": "Switched on", "holiday-off": "Switched off", "holiday-remove": "Deleted" },

@@ -183,6 +183,45 @@ test("a change that failed says so in view, and keeps what was typed", async ({ 
   await expect(form.getByLabel("Oxirgi kun")).toHaveValue(day(1));
 });
 
+test("the form does not undo a switch pressed in the list, and a slow save does not empty another form", async ({ page, context }) => {
+  await context.addCookies(adminCookies);
+  // These answers stand in for the server's, so that one can be late and nothing is left behind.
+  const planned = (id: string, name: string) => ({ id, names: { uz: name, ru: name, en: name }, decoration: "snow", from: day(3), to: day(4), on: true });
+  let stored = [planned("holiday-1", "Birinchi"), planned("holiday-2", "Ikkinchi")];
+  let late = Promise.resolve();
+  await page.route("**/api/admin/holidays", async route => {
+    const change = route.request().postDataJSON();
+    stored = stored.map(holiday => holiday.id !== change.id ? holiday : change.action === "switch" ? { ...holiday, on: change.on } : { ...holiday, ...change.holiday });
+    await late;
+    await route.fulfill({ json: { holidays: stored, log: [] } });
+  });
+  await page.goto("/admin");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form");
+  const item = (name: string) => list.getByRole("listitem").filter({ hasText: name });
+  await form.getByRole("radio", { name: "Qor va chiroqlar" }).check();
+  await form.getByLabel("Birinchi kun").fill(day(3));
+  await form.getByLabel("Oxirgi kun").fill(day(4));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+
+  await item("Birinchi").getByRole("button", { name: /^O‘zgartirish/u }).click();
+  await form.getByLabel("English").fill("Renamed");
+  await item("Birinchi").getByRole("switch").click();
+  await expect(item("Birinchi")).toContainText("Yoqilmagan");
+  await expect(form.getByRole("switch")).not.toBeChecked();
+  await expect(form.getByLabel("English"), "typed words stay").toHaveValue("Renamed");
+
+  let answer = () => {};
+  late = new Promise(resolve => { answer = resolve; });
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await item("Ikkinchi").getByRole("button", { name: /^O‘zgartirish/u }).click();
+  await form.getByLabel("English").fill("Typed meanwhile");
+  answer();
+  await expect(list.getByRole("status")).toContainText("Saqlandi");
+  await expect(form.getByLabel("English")).toHaveValue("Typed meanwhile");
+  await expect(form.getByLabel("English"), "typing goes on").toBeFocused();
+  expect(stored.map(({ names, on }) => [names.en, on])).toEqual([["Renamed", false], ["Ikkinchi", true]]);
+});
+
 test("the panel passes automated accessibility checks in every language and both themes", async ({ page, context }) => {
   await context.addCookies(adminCookies);
   await page.emulateMedia({ reducedMotion: "reduce" });
