@@ -75,7 +75,7 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
           ))}
         </div>
         {problem("decoration")}
-        <button type="button" className="account-action focus-ring" disabled={!decoration} aria-pressed={Boolean(decoration) && preview === decoration}
+        <button type="button" className="account-action focus-ring" disabled={!decoration}
           onClick={() => onPreview(preview === decoration ? null : decoration)}>
           {decoration && preview === decoration ? copy.stop : copy.preview}
         </button>

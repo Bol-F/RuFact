@@ -117,7 +117,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
                     </div>
                   ) : (
                     <div className="admin-actions">
-                      <button type="button" className="account-action focus-ring" aria-pressed={preview === holiday.decoration}
+                      <button type="button" className="account-action focus-ring"
                         aria-label={`${preview === holiday.decoration ? copy.stop : copy.preview}: ${name}`}
                         onClick={() => previewOnPage(preview === holiday.decoration ? null : holiday.decoration)}>
                         {preview === holiday.decoration ? copy.stop : copy.preview}

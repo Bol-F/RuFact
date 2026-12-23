@@ -14,10 +14,11 @@ html[data-holiday] :is(.site-hero, .page-band) { isolation: auto; }
 /* ---------- Things that fall ---------- */
 .holiday-fall > i { position: absolute; top: 0; left: var(--x); width: var(--size); height: var(--size); opacity: var(--strength); translate: 0 calc(var(--rest) * var(--deep)); }
 .holiday-fall svg { display: block; width: 100%; height: 100%; }
-/* On a phone the sheet covers all but the band, so the fall ends just below it. */
+/* On a phone the sheet covers all but the band, so the fall ends just below it. Crystals and petals pass behind the introduction there, so they are fainter. */
 @media (max-width: 767px) {
   .holiday { --deep: calc(var(--band, 264px) + 40px); }
   .holiday-fall > i:nth-child(n + 25) { display: none; }
+  .holiday-fall > i:not(:empty) { --strength: .42 !important; }
 }
 
 /* ---------- New Year ---------- */
@@ -26,11 +27,7 @@ html[data-holiday] :is(.site-hero, .page-band) { isolation: auto; }
 [data-decoration="snow"] .holiday-fall svg { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
 .holiday-lights { --string: var(--room, 1); position: absolute; top: calc(var(--top, 76px) - 1px); left: 0; width: calc(100% / var(--string)); height: 64px; transform: scale(var(--string)); transform-origin: 0 0; }
 .holiday-lights[data-lit] { opacity: .8; }
-/* On a phone the crystals pass behind the introduction, so they are fainter there. */
-@media (max-width: 767px) {
-  .holiday-lights { --string: .6; }
-  [data-decoration="snow"] .holiday-fall > i:not(:empty) { --strength: .42 !important; }
-}
+@media (max-width: 767px) { .holiday-lights { --string: .6; } }
 
 @media print { .holiday, .holiday-preview { display: none; } }
 @media (forced-colors: active) { .holiday { display: none; } }
