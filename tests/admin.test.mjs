@@ -59,6 +59,20 @@ test("an admin session needs its own signature, runs out after 12 hours, and end
   await sessions.close("not a token");
 });
 
+test("the panel is open in one browser at a time, and signing out closes every copy", async () => {
+  const { sessions } = sessionsAt();
+  const open = async token => sessions.isOpen(sessions.read(token));
+  const first = await sessions.open(ADMIN, "computer"), colleague = await sessions.open(SECOND_ADMIN, "colleague");
+  const second = await sessions.open(ADMIN, "phone");
+  assert.equal(await open(second), true);
+  assert.equal(await open(first), false, "confirming on the phone closes the panel on the computer");
+  assert.equal(await open(colleague), true, "another admin's panel stays open");
+
+  await sessions.close(first);
+  assert.equal(await open(second), false, "signing out in any browser closes the panel everywhere");
+  assert.equal(await open(colleague), true);
+});
+
 test("the same signed Telegram data opens the panel only once", async () => {
   const { sessions } = sessionsAt();
   assert.ok(await sessions.open(ADMIN, "telegram-hash"));
@@ -84,7 +98,7 @@ test("only the admin with an open admin session gets in", async () => {
   assert.equal(await state({ token: "forged" }), "confirm");
   assert.equal(await state({ signedIn: SECOND_ADMIN }), "confirm", "another admin's cookie");
   assert.equal(await state({ sessions: null }), "unavailable");
-  const broken = createAdminSessions({ store: { ...store, adminOf: async () => { throw new Error("down"); } }, secret, now: () => clock.now });
+  const broken = createAdminSessions({ store: { ...store, sessionOf: async () => { throw new Error("down"); } }, secret, now: () => clock.now });
   assert.equal(await state({ sessions: broken }), "unavailable", "a database that does not answer lets nobody in");
   await sessions.close(token);
   assert.equal(await state({}), "confirm");
@@ -120,7 +134,7 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
 
   // Written out on purpose: under other names, open sessions and the log would no longer be found.
   assert.deepEqual([...new Set(database.commands.map(([, key]) => key.replace(/[0-9a-f]{64}/u, "<hash>")))],
-    ["site:admin:login:<hash>", "site:admin:session:<hash>", "site:admin:log", "site:admin:rate:777"]);
+    ["site:admin:login:<hash>", "site:admin:session:777", "site:admin:log", "site:admin:rate:777"]);
 
   clock.now = START;
   await sessions.close(token);

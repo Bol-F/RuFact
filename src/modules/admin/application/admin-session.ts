@@ -10,9 +10,11 @@ const VERSION = "a1";
 export interface AdminSessionStore {
   /** False when the same signed Telegram data was used before. */
   claimLogin(login: string, seconds: number): Promise<boolean>;
-  open(session: string, admin: number, seconds: number): Promise<void>;
-  adminOf(session: string): Promise<number | null>;
-  close(session: string): Promise<void>;
+  /** Takes the place of the admin's earlier session. */
+  open(admin: number, session: string, seconds: number): Promise<void>;
+  /** The admin's open session, or null. */
+  sessionOf(admin: number): Promise<string | null>;
+  close(admin: number): Promise<void>;
 }
 
 export interface AdminTicket { id: number; session: string }
@@ -21,8 +23,9 @@ export type AdminSessions = ReturnType<typeof createAdminSessions>;
 const digest = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
 
 /**
- * Admin sessions. The cookie carries a random number under its own signature key, and the server keeps a record of it,
- * so a session ends when the admin signs out, not only when the cookie runs out.
+ * Admin sessions. The cookie carries a random number under its own signature key, and the server remembers one session
+ * for each admin. So the panel is open in one browser at a time: a new confirmation closes the earlier session, and
+ * signing out ends it for every copy of the cookie, not only when the cookie runs out.
  */
 export function createAdminSessions({ store, secret, now }: { store: AdminSessionStore; secret: string; now: () => number }) {
   const key = Buffer.from(hkdfSync("sha256", secret, "", "rufact-admin-session-v1", 32));
@@ -46,16 +49,16 @@ export function createAdminSessions({ store, secret, now }: { store: AdminSessio
     async open(admin: number, loginHash: string): Promise<string | null> {
       if (!await store.claimLogin(digest(loginHash), LOGIN_MEMORY_SECONDS)) return null;
       const session = randomBytes(24).toString("base64url");
-      await store.open(digest(session), admin, ADMIN_SESSION_SECONDS);
+      await store.open(admin, digest(session), ADMIN_SESSION_SECONDS);
       const body = `${VERSION}.${admin}.${Math.floor(now() / 1000) + ADMIN_SESSION_SECONDS}.${session}`;
       return `${body}.${sign(body)}`;
     },
     async isOpen(ticket: AdminTicket): Promise<boolean> {
-      return await store.adminOf(ticket.session) === ticket.id;
+      return await store.sessionOf(ticket.id) === ticket.session;
     },
     async close(token: unknown): Promise<void> {
       const ticket = read(token);
-      if (ticket) await store.close(ticket.session);
+      if (ticket) await store.close(ticket.id);
     },
   };
 }

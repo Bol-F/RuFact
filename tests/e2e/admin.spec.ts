@@ -8,7 +8,7 @@ const PANEL_WORDS = /Boshqaruv paneli|Панель управления|Admin pa
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
 const NAMES = { uz: "Sinov kuni", ru: "Пробный день", en: "Trial day" };
 
-// The admin signs in once per browser: sign-ins are limited, and the limit has to stay as it is on the live site.
+// The admin confirms once for all of these tests, because a new confirmation closes the panel that was open before.
 test.describe.configure({ mode: "serial" });
 let adminCookies: Cookie[] = [];
 

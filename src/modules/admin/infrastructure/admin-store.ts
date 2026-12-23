@@ -15,12 +15,12 @@ export function createRedisAdminStore(redis: Redis, namespace: string): AdminSto
   const prefix = `${namespace}:admin:`, log = `${prefix}log`;
   return {
     claimLogin: async (login, seconds) => await redis.set(`${prefix}login:${login}`, 1, { nx: true, ex: seconds }) === "OK",
-    async open(session, admin, seconds) { await redis.set(`${prefix}session:${session}`, admin, { ex: seconds }); },
-    async adminOf(session) {
-      const admin = Number(await redis.get(`${prefix}session:${session}`));
-      return Number.isSafeInteger(admin) && admin > 0 ? admin : null;
+    async open(admin, session, seconds) { await redis.set(`${prefix}session:${admin}`, session, { ex: seconds }); },
+    async sessionOf(admin) {
+      const session = await redis.get(`${prefix}session:${admin}`);
+      return typeof session === "string" ? session : null;
     },
-    async close(session) { await redis.del(`${prefix}session:${session}`); },
+    async close(admin) { await redis.del(`${prefix}session:${admin}`); },
     async allow(admin) {
       const name = `${prefix}rate:${admin}`;
       const [count] = await redis.multi().incr(name).expire(name, 60, "NX").exec<[number, number]>();
@@ -43,22 +43,22 @@ export function createRedisAdminStore(redis: Redis, namespace: string): AdminSto
 
 /** For development and the browser tests, which run without a database. Never used in production. */
 export function createMemoryAdminStore(now: () => number = Date.now): AdminStore {
-  const values = new Map<string, { value: number; until: number }>();
+  const values = new Map<string, { value: string; until: number }>();
   const log: AdminLogEntry[] = [];
   const live = (name: string) => {
     const found = values.get(name);
     return found && found.until > now() ? found.value : null;
   };
-  const put = (name: string, value: number, seconds: number) => { values.set(name, { value, until: now() + seconds * 1000 }); };
+  const put = (name: string, value: string, seconds: number) => { values.set(name, { value, until: now() + seconds * 1000 }); };
   return {
     async claimLogin(login, seconds) {
       if (live(`login:${login}`) !== null) return false;
-      put(`login:${login}`, 1, seconds);
+      put(`login:${login}`, "used", seconds);
       return true;
     },
-    async open(session, admin, seconds) { put(`session:${session}`, admin, seconds); },
-    async adminOf(session) { return live(`session:${session}`); },
-    async close(session) { values.delete(`session:${session}`); },
+    async open(admin, session, seconds) { put(`session:${admin}`, session, seconds); },
+    async sessionOf(admin) { return live(`session:${admin}`); },
+    async close(admin) { values.delete(`session:${admin}`); },
     async allow() { return true; },
     async writeLog(entry) { log.unshift(entry); log.length = Math.min(log.length, ADMIN_LOG_MAX); },
     async latestLog(count) { return log.slice(0, count); },

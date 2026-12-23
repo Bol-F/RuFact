@@ -55,7 +55,7 @@ export async function adminCookieAfterSignIn(userId: number, loginHash: string):
   } catch { return null; }
 }
 
-/** Ends the admin session on the server as well. Returns the header that clears the cookie, or null when there is none. */
+/** Closes the panel on the server as well, for every browser. Returns the header that clears the cookie, or null when there is none. */
 export async function endAdminSession(cookieHeader: string | null): Promise<string | null> {
   const token = readCookie(cookieHeader, ADMIN_COOKIE);
   if (token === null) return null;
