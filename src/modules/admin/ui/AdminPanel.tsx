@@ -10,7 +10,7 @@ import { decorationNames } from "#src/modules/holidays/copy/holiday-copy.ts";
 import { holidayStatus, type Decoration, type Holiday } from "#src/modules/holidays/domain/holiday.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { changeHolidays, type HolidayRequest } from "../client/admin-api.ts";
-import { keepDraft, keptDraft } from "../client/draft.ts";
+import { keepDraft, keptDraft, noDraft, subscribeDraft } from "../client/draft.ts";
 import { adminCopy } from "../copy/admin-copy.ts";
 import type { AdminLogEntry } from "../domain/admin-log.ts";
 import { HolidayForm } from "./HolidayForm.tsx";
@@ -31,7 +31,6 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
   const router = useRouter();
   const [holidays, setHolidays] = useState(initial);
   const [log, setLog] = useState(initialLog);
-  const [editing, setEditing] = useState<Holiday | null>(() => keptDraft()?.holiday ?? null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -39,6 +38,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
   const listTitle = useRef<HTMLHeadingElement>(null);
   const formTitle = useRef<HTMLHeadingElement>(null);
   const preview = useSyncExternalStore(subscribePreview, previewed, nothingPreviewed);
+  const editing = useSyncExternalStore(subscribeDraft, keptDraft, noDraft)?.holiday ?? null;
 
   // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
   const language = locale === "uz" ? "en-GB" : localeTags[locale];
@@ -46,13 +46,14 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
   const time = new Intl.DateTimeFormat(language, { dateStyle: locale === "uz" ? "short" : "medium", timeStyle: "short", timeZone: "Asia/Tashkent" });
 
   async function change(request: HolidayRequest) {
+    const pressed = document.activeElement;
     setBusy(true);
     setMessage(null);
     const answer = await changeHolidays(request);
     setBusy(false);
+    // An answer can be slow. Meanwhile the admin may have opened another holiday in the form, or gone on typing.
     const draft = keptDraft();
-    // While a slow save was on its way, the admin opened another holiday in the form: leave it and the keyboard alone.
-    const elsewhere = request.action === "save" && draft?.holiday?.id !== request.id;
+    let movedOn = document.activeElement !== pressed && document.activeElement !== document.body;
     if (answer.holidays) {
       setHolidays(answer.holidays);
       if (answer.log) setLog(answer.log);
@@ -61,25 +62,28 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
       // Without this, going back to the panel later would bring up the list from before the change.
       router.refresh();
       setMessage({ text: request.action === "remove" ? copy.removed : copy.saved, failed: false });
-      if (request.action === "save" && !elsewhere) openForm(null);
+      if (request.action === "save" && draft?.holiday?.id === request.id) {
+        openForm(null);
+        // Whatever had the keyboard in that form is gone with it.
+        movedOn = false;
+      }
       // Otherwise the next "Save" would undo this switch.
       if (request.action === "switch" && draft?.holiday?.id === request.id) {
         keepDraft({ ...draft, fields: { ...draft.fields, on: request.on } });
-        setFormKey(key => key + 1);
       }
     } else if (!answer.problems) {
       const texts: Partial<Record<string, string>> = copy.errors;
       setMessage({ text: texts[answer.error ?? "other"] ?? copy.errors.other, failed: true });
     }
-    // The message stands at the top of the list, which on a phone is far above the form. A switch shows its own answer.
-    if (!answer.problems && !elsewhere && !(answer.holidays && request.action === "switch")) listTitle.current?.focus();
+    // The message stands at the top of the list, which on a phone is far above the form. A failure always has to be seen; a
+    // success does not take the keyboard from somebody who is typing, and a switch shows its own answer.
+    if (!answer.problems && (!answer.holidays || (request.action !== "switch" && !movedOn))) listTitle.current?.focus();
     return answer;
   }
 
   /** An empty form, or one filled with a holiday. The key makes React start it afresh. */
   function openForm(holiday: Holiday | null) {
     keepDraft(holiday && { holiday, fields: holiday });
-    setEditing(holiday);
     setFormKey(key => key + 1);
   }
 

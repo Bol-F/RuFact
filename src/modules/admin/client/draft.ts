@@ -9,5 +9,17 @@ export interface HolidayFields { decoration: Decoration | null; names: HolidayNa
 export interface Draft { holiday: Holiday | null; fields: HolidayFields }
 
 let draft: Draft | null = null;
+const listeners = new Set<() => void>();
+
 export const keptDraft = () => draft;
-export const keepDraft = (next: Draft | null) => { draft = next; };
+export const noDraft = () => null;
+
+export function keepDraft(next: Draft | null) {
+  draft = next;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeDraft(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}

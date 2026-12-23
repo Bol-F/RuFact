@@ -203,15 +203,19 @@ test("the form does not undo a switch pressed in the list, and a slow save does 
   await form.getByLabel("Oxirgi kun").fill(day(4));
   await form.getByRole("button", { name: "Saqlash" }).click();
 
+  let answer = () => {};
+  const answerLate = () => { late = new Promise(resolve => { answer = resolve; }); };
   await item("Birinchi").getByRole("button", { name: /^O‘zgartirish/u }).click();
-  await form.getByLabel("English").fill("Renamed");
+  answerLate();
   await item("Birinchi").getByRole("switch").click();
+  await form.getByLabel("English").fill("Renamed");
+  answer();
   await expect(item("Birinchi")).toContainText("Yoqilmagan");
   await expect(form.getByRole("switch")).not.toBeChecked();
   await expect(form.getByLabel("English"), "typed words stay").toHaveValue("Renamed");
+  await expect(form.getByLabel("English"), "typing goes on").toBeFocused();
 
-  let answer = () => {};
-  late = new Promise(resolve => { answer = resolve; });
+  answerLate();
   await form.getByRole("button", { name: "Saqlash" }).click();
   await item("Ikkinchi").getByRole("button", { name: /^O‘zgartirish/u }).click();
   await form.getByLabel("English").fill("Typed meanwhile");
@@ -220,6 +224,16 @@ test("the form does not undo a switch pressed in the list, and a slow save does 
   await expect(form.getByLabel("English")).toHaveValue("Typed meanwhile");
   await expect(form.getByLabel("English"), "typing goes on").toBeFocused();
   expect(stored.map(({ names, on }) => [names.en, on])).toEqual([["Renamed", false], ["Ikkinchi", true]]);
+
+  // A failure is shown even then: on a phone the message would otherwise stay out of sight.
+  await page.route("**/api/admin/holidays", route => late.then(() => route.fulfill({ status: 503, json: { error: "unavailable" } })));
+  answerLate();
+  await item("Birinchi").getByRole("switch").click();
+  await form.getByLabel("English").fill("Typed again");
+  answer();
+  await expect(list.getByRole("alert")).toContainText("Birozdan keyin qayta urinib ko‘ring");
+  await expect(list.getByRole("alert")).toBeInViewport();
+  await expect(form.getByLabel("English")).toHaveValue("Typed again");
 });
 
 test("the panel passes automated accessibility checks in every language and both themes", async ({ page, context }) => {

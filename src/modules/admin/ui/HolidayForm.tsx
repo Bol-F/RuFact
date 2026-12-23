@@ -11,7 +11,7 @@ import {
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { adminCopy } from "../copy/admin-copy.ts";
 import type { HolidayAnswer, HolidayRequest } from "../client/admin-api.ts";
-import { keepDraft, keptDraft, type HolidayFields } from "../client/draft.ts";
+import { keepDraft, keptDraft, noDraft, subscribeDraft, type HolidayFields } from "../client/draft.ts";
 
 const FIELDS = ["decoration", ...HOLIDAY_LOCALES, "from", "to"] as const satisfies readonly HolidayField[];
 const noNames: HolidayNames = { uz: "", ru: "", en: "" };
@@ -30,15 +30,13 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
   const copy = adminCopy[locale];
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
-  const [fields, setFields] = useState<HolidayFields>(() => keptDraft()?.fields ?? holiday ?? emptyForm);
+  const fields: HolidayFields = useSyncExternalStore(subscribeDraft, keptDraft, noDraft)?.fields ?? emptyForm;
   const { decoration, names, from, to, on } = fields;
   const [problems, setProblems] = useState<HolidayProblems>({});
   const preview = useSyncExternalStore(subscribePreview, previewed, nothingPreviewed);
 
   function fill(part: Partial<HolidayFields>) {
-    const next = { ...fields, ...part };
-    setFields(next);
-    keepDraft({ holiday, fields: next });
+    keepDraft({ holiday, fields: { ...fields, ...part } });
   }
 
   function choose(next: Decoration) {
