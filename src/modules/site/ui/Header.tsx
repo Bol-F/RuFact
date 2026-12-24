@@ -1,7 +1,6 @@
 "use client";
 
 import { Menu, MessageSquareText, MessagesSquare, Settings, X } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -12,10 +11,10 @@ import { ThemeToggle } from "./ThemeToggle.tsx";
 import { useFeedback } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { ProfileIcon, SignInButton } from "#src/modules/account/ui/SignInButton.tsx";
+import { ProfileWindow } from "#src/modules/profile/ui/ProfileWindow.tsx";
 import { chatCopy } from "#src/modules/chat/copy/chat-copy.ts";
 import { plansCopy } from "#src/modules/billing/copy/plans-copy.ts";
 
-const ProfileDialog = dynamic(() => import("#src/modules/profile/ui/ProfileDialog.tsx").then(module => module.ProfileDialog), { ssr: false });
 const profileLabels = { uz: "Sozlamalar", ru: "Настройки", en: "Settings" };
 const subscribeHydration = () => () => {};
 const clientReady = () => true;
@@ -231,7 +230,7 @@ export function Header() {
           </div>
         </nav>
       ) : null}
-      {isProfileOpen ? <ProfileDialog onClose={closeProfile} /> : null}
+      {isProfileOpen ? <ProfileWindow onClose={closeProfile} /> : null}
     </header>
   );
 }
