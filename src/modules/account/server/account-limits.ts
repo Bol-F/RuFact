@@ -30,13 +30,15 @@ export const REQUESTS_PER_DAY = {
   "account-protect": [30, 20],
   "visit": [50, 50],
   "sign-in": [10, 5],
+  // The panel asks its admins again every 12 hours, and whenever they go to another browser.
+  "admin-sign-in": [40, 5],
 } as const satisfies Record<string, readonly [account: number, signIn: number]>;
 export type AccountRequestKind = keyof typeof REQUESTS_PER_DAY;
 
 /**
  * What the owner needs to throw out a stolen cookie, for each sign-in of the first ten minutes after Telegram's confirmation.
  * These are counted for the sign-in, not for the account: no other sign-in can use them up, on however many servers and
- * however fresh it is itself. What goes beyond them counts as an ordinary request. An account signs in at most 10 times a day.
+ * however fresh it is itself. What goes beyond them counts as an ordinary request. An account signs in at most 10 times a day, an admin 40.
  */
 export const CONFIRMED_REQUESTS_PER_SIGN_IN = { "history-read": 6, "account-read": 8, "account-protect": 5 } as const satisfies Partial<Record<AccountRequestKind, number>>;
 

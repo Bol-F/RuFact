@@ -113,6 +113,13 @@ test("an account signs in only so many times a day, and that stops nobody else",
   assert.equal((await send("auth/telegram", fromTelegram(account, 40))).status, 429);
   assert.deepEqual(database.commands, [], "the refusals cost nothing");
   assert.equal((await send("auth/telegram", fromTelegram(accounts += 1))).status, 200);
+
+  // The panel opens only after a new sign-in, in one browser at a time, so its admins need more of them.
+  const admin = accounts += 1;
+  process.env.ADMIN_TELEGRAM_IDS = String(admin);
+  t.after(() => { delete process.env.ADMIN_TELEGRAM_IDS; });
+  for (let index = 0; index < 40; index += 1) assert.equal((await send("auth/telegram", fromTelegram(admin, index))).status, 200);
+  assert.equal((await send("auth/telegram", fromTelegram(admin, 50))).status, 429);
 });
 
 test("a renewed cookie stays the same sign-in, so ending the sign-in ends both", async t => {

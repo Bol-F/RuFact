@@ -144,8 +144,13 @@ test("requests of the same moment share one question about their sign-in, and no
   const later = Array.from({ length: 50 }, () => check(ticket)), elsewhere = check(other);
   await next();
   assert.equal(asked, 2, "one about each sign-in");
+  await answer();
+  // Now the second question about the first sign-in is on its way. Whoever comes waits for the third, which is not asked yet.
+  const last = check(ticket);
+  await next();
+  assert.equal(asked, 3);
   for (let count = 0; count < 3; count += 1) await answer();
-  assert.deepEqual([await states(first), await states(later), await states([elsewhere]), asked], [["in"], ["out"], ["in"], 3]);
+  assert.deepEqual([await states(first), await states(later), await states([last]), await states([elsewhere]), asked], [["in"], ["out"], ["out"], ["in"], 4]);
 
   // A failure is told only to those who shared that question.
   broken = true;
@@ -158,7 +163,7 @@ test("requests of the same moment share one question about their sign-in, and no
   assert.deepEqual([await states([lost]), await states([patient])], [["silent"], ["in"]]);
   const again = check(other);
   await answer();
-  assert.deepEqual([await states([again]), asked], [["in"], 6], "nothing is remembered about a sign-in that counts");
+  assert.deepEqual([await states([again]), asked], [["in"], 7], "nothing is remembered about a sign-in that counts");
 });
 
 test("nobody can keep a person from signing out by using up the requests of a copied cookie", async () => {

@@ -267,9 +267,9 @@ function startChecks(t) {
     return commands[0][0] === "evalsha" ? Response.json(commands.map(() => ({ result: [5, 10] }))) : database.fetch(url, init);
   };
   network.mock.mockImplementation(everyMinute);
-  const ask = async (address, { server, cookie } = {}) => {
+  const ask = async (address, { server, cookie, kind = "analyze" } = {}) => {
     const { limitVisitor } = await loadFile("src/modules/account/server/visitor-limits.ts", server);
-    return limitVisitor(new Request("https://site.example/api/analyze", { method: "POST", headers: { "x-forwarded-for": address, ...(cookie && { cookie }) } }), "analyze");
+    return limitVisitor(new Request("https://site.example/api/analyze", { method: "POST", headers: { "x-forwarded-for": address, ...(cookie && { cookie }) } }), kind);
   };
   return { ...started, everyMinute, ask, letIn: async (count, ...how) => (await Promise.all(times(count, () => ask(...how)))).filter(({ allowed }) => allowed).length };
 }
@@ -295,6 +295,16 @@ test("a flood from one address stops for the day, and whoever is signed in there
   t.mock.timers.setTime(NOON + DAY);
   assert.equal((await ask("203.0.113.9")).allowed, true, "a new day");
   assert.deepEqual([(await ask("203.0.113.9", { cookie })).allowed, (await ask("203.0.113.9", { cookie })).account], [true, account]);
+});
+
+test("uploads have a day of their own, and a signed-in visitor keeps to the limit of a minute as well", async t => {
+  const { network, everyMinute, ask, letIn, cookies: [cookie] } = startChecks(t);
+  assert.equal(await letIn(1_000, "203.0.113.30", { kind: "extract", cookie }), 150);
+  assert.equal(await letIn(1_000, "203.0.113.30", { kind: "extract" }), 150);
+  assert.equal((await ask("203.0.113.30", { cookie })).allowed, true, "checks are counted apart");
+  network.mock.mockImplementation(async (url, init) => init.body.startsWith('[["evalsha"') ? Response.json([{ result: [-1, 10] }]) : everyMinute(url, init));
+  const refused = await ask("203.0.113.31", { cookie });
+  assert.deepEqual([refused.allowed, refused.configured, refused.reset <= NOON + 2 * 60_000], [false, true, true]);
 });
 
 test("a sign-in that was ended takes nothing from the account's checks: they belong to the address", async t => {
@@ -466,6 +476,20 @@ test("what somebody does is recorded no more often in a day than the list has pl
   for (let count = 0; count < SAVES; count += 1) await change({ action: "enable" });
   await Promise.all(globalThis.afterAnswers);
   assert.equal(database.commands.filter(([command, script]) => command === "EVAL" && script === "rufact-activity-record-v1").length, MAX_ACTIONS);
+});
+
+test("an account that uses up every limit stays within the sum in docs/SECURITY.md", () => {
+  // The dearest request of each kind, in commands. A day's share of the free plan is 16,129 for the whole site.
+  const price = {
+    "analyze": 18, "extract": 7, "plan": 3, "invoice": 8, "history-read": 5, "history-save": 11, "history-delete": 4,
+    "account-read": 5, "account-agree": 16, "account-protect": 13, "visit": 9, "sign-in": 13,
+  };
+  assert.deepEqual(Object.keys(REQUESTS_PER_DAY).filter(kind => kind !== "admin-sign-in").sort(), Object.keys(price).sort(), "a new kind needs a price");
+  const sum = (kinds, count) => kinds.reduce((total, kind) => total + price[kind] * count(kind), 0);
+  const ordinary = sum(Object.keys(price), kind => REQUESTS_PER_DAY[kind][0]);
+  // Every sign-in brings requests of its own, before and after midnight. An action is recorded with four commands.
+  const own = 2 * REQUESTS_PER_DAY["sign-in"][0] * sum(Object.keys(CONFIRMED_REQUESTS_PER_SIGN_IN), kind => CONFIRMED_REQUESTS_PER_SIGN_IN[kind]);
+  assert.ok(ordinary + own + 4 * MAX_ACTIONS <= 13_500, `${ordinary} + ${own} + ${4 * MAX_ACTIONS}`);
 });
 
 test("many sign-ins of one account share one limit of questions about sign-ins", async t => {

@@ -443,6 +443,13 @@ test("the count of a day holds while answers get lost, turns are given back and 
   redis.counted = 0;
   assert.deepEqual(await oneByOne(take, redis, LIMIT + 1), [...times(LIMIT, () => true), null], "the day is not used up by that");
 
+  // Once the database answers again, only its own number counts. People who come together must not be refused for the lost ones.
+  redis = counter({ lose: question => question < LIMIT }); take = createDailyLimit(LIMIT);
+  await oneByOne(take, redis, LIMIT - 1);
+  redis.counted = 0;
+  assert.equal(await ask(take("somebody"), redis), true);
+  assert.deepEqual(await Promise.all(times(LIMIT, () => ask(take("somebody"), redis))), [...times(LIMIT - 1, () => true), null]);
+
   // A database that has lost its counter starts at one again. A server remembers what it was told.
   redis = counter({ counted: LIMIT - 1 }); take = createDailyLimit(LIMIT);
   assert.equal(await ask(take("somebody"), redis), true);
