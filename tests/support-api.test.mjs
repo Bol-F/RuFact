@@ -373,6 +373,10 @@ test("in production every way has a counter of its own in Redis, and a broken or
 
   // Without any answer the library lets a request pass after three seconds; the site must not.
   redis = "silent";
+  // The time limit of a database request does not keep the process running. Without a timer of its own, Node 22 ends
+  // the run here before the answer comes.
+  const alive = setInterval(() => {}, 1_000);
+  t.after(() => clearInterval(alive));
   t.mock.timers.enable({ apis: ["setTimeout"] });
   for (const [way, ask] of Object.entries(invoiceWays)) {
     const waiting = ask(4);
