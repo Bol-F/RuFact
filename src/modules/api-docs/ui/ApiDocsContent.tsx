@@ -7,7 +7,7 @@ import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 const copy = {
   uz: {
     title: "RuFact API",
-    intro: "Sayt o‘zi ishlatadigan uchta HTTP manzil. Ularni o‘z skript va dasturlaringizdan ham chaqirish mumkin. API kaliti kerak emas, lekin har bir manzil cheklangan (manbalar tekshiruvi butun sayt uchun kunlik limitga ham ega) va format ogohlantirishsiz o‘zgarishi mumkin. Boshqa saytlardagi sahifalar brauzerdan bu manzillarga so‘rov yubora olmaydi.",
+    intro: "Sayt o‘zi ishlatadigan uchta HTTP manzil. Ularni o‘z skript va dasturlaringizdan ham chaqirish mumkin. API kaliti kerak emas, lekin har bir manzil bir daqiqaga va bir kunga cheklangan (manbalar tekshiruvining butun sayt uchun ham kunlik limiti bor) va format ogohlantirishsiz o‘zgarishi mumkin. Boshqa saytlardagi sahifalar brauzerdan bu manzillarga so‘rov yubora olmaydi.",
     spec: "OpenAPI faylini ochish", field: "Maydon", type: "Turi", note: "Izoh", required: "majburiy", optional: "ixtiyoriy", example: "So‘rov namunasi", responses: "Javob kodlari", answer: "Javob namunasi (qisqartirilgan)",
     warning: "REAL, FAKE yoki UNSURE belgisi haqiqat isboti emas. Manbalarni o‘qing.",
     readTitle: "Javobni qanday o‘qish kerak",
@@ -20,7 +20,7 @@ const copy = {
   },
   ru: {
     title: "API RuFact",
-    intro: "Три HTTP-адреса, которыми пользуется сам сайт. Их можно вызывать и из своих скриптов и программ. API-ключ не нужен, но каждый адрес ограничен по частоте (проверка по источникам имеет ещё и дневной лимит на весь сайт), а формат может измениться без предупреждения. Страницы чужих сайтов не могут вызывать эти адреса из браузера.",
+    intro: "Три HTTP-адреса, которыми пользуется сам сайт. Их можно вызывать и из своих скриптов и программ. API-ключ не нужен, но у каждого адреса есть лимит на минуту и на день (у проверки по источникам ещё и дневной лимит на весь сайт), а формат может измениться без предупреждения. Страницы чужих сайтов не могут вызывать эти адреса из браузера.",
     spec: "Открыть файл OpenAPI", field: "Поле", type: "Тип", note: "Описание", required: "обязательное", optional: "необязательное", example: "Пример запроса", responses: "Коды ответов", answer: "Пример ответа (сокращён)",
     warning: "Метка REAL, FAKE или UNSURE не доказывает истину. Читайте источники.",
     readTitle: "Как читать ответ",
@@ -33,7 +33,7 @@ const copy = {
   },
   en: {
     title: "RuFact API",
-    intro: "The three HTTP addresses the RuFact website itself uses. You can call them from your own scripts and programs too. No API key is needed, but every address is rate limited (source checks also have a daily cap for the whole site) and the format may change without notice. Pages on other websites cannot call them from a browser.",
+    intro: "The three HTTP addresses the RuFact website itself uses. You can call them from your own scripts and programs too. No API key is needed, but every address has a limit per minute and per day (source checks also have a daily cap for the whole site) and the format may change without notice. Pages on other websites cannot call them from a browser.",
     spec: "Open the OpenAPI file", field: "Field", type: "Type", note: "Description", required: "required", optional: "optional", example: "Example request", responses: "Response codes", answer: "Example answer (shortened)",
     warning: "A REAL, FAKE or UNSURE label is not proof of truth. Read the sources.",
     readTitle: "How to read the answer",

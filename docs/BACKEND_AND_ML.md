@@ -89,6 +89,7 @@ Telegram ───────POST /api/telegram/webhook▶
 | Шаг | Где | Ошибка |
 | --- | --- | --- |
 | same-origin: `Sec-Fetch-Site` только `same-origin`/`same-site`; `Origin`, если есть, должен совпасть с `X-Forwarded-Host` или `Host` | `:60-82`, `:186-188` | 403 |
+| день адреса, а у вошедшего — аккаунта: 200 анализов и вопросов чату вместе | `refusedToday` в `lib/server/rate-limit.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) | 503 без ответа базы, 429 + `Retry-After` до полуночи UTC |
 | лимит `analyze` на клиента | `:190-210` | 503 без защиты, 429 + `Retry-After` |
 | `Content-Type: application/json` | `:212-220` | 415 |
 | тело не больше 24 000 байт, потоковое чтение | `:222-237` | 413 / 400 |
@@ -606,7 +607,7 @@ Telegram ───────POST /api/telegram/webhook▶
 
 ### `POST /api/extract` (`app/api/extract/route.ts`)
 
-- same-origin (`:42-60`), лимит `extract` (`:193-213`), `multipart/form-data` (`:215-218`),
+- same-origin (`:42-60`), лимит `extract` (`:193-213`; кроме минуты есть день: 150 файлов), `multipart/form-data` (`:215-218`),
   объявленный `Content-Length` до 3 MB + 256 KB (`:220-226`), поле `file`, размер до 3 MB
   (`lib/document-upload.ts:4`).
 - Форматы: TXT, MD, CSV, JSON, PDF, DOCX по расширению и MIME (`:67-98`), сигнатуры PDF
@@ -638,7 +639,10 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 - Секретный заголовок проверяется через `timingSafeEqual` **до** чтения тела
   (`:14-16`, `lib/server/telegram-core.ts:63`), затем JSON и до 24 000 байт (`:17-42`).
 - Платёжные обновления обрабатываются первыми и не проходят через лимиты AI
-  (`:44-50`).
+  (`:44-50`). Одобренные оплаты не ограничены ничем; после 20 отказов в сутки одному плательщику бот отказывает без
+  вопроса к базе (`limitRefusedPayments`).
+- Потом считается день отправителя: 100 сообщений (`countMessage`, `src/modules/telegram/server/daily-messages.ts`). Это
+  делается до блокировок и всего остального, что спрашивает базу. Ответы, которые работают и без лимита, — в `fixedReply`.
 - Сообщения: `handleTelegramMessage` (`lib/server/telegram-core.ts:331`): дедупликация и
   блокировки в Redis (90 с), кэш ответа на 24 ч (маркер доставки без текста на 48 ч), HMAC-идентификатор пользователя,
   общий лимит 10 в 60 с, интернет-лимит. Режим проверки: равенство или
@@ -651,7 +655,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
   `src/modules/admin/server/admin.ts`): не администратор получает пустой 404 на любой метод, администратор без свежего
   входа — 401. Потом origin → тип → размер → лимит 120 в минуту → поля.
 - `POST /api/auth/telegram` (`src/modules/account/server/sign-in-http.ts`) сначала проверяет подпись Telegram и только
-  потом считает вход, отдельно для каждого аккаунта: `rateLimitTelegramRequest`, 10 в минуту. Не ставьте туда
+  потом считает вход, отдельно для каждого аккаунта: `rateLimitSignIn`, 10 в минуту и 20 в сутки. Не ставьте туда
   `rateLimitSupportRequest`: у него общий со счетами дневной бюджет, и посторонний мог бы занять все входы на день.
 - `/holidays.json` — публичное расписание. Это файл, а не API: открытие страниц не должно запускать работу сервера.
   Он собирается один раз и отдаётся из CDN (`force-static`, `revalidate = 300`), поэтому открытие страниц не вызывает ни
@@ -675,6 +679,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 | дневные лимиты вошедшего аккаунта для `/api/plan` и `/api/history`; отказ не стоит команды базы | `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | fail-closed в production: нет Redis, нет `RATE_LIMIT_HASH_SECRET` длиной от 32 символов или Redis не ответил вовремя → `configured: false` → 503 | `rate-limit.ts:121-132`, `:196-230` |
 | IP клиента: `x-vercel-forwarded-for` → `x-forwarded-for` → `x-real-ip`; в ключ лимита идёт HMAC-SHA256 IP (вне production без секрета — простой SHA-256) | `rate-limit.ts:111-132` |
+| дневные лимиты бота и адресов: сообщения, анализы, файлы, счета, входы, отказы в оплате | `lib/server/rate-limit.ts` (`REQUESTS_PER_DAY`), `src/modules/telegram/server/daily-messages.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) |
 | потоковое чтение тел с лимитом байт, в том числе ответов провайдеров | `lib/server/bounded-text.ts:23` |
 | отмена запроса браузера доходит до ML, Tavily и Gemini | `lib/server/abort-scope.ts:6` |
 | текст пользователя и выдача поиска помечены как недоверенные в промптах | `gemini-review-core.ts:71`, `ai-chat-core.ts:13` |
