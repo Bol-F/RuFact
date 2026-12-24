@@ -1,6 +1,6 @@
 // Deterministic provider fakes for tests/verify: fetch, Tavily, Gemini, CBU, Telegram, Redis, clock and env.
 //
-// Response shapes follow R2 (v5-design/R2-apis.md, read 2026-12-13). Every value is synthetic: no real key,
+// Response shapes follow the providers' documentation as read on 2026-12-13. Every value is synthetic: no real key,
 // token, user text or network call. Server cores take fetch, env, clock and storage as parameters, so tests
 // pass these fakes in explicitly; tests/verify/helpers/no-network.mjs fails any test that reaches the network.
 
@@ -85,7 +85,7 @@ export function routeFetch(routes) {
   });
 }
 
-// ------------------------------------------------------------------ Tavily (R2 §3.1)
+// ------------------------------------------------------------------ Tavily
 
 export const TAVILY_SEARCH_URL = "https://api.tavily.com/search";
 export const TAVILY_EXTRACT_URL = "https://api.tavily.com/extract";
@@ -139,7 +139,7 @@ export function tavilyErrorResponse(status) {
   return jsonResponse({ detail: { error: message } }, { status, headers: status === 429 ? { "retry-after": "30" } : {} });
 }
 
-// ------------------------------------------------------------------ Gemini (R2 §2)
+// ------------------------------------------------------------------ Gemini
 
 export const GEMINI_GENERATE_URL_PREFIX = "https://generativelanguage.googleapis.com/";
 
@@ -174,7 +174,7 @@ export function geminiTruncatedBody(partialText = '{"claims":[{"quote":"Dollar k
   return geminiBody(partialText, { finishReason: "MAX_TOKENS" });
 }
 
-// ------------------------------------------------------------------ CBU rates (R2 §5, synthetic values)
+// ------------------------------------------------------------------ CBU rates (synthetic values)
 
 export const CBU_RATES_URL = "https://cbu.uz/uz/arkhiv-kursov-valyut/json/";
 
@@ -205,7 +205,7 @@ export function cbuRatesBody(date = "12.12.2026") {
   ];
 }
 
-// ------------------------------------------------------------------ Telegram (R2 §6)
+// ------------------------------------------------------------------ Telegram
 
 /** A private-chat update with a post the user forwarded from a channel (MessageOriginChannel). */
 export function telegramForwardedPost({ chatId = -1001234567890, date = 1765497600, messageId = 42, text = "Test xabar" } = {}) {

@@ -2,9 +2,9 @@ import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { segmentSentences, sentenceTexts } from "../../lib/verify/segment.ts";
+import { segmentSentences, sentenceTexts } from "#src/modules/language/domain/segment.ts";
 
-const vectors = JSON.parse(readFileSync(new URL("../../lib/verify/segment.vectors.json", import.meta.url), "utf8"));
+const vectors = JSON.parse(readFileSync(new URL("../../tests/fixtures/segment.vectors.json", import.meta.url), "utf8"));
 
 test("segment.vectors.json: every case gives the expected sentences", () => {
   assert.ok(vectors.cases.length >= 40);
@@ -51,8 +51,8 @@ function relativeImports(source) {
 
 test("static check: segment.ts and every module it imports never use Intl.Segmenter", () => {
   const seen = new Set();
-  const queue = [new URL("../../lib/verify/segment.ts", import.meta.url)];
-  for (const extra of ["text-prep.ts", "uz-script.ts"]) queue.push(new URL(`../../lib/verify/${extra}`, import.meta.url));
+  const queue = [new URL("../../src/modules/language/domain/segment.ts", import.meta.url)];
+  for (const extra of ["text-prep.ts", "uz-script.ts"]) queue.push(new URL(`../../src/modules/language/domain/${extra}`, import.meta.url));
   while (queue.length) {
     const url = queue.shift();
     if (seen.has(url.href)) continue;

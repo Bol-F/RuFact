@@ -6,12 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkEvidence, gatherEvidence, MAX_PAGES, NOT_CONFIRMED, ownershipStatements, readEvidence } from "../../scripts/registry-evidence.mjs";
 import { parseGather, queueWithEvidence, reviewQueue } from "../../scripts/registry-review.mjs";
-import { requestAnalysisAssessment } from "../../lib/server/analysis-search.ts";
-import { reviewedActsRule } from "../../lib/server/gemini-review-core.ts";
-import { reviewedFactsProvider } from "../../lib/server/evidence/reviewed-facts.ts";
-import { validateHistory } from "../../lib/verify/facts.ts";
-import { REGISTRY_ENTRIES } from "../../lib/verify/registry/registry.generated.ts";
-import { calendarDate } from "../../lib/verify/temporal.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { reviewedActsRule } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { reviewedFactsProvider } from "#src/modules/verification/application/evidence/reviewed-facts.ts";
+import { validateHistory } from "#src/modules/sources/domain/facts.ts";
+import { REGISTRY_ENTRIES } from "#src/modules/sources/domain/registry/registry.generated.ts";
+import { calendarDate } from "#src/shared/dates.ts";
 import { compiled, reviewedDraft, today } from "./authority-fixtures.mjs";
 import { walk } from "./helpers/source-tree.mjs";
 

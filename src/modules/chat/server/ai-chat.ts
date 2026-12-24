@@ -1,12 +1,12 @@
 import "server-only";
 import { generateText } from "ai";
 import { createGoogle } from "@ai-sdk/google";
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { ChatMessage, ChatReply } from "../domain/chat.ts";
 import { requestAiChat } from "../application/chat-reply.ts";
-import { BACKUP_GEMINI_MODEL } from "../../../../lib/server/gemini-review-core.ts";
-import { configuredModel, isGeminiConfigured } from "../../../../lib/server/gemini-review.ts";
-import { createAbortScope } from "../../../../lib/server/abort-scope.ts";
+import { BACKUP_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { configuredModel, isGeminiConfigured } from "#src/modules/verification/server/assessment.ts";
+import { createAbortScope } from "#src/platform/http/abort-scope.ts";
 import { localChatReply, type ChatSurface } from "../application/local-reply.ts";
 import { parseChatMessages } from "../domain/chat.ts";
 

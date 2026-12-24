@@ -1,5 +1,5 @@
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
-import { readBoundedText } from "../../../../lib/server/bounded-text.ts";
+import { readBoundedText } from "#src/platform/http/bounded-text.ts";
 import { SupportError, type SupportProvider } from "../application/support-service.ts";
 
 /** Telegram's answer when somebody has blocked the bot. */

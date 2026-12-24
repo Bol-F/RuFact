@@ -1,4 +1,4 @@
-import { isSearchTopic, type SearchTopic } from "../../../lib/search-topics.ts";
+import { isSearchTopic, type SearchTopic } from "../search-topics.ts";
 
 export const PREFERENCES_STORAGE_KEY = "rufact.preferences.v1";
 export const LEGACY_TEXT_SIZE_KEY = "rufact.text-size.v1";

@@ -4,7 +4,7 @@ import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { handleTelegramSignIn } from "#src/modules/account/server/sign-in-http.ts";
 import { agreeAtSignIn, recordSignOut } from "#src/modules/activity/server/activity.ts";
 import { adminCookieAfterSignIn, isAdmin } from "#src/modules/admin/server/admin.ts";
-import { rateLimitTelegramRequest } from "@/lib/server/rate-limit";
+import { rateLimitTelegramRequest } from "#src/platform/rate-limit.ts";
 
 export const runtime = "nodejs";
 

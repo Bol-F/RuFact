@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPublicVerdict } from "../lib/api.ts";
-import { resolveAnalysis } from "../lib/server/analysis-routing.ts";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { rateLimitChatRequest, rateLimitInternetRequest, rateLimitTelegramChat, reserveMonthlyCredit, reserveSecondSearch } from "../lib/server/rate-limit.ts";
-import { SECOND_JUDGE_MODEL } from "../lib/server/second-judge.ts";
-import { languageLabel, telemetryBatch } from "../lib/server/telemetry.ts";
+import { getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { rateLimitChatRequest, rateLimitInternetRequest, rateLimitTelegramChat, reserveMonthlyCredit, reserveSecondSearch } from "#src/platform/rate-limit.ts";
+import { SECOND_JUDGE_MODEL } from "#src/modules/verification/infrastructure/second-judge.ts";
+import { languageLabel, telemetryBatch } from "#src/modules/verification/infrastructure/telemetry.ts";
 
 // Deterministic fixtures only: fetch is replaced and the clock is moved by hand, so nothing is contacted or waited for.
 const CLAIMS = ["Carlsen won the Tashkent tournament in 2026.", "The tournament was held in Samarkand."];

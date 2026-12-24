@@ -2,9 +2,9 @@ import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { segmentText } from "../../lib/verify/segment.ts";
-import { isFiller, fillerSpans } from "../../lib/verify/fillers.ts";
-import { prepareText } from "../../lib/verify/text-prep.ts";
+import { segmentText } from "#src/modules/language/domain/segment.ts";
+import { isFiller, fillerSpans } from "#src/modules/language/domain/fillers.ts";
+import { prepareText } from "#src/modules/language/domain/text-prep.ts";
 
 const { cases } = JSON.parse(readFileSync(new URL("./fixtures/segment-telegram.json", import.meta.url), "utf8"));
 

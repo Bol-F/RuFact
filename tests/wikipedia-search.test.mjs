@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment, withReferencePages } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL, FORECAST_RULE, referencePagesRule } from "../lib/server/gemini-review-core.ts";
-import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, wikipediaProvider } from "../lib/server/wikipedia-search.ts";
+import { requestAnalysisAssessment, withReferencePages } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL, FORECAST_RULE, referencePagesRule } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, wikipediaProvider } from "#src/modules/verification/infrastructure/wikipedia-search.ts";
 
 const requestReferencePages = async (question) => {
   const finding = await wikipediaProvider.find({ language: "uz", ...question });

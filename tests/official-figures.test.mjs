@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL, officialPagesRule } from "../lib/server/gemini-review-core.ts";
-import { forgetOfficialFigures, populationAsked, populationPage, rateAsked, ratePage, OFFICIAL_PROVIDERS } from "../lib/server/official-figures.ts";
-import { createCircuit } from "../lib/server/circuit.ts";
-import { askProviders } from "../lib/server/evidence/provider.ts";
-import { answerRate, rateClaim } from "../lib/server/evidence/rate-answer.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL, officialPagesRule } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { forgetOfficialFigures, populationAsked, populationPage, rateAsked, ratePage, OFFICIAL_PROVIDERS } from "#src/modules/verification/infrastructure/official-figures.ts";
+import { createCircuit } from "#src/modules/verification/application/circuit.ts";
+import { askProviders } from "#src/modules/verification/application/evidence/provider.ts";
+import { answerRate, rateClaim } from "#src/modules/verification/application/evidence/rate-answer.ts";
 
 const requestOfficialPages = async (question) => (await askProviders(OFFICIAL_PROVIDERS, question)).official;
 /** A provider that answers with these pages. */
@@ -286,7 +286,7 @@ test("an answer from the table spends no search credit and calls no model, and t
   });
   assert.deepEqual([result.label, asked.length, new URL(asked[0]).host], ["REAL", 1, "cbu.uz"]);
   assert.match(result.explanation, /Центрального банка/u);
-  const { analyzeText } = await import("../lib/api.ts");
+  const { analyzeText } = await import("#src/modules/verification/client/analyze-text.ts");
   const answer = { label: "UNSURE", confidence: 0, signals: [], evidence: [], meta: { engine: "unavailable", engineVersion: "uzbek-source-only-v1", inputLanguage: "uz", externalSourcesChecked: true }, geminiReview: { ...result, agreesWithPrimary: null } };
   const network = globalThis.fetch;
   globalThis.fetch = async () => Response.json(answer);

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { rateLimitAddress, refusedAddressToday, type AnalysisRateLimit, type OpenRequestKind } from "../../../../lib/server/rate-limit.ts";
+import { rateLimitAddress, refusedAddressToday, type AnalysisRateLimit, type OpenRequestKind } from "#src/platform/rate-limit.ts";
 import { currentSession } from "./current-session.ts";
 
 /** The answer of the limits, and the Telegram account of whoever is signed in. */

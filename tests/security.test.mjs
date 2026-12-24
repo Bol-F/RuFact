@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
 
-import { createMlServiceAuthorization } from "../lib/server/ml-service-auth.ts";
+import { createMlServiceAuthorization } from "#src/modules/verification/infrastructure/ml-service-auth.ts";
 import {
   clientAddress,
   consumeMemoryLimit,
   redisCredentials,
-} from "../lib/server/rate-limit.ts";
-import { createAbortScope } from "../lib/server/abort-scope.ts";
+} from "#src/platform/rate-limit.ts";
+import { createAbortScope } from "#src/platform/http/abort-scope.ts";
 
 test("ML service JWT is short-lived, signed, and bound to the request body", () => {
   const secret = "test-only-service-secret-with-at-least-32-bytes";

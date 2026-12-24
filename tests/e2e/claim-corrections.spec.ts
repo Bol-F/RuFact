@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AnalysisResponse } from "../../lib/api";
-import type { GeminiClaim } from "../../lib/gemini-review";
-import type { AppLocale } from "../../lib/i18n";
+import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import type { GeminiClaim } from "#src/modules/verification/domain/source-review.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { changeLanguage } from "./helpers/language";
 
 // These are deterministic presentation fixtures, not live factual assessments.

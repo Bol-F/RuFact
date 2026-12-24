@@ -1,5 +1,5 @@
 import { handleSupportStarsRequest } from "#src/modules/billing/server/support-http.ts";
-import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
+import { rateLimitSupportRequest } from "#src/platform/rate-limit.ts";
 import { createStarsInvoice, getSupportAvailability } from "#src/modules/billing/server/support.ts";
 
 export const maxDuration = 20;

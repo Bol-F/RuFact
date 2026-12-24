@@ -1,6 +1,6 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { ChatMessage, ChatReply } from "../domain/chat.ts";
-import { evaluateArithmeticClaim } from "../../../../lib/arithmetic.ts";
+import { evaluateArithmeticClaim } from "#src/modules/verification/domain/arithmetic.ts";
 import { chatGuide } from "../copy/chat-guide.ts";
 
 /** Where the person is reading: the bot explains commands, the website has pages and buttons. */

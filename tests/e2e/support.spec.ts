@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { supportCopy } from "../../lib/support-copy";
+import { supportCopy } from "#src/shared/i18n/support-copy.ts";
 import { changeLanguage, type Locale } from "./helpers/language";
 
 // Enabled tests require a separate process configured with fake credentials.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { languageNames, localeTags } from "@/lib/i18n";
+import { languageNames, localeTags } from "#src/shared/i18n/i18n.ts";
 import { nothingPreviewed, previewed, subscribePreview } from "#src/modules/holidays/client/preview.ts";
 import { decorationNames, suggestedNames } from "#src/modules/holidays/copy/holiday-copy.ts";
 import {

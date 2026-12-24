@@ -1,5 +1,5 @@
 import type { ChatPage } from "../domain/chat.ts";
-import { getTranslations, type AppLocale } from "../../../../lib/i18n.ts";
+import { getTranslations, type AppLocale } from "#src/shared/i18n/i18n.ts";
 
 /**
  * Everything the helper knows about RuFact. A question typed exactly as below is answered from here without a model;

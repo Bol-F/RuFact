@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { localeTags } from "@/lib/i18n";
+import { localeTags } from "#src/shared/i18n/i18n.ts";
 import { nothingPreviewed, previewed, setPreview, subscribePreview } from "#src/modules/holidays/client/preview.ts";
 import { setSchedule } from "#src/modules/holidays/client/schedule.ts";
 import { decorationNames } from "#src/modules/holidays/copy/holiday-copy.ts";

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resultStateCopy } from "../../lib/result-state-copy";
+import { resultStateCopy } from "#src/modules/verification/copy/result-state-copy.ts";
 import { accountCopy } from "../../src/modules/account/copy/account-copy";
 import { analysisFixture } from "./helpers/analysis";
 import { changeLanguage } from "./helpers/language";

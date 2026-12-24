@@ -16,7 +16,7 @@ import {
   getTranslations,
   localeTags,
   type AppLocale,
-} from "@/lib/i18n";
+} from "../i18n/i18n.ts";
 import { LOCALE_KEY, savedLocale } from "../client/saved-locale.ts";
 
 interface LanguageContextValue {

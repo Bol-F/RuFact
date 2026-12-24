@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { detectTextLanguage } from "../lib/text-language.ts";
+import { detectTextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
 import { buildLanguageModel, MODEL_FILE, TRAINING_TEXTS } from "../scripts/language-model.mjs";
 
 // Both fixture sets were written for testing by language models and are never

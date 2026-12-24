@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { getTranslations } from "../lib/i18n.ts";
-import { supportCopy } from "../lib/support-copy.ts";
+import { getTranslations } from "#src/shared/i18n/i18n.ts";
+import { supportCopy } from "#src/shared/i18n/support-copy.ts";
 import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT } from "#src/modules/billing/domain/support.ts";
 
 import { handleSupportStarsRequest } from "#src/modules/billing/server/support-http.ts";
 import { SupportError } from "#src/modules/billing/application/support-service.ts";
 import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
-import { rateLimitPlanRequest, rateLimitSupportRequest, rateLimitTelegramSupport } from "../lib/server/rate-limit.ts";
+import { rateLimitPlanRequest, rateLimitSupportRequest, rateLimitTelegramSupport } from "#src/platform/rate-limit.ts";
 
 function request(body = { amount: 100, locale: "uz" }, headers = {}, method = "POST") {
   return new Request("https://rufact.example/api/support/stars", {

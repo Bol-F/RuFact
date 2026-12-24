@@ -1,7 +1,7 @@
 // Offline reports from independently labeled outcomes. No input text, registry data or provider calls.
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CLAIM_VERDICTS, HEADLINES } from "../lib/verify/contract.ts";
+import { CLAIM_VERDICTS, HEADLINES } from "#src/modules/verification/domain/contract.ts";
 
 const STRATA = ["uz-latn", "uz-cyrl", "uz-mixed", "en", "ru"];
 const MAX_ROWS = 100_000;

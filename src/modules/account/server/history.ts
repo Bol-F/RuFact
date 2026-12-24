@@ -4,7 +4,7 @@ import { createHistoryService } from "../application/history-service.ts";
 import { createRedisHistoryStore } from "../infrastructure/history-store.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
-import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { redisCredentials } from "#src/platform/rate-limit.ts";
 import { sessionSecret } from "./session.ts";
 
 /** Public bot name for the Telegram Login Widget, or null when it is missing or malformed. */

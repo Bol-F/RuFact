@@ -1,5 +1,5 @@
 {
- "about": "Texts for training the language model in lib/text-language-model.ts (npm run build:language-model). Written for this purpose by language models, reviewed for language only: they are not facts, not real posts and not quotes. Never add texts from tests/fixtures here: those measure the model.",
+ "about": "Texts for training the language model in src/modules/language/domain/detection/text-language-model.ts (npm run build:language-model). Written for this purpose by language models, reviewed for language only: they are not facts, not real posts and not quotes. Never add texts from tests/fixtures here: those measure the model.",
  "texts": {
   "uz-latin": [
    "Toshkentda benzin narxi yana ko‘tarildi",

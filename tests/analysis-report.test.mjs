@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildAnalysisReport } from "../lib/analysis-report.ts";
-import { RATE_TABLE_MODEL } from "../lib/gemini-review.ts";
-import { verdictCopy } from "../lib/verdict-copy.ts";
-import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
+import { buildAnalysisReport } from "#src/modules/verification/ui/view-model/analysis-report.ts";
+import { RATE_TABLE_MODEL } from "#src/modules/verification/domain/source-review.ts";
+import { verdictCopy } from "#src/modules/verification/copy/verdict-copy.ts";
+import { arithmeticCopy, arithmeticExplanation, evaluateArithmeticClaim } from "#src/modules/verification/domain/arithmetic.ts";
 
 test("calculation reports preserve the exact equation, explain it and correct false arithmetic in every locale", () => {
   for (const locale of ["en", "ru", "uz"]) {

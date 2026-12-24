@@ -1,9 +1,9 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { Entitlement } from "../domain/plans.ts";
-import { limitRefusedPayments, redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { limitRefusedPayments, redisCredentials } from "#src/platform/rate-limit.ts";
 import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";

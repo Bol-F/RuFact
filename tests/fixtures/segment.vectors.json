@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "notes": "Sentence vectors for src/modules/language/domain/segment.ts. Expectations are written by hand; abbreviations never split, even when a real sentence ends after them.",
+  "cases": [
+    {
+      "name": "two Latin sentences",
+      "text": "Bu birinchi gap. Bu ikkinchi gap.",
+      "sentences": [
+        "Bu birinchi gap.",
+        "Bu ikkinchi gap."
+      ]
+    },
+    {
+      "name": "two Cyrillic sentences",
+      "text": "Бу биринчи гап. Бу иккинчи гап!",
+      "sentences": [
+        "Бу биринчи гап.",
+        "Бу иккинчи гап!"
+      ]
+    },
+    {
+      "name": "question and exclamation",
+      "text": "Rostmi? Ha, rost!",
+      "sentences": [
+        "Rostmi?",
+        "Ha, rost!"
+      ]
+    },
+    {
+      "name": "ellipsis character",
+      "text": "Kutamiz… Keyin koʻramiz.",
+      "sentences": [
+        "Kutamiz…",
+        "Keyin koʻramiz."
+      ]
+    },
+    {
+      "name": "three dots",
+      "text": "Kutamiz... Keyin ko'ramiz.",
+      "sentences": [
+        "Kutamiz...",
+        "Keyin ko'ramiz."
+      ]
+    },
+    {
+      "name": "interrobang run",
+      "text": "Rostdanmi?! Ha.",
+      "sentences": [
+        "Rostdanmi?!",
+        "Ha."
+      ]
+    },
+    {
+      "name": "lower case after a dot does not split",
+      "text": "Narx 5 foiz oshdi. keyin tushdi.",
+      "sentences": [
+        "Narx 5 foiz oshdi. keyin tushdi."
+      ]
+    },
+    {
+      "name": "lower case after an exclamation does not split",
+      "text": "Voy! qanday yaxshi.",
+      "sentences": [
+        "Voy! qanday yaxshi."
+      ]
+    },
+    {
+      "name": "decimal number",
+      "text": "Inflyatsiya 3.5 foiz boʻldi. Keyin pasaydi.",
+      "sentences": [
+        "Inflyatsiya 3.5 foiz boʻldi.",
+        "Keyin pasaydi."
+      ]
+    },
+    {
+      "name": "numeric date",
+      "text": "12.12.2026 kuni kurs belgilandi. Bu rasmiy.",
+      "sentences": [
+        "12.12.2026 kuni kurs belgilandi.",
+        "Bu rasmiy."
+      ]
+    },
+    {
+      "name": "URL inside a sentence",
+      "text": "Manba: https://cbu.uz/uz/arkhiv-kursov-valyut/json/ sahifasi. Unda kurs bor.",
+      "sentences": [
+        "Manba: https://cbu.uz/uz/arkhiv-kursov-valyut/json/ sahifasi.",
+        "Unda kurs bor."
+      ]
+    },
+    {
+      "name": "Latin initial",
+      "text": "A. Navoiy koʻchasida yangi bino qurildi. U katta.",
+      "sentences": [
+        "A. Navoiy koʻchasida yangi bino qurildi.",
+        "U katta."
+      ]
+    },
+    {
+      "name": "Uzbek digraph initial",
+      "text": "Sh. Mirziyoyev farmon imzoladi. Farmon kuchga kirdi.",
+      "sentences": [
+        "Sh. Mirziyoyev farmon imzoladi.",
+        "Farmon kuchga kirdi."
+      ]
+    },
+    {
+      "name": "Cyrillic initial",
+      "text": "Ш. Мирзиёев фармон имзолади. Фармон кучга кирди.",
+      "sentences": [
+        "Ш. Мирзиёев фармон имзолади.",
+        "Фармон кучга кирди."
+      ]
+    },
+    {
+      "name": "Russian year abbreviation",
+      "text": "В 2026 г. курс вырос. Это рекорд.",
+      "sentences": [
+        "В 2026 г. курс вырос.",
+        "Это рекорд."
+      ]
+    },
+    {
+      "name": "Russian т.д. never splits",
+      "text": "Цены на хлеб, молоко и т.д. Министерство ответило.",
+      "sentences": [
+        "Цены на хлеб, молоко и т.д. Министерство ответило."
+      ]
+    },
+    {
+      "name": "Uzbek h.k. never splits",
+      "text": "Mevalar, sabzavotlar va h.k. Narxlar oshdi.",
+      "sentences": [
+        "Mevalar, sabzavotlar va h.k. Narxlar oshdi."
+      ]
+    },
+    {
+      "name": "Uzbek Cyrillic ҳ.к. never splits",
+      "text": "Мевалар ва ҳ.к. Нархлар ошди.",
+      "sentences": [
+        "Мевалар ва ҳ.к. Нархлар ошди."
+      ]
+    },
+    {
+      "name": "scale abbreviation mln.",
+      "text": "Aholi 37 mln. Bu rasmiy maʼlumot.",
+      "sentences": [
+        "Aholi 37 mln. Bu rasmiy maʼlumot."
+      ]
+    },
+    {
+      "name": "Cyrillic scale abbreviation млн.",
+      "text": "Аҳоли 37 млн. Бу расмий маълумот.",
+      "sentences": [
+        "Аҳоли 37 млн. Бу расмий маълумот."
+      ]
+    },
+    {
+      "name": "English title",
+      "text": "Dr. Smith arrived. He spoke.",
+      "sentences": [
+        "Dr. Smith arrived.",
+        "He spoke."
+      ]
+    },
+    {
+      "name": "English e.g.",
+      "text": "Press a key, e.g. Enter. Then stop.",
+      "sentences": [
+        "Press a key, e.g. Enter.",
+        "Then stop."
+      ]
+    },
+    {
+      "name": "English U.S.",
+      "text": "The U.S. Treasury replied. It declined.",
+      "sentences": [
+        "The U.S. Treasury replied.",
+        "It declined."
+      ]
+    },
+    {
+      "name": "professor",
+      "text": "Prof. Karimov maʼruza qildi. Talabalar tingladi.",
+      "sentences": [
+        "Prof. Karimov maʼruza qildi.",
+        "Talabalar tingladi."
+      ]
+    },
+    {
+      "name": "street abbreviation with an apostrophe",
+      "text": "Navoiy koʻch. 5-uy. Keyin park.",
+      "sentences": [
+        "Navoiy koʻch. 5-uy.",
+        "Keyin park."
+      ]
+    },
+    {
+      "name": "street abbreviation in Latin 2026",
+      "text": "Navoiy köç. 5-uy. Keyin park.",
+      "sentences": [
+        "Navoiy köç. 5-uy.",
+        "Keyin park."
+      ]
+    },
+    {
+      "name": "list on separate lines",
+      "text": "1. Birinchi band\n2. Ikkinchi band",
+      "sentences": [
+        "1. Birinchi band",
+        "2. Ikkinchi band"
+      ]
+    },
+    {
+      "name": "inline list numbers",
+      "text": "1. Narxlar oshdi. 2. Maoshlar oshmadi.",
+      "sentences": [
+        "1. Narxlar oshdi.",
+        "2. Maoshlar oshmadi."
+      ]
+    },
+    {
+      "name": "number before the dot",
+      "text": "Yoʻlovchilar soni 100. Keyingi yil koʻproq.",
+      "sentences": [
+        "Yoʻlovchilar soni 100.",
+        "Keyingi yil koʻproq."
+      ]
+    },
+    {
+      "name": "two-digit number inside a sentence",
+      "text": "Bu yil oʻsish 12. Keyin pasaydi.",
+      "sentences": [
+        "Bu yil oʻsish 12.",
+        "Keyin pasaydi."
+      ]
+    },
+    {
+      "name": "digit opens the next sentence",
+      "text": "Kurs belgilandi. 2026 yilda oʻsdi.",
+      "sentences": [
+        "Kurs belgilandi.",
+        "2026 yilda oʻsdi."
+      ]
+    },
+    {
+      "name": "semicolon",
+      "text": "Narx oshdi; maosh oshmadi.",
+      "sentences": [
+        "Narx oshdi;",
+        "maosh oshmadi."
+      ]
+    },
+    {
+      "name": "line breaks",
+      "text": "Birinchi qator\nIkkinchi qator\r\nUchinchi qator",
+      "sentences": [
+        "Birinchi qator",
+        "Ikkinchi qator",
+        "Uchinchi qator"
+      ]
+    },
+    {
+      "name": "line and paragraph separators",
+      "text": "Bir\u2028Ikki\u2029Uch",
+      "sentences": [
+        "Bir",
+        "Ikki",
+        "Uch"
+      ]
+    },
+    {
+      "name": "blank lines and spaces are dropped",
+      "text": "  \n\nGap.  \n  ",
+      "sentences": [
+        "Gap."
+      ]
+    },
+    {
+      "name": "closing guillemet",
+      "text": "U dedi: «Narx oshdi.» Keyin ketdi.",
+      "sentences": [
+        "U dedi: «Narx oshdi.»",
+        "Keyin ketdi."
+      ]
+    },
+    {
+      "name": "closing parenthesis",
+      "text": "(Bu taxmin.) Aslida boshqa.",
+      "sentences": [
+        "(Bu taxmin.)",
+        "Aslida boshqa."
+      ]
+    },
+    {
+      "name": "opening guillemet starts a sentence",
+      "text": "Narx oshdi. «Bu yolgʻon», dedi vazir.",
+      "sentences": [
+        "Narx oshdi.",
+        "«Bu yolgʻon», dedi vazir."
+      ]
+    },
+    {
+      "name": "dash starts a sentence",
+      "text": "Narx oshdi. — Yoʻq, dedi vazir.",
+      "sentences": [
+        "Narx oshdi.",
+        "— Yoʻq, dedi vazir."
+      ]
+    },
+    {
+      "name": "no-break space after a dot",
+      "text": "Gap tugadi.\u00a0Keyingi gap.",
+      "sentences": [
+        "Gap tugadi.",
+        "Keyingi gap."
+      ]
+    },
+    {
+      "name": "tab after a dot",
+      "text": "Gap.\tKeyingi.",
+      "sentences": [
+        "Gap.",
+        "Keyingi."
+      ]
+    },
+    {
+      "name": "no terminal punctuation",
+      "text": "Sarlavha yoʻq",
+      "sentences": [
+        "Sarlavha yoʻq"
+      ]
+    },
+    {
+      "name": "empty text",
+      "text": "",
+      "sentences": []
+    }
+  ]
+}

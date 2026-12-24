@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-import { SUPPORTED_LOCALES as LOCALES } from "../lib/i18n.ts";
+import { SUPPORTED_LOCALES as LOCALES } from "#src/shared/i18n/i18n.ts";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { HISTORY_RETENTION_SECONDS } from "#src/modules/account/domain/history-payload.ts";
 import { SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
@@ -105,7 +105,7 @@ test("every cookie of a visitor stands in the policy by its name", () => {
 });
 
 test("no text still promises what was true before: that nobody reads the texts, or that everything goes at once", () => {
-  const files = ["src/modules", "lib"].flatMap(folder => readdirSync(new URL(`../${folder}`, import.meta.url), { recursive: true }).filter(name => /copy[\\/].+\.ts$|^i18n\.ts$|privacy-texts\.ts$/u.test(name)).map(name => `../${folder}/${name.replaceAll("\\", "/")}`));
+  const files = ["src/modules", "src/shared"].flatMap(folder => readdirSync(new URL(`../${folder}`, import.meta.url), { recursive: true }).filter(name => /copy[\\/].+\.ts$|i18n\.ts$|privacy-texts\.ts$/u.test(name)).map(name => `../${folder}/${name.replaceAll("\\", "/")}`));
   assert.ok(files.length > 10);
   for (const file of files) {
     const text = readFileSync(new URL(file, import.meta.url), "utf8");

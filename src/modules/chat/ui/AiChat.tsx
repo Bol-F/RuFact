@@ -12,7 +12,7 @@ import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { chatCopy } from "../copy/chat-copy.ts";
 import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "../domain/chat.ts";
 import { chatPageLabel } from "../copy/chat-pages.ts";
-import { saveCheckDraft } from "@/lib/check-draft";
+import { saveCheckDraft } from "#src/modules/verification/client/check-draft.ts";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { cloudHistoryState, forgetTabChat, saveToAccount, savingMark, subscribeCloudHistory } from "#src/modules/account/client/history-cloud.ts";
 import { fitChatTurns } from "#src/modules/account/domain/history-payload.ts";

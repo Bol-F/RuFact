@@ -1,4 +1,4 @@
-import { localeTags, type AppLocale } from "@/lib/i18n";
+import { localeTags, type AppLocale } from "#src/shared/i18n/i18n.ts";
 
 /** The panel speaks of Tashkent time everywhere, so the server and any browser print the same. */
 export function tashkentDates(locale: AppLocale) {

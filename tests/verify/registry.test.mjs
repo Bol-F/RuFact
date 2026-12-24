@@ -25,7 +25,7 @@ import {
   pathHasPrefix,
   resolveLegacyDomain,
   resolveSourceUrl,
-} from "../../lib/verify/registry/index.ts";
+} from "#src/modules/sources/domain/registry/index.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -225,9 +225,9 @@ test("draft dates retain their source spelling until strict calendar validation"
   assert.equal(getRegistryEntry("does.not.exist"), null);
 });
 
-// ------------------------------------------------------------------ URL resolution (R4b §4.1, ALGORITHM §16.3)
+// ------------------------------------------------------------------ URL resolution
 
-test("the 22 R4b resolver cases give R4b's answers; the hostile ones match no entry", () => {
+test("the 22 resolver cases give the expected answers; the hostile ones match no entry", () => {
   assert.equal(R4B_RESOLVER_CASES.length, 22);
   let hostile = 0;
   for (const [url, expected] of R4B_RESOLVER_CASES) {
@@ -301,7 +301,7 @@ test("unverified channels are skipped and legacy domains only give context", () 
   assert.equal(resolveLegacyDomain("https://gov.uz/oz/mintrans"), null);
 });
 
-// ------------------------------------------------------------------ aliases (§16.4)
+// ------------------------------------------------------------------ aliases
 
 function aliasSummary(text) {
   return findRegistryAliases(text).map((match) => [match.text, match.tier, match.registryId, match.resolvesAttribution]);
@@ -377,7 +377,7 @@ test("several entries on the same words are ambiguous, never a guess", () => {
   assert.equal(match[0].resolvesAttribution, false);
 });
 
-// ------------------------------------------------------------------ anchors (§16.6)
+// ------------------------------------------------------------------ anchors
 
 test("anchors snapshot: president.uz, lex.uz, cbu.uz and gov.uz", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(REGISTRY_ANCHORS)), [

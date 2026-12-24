@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arithmeticExplanation, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
+import { arithmeticExplanation, evaluateArithmeticClaim } from "#src/modules/verification/domain/arithmetic.ts";
 
 test("verifies the exact user examples and provides the false equation's correction", () => {
   assert.deepEqual(evaluateArithmeticClaim("2+2=4"), {

@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
-import type { AppLocale } from "@/lib/i18n";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import type { PrivacyText } from "../copy/privacy-texts.ts";
 import { TakeAgreementBack } from "./TakeAgreementBack.tsx";

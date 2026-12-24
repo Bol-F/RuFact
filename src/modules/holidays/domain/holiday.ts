@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 
 /** Every decoration is drawn by code that ships with the site. The panel only picks one: no files, addresses or scripts. */
 export const DECORATIONS = [

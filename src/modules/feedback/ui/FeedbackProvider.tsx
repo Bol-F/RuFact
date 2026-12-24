@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { checkResultCopy } from "@/lib/check-result-copy";
+import { checkResultCopy } from "#src/modules/verification/copy/check-result-copy.ts";
 import { copyText } from "#src/shared/client/copy-text.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { useCloseBeside } from "#src/shared/ui/useCloseBeside.ts";

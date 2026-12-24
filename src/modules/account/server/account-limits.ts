@@ -15,7 +15,7 @@ import { sessionSecret } from "./session.ts";
  * the same data from Telegram may be sent again.
  *
  * "analyze" is a check or a question to the chat, "extract" an upload. An address without a sign-in has the same numbers in
- * lib/server/rate-limit.ts.
+ * src/platform/rate-limit.ts.
  */
 export const REQUESTS_PER_DAY = {
   "analyze": [200, 200],

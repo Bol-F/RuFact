@@ -1,7 +1,7 @@
 import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assessSource, isReviewCurrent } from "../../lib/verify/authority.ts";
+import { assessSource, isReviewCurrent } from "#src/modules/sources/domain/authority.ts";
 import { RegistryBuildError } from "../../scripts/build-registry.mjs";
 import { compiled, reviewedDraft, today, healthClaim } from "./authority-fixtures.mjs";
 

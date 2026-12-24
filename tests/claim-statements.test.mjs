@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { reportsStatement } from "../lib/verify/attribution.ts";
-import { describesOtherEvent, findingOf, withLead } from "../lib/verify/finding.ts";
-import { analyzeText } from "../lib/api.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { reportsStatement } from "#src/modules/verification/domain/attribution.ts";
+import { describesOtherEvent, findingOf, withLead } from "#src/modules/verification/domain/finding.ts";
+import { analyzeText } from "#src/modules/verification/client/analyze-text.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const CASES = {

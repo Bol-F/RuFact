@@ -1,11 +1,11 @@
 import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reviewedFactsProvider } from "../../lib/server/evidence/reviewed-facts.ts";
-import { askProviders } from "../../lib/server/evidence/provider.ts";
-import { validateHistory } from "../../lib/verify/facts.ts";
-import { assessSource } from "../../lib/verify/authority.ts";
-import { createAliasMatcher } from "../../lib/verify/registry/index.ts";
+import { reviewedFactsProvider } from "#src/modules/verification/application/evidence/reviewed-facts.ts";
+import { askProviders } from "#src/modules/verification/application/evidence/provider.ts";
+import { validateHistory } from "#src/modules/sources/domain/facts.ts";
+import { assessSource } from "#src/modules/sources/domain/authority.ts";
+import { createAliasMatcher } from "#src/modules/sources/domain/registry/index.ts";
 import { reviewedDraft, compiled, today } from "./authority-fixtures.mjs";
 
 // Test-only values and identities. No production registry changes or network.

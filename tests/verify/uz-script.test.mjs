@@ -21,9 +21,9 @@ import {
   surfaceKey,
   tierPattern,
   tierTexts,
-} from "../../lib/verify/uz-script.ts";
+} from "#src/modules/language/domain/uz-script.ts";
 
-const vectors = JSON.parse(readFileSync(new URL("../../lib/verify/uz-script.vectors.json", import.meta.url), "utf8"));
+const vectors = JSON.parse(readFileSync(new URL("../../tests/fixtures/uz-script.vectors.json", import.meta.url), "utf8"));
 
 // ------------------------------------------------------------------ R3 checks (r3-prototype/uz-nlp.test.mjs)
 // The shared vectors are the Python parity set (312 checks). Dates, numbers and negation of the R3 file are
@@ -168,7 +168,7 @@ test("«Узбекистон», «Ўзбекистон» and «Oʻzbekiston» sh
   assert.deepEqual(matchTiered("Uzbekiston", alias, { context: "alias" }), []);
 });
 
-// ------------------------------------------------------------------ tiered matching (§6.1 item 2)
+// ------------------------------------------------------------------ tiered matching
 
 const NEGATION_YOQ = tierPattern("yöq", { keyboardGuard: /^й[уў][кқ]/iu });
 const DENIAL_YOLGON = tierPattern("yolğon", { keyboardGuard: false });
@@ -368,7 +368,7 @@ function seededWords(seed, length) {
   return out;
 }
 
-test("hostile input stays fast (ReDoS bound from §6.1: 5 000 characters within 50 ms per operation)", () => {
+test("hostile input stays fast (ReDoS bound: 5 000 characters within 50 ms per operation)", () => {
   const inputs = [
     "o'".repeat(2_500),
     "gʻ".repeat(2_500),

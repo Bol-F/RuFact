@@ -1,13 +1,13 @@
 import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { requestAnalysisAssessment } from "../../lib/server/analysis-search.ts";
-import { resolveAnalysis } from "../../lib/server/analysis-routing.ts";
-import { answerRate } from "../../lib/server/evidence/rate-answer.ts";
-import { forgetOfficialFigures, OFFICIAL_PROVIDERS } from "../../lib/server/official-figures.ts";
-import { handleCheck } from "../../lib/server/verify/http.ts";
-import { CHECK_CONTRACT_VERSION } from "../../lib/verify/contract.ts";
-import { readVerifyFlags } from "../../lib/verify/flags.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
+import { answerRate } from "#src/modules/verification/application/evidence/rate-answer.ts";
+import { forgetOfficialFigures, OFFICIAL_PROVIDERS } from "#src/modules/verification/infrastructure/official-figures.ts";
+import { handleCheck } from "#src/modules/verification/server/v2/http.ts";
+import { CHECK_CONTRACT_VERSION } from "#src/modules/verification/domain/contract.ts";
+import { readVerifyFlags } from "#src/modules/verification/domain/flags.ts";
 import { cbuRate, geminiBody } from "./helpers/providers.mjs";
 
 // The v2 API carries a check. What it checks is the engine of the website and the bot, so the tests run that engine.
@@ -22,7 +22,7 @@ const assessment = (quote, evidenceQuote) => ({
     evidence: [{ sourceId: "source-1", quote: evidenceQuote }], correction: null }],
 });
 
-/** The shared engine with a fake network, as `lib/server/verify/index.ts` connects the real one. */
+/** The shared engine with a fake network, as `src/modules/verification/server/v2/endpoint.ts` connects the real one. */
 function engine({ calls, page = text, quoted = page }) {
   return async (input, { signal }) => {
     let findings = [];

@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { ENTRY_DAYS, type ActionKind, type VisitedPage } from "../domain/activity.ts";
 import type { DeviceKind } from "../domain/device.ts";
 

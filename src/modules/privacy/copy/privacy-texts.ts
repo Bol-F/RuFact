@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { HISTORY_MAX, HISTORY_RETENTION_SECONDS } from "#src/modules/account/domain/history-payload.ts";
 import { SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
 import { ACCOUNT_DAYS, ENTRY_DAYS, MAX_ACTIONS, MAX_SIGN_INS, MAX_VISITS, NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";

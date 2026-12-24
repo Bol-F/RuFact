@@ -16,11 +16,11 @@
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isReviewCurrent } from "../lib/verify/authority.ts";
-import { REGISTRY_ENTRIES } from "../lib/verify/registry/registry.generated.ts";
-import { parseChannelForward } from "../lib/verify/telegram-origin.ts";
-import { isTelegramChannelId } from "../lib/verify/registry/types.ts";
-import { tashkentDate } from "../lib/verify/temporal.ts";
+import { isReviewCurrent } from "#src/modules/sources/domain/authority.ts";
+import { REGISTRY_ENTRIES } from "#src/modules/sources/domain/registry/registry.generated.ts";
+import { parseChannelForward } from "#src/modules/sources/domain/telegram-origin.ts";
+import { isTelegramChannelId } from "#src/modules/sources/domain/registry/types.ts";
+import { tashkentDate } from "#src/shared/dates.ts";
 import { checkEvidence, EVIDENCE_DIR, EvidenceError, gatherEvidence, readEvidence } from "./registry-evidence.mjs";
 
 const PRIORITY = [

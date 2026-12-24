@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isHistoryId, isHistoryKind } from "#src/modules/account/domain/history-payload.ts";
-import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
+import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
 import { NOT_SIGNED_IN_STATUS } from "#src/modules/account/application/session-check.ts";
 import { currentSession, endedSessions, signedTicket } from "#src/modules/account/server/current-session.ts";
 import { historyService } from "#src/modules/account/server/history.ts";

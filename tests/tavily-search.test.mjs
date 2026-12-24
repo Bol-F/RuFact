@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { plainSourceText, requestTavilyEvidence } from "../lib/server/tavily-search.ts";
+import { plainSourceText, requestTavilyEvidence } from "#src/modules/verification/infrastructure/tavily-search.ts";
 
 const TEST_KEY = "tvly-test-only-key";
 const TEST_TEXT =

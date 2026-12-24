@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { hasUncheckedWords, layoutProofText } from "../lib/proof-text.ts";
-import { quoteLink, sourceDomain } from "../lib/source-link.ts";
+import { hasUncheckedWords, layoutProofText } from "#src/modules/verification/ui/view-model/proof-text.ts";
+import { quoteLink, sourceDomain } from "#src/modules/verification/ui/view-model/source-link.ts";
 
 const join = layout => layout.segments.map(segment => segment.text).join("");
 

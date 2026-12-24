@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { localeTags } from "@/lib/i18n";
+import { localeTags } from "#src/shared/i18n/i18n.ts";
 import { reloadForOtherAccount } from "../client/other-account.ts";
 import { TelegramLogin, type TelegramReturn } from "./TelegramLogin.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";

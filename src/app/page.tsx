@@ -1,10 +1,10 @@
-import { AnalyzerWorkspace } from "@/components/AnalyzerWorkspace";
+import { AnalyzerWorkspace } from "#src/modules/verification/ui/AnalyzerWorkspace.tsx";
 import { Faq } from "#src/modules/site/ui/Faq.tsx";
 import { Footer } from "#src/modules/site/ui/Footer.tsx";
 import { Header } from "#src/modules/site/ui/Header.tsx";
 import "./home.css";
 import { Hero } from "#src/modules/site/ui/Hero.tsx";
-import { isGeminiReviewConfigured } from "@/lib/server/gemini-review";
+import { isGeminiReviewConfigured } from "#src/modules/verification/server/assessment.ts";
 
 export default function Home() {
   return (

@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { isStarsAmount, type StarsAmount, type SupportAvailability } from "../domain/support.ts";
 import { isTelegramUserId, telegramBotId } from "#src/shared/telegram-identity.ts";
 

@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { ENTRY_DAYS, MAX_ACCOUNTS, MAX_ACTIONS, MAX_VISITS } from "#src/modules/activity/domain/activity.ts";
 
 interface AccountsCopy {

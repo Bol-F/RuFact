@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { claimReach, claimsCoverShortText, claimsCoverText } from "../lib/claim-text.ts";
-import { DEFAULT_GEMINI_MODEL, EVERY_DETAIL_RULE, FILLER_RULE } from "../lib/server/gemini-review-core.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { claimReach, claimsCoverShortText, claimsCoverText } from "#src/modules/verification/domain/claim-text.ts";
+import { DEFAULT_GEMINI_MODEL, EVERY_DETAIL_RULE, FILLER_RULE } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 

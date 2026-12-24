@@ -1,6 +1,6 @@
 import "server-only";
 
-import { consumeMemoryLimit } from "../../../../lib/server/rate-limit.ts";
+import { consumeMemoryLimit } from "#src/platform/rate-limit.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import { createEndedSessions, type EndedSessions, type EndedSessionStore } from "../application/ended-sessions.ts";
 import { createMemoryEndedSessionStore, createRedisEndedSessionStore } from "../infrastructure/ended-session-store.ts";

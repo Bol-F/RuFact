@@ -1,5 +1,5 @@
-import { checkEndpoint } from "@/lib/server/verify";
-import { readVerifyFlags } from "@/lib/verify/flags";
+import { checkEndpoint } from "#src/modules/verification/server/v2/endpoint.ts";
+import { readVerifyFlags } from "#src/modules/verification/domain/flags.ts";
 import { currentSession } from "#src/modules/account/server/current-session.ts";
 import { withoutSession } from "#src/modules/account/server/session.ts";
 

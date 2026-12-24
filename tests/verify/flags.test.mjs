@@ -1,7 +1,7 @@
 import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isProductionEnv, readBooleanFlag, readIntegerFlag, readVerifyFlags, RESULT_TTL_SECONDS } from "../../lib/verify/flags.ts";
+import { isProductionEnv, readBooleanFlag, readIntegerFlag, readVerifyFlags, RESULT_TTL_SECONDS } from "#src/modules/verification/domain/flags.ts";
 import { fakeEnv } from "./helpers/providers.mjs";
 
 const DEFAULTS = { apiEnabled: false, production: false, resultTtlSeconds: 3_600 };

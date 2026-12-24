@@ -3,8 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 import { answerFromTape, fingerprint, limitWatch, loadClaims, meteredFetch, newTape, parseJsonl, recordingFetch, refuseExam, replayFetch, score, stratumOf, wilson, withoutNetwork, writeMeta } from "../scripts/evaluate-claims.mjs";
 import { clusterInterval, compareRuns, factOf, formatComparison, formatLanguageTable, languageTable, loadSplits, signTest, takeSplit } from "../scripts/evaluation-report.mjs";
 

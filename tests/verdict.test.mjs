@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeText, getPublicVerdict } from "../lib/api.ts";
-import { buildAnalysisReport } from "../lib/analysis-report.ts";
-import { describeVerdict } from "../lib/verdict-presentation.ts";
+import { analyzeText, getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import { buildAnalysisReport } from "#src/modules/verification/ui/view-model/analysis-report.ts";
+import { describeVerdict } from "#src/modules/verification/ui/view-model/verdict-presentation.ts";
 
 const text = "Trump has six wives";
 const review = (label) => ({

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { detectTextLanguage } from "../lib/text-language.ts";
-import { resolveAnalysis } from "../lib/server/analysis-routing.ts";
-import { analyzeText, getCalculationAnalysis, getPublicVerdict } from "../lib/api.ts";
+import { detectTextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
+import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
+import { analyzeText, getCalculationAnalysis, getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
 
 test("whole arithmetic equations bypass every model/source dependency in all UI locales", async () => {
   for (const locale of ["uz", "ru", "en"]) {

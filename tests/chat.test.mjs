@@ -9,7 +9,7 @@ import { chatInstructions, readChatAnswer, requestAiChat } from "#src/modules/ch
 import { claimReply, localChatReply } from "#src/modules/chat/application/local-reply.ts";
 import { parseChatSession, serializeChatSession } from "#src/modules/chat/domain/chat-session.ts";
 import { profileCopy } from "#src/modules/profile/copy/profile-copy.ts";
-import { verdictCopy } from "../lib/verdict-copy.ts";
+import { verdictCopy } from "#src/modules/verification/copy/verdict-copy.ts";
 
 const LOCALES = ["uz", "ru", "en"];
 const say = content => [{ role: "user", content }];

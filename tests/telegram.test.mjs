@@ -9,7 +9,7 @@ import { richMessageText } from "#src/modules/telegram/application/rich-message.
 import { parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/updates.ts";
 import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
 import { isTelegramLoginRequest, telegramAgreementCopy, telegramAgreementKeyboard, telegramButtonCommand, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
-import { arithmeticCopy, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
+import { arithmeticCopy, evaluateArithmeticClaim } from "#src/modules/verification/domain/arithmetic.ts";
 
 const message = { updateId: 1, chatId: 123, messageId: 42, text: "Ўзбекистон пойтахти Тошкент.", language: "uz" };
 const assessment = {

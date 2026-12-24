@@ -1,12 +1,12 @@
 import { conversationKeys } from "./conversation-keys.ts";
-import type { AppLocale } from "../../../../lib/i18n.ts";
-import type { GeminiAssessment } from "../../../../lib/server/gemini-review-core.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
+import type { GeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 import { botCopy } from "../copy/bot-copy.ts";
 import { escapeTelegramHtml, isTelegramLoginRequest, telegramAgreementCopy, telegramButtonCommand, telegramLoginCopy, telegramNotice, telegramSupportCopy, telegramUi } from "../copy/telegram-ui.ts";
 import { AGREEMENT_SECONDS, AGREEMENT_VERSION } from "#src/modules/privacy/domain/agreement.ts";
 import { parseChatMessages, recentChatMessages, type ChatMessage, type ChatReply } from "#src/modules/chat/domain/chat.ts";
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
-import { arithmeticCopy, evaluateArithmeticClaim } from "../../../../lib/arithmetic.ts";
+import { arithmeticCopy, evaluateArithmeticClaim } from "#src/modules/verification/domain/arithmetic.ts";
 import { isStarsAmount } from "#src/modules/billing/domain/support.ts";
 import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, SITE_URL } from "./format.ts";
 import type { TelegramMessage, TelegramPaymentUpdate, TelegramPreCheckoutEvent, TelegramRefundedPaymentEvent, TelegramSuccessfulPaymentEvent } from "./updates.ts";

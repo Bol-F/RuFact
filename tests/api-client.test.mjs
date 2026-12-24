@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { endOfLongWait } from "#src/shared/retry-after.ts";
-import { AnalysisRequestError, analyzeText, getPublicVerdict, parseRetryAfter } from "../lib/api.ts";
-import { readClaimEvidence } from "../lib/claim-evidence.ts";
-import { claimsCoverShortText, restoreClaimQuote } from "../lib/claim-text.ts";
-import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
+import { AnalysisRequestError, analyzeText, getPublicVerdict, parseRetryAfter } from "#src/modules/verification/client/analyze-text.ts";
+import { readClaimEvidence } from "#src/modules/verification/domain/claim-evidence.ts";
+import { claimsCoverShortText, restoreClaimQuote } from "#src/modules/verification/domain/claim-text.ts";
+import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 const TEST_TEXT =
   "Вода кипит при 100 градусах Цельсия при нормальном атмосферном давлении.";

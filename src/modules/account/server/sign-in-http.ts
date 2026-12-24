@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
-import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
-import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
+import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
+import type { AnalysisRateLimit } from "#src/platform/rate-limit.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { VISITS_COOKIE, visitsCookieHeader } from "#src/modules/activity/domain/visits-cookie.ts";
 import { agreedCookieHeader, hasAgreed } from "#src/modules/privacy/domain/agreement.ts";

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateClaim } from "../lib/server/claim-validator.ts";
-import { LANGUAGE_PACKS } from "../lib/verify/language/index.ts";
-import { neighbouringDate } from "../lib/verify/language/dates.ts";
-import { oppositeWord } from "../lib/verify/language/negation.ts";
+import { validateClaim } from "#src/modules/verification/application/claim-validator.ts";
+import { LANGUAGE_PACKS } from "#src/modules/language/domain/rules/index.ts";
+import { neighbouringDate } from "#src/modules/language/domain/rules/dates.ts";
+import { oppositeWord } from "#src/modules/language/domain/rules/negation.ts";
 
 // The same case in both Uzbek scripts, in Russian and in English: a rule holds for every language or for none.
 const KINDS = ["uz", "uz-cyrl", "ru", "en"];

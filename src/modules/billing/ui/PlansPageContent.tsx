@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, ExternalLink, LoaderCircle, LogOut, Star } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { localeTags } from "@/lib/i18n";
+import { localeTags } from "#src/shared/i18n/i18n.ts";
 import { plansCopy } from "../copy/plans-copy.ts";
 import { activeEntitlement, canBuyPlan } from "../domain/plans.ts";
 import { signOutHere } from "#src/modules/account/client/sign-out.ts";

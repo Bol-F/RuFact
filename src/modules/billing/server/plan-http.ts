@@ -1,6 +1,6 @@
-import { isAppLocale, type AppLocale } from "../../../../lib/i18n.ts";
-import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
-import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
+import { isAppLocale, type AppLocale } from "#src/shared/i18n/i18n.ts";
+import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
+import type { AnalysisRateLimit } from "#src/platform/rate-limit.ts";
 import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/application/session-check.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";

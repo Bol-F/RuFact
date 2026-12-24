@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import dgram from "node:dgram";
 import dns from "node:dns";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { CHECK_CONTRACT_VERSION, CLAIM_STATUSES, CLAIM_VERDICTS, HEADLINES } from "../../lib/verify/contract.ts";
+import { CHECK_CONTRACT_VERSION, CLAIM_STATUSES, CLAIM_VERDICTS, HEADLINES } from "#src/modules/verification/domain/contract.ts";
 import {
   CBU_RATES_URL,
   cbuRatesBody,
@@ -33,14 +33,12 @@ import { placeOf, SERVER_LAYERS } from "./helpers/architecture.mjs";
 import { rel, resolveSpecifier, ROOT, specifiers, walk, withoutComments } from "./helpers/source-tree.mjs";
 import { findVerifyTests } from "../../scripts/run-verify-tests.mjs";
 
-const isUnder = (file, directory) => rel(file).startsWith(`${directory}/`);
-/** Server code: lib/server/** until it has moved, and the server layers of src/ after that. */
-const isServerFile = (file) => isUnder(file, "lib/server") || SERVER_LAYERS.includes(placeOf(rel(file))?.layer);
+/** Code that only the server may load: the server layers of src/. */
+const isServerFile = (file) => SERVER_LAYERS.includes(placeOf(rel(file))?.layer);
 const isClientFile = (source) => /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/u.test(source);
 
 test("client code never imports server code, directly or through other modules", () => {
-  const sources = ["app", "components", "hooks", "lib", "src"].map((directory) => path.join(ROOT, directory))
-    .filter((directory) => existsSync(directory)).flatMap(walk);
+  const sources = walk(path.join(ROOT, "src"));
   const clientFiles = sources.filter((file) => isClientFile(readFileSync(file, "utf8")));
   assert.ok(clientFiles.length >= 20, `only ${clientFiles.length} client files found`);
   const reached = new Set();
@@ -68,15 +66,15 @@ test("client code never imports server code, directly or through other modules",
   assert.ok(reached.size >= 60, `only ${reached.size} files reached from client code`);
 });
 
-test("lib/verify/** never imports lib/server/**, next/* or server-only, and never reads process.env", () => {
-  const files = walk(path.join(ROOT, "lib", "verify"));
-  assert.ok(files.length >= 12, `only ${files.length} files in lib/verify`);
+test("the rules about language, sources and claims never import server code, next/* or server-only, and never read process.env", () => {
+  const files = ["language", "sources", "verification"].flatMap((name) => walk(path.join(ROOT, "src", "modules", name, "domain")));
+  assert.ok(files.length >= 30, `only ${files.length} files of rules`);
   for (const file of files) {
     const source = readFileSync(file, "utf8");
     for (const specifier of specifiers(source)) {
       assert.ok(specifier !== "server-only", `${rel(file)} imports server-only`);
       assert.ok(specifier !== "next" && !specifier.startsWith("next/"), `${rel(file)} imports ${specifier}`);
-      assert.ok(!specifier.startsWith("node:"), `${rel(file)} imports ${specifier}: lib/verify stays pure`);
+      assert.ok(!specifier.startsWith("node:"), `${rel(file)} imports ${specifier}: rules stay pure`);
       const target = resolveSpecifier(file, specifier);
       if (target) assert.ok(!isServerFile(target), `${rel(file)} imports ${rel(target)}`);
     }
@@ -84,10 +82,11 @@ test("lib/verify/** never imports lib/server/**, next/* or server-only, and neve
   }
 });
 
-test("among the verify files only lib/server/verify/index.ts imports server-only", () => {
-  const files = [...walk(path.join(ROOT, "lib", "verify")), ...walk(path.join(ROOT, "lib", "server", "verify"))];
+test("of the v2 API only its endpoint imports server-only, so tests can load the rest", () => {
+  const files = walk(path.join(ROOT, "src", "modules", "verification", "server", "v2"));
+  assert.ok(files.length >= 2);
   for (const file of files) {
-    if (rel(file) === "lib/server/verify/index.ts") continue;
+    if (rel(file) === "src/modules/verification/server/v2/endpoint.ts") continue;
     assert.ok(!specifiers(readFileSync(file, "utf8")).includes("server-only"), `${rel(file)} imports server-only`);
   }
 });
@@ -100,7 +99,7 @@ test("tests import cores, never the server-only wrapper; every verify test insta
     const all = specifiers(source);
     for (const specifier of all) {
       const target = resolveSpecifier(file, specifier);
-      assert.ok(!target || rel(target) !== "lib/server/verify/index.ts", `${rel(file)} imports the server-only wrapper`);
+      assert.ok(!target || rel(target) !== "src/modules/verification/server/v2/endpoint.ts", `${rel(file)} imports the server-only wrapper`);
       assert.notEqual(specifier, "server-only", rel(file));
     }
     const guard = rel(path.resolve(path.dirname(file), all[0] ?? ""));

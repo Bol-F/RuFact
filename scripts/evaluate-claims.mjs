@@ -370,7 +370,7 @@ export async function answerFromTape(item, tape, check) {
 }
 
 async function baseline(tapePath, { out = null, before = null } = {}) {
-  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
+  const { requestAnalysisAssessment } = await import("#src/modules/verification/application/check-engine.ts");
   const claims = takeSplit(loadClaims(readFileSync(FACTS_PATH, "utf8")), "dev");
   const tapes = new Map(parseJsonl(readFileSync(tapePath, "utf8"), "tape").map((tape) => [tape.id, tape]));
   const usable = claims.filter((item) => tapes.get(item.id)?.text === fingerprint(item.text));
@@ -384,12 +384,12 @@ async function baseline(tapePath, { out = null, before = null } = {}) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function replay(tapePath, outPath, { judge = false, limit = Infinity, claims = loadClaims(), saveTape = null, reference = false, freshReference = false, backup = false, second = false, secondLive = false, again = null, every = [] } = {}) {
-  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
-  const { wikipediaProvider, referencePause } = await import("../lib/server/wikipedia-search.ts");
+  const { requestAnalysisAssessment } = await import("#src/modules/verification/application/check-engine.ts");
+  const { wikipediaProvider, referencePause } = await import("#src/modules/verification/infrastructure/wikipedia-search.ts");
   if (freshReference && !(judge && reference)) throw new Error("--fresh-reference needs --judge and --reference.");
-  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
-  const { nextLanguage, writeSearchQuery } = await import("../lib/server/second-search.ts");
-  const { evidenceRoute } = await import("../lib/server/evidence/route.ts");
+  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("#src/modules/verification/infrastructure/gemini-judge.ts");
+  const { nextLanguage, writeSearchQuery } = await import("#src/modules/verification/infrastructure/second-search.ts");
+  const { evidenceRoute } = await import("#src/modules/verification/application/evidence/route.ts");
   // New answers from the judge need new answers from the scoring model: the saved ones are about other verdicts.
   const askSecond = second && (judge || secondLive);
   const live = judge || askSecond || Boolean(again?.live);
@@ -467,9 +467,9 @@ async function replay(tapePath, outPath, { judge = false, limit = Infinity, clai
 }
 
 async function record(outPath, limit, perStratum = Infinity, tapePath = null, claims = loadClaims(), reference = false, backup = false, second = false) {
-  const { requestAnalysisAssessment } = await import("../lib/server/analysis-search.ts");
-  const { wikipediaProvider } = await import("../lib/server/wikipedia-search.ts");
-  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("../lib/server/gemini-review-core.ts");
+  const { requestAnalysisAssessment } = await import("#src/modules/verification/application/check-engine.ts");
+  const { wikipediaProvider } = await import("#src/modules/verification/infrastructure/wikipedia-search.ts");
+  const { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, GEMINI_PROMPT_VERSION } = await import("#src/modules/verification/infrastructure/gemini-judge.ts");
   const tavilyApiKey = process.env.TAVILY_API_KEY?.trim();
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
   if (!tavilyApiKey || !geminiApiKey) throw new Error("TAVILY_API_KEY and GEMINI_API_KEY must be set in the environment.");

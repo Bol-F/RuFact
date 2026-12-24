@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { HolidayProblem, HolidayStatus } from "#src/modules/holidays/domain/holiday.ts";
 import type { AdminAction } from "../domain/admin-log.ts";
 

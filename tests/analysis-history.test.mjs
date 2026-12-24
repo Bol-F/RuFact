@@ -4,7 +4,7 @@ import {
   ANALYSIS_HISTORY_RETENTION_DAYS,
   addAnalysisHistoryEntry,
   parseAnalysisHistory,
-} from "../lib/analysis-history.ts";
+} from "#src/modules/verification/client/analysis-history.ts";
 
 const NOW = Date.parse("2026-10-13T12:00:00.000Z");
 const TIMESTAMP = new Date(NOW - 60_000).toISOString();

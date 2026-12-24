@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { keepsTheFacts, mergeEvidence, nextLanguage, openClaim, writeSearchQuery } from "../lib/server/second-search.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { keepsTheFacts, mergeEvidence, nextLanguage, openClaim, writeSearchQuery } from "#src/modules/verification/infrastructure/second-search.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const CLAIM = "O‘zbekistonda parlament saylovi 2024-yil 27-oktabrda bo‘lib o‘tdi.";

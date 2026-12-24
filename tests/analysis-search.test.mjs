@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment, requestAnalysisEvidence } from "../lib/server/analysis-search.ts";
-import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "../lib/server/gemini-review-core.ts";
-import { preferredTopicDomains } from "../lib/server/search-topic-policy.ts";
-import { EXCLUDED_SOURCE_DOMAINS } from "../lib/server/excluded-sources.ts";
-import { evidenceRoute, subjectScope } from "../lib/server/evidence/route.ts";
-import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_SOURCE_GUIDANCE } from "../lib/server/uzbek-sources.ts";
+import { requestAnalysisAssessment, requestAnalysisEvidence } from "#src/modules/verification/application/check-engine.ts";
+import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { preferredTopicDomains } from "#src/modules/sources/domain/search-topic-policy.ts";
+import { EXCLUDED_SOURCE_DOMAINS } from "#src/modules/sources/domain/excluded-sources.ts";
+import { evidenceRoute, subjectScope } from "#src/modules/verification/application/evidence/route.ts";
+import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_SOURCE_GUIDANCE } from "#src/modules/sources/domain/preferred-sources.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const KEY = "tvly-analysis-test-only-key";
@@ -145,7 +145,7 @@ test("one analyzer check searches in the text's language and tells the model how
 });
 
 test("the model gets what the search left of the budget, within fixed bounds", async () => {
-  const { geminiTimeoutFor } = await import("../lib/server/analysis-search.ts");
+  const { geminiTimeoutFor } = await import("#src/modules/verification/application/check-engine.ts");
   assert.equal(geminiTimeoutFor(0), 24_000);
   assert.equal(geminiTimeoutFor(2_000), 24_000);
   assert.equal(geminiTimeoutFor(5_000), 21_000);
@@ -156,7 +156,7 @@ test("the model gets what the search left of the budget, within fixed bounds", a
 });
 
 test("counters carry stage, outcome and duration only, and never change or delay an answer", async () => {
-  const { telemetryFields, durationBucket } = await import("../lib/server/telemetry.ts");
+  const { telemetryFields, durationBucket } = await import("#src/modules/verification/infrastructure/telemetry.ts");
   const secret = "SECRET-WORD-IN-USER-TEXT-9931";
   const seen = [];
   const run = (record) => requestAnalysisAssessment({
@@ -182,7 +182,7 @@ test("counters carry stage, outcome and duration only, and never change or delay
 });
 
 test("the default model's thinking level is pinned and other models keep their default", async () => {
-  const { requestGeminiAssessment } = await import("../lib/server/gemini-review-core.ts");
+  const { requestGeminiAssessment } = await import("#src/modules/verification/infrastructure/gemini-judge.ts");
   const configs = [];
   const fetchImpl = async (_url, init) => { configs.push(JSON.parse(init.body).generationConfig); return new Response("{}", { status: 500 }); };
   const evidence = { query: "q", sources: [{ id: "source-1", ...globalSource }] };

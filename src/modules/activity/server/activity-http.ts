@@ -1,5 +1,5 @@
-import { clientAddress } from "../../../../lib/server/rate-limit.ts";
-import { isAppLocale } from "../../../../lib/i18n.ts";
+import { clientAddress } from "#src/platform/rate-limit.ts";
+import { isAppLocale } from "#src/shared/i18n/i18n.ts";
 import { sessionKey, type EndedSessions } from "#src/modules/account/application/ended-sessions.ts";
 import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/application/session-check.ts";
 import type { AccountRequestKind } from "#src/modules/account/server/account-limits.ts";

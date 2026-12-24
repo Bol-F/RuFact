@@ -7,7 +7,7 @@ import {
 } from "#src/modules/account/server/session.ts";
 import { isFreshSession, LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
 import { handleTelegramSignIn } from "#src/modules/account/server/sign-in-http.ts";
-import { rateLimitTelegramRequest } from "../lib/server/rate-limit.ts";
+import { rateLimitTelegramRequest } from "#src/platform/rate-limit.ts";
 
 const secret = "s".repeat(40);
 const NOW = 1_800_000_000_000;

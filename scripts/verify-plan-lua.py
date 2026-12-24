@@ -1,5 +1,5 @@
 # Runs the Redis Lua scripts of src/modules/billing/infrastructure/plans-store.ts against fakeredis (not a real Redis server).
-#   node --experimental-strip-types -e "import('./lib/server/plans-store.ts').then(m=>require('fs').writeFileSync(process.env.TEMP+'/plan-scripts.json',JSON.stringify({approve:m.PLAN_APPROVE_SCRIPT,grant:m.PLAN_GRANT_SCRIPT,refund:m.PLAN_REFUND_SCRIPT})))"
+#   node --experimental-strip-types -e "import('./src/modules/billing/infrastructure/plans-store.ts').then(m=>require('fs').writeFileSync(process.env.TEMP+'/plan-scripts.json',JSON.stringify({approve:m.PLAN_APPROVE_SCRIPT,grant:m.PLAN_GRANT_SCRIPT,refund:m.PLAN_REFUND_SCRIPT})))"
 #   uv run --no-project --with "fakeredis[lua]" python scripts/verify-plan-lua.py
 import json, os, hashlib
 import fakeredis

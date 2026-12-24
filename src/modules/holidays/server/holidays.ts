@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
-import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { redisCredentials } from "#src/platform/rate-limit.ts";
 import { createHolidayService, type HolidayService, type HolidayStore } from "../application/holiday-service.ts";
 import { createPublicSchedule, READS_PER_MINUTE } from "../application/public-schedule.ts";
 import { calendarHoliday } from "../domain/calendar.ts";

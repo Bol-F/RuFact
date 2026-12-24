@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { FREE_LIMITS, PLANS, PLAN_DURATION_DAYS, PLAN_IDS, limitsFor } from "#src/modules/billing/domain/plans.ts";
 import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
 import { createPlanInvoice, planEntitlementsOf, plansEnabled } from "#src/modules/billing/server/plans.ts";
-import { rateLimitPlanRequest } from "@/lib/server/rate-limit";
+import { rateLimitPlanRequest } from "#src/platform/rate-limit.ts";
 import { currentSession, signedTicket } from "#src/modules/account/server/current-session.ts";
 import { isFromOtherSite } from "#src/platform/http/strict-origin.ts";
 

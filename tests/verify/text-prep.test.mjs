@@ -1,7 +1,7 @@
 import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isHiddenCodePoint, originalSubstring, prepareText, toOriginalSpan } from "../../lib/verify/text-prep.ts";
+import { isHiddenCodePoint, originalSubstring, prepareText, toOriginalSpan } from "#src/modules/language/domain/text-prep.ts";
 
 // Escapes use the \u{...} form throughout so that no invisible character sits in this file.
 const HIDDEN = [

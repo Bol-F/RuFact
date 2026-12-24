@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { oppositeWord } from "../lib/verify/language/negation.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { oppositeWord } from "#src/modules/language/domain/rules/negation.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const SOURCE = "Ovul — kichik qishloq, asosan chorvachilik bilan shugʻullanadigan koʻchmanchi xalq, qabila yoxud katta bir oila joylashgan alohida joy.";

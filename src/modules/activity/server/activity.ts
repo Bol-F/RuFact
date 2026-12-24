@@ -1,6 +1,6 @@
 import "server-only";
 
-import { consumeMemoryLimit } from "../../../../lib/server/rate-limit.ts";
+import { consumeMemoryLimit } from "#src/platform/rate-limit.ts";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
 import type { SessionTicket } from "#src/modules/account/domain/session-ticket.ts";
 import type { SignInAgreement } from "#src/modules/account/server/sign-in-http.ts";

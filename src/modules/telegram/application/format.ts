@@ -1,13 +1,13 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
-import type { GeminiAssessment } from "../../../../lib/server/gemini-review-core.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
+import type { GeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 import { botCopy } from "../copy/bot-copy.ts";
 import { escapeTelegramHtml, telegramUi } from "../copy/telegram-ui.ts";
 import { CHAT_PAGES, safeChatPages, safeChatSources, type ChatReply } from "#src/modules/chat/domain/chat.ts";
 import { chatPageLabel } from "#src/modules/chat/copy/chat-pages.ts";
-import { claimCopy } from "../../../../lib/claim-copy.ts";
-import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "../../../../lib/claim-evidence.ts";
-import type { GeminiClaim } from "../../../../lib/gemini-review.ts";
-import { arithmeticCopy, arithmeticExplanation, type ArithmeticClaimResult } from "../../../../lib/arithmetic.ts";
+import { claimCopy } from "#src/modules/verification/copy/claim-copy.ts";
+import { deriveClaimLabel, resolveClaimEvidence, safeSourceHref } from "#src/modules/verification/domain/claim-evidence.ts";
+import type { GeminiClaim } from "#src/modules/verification/domain/source-review.ts";
+import { arithmeticCopy, arithmeticExplanation, type ArithmeticClaimResult } from "#src/modules/verification/domain/arithmetic.ts";
 import type { ReviewedForward } from "./updates.ts";
 
 function shorten(text: string, length: number) {

@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   DEFAULT_GEMINI_MODEL,
   requestGeminiAssessment,
-} from "../lib/server/gemini-review-core.ts";
+} from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 const TEST_KEY = "test-only-key";
 const TEST_TEXT =

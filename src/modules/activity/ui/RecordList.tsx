@@ -1,4 +1,4 @@
-import type { AppLocale } from "@/lib/i18n";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { recordWords } from "../copy/activity-copy.ts";
 import type { Action, Visit } from "../domain/activity.ts";
 import type { Device } from "../domain/device.ts";

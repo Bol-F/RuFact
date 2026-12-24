@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestGeminiAssessment, DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { analyzeText, getPublicVerdict } from "../lib/api.ts";
-import { deriveClaimLabel, readClaimEvidence, resolveClaimEvidence } from "../lib/claim-evidence.ts";
-import { claimsCoverShortText, isSingleShortStatement, restoreClaimQuote } from "../lib/claim-text.ts";
+import { requestGeminiAssessment, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { analyzeText, getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import { deriveClaimLabel, readClaimEvidence, resolveClaimEvidence } from "#src/modules/verification/domain/claim-evidence.ts";
+import { claimsCoverShortText, isSingleShortStatement, restoreClaimQuote } from "#src/modules/verification/domain/claim-text.ts";
 
 const TEXT = "Samarkand is the capital of Uzbekistan.";
 const SOURCE_TEXT = "Article 6. The capital of the Republic of Uzbekistan shall be the city of Tashkent.";

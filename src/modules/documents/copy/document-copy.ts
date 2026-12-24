@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 
 /** What a visitor reads when the server refuses an upload because there were too many. */
 export const tooManyUploads: Record<AppLocale, { soon: string; until: (time: string) => string }> = {

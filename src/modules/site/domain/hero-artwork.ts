@@ -1,4 +1,4 @@
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 
 // Content-addressed derivatives; the originals and photo credits are in docs/ARTWORK.md.
 export const HERO_ARTWORK = {

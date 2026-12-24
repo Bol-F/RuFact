@@ -6,10 +6,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REGISTRY_ENTRIES } from "../lib/verify/registry/registry.generated.ts";
-import { parseSourceUrl, pathHasPrefix } from "../lib/verify/registry/resolve.ts";
-import { GOV_UZ_LOCALES, isRegistryDate, STATE_BODY_KINDS } from "../lib/verify/registry/types.ts";
-import { looseKey, strictKey } from "../lib/verify/uz-script.ts";
+import { REGISTRY_ENTRIES } from "#src/modules/sources/domain/registry/registry.generated.ts";
+import { parseSourceUrl, pathHasPrefix } from "#src/modules/sources/domain/registry/resolve.ts";
+import { GOV_UZ_LOCALES, isRegistryDate, STATE_BODY_KINDS } from "#src/modules/sources/domain/registry/types.ts";
+import { looseKey, strictKey } from "#src/modules/language/domain/uz-script.ts";
 
 export const EVIDENCE_DIR = fileURLToPath(new URL("../data/review/registry", import.meta.url));
 export const NOT_CONFIRMED = "not confirmed";

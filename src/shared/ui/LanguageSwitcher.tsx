@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
-import { languageNames, localeTags, SUPPORTED_LOCALES } from "@/lib/i18n";
+import { languageNames, localeTags, SUPPORTED_LOCALES } from "../i18n/i18n.ts";
 import { useLanguage } from "./LanguageProvider.tsx";
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {

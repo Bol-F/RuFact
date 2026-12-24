@@ -4,15 +4,15 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changeLanguage } from "./helpers/language";
-import type { AnalysisResponse } from "../../lib/api";
-import { getPublicVerdict } from "../../lib/api";
-import type { AppLocale } from "../../lib/i18n";
-import type { TextLanguage } from "../../lib/text-language";
-import { resolveAnalysis } from "../../lib/server/analysis-routing";
-import { requestAnalysisAssessment } from "../../lib/server/analysis-search";
-import { DEFAULT_GEMINI_MODEL } from "../../lib/server/gemini-review-core";
-import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_PREFERRED_DOMAINS, WIDER_SOURCE_GUIDANCE } from "../../lib/server/uzbek-sources";
-import { consumeMemoryLimit } from "../../lib/server/rate-limit";
+import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import { getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
+import type { TextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
+import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_PREFERRED_DOMAINS, WIDER_SOURCE_GUIDANCE } from "#src/modules/sources/domain/preferred-sources.ts";
+import { consumeMemoryLimit } from "#src/platform/rate-limit.ts";
 
 const LATIN_TEXT = "Bu xabar rost emas va uning manbasi yo‘q.";
 const CYRILLIC_TEXT = "Бу хабар рост эмас ва унинг манбаси йўқ.";
@@ -97,7 +97,7 @@ async function fakeProviders(mode: ProviderMode = "complete") {
     },
     getAssessment: async (text: string, locale: AppLocale, language: TextLanguage) => {
       assessmentInputs.push({ text, locale, language });
-      // The same composition as production (lib/server/gemini-review.ts), with fake keys and endpoints.
+      // The same composition as production (src/modules/verification/server/assessment.ts), with fake keys and endpoints.
       return requestAnalysisAssessment({
         text, locale, inputLanguage: language, tavilyApiKey: FAKE_TAVILY_KEY, geminiApiKey: FAKE_GEMINI_KEY,
         model: DEFAULT_GEMINI_MODEL, fetchImpl,

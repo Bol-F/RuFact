@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { parseChatMessages } from "#src/modules/chat/domain/chat.ts";
-import { isAppLocale } from "@/lib/i18n";
+import { isAppLocale } from "#src/shared/i18n/i18n.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
-import { rateLimitChatRequest, rateLimitHeaders } from "@/lib/server/rate-limit";
-import { isGeminiConfigured } from "@/lib/server/gemini-review";
+import { rateLimitChatRequest, rateLimitHeaders } from "#src/platform/rate-limit.ts";
+import { isGeminiConfigured } from "#src/modules/verification/server/assessment.ts";
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 
 export const runtime = "nodejs";

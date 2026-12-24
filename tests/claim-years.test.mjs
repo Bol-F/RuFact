@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { AGREEING_DETAIL_RULE, DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { AGREEING_DETAIL_RULE, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const SOURCE = "Sherdor madrasasi 1619-1636 yillarda qurilgan. Uning me’mori Abduljabbor bo‘lgan.";

@@ -1,9 +1,9 @@
 import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rateClaim } from "../../lib/server/evidence/rate-answer.ts";
-import { subjectScope } from "../../lib/server/evidence/route.ts";
-import { placesIn } from "../../lib/verify/entities-countries.ts";
+import { rateClaim } from "#src/modules/verification/application/evidence/rate-answer.ts";
+import { subjectScope } from "#src/modules/verification/application/evidence/route.ts";
+import { placesIn } from "#src/modules/sources/domain/entities-countries.ts";
 
 const today = "2026-12-13";
 

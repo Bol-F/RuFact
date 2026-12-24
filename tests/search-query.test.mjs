@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { contentSentences, searchQuery } from "../lib/server/search-query.ts";
+import { contentSentences, searchQuery } from "#src/modules/verification/application/search-query.ts";
 
 const CLAIM = "O‘zbekistonda parlament saylovi 2024-yil 27-oktabrda bo‘lib o‘tdi.";
 const CHATTER = "Bu haqda ko‘pchilik gapirmoqda va har kim o‘z fikrini bildirmoqda. Fikringizni izohda qoldiring, biz uchun har bir fikr juda muhim. Quyida shu haqda batafsil yozamiz va savollarga javob beramiz. Do‘stlaringiz ham bilsin, chunki bu hammamiz uchun muhim mavzu.";

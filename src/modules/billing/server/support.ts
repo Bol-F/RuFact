@@ -1,11 +1,11 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import { limitRefusedPayments } from "../../../../lib/server/rate-limit.ts";
+import { limitRefusedPayments } from "#src/platform/rate-limit.ts";
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
 import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
-import type { AppLocale } from "../../../../lib/i18n.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { SupportAvailability } from "../domain/support.ts";
 import { createRedisSupportStore } from "../infrastructure/support-store.ts";
 import {

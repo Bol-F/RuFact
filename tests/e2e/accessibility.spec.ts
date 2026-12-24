@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import type { AnalysisResponse } from "../../lib/api";
+import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
 import { analysisFixture } from "./helpers/analysis";
 
 // Automated WCAG 2.2 A/AA checks in both colour themes. axe finds only part

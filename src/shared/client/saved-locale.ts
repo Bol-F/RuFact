@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from "../../../lib/i18n.ts";
+import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from "../i18n/i18n.ts";
 
 export const LOCALE_KEY = "rufact.locale.v1";
 

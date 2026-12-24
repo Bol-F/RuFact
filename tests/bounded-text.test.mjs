@@ -4,12 +4,12 @@ import test from "node:test";
 import {
   BodyTooLargeError,
   readBoundedText,
-} from "../lib/server/bounded-text.ts";
-import { requestTavilyEvidence } from "../lib/server/tavily-search.ts";
+} from "#src/platform/http/bounded-text.ts";
+import { requestTavilyEvidence } from "#src/modules/verification/infrastructure/tavily-search.ts";
 import {
   DEFAULT_GEMINI_MODEL,
   requestGeminiAssessment,
-} from "../lib/server/gemini-review-core.ts";
+} from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 const encoder = new TextEncoder();
 

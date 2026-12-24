@@ -1,14 +1,14 @@
-// Builds lib/text-language-model.ts, the character n-gram model behind
+// Builds src/modules/language/domain/detection/text-language-model.ts, the character n-gram model behind
 // detectTextLanguage, from scripts/language-id/training-texts.json.
 //   npm run build:language-model
 // The output is deterministic: the same texts always give the same file, and a
 // unit test fails if the committed model was not rebuilt after the texts changed.
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { characterNgrams, LANGUAGE_CLASSES, readForLanguage } from "../lib/text-language-features.ts";
+import { characterNgrams, LANGUAGE_CLASSES, readForLanguage } from "#src/modules/language/domain/detection/text-language-features.ts";
 
 export const TRAINING_TEXTS = fileURLToPath(new URL("./language-id/training-texts.json", import.meta.url));
-export const MODEL_FILE = fileURLToPath(new URL("../lib/text-language-model.ts", import.meta.url));
+export const MODEL_FILE = fileURLToPath(new URL("../src/modules/language/domain/detection/text-language-model.ts", import.meta.url));
 
 // Chosen on the development halves of the test fixtures (see tests/text-language.test.mjs).
 const MAX_ORDER = 4;

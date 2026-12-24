@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   extractNumbers, parseNumber, roundingConsistent, negationFlags, polarity,
-} from "../../lib/verify/extractors.ts";
-import { countsFromToday, dateMentions, monthsIn } from "../../lib/verify/language/dates.ts";
+} from "#src/modules/language/domain/extractors.ts";
+import { countsFromToday, dateMentions, monthsIn } from "#src/modules/language/domain/rules/dates.ts";
 
 // The R3 checks run here. Dates are read by the parser of the live engine since the second one was removed. Count calls, including the bilingual loops.
 let checks = 0;

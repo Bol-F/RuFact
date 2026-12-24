@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import type { AppLocale } from "../../../../lib/i18n.ts";
-import { parseChannelForward, resolveTelegramOrigin } from "../../../../lib/verify/telegram-origin.ts";
-import { tashkentDate } from "../../../../lib/verify/temporal.ts";
-import { REGISTRY_ENTRIES } from "../../../../lib/verify/registry/registry.generated.ts";
-import type { RegistryEntry } from "../../../../lib/verify/registry/types.ts";
+import type { AppLocale } from "#src/shared/i18n/i18n.ts";
+import { parseChannelForward, resolveTelegramOrigin } from "#src/modules/sources/domain/telegram-origin.ts";
+import { tashkentDate } from "#src/shared/dates.ts";
+import { REGISTRY_ENTRIES } from "#src/modules/sources/domain/registry/registry.generated.ts";
+import type { RegistryEntry } from "#src/modules/sources/domain/registry/types.ts";
 import { richMessageText } from "./rich-message.ts";
 
 interface ForwardPolicy {

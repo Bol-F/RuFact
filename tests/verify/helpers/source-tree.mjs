@@ -44,7 +44,6 @@ export function specifiers(source) {
 export function resolveSpecifier(fromFile, specifier) {
   let base;
   if (specifier.startsWith("#src/")) base = path.join(ROOT, "src", specifier.slice(5));
-  else if (specifier.startsWith("@/")) base = path.join(ROOT, specifier.slice(2));
   else if (specifier.startsWith(".")) base = path.resolve(path.dirname(fromFile), specifier);
   else return null; // a package or a built-in
   const candidates = [base, ...SOURCE_EXTENSIONS.map((ext) => base + ext), ...SOURCE_EXTENSIONS.map((ext) => path.join(base, `index${ext}`))];

@@ -1,4 +1,4 @@
-import { BodyTooLargeError, readBoundedText } from "../../../lib/server/bounded-text.ts";
+import { BodyTooLargeError, readBoundedText } from "./bounded-text.ts";
 import { isStrictSameOrigin } from "./strict-origin.ts";
 
 export const NO_STORE = { "Cache-Control": "private, no-store" } as const;

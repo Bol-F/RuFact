@@ -3,7 +3,7 @@ import "server-only";
 import { limitsFor, type Entitlement } from "../domain/plans.ts";
 import { sharedRedis } from "#src/platform/redis.ts";
 import { paidDailyPool, planEntitlementOf, planKeyPrefix, plansEnabled } from "./plans.ts";
-import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
+import type { AnalysisRateLimit } from "#src/platform/rate-limit.ts";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const FREE_DAILY_DEFAULT = 3;

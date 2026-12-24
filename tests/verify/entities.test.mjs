@@ -1,7 +1,7 @@
 import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createAliasMatcher, findRegistryAliases as find, getRegistryEntry } from "../../lib/verify/registry/index.ts";
+import { createAliasMatcher, findRegistryAliases as find, getRegistryEntry } from "#src/modules/sources/domain/registry/index.ts";
 
 function only(text, options) {
   const matches = find(text, options);
@@ -12,7 +12,7 @@ function only(text, options) {
 }
 
 // Synthetic challenge examples from the F0 review, plus mixed-country and mixed-script variants.
-test("F0 §2.1: foreign names never grant Uzbek attribution, even with UZ document context", () => {
+test("foreign names never grant Uzbek attribution, even with UZ document context", () => {
   const examples = [
     ["TR", "Turkiya Markaziy banki stavkani oshirdi"],
     ["KZ", "Qozogʻiston Markaziy banki stavkani oshirdi"],

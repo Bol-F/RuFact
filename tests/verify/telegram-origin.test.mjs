@@ -2,7 +2,7 @@ import "./helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { channelIdCandidate, linkedHandles, lookUpChannels, pinCandidate, reviewQueue } from "../../scripts/registry-review.mjs";
-import { assessTelegramSource, resolveTelegramOrigin } from "../../lib/verify/telegram-origin.ts";
+import { assessTelegramSource, resolveTelegramOrigin } from "#src/modules/sources/domain/telegram-origin.ts";
 import { compiled, reviewedDraft, today, healthClaim } from "./authority-fixtures.mjs";
 
 const mockPeer = -100000000001;

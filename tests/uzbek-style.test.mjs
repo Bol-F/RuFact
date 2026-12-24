@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { requestAnalysisAssessment } from "../lib/server/analysis-search.ts";
-import { DEFAULT_GEMINI_MODEL } from "../lib/server/gemini-review-core.ts";
-import { requestUzbekWarnings, UZBEK_SIGN_PHRASES, uzbekWarningPhrases } from "../lib/server/uzbek-style-core.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { requestUzbekWarnings, UZBEK_SIGN_PHRASES, uzbekWarningPhrases } from "#src/modules/verification/infrastructure/uzbek-wording.ts";
 
 // Deterministic fixtures only: fetch is replaced, so neither a provider nor the model server is contacted.
 process.env.ML_API_JWT_SECRET = "test-only-service-secret-with-at-least-32-bytes";

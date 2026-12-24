@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { INTERNATIONAL_PREFERRED_DOMAINS, UZBEK_PREFERRED_DOMAINS } from "@/lib/uzbek-domains";
+import { INTERNATIONAL_PREFERRED_DOMAINS, UZBEK_PREFERRED_DOMAINS } from "#src/modules/sources/domain/preferred-domains.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const translations = {

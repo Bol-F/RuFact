@@ -325,7 +325,7 @@ test("while only the count of the day fails, nobody gets in uncounted and a paye
   assert.equal(await pay(newPerson(), invoice("E".repeat(32), NOON + 900_000)), true);
 
   // On a server that cannot name the payer, nobody can be counted. That is no reason to refuse a payment.
-  const { limitRefusedPayments } = await loadFile("lib/server/rate-limit.ts");
+  const { limitRefusedPayments } = await loadFile("src/platform/rate-limit.ts");
   const { NODE_ENV, RATE_LIMIT_HASH_SECRET } = process.env;
   t.after(() => { Object.assign(process.env, { RATE_LIMIT_HASH_SECRET }); if (NODE_ENV === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = NODE_ENV; });
   process.env.NODE_ENV = "production";
@@ -380,7 +380,7 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   assert.equal(await cost(async () => assert.equal((await order()).status, 429)), 0);
 
   // This route is switched off, but its limits are ready.
-  const { rateLimitVerificationResult } = await loadFile("lib/server/rate-limit.ts");
+  const { rateLimitVerificationResult } = await loadFile("src/platform/rate-limit.ts");
   const again = () => rateLimitVerificationResult(new Request("https://site.example/api/v2/check/one", { headers: { "x-vercel-forwarded-for": address } }));
   assert.ok(await cost(() => Promise.all(times(1_000, again))) <= 200 * 4);
   assert.equal(await cost(async () => assert.equal((await again()).allowed, false)), 0);
@@ -528,7 +528,7 @@ test("one lost answer is an error only for those whom that question counted", as
 });
 
 test("a home with IPv6 is one visitor, however many addresses it has", async () => {
-  const { rateLimitIdentifier } = await import("../lib/server/rate-limit.ts");
+  const { rateLimitIdentifier } = await import("#src/platform/rate-limit.ts");
   const name = address => rateLimitIdentifier(new Request("https://site.example", { headers: { "x-vercel-forwarded-for": address } }));
   const home = await name("2001:db8:12:34::1");
   for (const same of ["2001:0DB8:0012:0034:0000:0000:0000:0001", "2001:db8:12:34:ffff:eeee:dddd:cccc", "2001:db8:12:34:1::"]) assert.equal(await name(same), home, same);

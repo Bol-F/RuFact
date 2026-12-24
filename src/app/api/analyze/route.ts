@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 
-import type { AnalysisResponse } from "@/lib/api";
-import { createMlServiceAuthorization } from "@/lib/server/ml-service-auth";
-import { rateLimitHeaders } from "@/lib/server/rate-limit";
-import { checkSources } from "@/lib/server/source-check";
-import { createAbortScope } from "@/lib/server/abort-scope";
-import { isAppLocale, type AppLocale } from "@/lib/i18n";
-import { resolveAnalysis } from "@/lib/server/analysis-routing";
-import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
-import { isSearchTopic, type SearchTopic } from "@/lib/search-topics";
+import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import { createMlServiceAuthorization } from "#src/modules/verification/infrastructure/ml-service-auth.ts";
+import { rateLimitHeaders } from "#src/platform/rate-limit.ts";
+import { checkSources } from "#src/modules/verification/server/source-check.ts";
+import { createAbortScope } from "#src/platform/http/abort-scope.ts";
+import { isAppLocale, type AppLocale } from "#src/shared/i18n/i18n.ts";
+import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
+import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
+import { isSearchTopic, type SearchTopic } from "#src/shared/search-topics.ts";
 import { withoutSession } from "#src/modules/account/server/session.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";

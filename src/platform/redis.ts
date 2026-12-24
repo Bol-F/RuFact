@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { redisCredentials } from "../../lib/server/rate-limit.ts";
+import { redisCredentials } from "./rate-limit.ts";
 
 const REQUEST_TIMEOUT_MS = 2_500;
 let client: Redis | undefined;

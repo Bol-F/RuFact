@@ -1,8 +1,8 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "../../../../lib/server/gemini-review.ts";
-import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "../../../../lib/server/rate-limit.ts";
+import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "#src/modules/verification/server/assessment.ts";
+import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "#src/platform/rate-limit.ts";
 import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
 import type { TelegramMessage, TelegramPaymentUpdate } from "../application/updates.ts";
 import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
@@ -18,8 +18,8 @@ import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, han
 import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "#src/modules/billing/server/plans.ts";
 import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
 import { isPlanPayload } from "#src/modules/billing/application/plan-service.ts";
-import { readBooleanFlag } from "../../../../lib/verify/flags.ts";
-import { tashkentDate } from "../../../../lib/verify/temporal.ts";
+import { readBooleanFlag } from "#src/modules/verification/domain/flags.ts";
+import { tashkentDate } from "#src/shared/dates.ts";
 
 /** Called only after the webhook authenticates the event and handles payment updates. */
 export function telegramForwardPolicy() {

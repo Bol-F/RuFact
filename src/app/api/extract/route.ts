@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { MAX_DOCUMENT_BYTES } from "#src/modules/documents/domain/document.ts";
-import { rateLimitHeaders } from "@/lib/server/rate-limit";
+import { rateLimitHeaders } from "#src/platform/rate-limit.ts";
 import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
