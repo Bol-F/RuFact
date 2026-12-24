@@ -15,7 +15,8 @@
 .privacy-text section > ul a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .privacy-text dl > div { grid-template-columns: 11rem minmax(0, 1fr); } }
 @media (min-width: 1024px) {
-  .privacy-page { grid-template-columns: 14rem minmax(0, 46rem); column-gap: 64px; }
+  /* The second column takes the rest, because the band across both is centred on the whole page. */
+  .privacy-page { grid-template-columns: 14rem minmax(0, 1fr); column-gap: 64px; }
   .privacy-page .page-band { grid-column: 1 / -1; }
   .privacy-page nav { position: sticky; top: 24px; align-self: start; }
   .privacy-page nav ul { display: grid; }

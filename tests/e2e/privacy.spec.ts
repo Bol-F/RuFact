@@ -23,3 +23,17 @@ test("the page about data opens from the footer and speaks every language", asyn
   await contents.last().click();
   await expect(sections.last()).toBeInViewport();
 });
+
+test("the band at the top reaches both edges of the window at every width", async ({ page }) => {
+  for (const width of [360, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/privacy");
+    const { left, right } = await page.locator(".page-band").evaluate(band => {
+      const box = band.getBoundingClientRect(), before = getComputedStyle(band, "::before");
+      const start = box.left + Number.parseFloat(before.left) + Number.parseFloat(before.marginLeft);
+      return { left: start, right: start + Number.parseFloat(before.width) };
+    });
+    expect(left, `left, ${width}`).toBeLessThanOrEqual(0);
+    expect(right, `right, ${width}`).toBeGreaterThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+  }
+});
