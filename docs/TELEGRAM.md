@@ -45,7 +45,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - `/uz`, `/ru`, `/en`: save the response language for 30 days. Initially the bot uses Telegram's supported language or Uzbek.
 - Send or forward a text message: check it against online sources. A forwarded message is checked even while AI chat is on, and chat stays on. "Today" and "yesterday" in it mean the day Telegram says the original was posted, not the day it was forwarded. A text that is only an official Central Bank rate is answered from the bank's table and uses none of the user's checks.
 - `/check your text`: explicit text check.
-- `/privacy`: explain third-party processing and temporary storage.
+- `/privacy`: explain third-party processing and temporary storage, with a link to the site's `/privacy`.
 - `/forget`: remove language preference, chat mode and conversation context.
 - `/donate` or **❤️ Support RuFact**: voluntary Stars support menu with **5 / 10 / 25** presets. `/donate 7` or another whole-number amount from **1 to 10,000 Stars** creates a one-time invoice only when explicitly enabled; this is an application safety cap. Chat/check mode and conversation history stay unchanged.
 - `/paysupport`: monitored payment-help/refund contact, available even after ordinary message quota is exhausted.
