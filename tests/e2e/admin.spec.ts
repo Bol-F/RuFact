@@ -257,7 +257,7 @@ test("signing out closes the panel on the server too, even for a copy of the coo
   await context.addCookies(adminCookies);
   await mockAccount(page, TEST_ADMIN_ID, true);
   await page.goto("/account");
-  await page.getByRole("button", { name: "Chiqish" }).click();
+  await page.getByRole("button", { name: "Chiqish", exact: true }).click();
   await expect.poll(async () => (await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
   expect((await context.request.get("/admin")).status()).toBe(404);
 

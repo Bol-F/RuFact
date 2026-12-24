@@ -82,6 +82,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
         // Loading the whole list again for each deleted item would use up the day's requests.
         const list = body.kind === "chat" ? "chats" : "checks";
         setHistory(now => now && { ...now, [list]: now[list].filter(item => item.id !== body.id) });
+        setFailed(false);
         return;
       } else if (!history) {
         // The day is used up, so the list cannot say it.
@@ -94,7 +95,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
 
   /** After signing in or out: nothing of the account before stays on the screen, even when the page cannot load again. */
   function startOver() {
-    setRefused(false); setConfirming(false); setHistoryDeleted(false); setOtherAccount(false);
+    setRefused(false); setConfirming(false); setHistoryDeleted(false); setOtherAccount(false); setUsedUp(null); setFailed(false);
     setHistory(null);
     load();
   }

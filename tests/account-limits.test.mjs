@@ -86,7 +86,7 @@ test("an ordinary visit costs a few commands and is answered in full", async t =
   assert.deepEqual([status.signedIn, status.current, status.limits.dailyChecks], [true, plan, PLANS.pro.dailyChecks]);
   database.commands.length = 0;
   await open("plan");
-  assert.deepEqual(database.commands.map(([command]) => command), ["MGET", "INCR", "GET"], "the plans page");
+  assert.deepEqual(database.commands.map(([command]) => command), ["MGET", "INCR", "MGET"], "the plans page");
 
   assert.equal((await (await open("history")).json()).id, account);
   assert.equal(await cost(() => open("history")), 5, "the history on the account page");
@@ -174,6 +174,11 @@ test("both pages go on working while the database is silent", async t => {
   assert.ok(network.mock.calls.every(call => /"mget"/u.test(call.arguments[1].body) && !/"(?:incr|get)"/u.test(call.arguments[1].body)));
   const table = await status.json();
   assert.deepEqual([table.plans.length, table.signedIn, table.current, table.currentKnown], [3, true, null, false]);
+  // Also when only the last question, the one about the plan, gets no answer.
+  network.mock.mockImplementation(async (url, init) => { if (init.body.includes("entitlement:")) throw new Error("no answer"); return database.fetch(url, init); });
+  const unknown = await (await open("plan")).json();
+  assert.deepEqual([unknown.plans.length, unknown.signedIn, unknown.current, unknown.currentKnown, unknown.limits], [3, true, null, false, null]);
+  network.mock.mockImplementation(async () => { throw new Error("no answer"); });
   // The account page shows its message and stays open, as before.
   assert.equal((await open("history")).status, 503);
   assert.equal((await change({ action: "enable" })).status, 503);

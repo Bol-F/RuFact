@@ -92,6 +92,7 @@ export function AccountRecords({ account: owner, keeper, botUsername, returned, 
       if (gone(answer)) return;
       if (!("view" in answer) || !answer.view.confirmed) { askToConfirm(); return; }
       setView(answer.view);
+      setFailed(null);
       setAsking(false);
     }
     then();
@@ -100,6 +101,7 @@ export function AccountRecords({ account: owner, keeper, botUsername, returned, 
   /** Nothing of the account stays on the screen. */
   function leave(deleted: boolean) {
     setView(null);
+    setFailed(null);
     onSignedOut(deleted);
   }
 
@@ -115,6 +117,7 @@ export function AccountRecords({ account: owner, keeper, botUsername, returned, 
     if (gone(answer, request.action === "delete")) return false;
     if ("view" in answer) {
       setView(answer.view);
+      setFailed(null);
       say({ text: done });
     } else if ("error" in answer && answer.error === "confirm") {
       // The ten minutes ran out on the open page, whatever the next answer says. Loaded again, it also shows shortened addresses.
@@ -184,7 +187,7 @@ export function AccountRecords({ account: owner, keeper, botUsername, returned, 
     if (failed !== "busy") return <p role="alert" className="account-error">{errorText(failed)}</p>;
     // The day is used up, perhaps by somebody with a copy of the cookie. Whoever confirms has requests that no copy can take.
     return (
-      <section className="account-panel" aria-labelledby="account-security">
+      <section key="security" className="account-panel" aria-labelledby="account-security">
         <h2 id="account-security" ref={safety} tabIndex={-1}>{copy.security}</h2>
         <p role="alert" className="record-message" data-failed>{safetyMessage?.failed ? safetyMessage.text : errorText(failed)}</p>
         {strangerNote}
@@ -206,7 +209,7 @@ export function AccountRecords({ account: owner, keeper, botUsername, returned, 
   return (
     <>
       {canAsk || account ? (
-        <section className="account-panel" aria-labelledby="account-records">
+        <section key="records" className="account-panel" aria-labelledby="account-records">
           <h2 id="account-records" ref={title} tabIndex={-1}>{canAsk && !account && !refused ? copy.question : copy.title}</h2>
           {note(message)}
           {/* Three states ask: never agreed, agreed to an older notice, agreed, but this browser has no mark (another one, or signed out since). */}
@@ -274,7 +277,7 @@ export function AccountRecords({ account: owner, keeper, botUsername, returned, 
         </section>
       ) : null}
 
-      <section className="account-panel" aria-labelledby="account-security">
+      <section key="security" className="account-panel" aria-labelledby="account-security">
         <h2 id="account-security" ref={safety} tabIndex={-1}>{copy.security}</h2>
         {note(safetyMessage)}
         {strangerNote}

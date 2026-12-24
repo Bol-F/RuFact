@@ -271,6 +271,20 @@ test("when only the account's own requests are used up, a confirmation still ope
   await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
   await expect(page.getByText(copy.confirmed)).toBeVisible();
   await expect(page.getByRole("button", { name: copy.deleteButton })).toBeVisible();
+  await expect(page.locator("#account-security")).toBeFocused();
+});
+
+test("signing out waits for a sign-in that is still under way", async ({ page, baseURL }) => {
+  const id = somebody();
+  await openAccount(page, id, baseURL!, 60);
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
+  await page.route("**/api/auth/telegram", async route => { await new Promise(resolve => setTimeout(resolve, 1_500)); await route.continue(); });
+  const asked = page.waitForRequest("**/api/auth/telegram"), out = page.waitForResponse("**/api/auth/logout");
+  await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
+  await asked;
+  await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
+  await out;
+  await expect.poll(() => signedInHere(page.context())).toBeNull();
 });
 
 test("data that came back for a confirmation signs nobody in by itself after signing out", async ({ page, baseURL }) => {
@@ -397,6 +411,12 @@ test("a deleted item leaves the list without loading the whole list again", asyn
   await items(texts.checks).first().getByRole("button", { name: texts.remove }).click();
   await expect(page.locator(".account-error")).toHaveText(texts.error);
   await expect(items(texts.checks).filter({ hasText: "Ikkinchi matn" })).toHaveCount(1);
+
+  // An older error does not stay beside a deletion that worked.
+  works = true;
+  await items(texts.checks).filter({ hasText: "Ikkinchi matn" }).getByRole("button", { name: texts.remove }).click();
+  await expect(items(texts.checks).filter({ hasText: "Ikkinchi matn" })).toHaveCount(0);
+  await expect(page.locator(".account-error")).toHaveCount(0);
 });
 
 test("a confirmation from another Telegram account is explained", async ({ page, baseURL }) => {
