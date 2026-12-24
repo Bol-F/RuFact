@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createEndedSessions } from "#src/modules/account/application/ended-sessions.ts";
+import { createEndedSessions, sessionKey } from "#src/modules/account/application/ended-sessions.ts";
 import { createSessionCheck } from "#src/modules/account/application/session-check.ts";
 import { createMemoryEndedSessionStore, createRedisEndedSessionStore } from "#src/modules/account/infrastructure/ended-session-store.ts";
 import { issueSession, newSession, readTicket } from "#src/modules/account/server/session.ts";
@@ -17,12 +17,12 @@ function sessionsAt(clock = { now: START }, store = createMemoryEndedSessionStor
 test("ending one sign-in ends every copy of its cookie and nothing else", async () => {
   const { clock, sessions, signIn } = sessionsAt();
   const phone = signIn(), computer = signIn(), other = signIn(8);
-  await sessions.end(phone.number);
+  await sessions.end(sessionKey(phone.number));
   assert.deepEqual(await Promise.all([phone, computer, other].map(sessions.isEnded)), [true, false, false]);
   // A cookie that was renewed while the sign-in was being ended is still the ended sign-in.
   clock.now += 48 * HOUR;
   assert.equal(await sessions.isEnded(readTicket(issueSession(phone, clock.now, secret), clock.now, secret)), true);
-  for (let count = 0; count < 500; count += 1) await sessions.end(signIn().number);
+  for (let count = 0; count < 500; count += 1) await sessions.end(sessionKey(signIn().number));
   assert.deepEqual(await Promise.all([phone, computer].map(sessions.isEnded)), [true, false], "however many follow, none comes back");
 });
 
@@ -42,7 +42,7 @@ test("ending the others keeps this browser and lets the person sign in again", a
   assert.equal(await sessions.isEnded(here), false);
   assert.equal(await sessions.endOthers(later), true);
   assert.deepEqual(await Promise.all([here, later, old].map(sessions.isEnded)), [true, false, true]);
-  await sessions.end(later.number);
+  await sessions.end(sessionKey(later.number));
   assert.equal(await sessions.endOthers(later), false, "a sign-in that was ended by itself has no say either");
 
   clock.now += 1_000;
@@ -64,7 +64,7 @@ test("an ordinary sign-out leaves nothing in the database that points to a perso
   const { clock, sessions, signIn } = sessionsAt({ now: START }, createRedisEndedSessionStore(redis, "site"));
   const ticket = signIn(777_123_456);
   assert.equal(await sessions.isEnded(ticket), false);
-  await sessions.end(ticket.number);
+  await sessions.end(sessionKey(ticket.number));
   assert.equal(await sessions.endOthers(ticket), true);
   await sessions.endAll(ticket.id);
   const [, one, every] = calls[0], year = 400 * 24 * 3600;
@@ -89,7 +89,7 @@ test("an ordinary sign-out leaves nothing in the database that points to a perso
 test("a route learns whether somebody is in, out, too fast, or cannot be known", async () => {
   const { sessions, signIn } = sessionsAt();
   const ticket = signIn(), ended = signIn();
-  await sessions.end(ended.number);
+  await sessions.end(sessionKey(ended.number));
   let asked = 0, allowed = true, database = { ...sessions, isEnded: found => { asked += 1; return sessions.isEnded(found); } };
   const limited = [];
   const { check, end } = createSessionCheck({ ended: () => database, allow: key => { limited.push(key); return allowed; } });
@@ -115,7 +115,7 @@ test("nobody can keep a person from signing out by using up the requests of a co
   const { sessions, signIn } = sessionsAt();
   const ticket = signIn();
   let stored = 0;
-  const { check, end } = createSessionCheck({ ended: () => ({ ...sessions, end: number => { stored += 1; return sessions.end(number); } }), allow: () => false });
+  const { check, end } = createSessionCheck({ ended: () => ({ ...sessions, end: session => { stored += 1; return sessions.end(session); } }), allow: () => false });
   assert.deepEqual(await check(ticket), { state: "busy" });
   assert.deepEqual([await end(ticket), await end(ticket), await end(ticket)], [true, true, true]);
   assert.equal(stored, 1, "repeating it costs no database command");

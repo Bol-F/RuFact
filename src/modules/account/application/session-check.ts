@@ -1,5 +1,5 @@
 import type { SessionTicket } from "../server/session.ts";
-import type { EndedSessions } from "./ended-sessions.ts";
+import { sessionKey, type EndedSessions } from "./ended-sessions.ts";
 
 /**
  * "in" is the only answer that lets anybody do something. "busy": too many requests with this sign-in. "silent": the
@@ -46,7 +46,7 @@ export function createSessionCheck({ ended, allow }: { ended: () => EndedSession
       try {
         const sessions = ended();
         if (!sessions) return false;
-        await sessions.end(ticket.number);
+        await sessions.end(sessionKey(ticket.number));
       } catch {
         return false;
       }
