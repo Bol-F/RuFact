@@ -7,8 +7,8 @@ import { sessionSecret } from "./session.ts";
 
 /**
  * How often one account may ask in a UTC day, and how much of that a single sign-in may use. All of it is far above what a
- * person does: the highest plan has 150 checks a day and each one is saved once; deleting all 25 kept items one by one
- * also loads the list 25 times; a visit begins at most twice an hour.
+ * person does: the highest plan has 150 checks a day and each one is saved once; 25 items can be
+ * deleted one by one; a visit begins at most twice an hour.
  *
  * Each kind is counted apart. The site saves and records by itself, and that must never keep a person from deleting. The
  * second number keeps one sign-in from using up the day of the others on the same server. For "sign-in" it says how often

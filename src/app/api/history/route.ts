@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isHistoryId, isHistoryKind } from "#src/modules/account/domain/history-payload.ts";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { NOT_SIGNED_IN_STATUS } from "#src/modules/account/application/session-check.ts";
-import { currentSession, endedSessions } from "#src/modules/account/server/current-session.ts";
+import { currentSession, endedSessions, signedTicket } from "#src/modules/account/server/current-session.ts";
 import { historyService } from "#src/modules/account/server/history.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { isAdmin } from "#src/modules/admin/server/admin.ts";
@@ -22,6 +22,8 @@ export async function GET(request: Request) {
   const session = endedSessions() ? await currentSession(cookies, "history-read") : { state: "out" as const };
   const nothing = { available: Boolean(service), signedIn: false, enabled: false, checks: [], chats: [] };
   if (session.state === "out") return json(nothing);
+  // The history can still be switched off then, and that button has to name its account. The id stands in the cookie itself.
+  if (session.state === "busy") return json({ error: "Too many requests", available: Boolean(service), id: signedTicket(cookies)?.id }, 429);
   if (session.state !== "in") return json({ error: "Sign-in unavailable" }, NOT_SIGNED_IN_STATUS[session.state]);
   const userId = session.ticket.id;
   try {

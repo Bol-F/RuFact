@@ -210,6 +210,24 @@ test("the plans page offers no plan below the active one, because the server ref
   }
 });
 
+test("while the server cannot say which plan somebody has, the table and the buttons stay and nobody reads that they have none", async ({ page }) => {
+  await page.route("**/api/plan", route => route.request().method() === "GET" ? route.fulfill({ json: {
+    enabled: true, durationDays: 30, free: FREE_LIMITS, plans: PLAN_IDS.map(id => ({ id, ...PLANS[id] })), signedIn: true, current: null, currentKnown: false, limits: null,
+  } }) : route.fulfill({ status: 409, json: { error: "higher" } }));
+  await page.goto("/plans");
+  await expect(page.getByTestId("plans-grid").getByRole("button")).toHaveCount(3);
+  for (const locale of ["uz", "ru", "en"] as const) {
+    if (locale !== "uz") await changeLanguage(page, locale);
+    await expect(page.getByText(plansCopy[locale].unknownCurrent)).toBeVisible();
+    await expect(page.getByText(plansCopy[locale].noCurrent)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: plansCopy[locale].logout })).toBeVisible();
+  }
+  await expect(page.getByText(plansCopy.en.loadError)).toHaveCount(0);
+  // The server still refuses a plan below the active one.
+  await page.getByRole("button", { name: /^Plus/u }).click();
+  await expect(page.getByRole("alert").filter({ hasText: plansCopy.en.errorHigher })).toBeVisible();
+});
+
 test("chat call to action is keyboard accessible and has an active state", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "Desktop keyboard interaction");
   const { issues, apiCalls } = collectIssues(page);

@@ -44,7 +44,7 @@ function start(t) {
     },
     async open(address, { server, headers, cookie = cookies[0] } = {}) {
       const { GET } = await loadRoute(address, server);
-      return GET(new Request(`https://site.example/api/${address}`, { headers: { cookie, ...headers } }));
+      return Object.assign(await GET(new Request(`https://site.example/api/${address}`, { headers: { cookie, ...headers } })), { fromPlans: address === "plan" });
     },
     async change(body, { address = "history", cookie = cookies[0], server } = {}) {
       const { POST } = await loadRoute(address, server);
@@ -55,10 +55,24 @@ function start(t) {
   };
 }
 const save = number => ({ action: "save", kind: "check", id: `aaaaaaaa-${number}`, data: "Toshkent — poytaxt" });
-/** How many answers of each status came back. */
+/**
+ * True when the limit answered instead of the database. The plans page then still gets its public table, which is the same for
+ * everybody, but nothing about the person: not even that there is no plan.
+ */
+async function refused(answer) {
+  if (!answer.fromPlans || answer.status !== 200) return answer.status === 429;
+  const { signedIn, current, currentKnown, limits, plans } = await answer.clone().json();
+  if (currentKnown) return false;
+  assert.deepEqual([signedIn, current, limits, plans.length], [true, null, null, 3]);
+  return true;
+}
+/** How many answers of each status came back. A refused look at the plans counts as 429, see above. */
 async function statuses(answers) {
   const found = {};
-  for (const { status } of await Promise.all(answers)) found[status] = (found[status] ?? 0) + 1;
+  for (const answer of await Promise.all(answers)) {
+    const status = await refused(answer) ? 429 : answer.status;
+    found[status] = (found[status] ?? 0) + 1;
+  }
   return found;
 }
 const times = (count, run) => Array.from({ length: count }, (_, index) => run(index));
@@ -88,7 +102,7 @@ test("the limits leave room for the busiest honest day", async t => {
   assert.equal((await change({ action: "enable" })).status, 200);
   const checks = PLANS.ultra.dailyChecks;
   assert.deepEqual(await statuses(times(checks, index => change(save(index)))), { 200: checks });
-  // The page loads the list again after each item that is deleted.
+  // Room also for a page that loads the list again after each item that is deleted, as it used to.
   assert.deepEqual(await statuses(times(kept, index => change({ action: "remove", kind: "check", id: save(index).id }))), { 200: kept });
   assert.deepEqual(await statuses(times(kept + 50, () => open("history"))), { 200: kept + 50 });
   assert.deepEqual(await statuses(times(50, () => open("plan"))), { 200: 50 });
@@ -107,20 +121,20 @@ for (const [name, address, limit, most] of [
     let answers;
     assert.ok(await cost(async () => { answers = await statuses(times(3_000, () => open(address, { cookie: flooding() }))); }) <= most, "all at once");
     assert.deepEqual(answers, { 200: limit, 429: 3_000 - limit });
-    assert.equal(await cost(async () => { for (let count = 0; count < 500; count += 1) assert.equal((await open(address, { cookie: flooding() })).status, 429); }), 0, "one after another");
+    assert.equal(await cost(async () => { for (let count = 0; count < 500; count += 1) assert.ok(await refused(await open(address, { cookie: flooding() }))); }), 0, "one after another");
 
     // Another server has not met the account yet: it asks once about the sign-in and once for the count, and remembers both.
-    assert.equal(await cost(async () => { for (let count = 0; count < 500; count += 1) assert.equal((await open(address, { server: "second", cookie: flooding() })).status, 429); }), 2);
+    assert.equal(await cost(async () => { for (let count = 0; count < 500; count += 1) assert.ok(await refused(await open(address, { server: "second", cookie: flooding() }))); }), 2);
     assert.ok(await cost(() => statuses(times(3_000, () => open(address, { server: "third", cookie: flooding() })))) <= 2 * limit, "even all at once");
 
     // Each address has its own count, so the rest of the account still works.
-    assert.equal((await open(address === "plan" ? "history" : "plan")).status, 200);
+    assert.deepEqual(await statuses([open(address === "plan" ? "history" : "plan")]), { 200: 1 });
     assert.equal((await change({ action: "enable" })).status, 200);
 
     t.mock.timers.setTime(Date.parse("2026-12-24T23:59:59.999Z"));
-    assert.equal((await open(address)).status, 429);
+    assert.ok(await refused(await open(address)));
     t.mock.timers.setTime(Date.parse("2026-12-25T00:00:00Z"));
-    assert.equal((await open(address)).status, 200, "a new day begins at midnight UTC");
+    assert.deepEqual(await statuses([open(address)]), { 200: 1 }, "a new day begins at midnight UTC");
   });
 }
 
@@ -145,7 +159,7 @@ test("a flood of the plans page leaves the paid checks alone", async t => {
   const plan = { plan: "ultra", expiresAt: NOON + DAY };
   database.data.set(`${PLANS_KEY}entitlement:${account}`, { value: JSON.stringify(plan), until: Infinity });
   await statuses(times(PLAN_READS + 1, () => open("plan", { cookie: flooding() })));
-  assert.equal((await open("plan")).status, 429);
+  assert.ok(await refused(await open("plan")));
   const { gateSourceCheck } = await import("#src/modules/billing/server/plan-gate.ts");
   const check = await gateSourceCheck({ userId: account, freeIdentifier: null, fallback: () => assert.fail("counted as a free check") });
   assert.deepEqual([check.allowed, check.paid, check.limit], [true, true, PLANS.ultra.dailyChecks]);
@@ -159,14 +173,13 @@ test("both pages go on working while the database is silent", async t => {
   // Nothing more is asked after that, or the visitor would wait again and again. The client itself repeats a lost command once.
   assert.ok(network.mock.calls.every(call => /"mget"/u.test(call.arguments[1].body) && !/"(?:incr|get)"/u.test(call.arguments[1].body)));
   const table = await status.json();
-  assert.deepEqual([table.plans.length, table.signedIn, table.current], [3, true, null]);
+  assert.deepEqual([table.plans.length, table.signedIn, table.current, table.currentKnown], [3, true, null, false]);
   // The account page shows its message and stays open, as before.
   assert.equal((await open("history")).status, 503);
   assert.equal((await change({ action: "enable" })).status, 503);
 
   network.mock.mockImplementation(database.fetch);
-  assert.equal((await open("plan")).status, 200);
-  assert.equal((await open("history")).status, 200);
+  assert.deepEqual(await statuses([open("plan"), open("history")]), { 200: 2 });
   assert.equal((await change({ action: "enable" })).status, 200);
 
   // Only the end of the counter fails: no reason to refuse anybody.
@@ -198,10 +211,10 @@ test("a refusal that arrives after midnight does not count for the new day", asy
   while (database.commands.at(-1)[0] !== "INCR") await new Promise(resolve => setImmediate(resolve));
   network.mock.mockImplementation(database.fetch);
   t.mock.timers.setTime(Date.parse("2026-12-25T00:00:00Z"));
-  assert.equal((await open("plan", { server: "fourth" })).status, 200);
+  assert.deepEqual(await statuses([open("plan", { server: "fourth" })]), { 200: 1 });
   answer();
-  assert.equal((await late).status, 429);
-  assert.equal((await open("plan", { server: "fourth" })).status, 200);
+  assert.ok(await refused(await late));
+  assert.deepEqual(await statuses([open("plan", { server: "fourth" })]), { 200: 1 });
 });
 
 test("another site cannot use up a visitor's day, and a visitor without an account costs nothing", async t => {
@@ -215,17 +228,15 @@ test("another site cannot use up a visitor's day, and a visitor without an accou
     }
   }), 0);
   for (const address of ["plan", "history", "account"]) {
-    assert.equal((await open(address, { headers: { "sec-fetch-site": "same-origin", accept: "*/*" } })).status, 200);
-    assert.equal((await open(address, { headers: { "sec-fetch-site": "none", accept: "text/html" } })).status, 200);
-    assert.equal((await open(address, { headers: { accept: "*/*" } })).status, 200, "our own page in an older browser");
+    assert.deepEqual(await statuses([open(address, { headers: { "sec-fetch-site": "same-origin", accept: "*/*" } })]), { 200: 1 });
+    assert.deepEqual(await statuses([open(address, { headers: { "sec-fetch-site": "none", accept: "text/html" } })]), { 200: 1 });
+    assert.deepEqual(await statuses([open(address, { headers: { accept: "*/*" } })]), { 200: 1 }, "our own page in an older browser");
   }
 });
 
 test("the counters name the account only by a keyed hash, one for each address, and end by themselves", async t => {
   const { account, database, open, change } = start(t);
-  for (const answer of [await open("plan"), await open("history"), await change({ action: "enable" }), await change({ action: "disable" })]) {
-    assert.equal(answer.status, 200);
-  }
+  assert.deepEqual(await statuses([await open("plan"), await open("history"), await change({ action: "enable" }), await change({ action: "disable" })]), { 200: 4 });
   const counters = database.commands.filter(([command]) => command === "INCR").map(([, key]) => key);
   assert.equal(counters.length, 4);
   assert.match(counters[0], /^site:requests:plan:[\w-]{43}:2026-12-24$/u);
@@ -284,6 +295,24 @@ test("whoever shares the cookie with a thief can still sign out, which ends the 
   assert.equal(await cost(async () => assert.equal((await (await open("history")).json()).signedIn, false)), 0);
   assert.equal((await (await open("history", { cookie, server: "after the sign-out" })).json()).signedIn, false);
   assert.equal((await (await open("history", { cookie: signIn(account, 0) })).json()).signedIn, true);
+});
+
+test("when the day is used up, the history can still be switched off and deleted by the account the page names", async t => {
+  const { account, cost, database, open, change, flooding } = start(t);
+  await change({ action: "enable" });
+  await change(save(1));
+  await statuses(times(3 * READS, () => open("history", { cookie: flooding() })));
+  let answer;
+  assert.equal(await cost(async () => { answer = await open("history"); }), 0);
+  assert.equal(answer.status, 429);
+  assert.deepEqual(await answer.json(), { error: "Too many requests", available: true, id: account });
+
+  const kept = () => [...database.data.keys()].filter(key => key.includes(":history:") && !key.endsWith(":avatars"));
+  assert.notDeepEqual(kept(), []);
+  assert.equal((await change({ action: "disable", account: account + 1 })).status, 409, "the page of somebody else");
+  assert.notDeepEqual(kept(), []);
+  assert.equal((await change({ action: "disable", account })).status, 200);
+  assert.deepEqual(kept().filter(key => key.includes(String(account))), []);
 });
 
 test("the account page knows who is signed in also while the site keeps no history", async t => {

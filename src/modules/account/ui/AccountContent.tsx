@@ -30,7 +30,9 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   const copy = accountCopy[locale];
   const [history, setHistory] = useState<CloudHistory | null>(null);
   const [failed, setFailed] = useState(false);
-  const [usedUp, setUsedUp] = useState(false);
+  /** The day's requests are used up, so there is no list. What works without it stays on the page. */
+  const [usedUp, setUsedUp] = useState<{ id?: number; available?: boolean } | null>(null);
+  const [historyDeleted, setHistoryDeleted] = useState(false);
   /** Loading again must not hide that a change was refused. */
   const [refused, setRefused] = useState(false);
   const [otherAccount, setOtherAccount] = useState(false);
@@ -44,7 +46,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
     const controller = new AbortController();
     fetch("/api/history", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
       .then(async response => {
-        setUsedUp(response.status === 429);
+        setUsedUp(response.status === 429 ? await response.json().catch(() => ({})) as { id?: number; available?: boolean } : null);
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json() as CloudHistory;
         setCloudHistoryFlag(next.enabled);
@@ -70,20 +72,34 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
     try { currentChat = sessionStorage.getItem(CHAT_ID_KEY); } catch { /* No tab chat. */ }
     if (body.action !== "remove" || body.id === currentChat) forgetTabChat();
     try {
-      const response = await send("/api/history", { ...body, account: history?.id });
+      const response = await send("/api/history", { ...body, account: history?.id ?? usedUp?.id });
       // Somebody else has signed in since this page was opened.
       if (response.status === 409) { reloadForOtherAccount(); return; }
       if (!response.ok) setRefused(true);
+      else if (body.action === "remove") {
+        // Loading the whole list again for each deleted item would use up the day's requests.
+        const list = body.kind === "chat" ? "chats" : "checks";
+        setHistory(now => now && { ...now, [list]: now[list].filter(item => item.id !== body.id) });
+        return;
+      } else if (!history) {
+        // The day is used up, so the list cannot say it.
+        setCloudHistoryFlag(false); setHistoryDeleted(true);
+      }
     } catch { setRefused(true); }
     setConfirming(false);
     load();
   }
 
-  async function logout() {
-    await signOutHere();
-    // Nothing of the account stays on the screen, even when the page cannot load again.
+  /** After signing in or out: nothing of the account before stays on the screen, even when the page cannot load again. */
+  function startOver() {
+    setRefused(false); setConfirming(false); setHistoryDeleted(false);
     setHistory(null);
     load();
+  }
+
+  async function logout() {
+    await signOutHere();
+    startOver();
   }
 
   async function copyText(id: string, text: string) {
@@ -99,6 +115,13 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       <Trash2 size={16} aria-hidden="true" />{copy.remove}
     </button>
   );
+  const turnOff = confirming ? (
+    <div role="alert">
+      <p>{copy.confirmOff}</p>
+      <button type="button" className="account-action focus-ring" onClick={() => void change({ action: "disable" })}>{copy.confirm}</button>
+      <button type="button" className="account-action focus-ring" onClick={() => setConfirming(false)}>{copy.cancel}</button>
+    </div>
+  ) : <button type="button" className="account-action focus-ring" onClick={() => setConfirming(true)}>{copy.turnOff}</button>;
 
   return (
     <div className="content-gutter account-page">
@@ -120,8 +143,9 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
         <section className="account-panel" aria-labelledby="account-used-up">
           <h2 id="account-used-up">{copy.usedUp}</h2>
           <p role="alert">{copy.usedUpText}</p>
+          {historyDeleted ? <p role="status">{copy.historyDeleted}</p> : usedUp.available && usedUp.id !== undefined ? turnOff : null}
           <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
-          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={startOver} onError={() => setRefused(true)} /> : null}
         </section>
       ) : null}
 
@@ -139,15 +163,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
           <section className="account-panel" aria-labelledby="account-settings">
             <h2 id="account-settings">{history.available ? copy.settings : copy.myAccount}</h2>
             {history.available ? <p>{history.enabled ? copy.onText : copy.offText}</p> : null}
-            {!history.available ? null : history.enabled ? (
-              confirming ? (
-                <div role="alert">
-                  <p>{copy.confirmOff}</p>
-                  <button type="button" className="account-action focus-ring" onClick={() => void change({ action: "disable" })}>{copy.confirm}</button>
-                  <button type="button" className="account-action focus-ring" onClick={() => setConfirming(false)}>{copy.cancel}</button>
-                </div>
-              ) : <button type="button" className="account-action focus-ring" onClick={() => setConfirming(true)}>{copy.turnOff}</button>
-            ) : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
+            {!history.available ? null : history.enabled ? turnOff : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
             <p>{copy.id} {history.id}</p>
             <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
           </section>

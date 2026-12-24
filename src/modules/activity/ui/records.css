@@ -17,6 +17,8 @@
 .record-browsers, .record-list { width: 100%; }
 .record-browsers li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; border-top: 1px solid var(--line); border-bottom: 0; }
 .record-browsers p, .record-list p { font-size: .9375rem; line-height: 1.5; }
+/* Where there is no room beside the text, the button stands under it and lines up with it. */
+.record-browsers .account-action { margin-left: -8px; }
 .record-own { margin-left: 10px; font-size: .8125rem; font-weight: 600; color: var(--supported); }
 
 .record-details { width: 100%; border-top: 1px solid var(--line); }
@@ -31,6 +33,4 @@
 .record-list time { min-width: 9.5rem; padding-top: 2px; font-variant-numeric: tabular-nums; }
 @media (max-width: 559px) {
   .record-list time { flex-basis: 100%; }
-  /* The button stands under the text there and lines up with it. */
-  .record-browsers .account-action { margin-left: -8px; }
 }

@@ -208,10 +208,17 @@ test("an old page leaves the mark of whoever signed in and agreed since then", a
   await expect(page.locator(".record-browsers li")).toHaveCount(1);
 });
 
-test("when the day is used up, the account page still signs out and lets a new sign-in in", async ({ page, baseURL }) => {
+test("when the day is used up, the account page still deletes the history, signs out and lets a new sign-in in", async ({ page, baseURL }) => {
   // Signing out ends the sign-in on the server too, so a mocked history would hide that. Here only the limit is made up.
-  await signedInAs(page.context(), somebody(), baseURL!, 60);
-  await page.route("**/api/history", route => route.fulfill({ status: 429, json: { error: "limit" } }));
+  const usedId = somebody();
+  await signedInAs(page.context(), usedId, baseURL!, 60);
+  const changes: unknown[] = [];
+  let deletes = 503;
+  await page.route("**/api/history", route => {
+    if (route.request().method() === "GET") return route.fulfill({ status: 429, json: { error: "limit", available: true, id: usedId } });
+    changes.push(route.request().postDataJSON());
+    return route.fulfill({ status: deletes, json: deletes === 200 ? { ok: true } : { error: "silent" } });
+  });
   await page.goto("/account");
   const texts = accountCopy.uz;
   await expect(page.getByRole("heading", { name: texts.usedUp })).toBeVisible();
@@ -220,21 +227,84 @@ test("when the day is used up, the account page still signs out and lets a new s
   await expect(page.locator(".header-signin", { hasText: "Telegram" }).last()).toBeVisible();
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
 
+  // Deleting asks first, says when it did not work, and says when it did: there is no list that could show it.
+  await page.evaluate(() => localStorage.setItem("rufact.cloud-history", "1"));
+  await page.getByRole("button", { name: texts.turnOff }).click();
+  await page.getByRole("button", { name: texts.cancel }).click();
+  await page.getByRole("button", { name: texts.turnOff }).click();
+  await expect(page.getByText(texts.confirmOff)).toBeVisible();
+  expect(changes).toEqual([]);
+  await page.getByRole("button", { name: texts.confirm }).click();
+  await expect(page.locator(".account-error")).toHaveText(texts.error);
+  await expect(page.getByText(texts.historyDeleted)).toHaveCount(0);
+  deletes = 200;
+  await page.getByRole("button", { name: texts.turnOff }).click();
+  await page.getByRole("button", { name: texts.confirm }).click();
+  await expect(page.getByRole("status").filter({ hasText: texts.historyDeleted })).toBeVisible();
+  await expect(page.locator(".account-error")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: texts.turnOff })).toHaveCount(0);
+  expect(changes).toEqual(Array(2).fill({ action: "disable", account: usedId }));
+  expect(await page.evaluate(() => localStorage.getItem("rufact.cloud-history"))).toBeNull();
+
   const signedOut = page.waitForResponse("**/api/auth/logout");
   await page.getByRole("button", { name: texts.logout }).click();
   expect((await signedOut).status()).toBe(200);
+  await expect(page.getByText(texts.historyDeleted)).toHaveCount(0);
   expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("rufact_session");
 
   // Coming back from the bot works here too.
   const id = somebody();
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|`));
   await page.unroute("**/api/history");
+  // A sign-in that is refused says so here as well.
+  await page.route("**/api/history", route => route.fulfill({ status: 429, json: { error: "limit", available: true, id } }));
+  await page.route("**/api/auth/telegram", route => route.fulfill({ status: 429, json: { error: "limit" } }));
+  await page.goto(`/account?${telegramReturn(id, "Zebuniso")}&n=one-time-code`);
+  await expect(page.locator(".account-error")).toHaveText(texts.error);
+  await expect(page.getByRole("heading", { name: texts.usedUp })).toBeVisible();
+  await page.unroute("**/api/auth/telegram");
+  await page.unroute("**/api/history");
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|`));
   let used = true;
   await page.route("**/api/history", route => route.fulfill(used ? { status: 429, json: { error: "limit" } } : { json: { available: true, signedIn: true, id, enabled: false, checks: [], chats: [] } }));
   page.on("response", response => { if (response.url().endsWith("/api/auth/telegram") && response.ok()) used = false; });
   await page.goto(`/account?${telegramReturn(id, "Zebuniso")}&n=one-time-code`);
   await expect(page.locator("#account-security")).toBeVisible();
   await expect(page.getByRole("heading", { name: texts.usedUp })).toHaveCount(0);
+});
+
+test("a deleted item leaves the list without loading the whole list again", async ({ page, baseURL }) => {
+  const id = somebody();
+  await signedInAs(page.context(), id, baseURL!);
+  let reads = 0, works = true;
+  const changes: unknown[] = [];
+  const at = Date.now();
+  await page.route("**/api/history", route => {
+    if (route.request().method() === "POST") { changes.push(route.request().postDataJSON()); return route.fulfill({ status: works ? 200 : 503, json: {} }); }
+    reads += 1;
+    return route.fulfill({ json: { available: true, signedIn: true, id, enabled: true, checks: ["Birinchi matn", "Ikkinchi matn"].map((text, index) => ({ id: `check-${index}`, at, text })),
+      chats: [{ id: "chat-0", at, turns: [{ question: "Savolim bor", answer: "Javob" }] }] } });
+  });
+  await page.goto("/account");
+  const texts = accountCopy.uz;
+  const items = (heading: string) => page.locator("section", { has: page.getByRole("heading", { name: heading }) }).getByRole("listitem");
+  await expect(items(texts.checks)).toHaveCount(2);
+  // The development server runs each effect twice.
+  const before = reads;
+  await items(texts.checks).first().getByRole("button", { name: texts.remove }).click();
+  await expect(items(texts.checks)).toHaveCount(1);
+  await expect(items(texts.checks)).toContainText("Ikkinchi matn");
+  await items(texts.chats).getByRole("button", { name: texts.remove }).click();
+  await expect(items(texts.chats)).toHaveCount(0);
+  await expect(items(texts.checks)).toHaveCount(1);
+  expect(changes).toEqual([{ action: "remove", kind: "check", id: "check-0", account: id }, { action: "remove", kind: "chat", id: "chat-0", account: id }]);
+  expect(reads).toBe(before);
+
+  // What was not deleted stays in the list.
+  works = false;
+  await items(texts.checks).first().getByRole("button", { name: texts.remove }).click();
+  await expect(page.locator(".account-error")).toHaveText(texts.error);
+  await expect(items(texts.checks).filter({ hasText: "Ikkinchi matn" })).toHaveCount(1);
 });
 
 test("a confirmation from another Telegram account is explained", async ({ page, baseURL }) => {

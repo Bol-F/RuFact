@@ -13,10 +13,10 @@ const headers = { "Cache-Control": "private, no-store" };
 export async function GET(request: Request) {
   if (isFromOtherSite(request)) return NextResponse.json({ error: "Запрос отклонён." }, { status: 403, headers });
   const session = await currentSession(request.headers.get("cookie"), "plan");
-  if (session.state === "busy") return NextResponse.json({ error: "Слишком много запросов." }, { status: 429, headers });
-  // The table needs no database. While nobody can say whether the sign-in still counts, only the person's own plan is left out.
+  // The table needs no database. When the day is used up, or nobody can say whether the sign-in still counts, only the
+  // person's own plan is left out, and the answer says so: no plan and an unknown plan are not the same.
+  const currentKnown = session.state === "in" || session.state === "out";
   const entitlement = session.state === "in" ? await planEntitlementOf(session.ticket.id) : null;
-  const limits = limitsFor(entitlement);
   return NextResponse.json({
     enabled: plansEnabled(),
     durationDays: PLAN_DURATION_DAYS,
@@ -24,7 +24,8 @@ export async function GET(request: Request) {
     plans: PLAN_IDS.map(id => ({ id, ...PLANS[id] })),
     signedIn: session.state !== "out",
     current: entitlement ? { plan: entitlement.plan, expiresAt: entitlement.expiresAt } : null,
-    limits,
+    currentKnown,
+    limits: currentKnown ? limitsFor(entitlement) : null,
   }, { headers });
 }
 
