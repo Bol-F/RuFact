@@ -5,11 +5,11 @@ import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/applic
 import { clearedSessionCookieHeader, isFreshSession, readCookie, type SessionTicket } from "#src/modules/account/server/session.ts";
 import { NO_STORE, ownJson, refuse } from "#src/platform/http/json-body.ts";
 import type { ActivityService } from "../application/activity-service.ts";
-import { ACCOUNT_DAYS, NOTICE_VERSION, visitedPage, type Person, type Visit } from "../domain/activity.ts";
+import { NOTICE_VERSION, visitedPage, type Person, type Visit } from "../domain/activity.ts";
 import type { AccountView } from "../domain/account-view.ts";
 import { readDevice } from "../domain/device.ts";
 import { partOfAddress, readPlace } from "../domain/place.ts";
-import { VISITS_COOKIE } from "../domain/visits-cookie.ts";
+import { VISITS_COOKIE, visitsCookieHeader as mark } from "../domain/visits-cookie.ts";
 
 export interface ActivityDependencies {
   session: (cookieHeader: string | null) => Promise<SignedIn>;
@@ -34,10 +34,6 @@ export interface AccountDependencies extends ActivityDependencies {
 }
 
 const MAX_BODY_BYTES = 1_000;
-
-/** Readable by the page on purpose: it only says that this browser may tell the server about a visit. */
-const mark = (on: boolean, secure: boolean) =>
-  `${VISITS_COOKIE}=${on ? NOTICE_VERSION : ""}; Path=/; Max-Age=${on ? ACCOUNT_DAYS * 86_400 : 0}; SameSite=Lax${secure ? "; Secure" : ""}`;
 
 function answer(body: unknown, cookies: (string | null)[] = []) {
   const response = Response.json(body, { headers: NO_STORE });

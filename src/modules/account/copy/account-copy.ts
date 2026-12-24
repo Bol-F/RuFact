@@ -6,7 +6,7 @@ export const accountCopy = {
     signInTitle: "Telegram orqali kiring", signInText: "Kirganingizdan keyin chat va tekshiruvlar tarixini yoqishingiz mumkin. Faqat Telegram identifikatori ishlatiladi va hisobingizga doimiy tasodifiy rasm beriladi.",
     settings: "Tarixni saqlash", onText: "Tarix yoqilgan. Har bir yozuv 30 kun saqlanadi; 30 kun foydalanilmasa, tarix o‘chadi. Matnlar Google Gemini va Tavily’ga yuborilishidan tashqari, shifrlangan holda RuFact serverida ham turadi.", offText: "Tarix o‘chirilgan: matn va suhbatlar saqlanmaydi. Yoqsangiz, keyingi tekshiruv va suhbatlar 30 kun saqlanadi.",
     turnOn: "Tarixni yoqish", turnOff: "O‘chirish va tarixni yo‘q qilish", confirmOff: "Barcha saqlangan yozuvlar o‘chiriladi. Davom etilsinmi?", confirm: "Ha, o‘chirilsin", cancel: "Bekor qilish", logout: "Chiqish",
-    checks: "Tekshirilgan matnlar", chats: "Suhbatlar", empty: "Hozircha yozuv yo‘q.", copy: "Nusxalash", copied: "Nusxalandi", open: "Suhbatni davom ettirish", remove: "O‘chirish",
+    checks: "Tekshirilgan matnlar", chats: "Suhbatlar", empty: "Hozircha yozuv yo‘q.", copy: "Nusxalash", copied: "Nusxalandi", deleted: "Hisob o‘chirildi, hamma joyda hisobdan chiqildi.", open: "Suhbatni davom ettirish", remove: "O‘chirish",
     id: "Telegram identifikatoringiz:", admin: "Boshqaruv paneli", adminText: "Bayram bezaklari shu yerda boshqariladi.", adminOpen: "Panelni ochish",
   },
   ru: {
@@ -16,7 +16,7 @@ export const accountCopy = {
     signInTitle: "Войдите через Telegram", signInText: "После входа можно включить историю чата и проверок. Используется только ваш идентификатор Telegram; аккаунту выдаётся постоянный случайный аватар.",
     settings: "Сохранение истории", onText: "История включена. Каждая запись хранится 30 дней; если 30 дней ничего не сохранять, история выключится. Тексты не только отправляются в Google Gemini и Tavily, но и лежат в зашифрованном виде на сервере RuFact.", offText: "История выключена, тексты и чаты не сохраняются. Если включить, следующие проверки и разговоры будут храниться 30 дней.",
     turnOn: "Включить историю", turnOff: "Выключить и удалить историю", confirmOff: "Все сохранённые записи будут удалены. Продолжить?", confirm: "Да, удалить", cancel: "Отмена", logout: "Выйти",
-    checks: "Проверенные тексты", chats: "Разговоры", empty: "Пока записей нет.", copy: "Копировать", copied: "Скопировано", open: "Продолжить разговор", remove: "Удалить",
+    checks: "Проверенные тексты", chats: "Разговоры", empty: "Пока записей нет.", copy: "Копировать", copied: "Скопировано", deleted: "Аккаунт удалён, вход завершён во всех браузерах.", open: "Продолжить разговор", remove: "Удалить",
     id: "Ваш идентификатор Telegram:", admin: "Панель управления", adminText: "Здесь настраивается праздничное оформление сайта.", adminOpen: "Открыть панель",
   },
   en: {
@@ -26,7 +26,7 @@ export const accountCopy = {
     signInTitle: "Sign in with Telegram", signInText: "After signing in you can switch on chat and check history. Only your Telegram id is used, and your account gets a permanent random avatar.",
     settings: "Saving history", onText: "History is on. Each item is kept for 30 days; after 30 days without a save, history switches off. Texts are not only sent to Google Gemini and Tavily but also stored encrypted on the RuFact server.", offText: "History is off and no texts or chats are saved. Switch it on to keep your next checks and chats for 30 days.",
     turnOn: "Switch history on", turnOff: "Switch off and delete history", confirmOff: "Every saved item will be deleted. Continue?", confirm: "Yes, delete", cancel: "Cancel", logout: "Sign out",
-    checks: "Checked texts", chats: "Conversations", empty: "Nothing saved yet.", copy: "Copy", copied: "Copied", open: "Continue conversation", remove: "Delete",
+    checks: "Checked texts", chats: "Conversations", empty: "Nothing saved yet.", copy: "Copy", copied: "Copied", deleted: "Your account is deleted and you are signed out everywhere.", open: "Continue conversation", remove: "Delete",
     id: "Your Telegram id:", admin: "Admin panel", adminText: "Holiday decorations are managed here.", adminOpen: "Open the panel",
   },
 };

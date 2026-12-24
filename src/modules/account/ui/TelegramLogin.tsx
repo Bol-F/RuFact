@@ -3,7 +3,7 @@
 import { Send } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { forgetTabChat } from "../client/history-cloud.ts";
-import { markSignInStarted, takeSignInStarted } from "../client/sign-in-start.ts";
+import { markSignInStarted, signInPurpose, takeSignInStarted, type SignInPurpose } from "../client/sign-in-start.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const FIELDS = ["id", "first_name", "last_name", "username", "photo_url", "auth_date", "hash"];
@@ -13,7 +13,8 @@ const copy = {
   en: { last: "One last step: press the button to finish signing in.", open: "Sign in with the Telegram app", steps: "In the bot, press Start, then “Sign in to RuFact”. No phone number or code is needed.", confirm: (name: string) => `Sign in as ${name}` },
 };
 
-export type TelegramReturn = { data: Record<string, string>; own: boolean } | null;
+/** `own`: this very browser started it. `purpose` is known only then. */
+export type TelegramReturn = { data: Record<string, string>; own: boolean; purpose: SignInPurpose } | null;
 
 /**
  * Reads the data the bot's button brought back and removes it from the address bar at once. Call it from a
@@ -28,7 +29,10 @@ export function useTelegramReturn() {
       const data = Object.fromEntries(FIELDS.flatMap(field => params.has(field) ? [[field, params.get(field)!]] : []));
       window.history.replaceState(null, "", window.location.pathname);
       // "n" is this browser's one-time code; it is not part of what Telegram signed.
-      if (data.id) setReturned({ data, own: takeSignInStarted(window.localStorage, params.get("n"), Date.now()) });
+      if (!data.id) return;
+      const purpose = signInPurpose(window.localStorage);
+      const own = takeSignInStarted(window.localStorage, params.get("n"), Date.now());
+      setReturned({ data, own, purpose: own ? purpose : "" });
     });
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -39,8 +43,9 @@ export function useTelegramReturn() {
  * Sign-in through the bot: its `login_url` button brings the person back with data signed by Telegram. It is used at
  * once when this browser started the sign-in; otherwise the account is shown for confirmation first.
  */
-export function TelegramLogin({ botUsername, returned = null, onUsed, onSignedIn, onError }: {
+export function TelegramLogin({ botUsername, purpose, returned = null, onUsed, onSignedIn, onError }: {
   botUsername: string;
+  purpose?: SignInPurpose;
   returned?: TelegramReturn;
   onUsed?: () => void;
   onSignedIn: () => void;
@@ -81,7 +86,7 @@ export function TelegramLogin({ botUsername, returned = null, onUsed, onSignedIn
       <a className="header-signin focus-ring" href={`https://t.me/${botUsername}?start=login`} target="_blank" rel="noopener noreferrer"
         onClick={event => {
           const code = crypto.randomUUID();
-          markSignInStarted(window.localStorage, code, Date.now());
+          markSignInStarted(window.localStorage, code, Date.now(), purpose);
           event.currentTarget.href = `https://t.me/${botUsername}?start=login_${code}`;
         }}>
         <Send size={17} aria-hidden="true" />{copy[locale].open}

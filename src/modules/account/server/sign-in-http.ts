@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
+import { VISITS_COOKIE, visitsCookieHeader } from "#src/modules/activity/domain/visits-cookie.ts";
 import { plainName } from "#src/shared/plain-name.ts";
 import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHeader, telegramSession, verifyTelegramLogin, type SessionTicket } from "./session.ts";
 
@@ -65,9 +66,12 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   if (before && before.number !== ticket.number) await deps.replaced(before).catch(() => undefined);
 
   const adminCookie = await deps.adminCookie(userId, login.hash);
+  // Each person agrees to records for themselves. A mark that somebody else left in this browser must not speak for them.
+  const staleMark = readCookie(request.headers.get("cookie"), VISITS_COOKIE) !== null && before?.id !== userId;
   const response = Response.json({ ok: true }, { headers });
   response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(ticket, now, secret), deps.secure));
   if (adminCookie) response.headers.append("Set-Cookie", adminCookie);
+  if (staleMark) response.headers.append("Set-Cookie", visitsCookieHeader(false, deps.secure));
   const name = plainName(login.first_name, 64), username = plainName(login.username, 32);
   deps.signedIn(ticket, { id: userId, ...(name && { name }), ...(username && { username }) });
   return response;

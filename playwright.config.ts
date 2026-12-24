@@ -24,6 +24,9 @@ const testServiceEnvironment = {
   TELEGRAM_BOT_USERNAME: "rufact_playwright_bot",
   SESSION_SECRET: TEST_SESSION_SECRET,
   ADMIN_TELEGRAM_IDS: String(TEST_ADMIN_ID),
+  PRIVACY_OPERATOR: "Test Operator",
+  PRIVACY_CONTACT: "privacy@rufact.example",
+  PRIVACY_DATABASE_COUNTRY: "DE",
   TELEGRAM_WEBHOOK_SECRET: "playwright-telegram-webhook-secret-at-least-32-chars",
   ML_API_JWT_SECRET: "playwright-only-service-secret-with-at-least-32-bytes",
   RATE_LIMIT_HASH_SECRET:

@@ -16,9 +16,10 @@ export function telegramReturn(id: number, name: string) {
   return new URLSearchParams({ ...fields, hash: createHmac("sha256", key).update(signed).digest("hex") });
 }
 
-/** The ordinary 400-day sign-in, without the panel's own. */
-export async function signedInAs(context: BrowserContext, id: number, baseURL: string) {
-  await context.addCookies([{ name: SESSION_COOKIE, value: issueSession(newSession(id, Date.now()), Date.now(), TEST_SESSION_SECRET), url: baseURL, httpOnly: true, sameSite: "Lax" }]);
+/** The ordinary 400-day sign-in, without the panel's own. Telegram confirmed it `minutesAgo`. */
+export async function signedInAs(context: BrowserContext, id: number, baseURL: string, minutesAgo = 0) {
+  const ticket = { ...newSession(id, Date.now()), started: Date.now() - minutesAgo * 60_000 };
+  await context.addCookies([{ name: SESSION_COOKIE, value: issueSession(ticket, Date.now(), TEST_SESSION_SECRET), url: baseURL, httpOnly: true, sameSite: "Lax" }]);
 }
 
 /** The test server runs without a database, so the account page needs its answer from here. */

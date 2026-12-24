@@ -179,6 +179,14 @@ test("a sign-in that counts is told with the name that Telegram signed, and a re
   assert.equal(told.length, 2);
 });
 
+test("a mark for recording visits stays with the person who agreed, not with the browser", async () => {
+  const cookies = async (...before) => (await signIn(loginOf(42), { headers: { cookie: before.join("; ") } })).headers.getSetCookie().map(value => value.split(";")[0]);
+  const as = id => `rufact_session=${issueSession(newSession(id, NOW), NOW, secret)}`;
+  assert.equal((await cookies(as(42), "rufact_visits=1")).length, 1, "confirming again keeps it");
+  for (const before of [[as(43), "rufact_visits=1"], ["rufact_visits=1"], ["rufact_session=made-up", "rufact_visits=1"]]) assert.deepEqual((await cookies(...before)).slice(1), ["rufact_visits="]);
+  assert.equal((await cookies(as(43))).length, 1);
+});
+
 test("a refused sign-in sets no cookie and never asks about the admin", async () => {
   const large = JSON.stringify({ ...loginOf(42), first_name: "A".repeat(4_000) });
   const undeclared = () => new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode(large)); controller.close(); } });
@@ -228,14 +236,19 @@ test("nobody can use up the sign-ins of others", async t => {
 });
 
 test("sign-in completes by itself only with this browser's own code, once and in time", async () => {
-  const { markSignInStarted, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
+  const { markSignInStarted, signInPurpose, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   assert.equal(takeSignInStarted(storage, "mine", 1_000), false);
   markSignInStarted(storage, "mine", 1_000);
   assert.equal(takeSignInStarted(storage, null, 2_000), false);
   assert.equal(takeSignInStarted(storage, "somebody-else", 2_000), false);
+  assert.equal(signInPurpose(storage), "");
   assert.equal(takeSignInStarted(storage, "mine", 2_000), true);
+  markSignInStarted(storage, "again", 2_000, "confirm");
+  assert.equal(signInPurpose(storage), "confirm");
+  assert.equal(takeSignInStarted(storage, "again", 2_000), true);
+  assert.equal(signInPurpose(storage), "");
   assert.equal(takeSignInStarted(storage, "mine", 2_000), false);
   markSignInStarted(storage, "mine", 1_000);
   assert.equal(takeSignInStarted(storage, "mine", 1_001 + SIGN_IN_WINDOW_MS), false);

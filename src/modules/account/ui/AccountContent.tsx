@@ -7,6 +7,8 @@ import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "#src/module
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "../client/history-cloud.ts";
 import type { CloudHistory, HistoryKind } from "../domain/history-payload.ts";
 import { localeTags } from "@/lib/i18n";
+import type { Keeper } from "#src/modules/activity/copy/activity-copy.ts";
+import { AccountRecords } from "#src/modules/activity/ui/AccountRecords.tsx";
 import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin.tsx";
@@ -22,7 +24,7 @@ function send(path: string, body: unknown) {
   });
 }
 
-export function AccountContent({ botUsername }: { botUsername: string | null }) {
+export function AccountContent({ botUsername, keeper }: { botUsername: string | null; keeper: Keeper | null }) {
   const { locale } = useLanguage();
   const copy = accountCopy[locale];
   const [history, setHistory] = useState<CloudHistory | null>(null);
@@ -30,6 +32,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
   const [copied, setCopied] = useState("");
   const [reload, setReload] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const load = useCallback(() => setReload(value => value + 1), []);
 
   useEffect(() => {
@@ -50,7 +53,8 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
 
   const needsSignIn = Boolean(history?.available && !history.signedIn);
   // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account is used here.
-  const panelReturn = history?.admin && returned?.data.id === String(history.id) ? returned : null;
+  const sameAccount = history?.signedIn && returned?.data.id === String(history.id) ? returned : null;
+  const panelReturn = history?.admin && sameAccount?.purpose !== "confirm" ? sameAccount : null;
 
   async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
     // Turns written before consent, or just deleted, must not be uploaded by the next message.
@@ -94,6 +98,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         <p>{copy.intro}</p>
       </div>
       {failed ? <p role="alert" className="account-error">{copy.error}</p> : null}
+      {deleted ? <p role="status" className="account-panel">{copy.deleted}</p> : null}
       {!history && !failed ? <p role="status">{copy.loading}</p> : null}
       {history && !history.available ? <p role="status" className="account-note">{copy.unavailable}</p> : null}
 
@@ -132,6 +137,9 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
                 : <a className="account-primary focus-ring inline-flex items-center" href="/admin">{copy.adminOpen}</a>}
             </section>
           ) : null}
+
+          <AccountRecords key={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : sameAccount} onReturnUsed={forgetReturned}
+            onSignedOut={gone => { setDeleted(gone); void logout(); }} />
 
           {history.enabled ? (
             <>
