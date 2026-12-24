@@ -12,7 +12,7 @@ function memoryStore() {
     read: async key => Object.fromEntries(data.get(key) ?? []),
     enable: async key => { if (!data.has(key)) data.set(key, new Map()); data.get(key).set("on", "1"); return true; },
     save: async (key, field, value) => { if (!data.get(key)?.has("on")) return false; data.get(key).set(field, value); return true; },
-    remove: async (key, field) => { data.get(key)?.delete(field); },
+    remove: async (key, ...fields) => { for (const field of fields) data.get(key)?.delete(field); },
     disable: async key => { data.delete(key); },
     allow: async () => true,
     avatar: async (key, candidates) => {
@@ -55,13 +55,16 @@ test("a value moved to another user or field does not decrypt", async () => {
   assert.deepEqual((await service.list(8)).checks, []);
 });
 
-test("expired items are not returned", async () => {
+test("expired items are not returned, and looking at the history removes them for good", async () => {
   let time = 1_000;
-  const service = createHistoryService({ store: memoryStore(), secret, now: () => time });
+  const store = memoryStore();
+  const service = createHistoryService({ store, secret, now: () => time });
   await service.enable(7);
   await service.save(7, "check", id, "old");
   time += HISTORY_RETENTION_SECONDS * 1000 + 1;
-  assert.deepEqual((await service.list(7)).checks, []);
+  await service.save(7, "check", "bbbbbbbb-2222", "new");
+  assert.deepEqual((await service.list(7)).checks.map(item => item.text), ["new"]);
+  assert.deepEqual([...store.data.values()].flatMap(fields => [...fields.keys()]), ["on", "check:bbbbbbbb-2222"]);
 });
 
 test("invalid items are refused and long chats are trimmed from the oldest turn", async () => {

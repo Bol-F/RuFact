@@ -16,11 +16,13 @@ redis.call('EXPIRE', KEYS[1], ttl)
 return 1
 `;
 
-// One atomic script, so a save can never bring back history that was just switched off.
-export const HISTORY_SAVE_SCRIPT = `-- rufact-history-save-v1
+// One atomic script, so a save can never bring back history that was just switched off. Every item carries its own end:
+// without it, the items of somebody who stops saving would stay until the whole history expires.
+export const HISTORY_SAVE_SCRIPT = `-- rufact-history-save-v2
 if redis.call('HEXISTS', KEYS[1], 'on') == 0 then return 0 end
 redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
 local max, now, ttl = tonumber(ARGV[3]), tonumber(ARGV[4]), tonumber(ARGV[5])
+redis.pcall('HPEXPIRE', KEYS[1], ttl * 1000, 'FIELDS', 1, ARGV[1])
 local kind = string.match(ARGV[1], '^(%a+):')
 local all = redis.call('HGETALL', KEYS[1])
 local same = {}
@@ -72,7 +74,7 @@ export function createRedisHistoryStore(redis: Redis, prefix: string): HistorySt
     async save(key, field, value, max, now) {
       return Number(await redis.eval(HISTORY_SAVE_SCRIPT, [name(key), users], [field, value, max, now, HISTORY_RETENTION_SECONDS, key])) === 1;
     },
-    async remove(key, field) { await redis.hdel(name(key), field); },
+    async remove(key, ...fields) { await redis.hdel(name(key), ...fields); },
     async disable(key) {
       await redis.del(name(key));
       await redis.zrem(users, key);

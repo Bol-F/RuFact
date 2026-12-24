@@ -1,4 +1,5 @@
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
+import { createSealer } from "#src/platform/sealing.ts";
 import {
   HISTORY_MAX, HISTORY_RETENTION_SECONDS, historyPayload, isHistoryId,
   type CloudChat, type CloudCheck, type HistoryKind,
@@ -13,7 +14,7 @@ export interface HistoryStore {
   enable(key: string, now: number): Promise<boolean>;
   /** Writes only while consent is present, then drops expired and surplus items of that kind. */
   save(key: string, field: string, value: string, max: number, now: number): Promise<boolean>;
-  remove(key: string, field: string): Promise<void>;
+  remove(key: string, ...fields: string[]): Promise<void>;
   disable(key: string): Promise<void>;
   /** The user's avatar; a new user gets the first candidate nobody else has, for good. Null when all are taken. */
   avatar(key: string, candidates: string[]): Promise<string | null>;
@@ -22,24 +23,8 @@ export interface HistoryStore {
 }
 
 export function createHistoryService({ store, secret, now }: { store: HistoryStore; secret: string; now: () => number }) {
-  const encryptionKey = Buffer.from(hkdfSync("sha256", secret, "", "rufact-history-v1", 32));
+  const { seal, open } = createSealer(secret, "rufact-history-v1");
   const userKey = (userId: number) => createHmac("sha256", secret).update(`history-user:${userId}`).digest("base64url");
-
-  function seal(plain: string, context: string) {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv).setAAD(Buffer.from(context));
-    const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
-    return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64");
-  }
-
-  function open(sealed: string, context: string): string | null {
-    try {
-      const data = Buffer.from(sealed, "base64");
-      const decipher = createDecipheriv("aes-256-gcm", encryptionKey, data.subarray(0, 12), { authTagLength: 16 })
-        .setAAD(Buffer.from(context)).setAuthTag(data.subarray(12, 28));
-      return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString("utf8");
-    } catch { return null; }
-  }
 
   return {
     allow: (userId: number) => store.allow(userKey(userId)),
@@ -50,11 +35,13 @@ export function createHistoryService({ store, secret, now }: { store: HistorySto
       const checks: CloudCheck[] = [];
       const chats: CloudChat[] = [];
       const enabled = fields.on !== undefined;
+      const expired: string[] = [];
       if (enabled) for (const [field, value] of Object.entries(fields)) {
         const match = /^(check|chat):([A-Za-z0-9-]{8,64})$/u.exec(field);
         const separator = value.indexOf("|");
         const at = Number(value.slice(0, separator));
-        if (!match || separator < 1 || !(at > now() - HISTORY_RETENTION_SECONDS * 1000)) continue;
+        if (!match || separator < 1) continue;
+        if (!(at > now() - HISTORY_RETENTION_SECONDS * 1000)) { expired.push(field); continue; }
         const plain = open(value.slice(separator + 1), `${key}:${field}`);
         if (plain === null) continue;
         if (match[1] === "check") checks.push({ id: match[2], at, text: plain });
@@ -63,6 +50,8 @@ export function createHistoryService({ store, secret, now }: { store: HistorySto
           if (turns.length) chats.push({ id: match[2], at, turns });
         }
       }
+      // Items end by themselves. Only those saved before each item had its own end can still be here.
+      if (expired.length) await store.remove(key, ...expired);
       const newest = (a: { at: number }, b: { at: number }) => b.at - a.at;
       return { enabled, checks: checks.sort(newest), chats: chats.sort(newest) };
     },
