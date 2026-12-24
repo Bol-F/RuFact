@@ -101,16 +101,45 @@ test("a forwarded post with links, emoji, a quote and a message it replies to is
   assert.equal(answers.length, 1);
 });
 
+test("a forwarded post from the rich text editor is checked whole, with its day", async t => {
+  const { deliver, update, answers, prompts } = start(t);
+  const opening = cyrillic(2_400, "ОхириБир"), quoted = cyrillic(2_400, "ОхириИкки");
+  const post = end => message({ ...forwarded, rich_message: { blocks: [
+    { type: "heading", size: 1, text: "Тошкент ҳақида" },
+    { type: "photo", photo: [{ file_id: "x", width: 1, height: 1 }], caption: { text: "Сурат", credit: name } },
+    { type: "paragraph", text: [opening.slice(0, 1_000), { type: "bold", text: opening.slice(1_000, 1_100) }, { type: "url", text: opening.slice(1_100), url: "https://example.uz/uz/news" }] },
+    { type: "expandable_blockquote", blocks: [{ type: "paragraph", text: quoted }], text: quoted },
+    { type: "list", items: [{ label: "1.", type: "1", value: 1, blocks: [{ type: "paragraph", text: "Биринчи" }] }, { label: "2.", type: "1", value: 2, blocks: [{ type: "paragraph", text: "Иккинчи" }] }] },
+    { type: "footer", text: end },
+  ] } });
+  const text = end => ["Тошкент ҳақида", "Сурат", name, opening, quoted, "1. Биринчи", "2. Иккинчи", end].join("\n");
+  const rest = 5_000 - text("").length, longest = cyrillic(rest);
+  assert.equal(text(longest).length, 5_000, "as long as a check takes");
+  assert.equal((await deliver(update(post(longest)))).status, 200);
+  const inPrompt = JSON.stringify(text(longest)).slice(1, -1);
+  assert.ok(prompts.some(prompt => prompt.includes(inPrompt) && prompt.includes("2026-12-20")), "every word in its order, and the day the channel published it");
+  assert.equal(answers.length, 1);
+  assert.ok(!answers[0].includes("5000"), "it is not called too long");
+  // One letter more.
+  prompts.length = 0;
+  assert.equal((await deliver(update(post(cyrillic(rest + 1))))).status, 200);
+  assert.equal(answers[1].replace(/<\/?b>/gu, ""), botCopy.ru.tooLong);
+  assert.equal(prompts.length, 0);
+});
+
 test("what Telegram allows and a check does not take gets an answer instead of silence", async t => {
   const { deliver, update, answers, prompts } = start(t);
   const plainAnswer = () => answers.pop().replace(/<\/?b>/gu, "");
   // Telegram Premium: 8,192 letters in a message.
   assert.equal((await deliver(update(message({ text: cyrillic(8_192), entities, ...forwarded })))).status, 200);
   assert.equal(plainAnswer(), botCopy.ru.tooLong);
-  // Its rich text editor: 32,768 letters. The bot does not read these yet.
+  // Its rich text editor: 32,768 letters.
   const article = update(message({ rich_message: { blocks: Array.from({ length: 64 }, () => ({ type: "paragraph", text: cyrillic(512) })) }, ...forwarded }));
   assert.ok(Buffer.byteLength(article) > 8 * OLD_LIMIT);
   assert.equal((await deliver(article)).status, 200);
+  assert.equal(plainAnswer(), botCopy.ru.tooLong);
+  // Nothing in it but a photo.
+  assert.equal((await deliver(update(message({ rich_message: { blocks: [{ type: "photo", photo: [{ file_id: "x", width: 1, height: 1 }] }] }, ...forwarded })))).status, 200);
   assert.equal(plainAnswer(), botCopy.ru.unsupported);
   // The largest update that Telegram's server keeps.
   const largest = update({ ...message({ text: "/privacy" }), padding: "" });

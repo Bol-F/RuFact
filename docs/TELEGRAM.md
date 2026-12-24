@@ -51,7 +51,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - `/paysupport`: monitored payment-help/refund contact, available even after ordinary message quota is exhausted.
 - `/terms`: voluntary support, receipt-retention and payment-confirmation notice.
 
-Maximum input: 5000 characters. A longer text, which Telegram Premium allows, gets the answer that it is too long. The text of Telegram's rich text editor (`rich_message`) is not read yet: the bot asks for an ordinary text message. Captions are analyzed as text; images, voice, and document contents are not extracted by the bot. Each reply links to the website for file uploads. Private chats only; group, bot and unsupported updates are acknowledged without checking content.
+Maximum input: 5000 characters. A longer text, which Telegram Premium allows, gets the answer that it is too long. A message from Telegram's rich text editor (`rich_message`) has blocks instead of `text`. The bot reads them in order as plain text, one line for each paragraph, list item or table row ([rich-message.ts](../src/modules/telegram/application/rich-message.ts)); it leaves out rows of buttons, media and blocks it does not know. Captions are analyzed as text; images, voice, and document contents are not extracted by the bot. Each reply links to the website for file uploads. Private chats only; group, bot and unsupported updates are acknowledged without checking content.
 
 ## Reviewed channels
 
