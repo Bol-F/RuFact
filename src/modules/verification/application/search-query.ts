@@ -1,4 +1,5 @@
 import { fillerSpans, isFiller } from "#src/modules/language/domain/fillers.ts";
+import { anyOf, fillerWords } from "#src/modules/language/domain/rules/filler-words.ts";
 import { segmentText } from "#src/modules/language/domain/segment.ts";
 import { prepareText } from "#src/modules/language/domain/text-prep.ts";
 
@@ -11,7 +12,9 @@ const MAX_QUERY_LENGTH = 600;
 /** A text this short is one claim or two. It is searched for as it stands, without its decoration. */
 const SHORT = 240;
 
-const GREETING = /^(?:(?:assalomu? ?alaykum|salom|xayrli (?:kun|tong|kech)|ассалому? ?алайкум|салом|хайрли (?:кун|тонг|кеч)|здравствуйте|привет|добрый (?:день|вечер)|доброе утро|hello|hi|good (?:morning|evening|afternoon))(?:,? (?:hurmatli|aziz|ҳурматли|азиз|уважаемые|дорогие|dear) [\p{L}'‘’ʻʼ]+)?|(?:hurmatli|aziz|ҳурматли|азиз|уважаемые|дорогие|dear) [\p{L}'‘’ʻʼ]+)[!.,]*$/iu;
+/** The greetings that count as nothing unchecked (filler-words.ts). "Dear" may stand before any word here: nothing is judged by it. */
+const DEAR = `(?:${anyOf(fillerWords("honorifics"))}) [\\p{L}'‘’ʻʼ]+`;
+const GREETING = new RegExp(`^(?:(?:${anyOf(fillerWords("greetings"))})(?:,? (?:${DEAR}|${anyOf(fillerWords("readers"))}))?|${DEAR})[!.,]*$`, "iu");
 /** Tags that only say "news". Another tag can be the subject ("#Toshkent metrosi"), so it keeps its word. */
 const NEWS_TAG = /#(?:tezkor|yangiliklar|тезкор|янгиликлар|новости|срочно|breaking|news)(?![\p{L}\p{N}_])\s*/giu;
 /** Tags after the last sentence sort a post, they do not say anything. */

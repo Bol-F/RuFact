@@ -254,9 +254,10 @@ out. Half of its checks took less than 2.7 s and nine in ten less than 5.2 s. Fo
 | 2026-12-22 | Second search in English for Uzbek claims without a verdict | 49 Uzbek `dev` claims | Right 29 → 44, wrong stays 0, credits per check 1.00 → 1.37 |
 | 2026-12-22 | Search query built from the most checkable sentence of a post | 24 posts, 9 of them judged | Pages found that the bare claim finds: 24% → 72%. Right 3 → 7 of 9, wrong 0 |
 | 2026-12-22 | One set of evidence rules for all three languages | 147 `dev` claims | English right 45 → 44, nothing else changed |
+| 2026-12-25 | A greeting and an ordinary hashtag leave nothing unchecked | The same claims and answers, put into posts | Confirmed again as often as without them: 70, before 0. With a number, a statement or a denial in the tag still 0 |
 
-The last change was accepted because one standard for three languages was its purpose. The lost claim names a year that
-the quoted page never states.
+The change to one set of rules was accepted because one standard for three languages was its purpose. The lost claim names
+a year that the quoted page never states.
 
 For the second search of Uzbek claims, an English query led to 44 right answers of 48 (92%, 80–97%) and a Russian one to
 39 (81%, 68–90%), both written by the site (22 December 2026). Queries written by hand led to 43 and 39. One of the 49
@@ -302,6 +303,8 @@ A change to a prompt, a rule, a model or the search is accepted when all of thes
   project owner has not checked its answers yet (22 December 2026). The 66 claims that are not exchange rates need about
   66 credits.
 - The comparison of events field by field. It is built and switched off (`compareEvents`).
+- The sentence of the prompt about greetings and hashtags, as reworded on 25 December 2026. The rule in code was measured
+  on saved answers (see above), but these were given to the older wording, and no saved claim has a greeting or a tag.
 - Long texts, and whether six claims with long fields fit into the judge's limit of 4,096 output tokens.
 
 ## Open improvements, in order

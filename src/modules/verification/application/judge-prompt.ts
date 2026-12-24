@@ -36,11 +36,17 @@ export const AGREEING_DETAIL_RULE =
   "A source that is more exact than the claim and agrees with it, such as a full date inside the month or year the claim names, supports the claim: it is not a contradiction and needs no correction. " +
   "Use CONTRADICTED only when a source states something that cannot be true together with the claim; a different year, month or day still is one.";
 
-/** Real posts wrap one fact in "URGENT!!! ... send this to everyone": the wrapping is not a claim. */
+/**
+ * Real posts wrap one fact in "URGENT!!! ... send this to everyone": the wrapping is not a claim. The code applies the
+ * same rule to what the quotations leave out (claimReach in domain/claim-text.ts), so change both together.
+ */
 export const FILLER_RULE =
-  "A call to share or forward, an urgency label (SHOSHILINCH, TEZKOR, СРОЧНО, BREAKING), a greeting, a hashtag, a link, an @name or an emoji that stands outside the sentence of a claim is not a claim: " +
+  "A call to share or forward, an urgency label (SHOSHILINCH, TEZKOR, СРОЧНО, BREAKING), a greeting (Assalomu alaykum, Салом, Здравствуйте, Hello), a link, an @name, an emoji, " +
+  "or a hashtag that only names a topic (#iqtisodiyot, #жамият, #спорт, #news) or repeats a name or a word of the claim is not a claim when it stands outside the sentence of a claim: " +
   "leave it out of the quotation. It never makes coverage partial. " +
-  "A single statement under 320 characters is still quoted whole, with such a word in it.";
+  "A greeting or a hashtag that says something itself is another matter: a hashtag with a number, a statement or a denial (#narx_oshdi, #нарх_20_фоиз, #фейк, #prices_rose), " +
+  "or with a person, place or event that no claim names, must be quoted too, or coverage is partial. " +
+  "A single statement under 320 characters is still quoted whole, with such words and hashtags in it.";
 
 /** The model called a sentence with one wrong number MIXED, and one with a changed year SUPPORTED. */
 export const EVERY_DETAIL_RULE =

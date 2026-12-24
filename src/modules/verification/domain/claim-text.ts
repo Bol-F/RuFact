@@ -1,3 +1,5 @@
+import { anyOf, fillerWords } from "#src/modules/language/domain/rules/filler-words.ts";
+
 /** Harmless formatting equivalence only: never case-fold, reorder or rewrite words. */
 function canonicalText(text: string) {
   return text.normalize("NFC").replace(/\s+/gu, " ").trim();
@@ -80,34 +82,12 @@ export function claimsCoverShortText(quotes: readonly string[], sourceText: stri
   return !isShortClauseInput(original) || claimsCoverText(quotes, original);
 }
 
-// A call to share, an urgency label, a link, an @name or an emoji says nothing that can be true or false.
-// Only these exact words are forgiven when no claim quotes them. Any other word left outside the quoted
-// claims still makes the coverage partial, so a forgiven word can never hide an unchecked statement.
-const FILLER_PHRASES = [
-  // Uzbek, Latin
-  "shoshilinch xabar", "shoshilinch", "tezkor xabar", "tezkor", "diqqat", "muhim xabar", "muhim",
-  "buni hammaga yuboring", "hammaga yuboring", "hammaga tarqating", "tezda tarqating", "tarqating",
-  "do'stlaringizga ulashing", "ulashing", "kanalimizga obuna bo'ling", "kanalga obuna bo'ling", "obuna bo'ling",
-  // Uzbek, Cyrillic
-  "шошилинч хабар", "шошилинч", "тезкор хабар", "тезкор", "диққат", "муҳим хабар", "муҳим",
-  "буни ҳаммага юборинг", "ҳаммага юборинг", "ҳаммага тарқатинг", "тезда тарқатинг", "тарқатинг",
-  "дўстларингизга улашинг", "улашинг", "каналимизга обуна бўлинг", "каналга обуна бўлинг", "обуна бўлинг",
-  // Russian
-  "срочная новость", "срочно", "внимание", "важно", "молния", "перешлите всем", "отправьте всем", "расскажите всем",
-  "поделитесь с друзьями", "поделитесь", "максимальный репост", "репост",
-  "подписывайтесь на наш канал", "подписывайтесь на канал", "подписывайтесь",
-  // English
-  "breaking news", "breaking", "urgent", "attention", "important", "please share", "share this with everyone",
-  "share with everyone", "share this", "share", "send this to everyone", "forward this to everyone",
-  "subscribe to our channel", "subscribe", "follow us",
-];
-// A tag that names a place or a person can carry part of a claim, so only tags that name nothing are forgiven.
-const FILLER_TAGS = ["tezkor", "shoshilinch", "muhim", "yangiliklar", "yangilik", "xabar", "тезкор", "шошилинч", "муҳим",
-  "янгиликлар", "янгилик", "хабар", "новости", "новость", "срочно", "важно", "breaking", "news"];
+// A call to share, an urgency label, a greeting, an ordinary hashtag, a link, an @name or an emoji says nothing that
+// can be true or false. The words are lists of the language module (filler-words.ts), and the judge is told the same
+// rule (FILLER_RULE). Any other word left outside the quoted claims still makes the coverage partial, so a forgiven
+// word can never hide an unchecked statement.
 const WORD_START = "(?<![\\p{L}\\p{N}_])";
 const WORD_END = "(?![\\p{L}\\p{N}_])";
-const phrasePattern = (phrase: string) => phrase
-  .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&").replace(/'/gu, "['’‘ʻʼ`´]").replace(/ /gu, "\\s+");
 // A link ends where its address ends. A blank that is no space (U+2800, U+3164, U+200B) glued a second
 // sentence to a link, and that sentence was forgiven with it.
 const LINK_TAIL = "(?:(?!\\p{Default_Ignorable_Code_Point})[\\p{L}\\p{N}\\-._~:/?#\\[\\]@!$&'()*+,;=%])+";
@@ -117,7 +97,7 @@ const FILLERS: readonly RegExp[] = [
   new RegExp(`(?<![\\p{L}\\p{N}_@.\\/])t\\.me\\/${LINK_TAIL}`, "giu"),
   // The name of an account is one word, or two joined by an underscore. More words than that read as a sentence.
   /(?<![\p{L}\p{N}_.@])@[a-z][a-z0-9]{2,30}(?:_[a-z0-9]{1,24})?(?![\p{L}\p{N}_])/giu,
-  new RegExp(`#(?:${FILLER_TAGS.join("|")})${WORD_END}`, "giu"),
+  new RegExp(`#(?:${anyOf(fillerWords("newsTags"))})${WORD_END}`, "giu"),
 ];
 // A pictograph that says something about the claim is not decoration: plus, minus, a cross, a ban, a number,
 // an arrow or a chart that points up or down, a thumb down.
@@ -127,7 +107,54 @@ const TELLING = "[\\u{2795}-\\u{2797}\\u{2716}\\u{274C}\\u{274E}\\u{26D4}\\u{1F6
 const EMOJI = new RegExp(`(?:(?!${TELLING})\\p{Extended_Pictographic}[\\u{FE0F}\\u{200D}\\u{20E3}\\u{1F3FB}-\\u{1F3FF}]*)+`, "gu");
 // A word such as "urgent" or "share" is a label only where it stands apart from the sentences. Inside one it
 // is a word of the claim: "Share prices fell", "Срочно госпитализирован министр".
-const FILLER_WORDS = new RegExp(`${WORD_START}(?:${[...FILLER_PHRASES].sort((a, b) => b.length - a.length).map(phrasePattern).join("|")})${WORD_END}`, "giu");
+const LABELS = new RegExp(`${WORD_START}(?:${anyOf(fillerWords("labels"))})${WORD_END}`, "giu");
+// The readers close the greeting: in "Hello, all flights are cancelled" the word "all" is one of the claim.
+const READERS = `(?:${anyOf(fillerWords("readers"))})(?![^\\S\\r\\n]*[\\p{L}\\p{N}_])`;
+const DEAR_READERS = `(?:${anyOf(fillerWords("honorifics"))})\\s+${READERS}`;
+const GREETINGS = new RegExp(`${WORD_START}(?:(?:${anyOf(fillerWords("greetings"))})(?:,?\\s+(?:${DEAR_READERS}|${READERS}))?|${DEAR_READERS})${WORD_END}`, "giu");
+// The whole tag, with what is glued to it by an apostrophe or a hyphen. Behind a dash, a colon or a word such as "on"
+// it is the end of the sentence: "The biggest problem is #economy".
+const HASHTAG = new RegExp(`#(?<!(?:${WORD_START}(?:${anyOf(fillerWords("linking"))})\\s+|[:‐‑‒–—―−-]\\s*)#)([\\p{L}\\p{N}_]+(?:['’‘ʻʼ\`´-][\\p{L}\\p{N}_]+)*)`, "giu");
+const TOPIC_TAGS = new Set(fillerWords("topicTags"));
+const ENDINGS = anyOf(fillerWords("endings"));
+const INFLECTED = new RegExp(`^(?:${ENDINGS}){0,3}$`, "u");
+const LAST_ENDING = new RegExp(`(?:${ENDINGS})$`, "u");
+const DENIAL = new RegExp(`(?<![\\p{L}\\p{N}'])(?:${fillerWords("denials").map(denial => denial.source).join("|")})(?![\\p{L}\\p{N}'])`, "u");
+const TAG_MARK = /^[^\p{L}\p{N}_]?#\p{L}$/u;
+/** Capital first and small letters after it, so a sentence in capitals is no row of names. */
+const NAME = /^\p{Lu}[\p{Ll}']+$/u;
+
+/**
+ * Does a tag say nothing that the claims do not say? It names a topic, or it repeats a word of theirs ("#metro") or a
+ * name ("#AmirTemur"). Two other words together are a statement ("#narx_oshdi"), and so is anything with a number.
+ * When the claims deny something or call it a rumour, the word may be that very thing: "The minister was not arrested
+ * #arrested". Then only a topic is ordinary.
+ */
+function ordinaryTag(claims: readonly string[]): (tag: string) => boolean {
+  const said = claims.map(claim => folded(claim.normalize("NFC")));
+  const denied = said.some(claim => DENIAL.test(claim.toLowerCase()));
+  const words = denied ? [] : said.flatMap(claim => {
+    const list = claim.match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
+    return list.flatMap((word, at) => {
+      const forms = [word];
+      for (let next = at + 1; next < at + 3 && NAME.test(list[next - 1]) && NAME.test(list[next] ?? ""); next += 1) forms.push(forms[next - at - 1] + list[next]);
+      return forms.map(form => form.toLowerCase());
+    });
+  });
+  const inflected = (stem: string, shortest: number) => stem.length >= shortest && words.some(word => word.startsWith(stem) && INFLECTED.test(word.slice(stem.length)));
+  const known = new Map<string, boolean>();
+  return tag => {
+    const plain = folded(tag.normalize("NFC")).toLowerCase().replace(/[_-]/gu, "");
+    let ordinary = known.get(plain);
+    if (ordinary === undefined) {
+      // "Москва" and "в Москве" differ in the last letter of both.
+      ordinary = !DIGIT.test(plain) && (TOPIC_TAGS.has(plain) || words.includes(plain) || inflected(plain, 3) || inflected(plain.replace(LAST_ENDING, ""), 4));
+      known.set(plain, ordinary);
+    }
+    return ordinary;
+  };
+}
+
 // Marks that only separate a forgiven word from the rest. A minus, a decimal point and an apostrophe are
 // never among them: they touch what they change. So a dash separates only when it stands alone between
 // spaces and no number follows, and a point, comma or star does not when a digit comes right after it.
@@ -138,6 +165,20 @@ const SENTENCE_END = /[.!?。！？…]/u;
 const GAP = /[\s;；]/u;
 const LINE_BREAK = /[\n\r;；]/u;
 const DIGIT = /\p{N}/u;
+// What stands at a character of the text: something forgiven, or a word that is forgiven only if it turns out to
+// stand apart. Each kind of word has a bit, because a mark can part one kind from a sentence and not another.
+const FORGIVEN = 1, LABEL = 2, GREETING = 4, TAG = 8;
+const EVERY_KIND = LABEL | GREETING | TAG;
+/**
+ * The kinds of word that this mark parts from what follows them or, with `before`, from what goes before them. A
+ * greeting in quotation marks is a name, and before a dash it is the subject: "Салом — бу сўз".
+ */
+function partedBy(mark: string, before: boolean): number {
+  if (LINE_BREAK.test(mark) || SENTENCE_END.test(mark) || mark === "|" || mark === "•") return EVERY_KIND;
+  if (mark === "," && !before) return LABEL | GREETING;
+  if (mark === ":" || mark === ")" || mark === "]") return LABEL | TAG;
+  return SEPARATOR.test(mark) || DASH.test(mark) ? LABEL : 0;
+}
 
 /** Check the submitted text independently of the provider's coverage estimate. */
 export function claimsCoverText(quotes: readonly string[], sourceText: string): boolean {
@@ -145,59 +186,66 @@ export function claimsCoverText(quotes: readonly string[], sourceText: string): 
 }
 
 /**
- * How much of the text the quoted claims hold: all of it ("whole"), all but forgiven words such as a call
- * to share ("filler"), or less ("partial").
+ * How much of the text the quoted claims hold: all of it ("whole"), all but forgiven words such as a greeting or a
+ * call to share ("filler"), or less ("partial").
  */
 export function claimReach(quotes: readonly string[], sourceText: string): "whole" | "filler" | "partial" {
   const original = sourceText.trim();
   const covered = new Uint8Array(original.length);
+  const spans: string[] = [];
   for (const quote of quotes) {
     const span = restoreClaimQuote(quote, original);
     if (!span) return "partial";
+    spans.push(span);
     const start = original.indexOf(span);
     covered.fill(1, start, start + span.length);
   }
   let forgave = false;
   const size = original.length;
   const digitAt = (index: number) => index >= 0 && index < size && DIGIT.test(original[index]);
-  // 1: forgiven. 2: a label word, forgiven only if it turns out to stand apart.
   const filler = new Uint8Array(size);
   for (const pattern of FILLERS) {
-    for (const match of original.matchAll(pattern)) filler.fill(1, match.index, match.index + match[0].length);
+    for (const match of original.matchAll(pattern)) filler.fill(FORGIVEN, match.index, match.index + match[0].length);
   }
   for (const match of original.matchAll(EMOJI)) {
     // "➖5" and "5🔻" are read with the number.
-    if (!digitAt(match.index - 1) && !digitAt(match.index + match[0].length)) filler.fill(1, match.index, match.index + match[0].length);
+    if (!digitAt(match.index - 1) && !digitAt(match.index + match[0].length)) filler.fill(FORGIVEN, match.index, match.index + match[0].length);
   }
-  for (const match of original.matchAll(FILLER_WORDS)) {
-    for (let index = match.index; index < match.index + match[0].length; index += 1) if (!filler[index]) filler[index] = 2;
+  const ordinary = ordinaryTag(spans);
+  for (const [pattern, kind] of [[LABELS, LABEL], [GREETINGS, GREETING], [HASHTAG, TAG]] as const) {
+    for (const match of original.matchAll(pattern)) {
+      if (kind === TAG && !ordinary(match[1])) continue;
+      for (let index = match.index; index < match.index + match[0].length; index += 1) if (!filler[index]) filler[index] = kind;
+    }
   }
   // Every character is classed once and each neighbour question is answered in one pass, so a long run of
   // marks costs the same as any other text of its length.
   const gap = new Uint8Array(size);
   const stop = new Uint8Array(size);
-  const edge = new Uint8Array(size);
   for (let index = 0; index < size; index += 1) {
-    const character = original[index];
-    if (GAP.test(character)) gap[index] = 1;
-    else if (SENTENCE_END.test(character)) stop[index] = 1;
-    if (LINE_BREAK.test(character) || SEPARATOR.test(character) || SENTENCE_END.test(character) || DASH.test(character)) edge[index] = 1;
+    if (GAP.test(original[index])) gap[index] = 1;
+    else if (SENTENCE_END.test(original[index])) stop[index] = 1;
   }
-  // A label word stands apart when on each side, past spaces, there is the edge of the text, a line break,
-  // a mark, something forgiven, or another label word that stands apart on that side.
+  // A word stands apart when on each side, past spaces, there is the edge of the text, a mark that parts it from
+  // the rest, something forgiven, or another word that stands apart on that side. A tag may follow a sentence
+  // without a mark, so any text before it will do.
   const apart = new Uint8Array(size);
-  for (const [from, step, bit] of [[0, 1, 1], [size - 1, -1, 2]] as const) {
-    let open = true;
+  for (const [from, step, bit, anyText] of [[0, 1, 1, TAG], [size - 1, -1, 2, 0]] as const) {
+    let open = EVERY_KIND;
     for (let index = from; index >= 0 && index < size; index += step) {
-      if (filler[index] === 2) {
-        const before = index - step;
-        if (before >= 0 && before < size && filler[before] === 2) open = (apart[before] & bit) !== 0;
-        if (open) apart[index] |= bit;
-      } else if (filler[index] === 1 || edge[index]) open = true;
-      else if (!gap[index]) open = false;
+      const kind = filler[index];
+      if (kind > FORGIVEN && !(open & kind)) open = anyText;
+      else if (kind) {
+        if (kind > FORGIVEN) apart[index] |= bit;
+        open = EVERY_KIND;
+      } else {
+        const parted = partedBy(original[index], step === 1);
+        if (parted) open |= parted;
+        else if (!gap[index]) open = anyText;
+      }
     }
   }
-  for (let index = 0; index < size; index += 1) if (filler[index] === 2) filler[index] = apart[index] === 3 ? 1 : 0;
+  for (let index = 0; index < size; index += 1) if (filler[index] > FORGIVEN) filler[index] = apart[index] === 3 ? FORGIVEN : 0;
   // Is the next thing after this place, past spaces, a digit?
   const numberNext = new Uint8Array(size + 1);
   for (let index = size - 1; index >= 0; index -= 1) numberNext[index] = gap[index] ? numberNext[index + 1] : digitAt(index) ? 1 : 0;
@@ -229,6 +277,8 @@ export function claimReach(quotes: readonly string[], sourceText: string): "whol
     if (covered[index]) continue;
     if (filler[index]) { forgave = true; continue; }
     if (gap[index] || closes[index] || (mark[index] && beside[index])) continue;
+    // "#Toshkent metrosi", quoted without the mark of its tag.
+    if (original[index] === "#" && covered[index + 1] && TAG_MARK.test(original.slice(Math.max(0, index - 1), index + 2))) { forgave = true; continue; }
     // Signs, decimal points and apostrophes are meaningful, not formatting gaps.
     return "partial";
   }

@@ -226,7 +226,8 @@ account name does not show who is accountable for it. The statement has to be fo
 
 The query decides what is searched, never what is judged. The judge always reads the original text.
 
-- Greetings, emoji, links, calls to subscribe, news tags and tags at the end are removed. Another tag keeps its word.
+- Greetings (the list of [Coverage](#coverage)), emoji, links, calls to subscribe, news tags and tags at the end are
+  removed. Another tag keeps its word.
   Questions and sentences about the channel itself are left out, unless the text has nothing else.
 - Up to 240 characters, or a single sentence, is searched whole. From a longer text the sentence with the most numbers and
   names is taken, with the one before it if it starts with a pronoun. If no sentence stands out, the first 600 characters
@@ -336,11 +337,25 @@ The judge sometimes calls a claim false although its own correction agrees with 
 
 ### Coverage
 
-A text can be called supported only when its claims cover all of it. Forgiven outside the quotations are calls to share,
-urgency labels that stand apart, links, `@names`, general news tags and decorative emoji. A minus, a decimal point, or a
-pictograph with a meaning (an arrow, a cross, a number) is never forgiven. Nothing may hide a statement behind a forgiven
-word, so a label word inside a sentence, an `@name` of more than two words, and text attached to a link with an invisible
-character are not forgiven.
+A text can be called supported only when its claims cover all of it. Words that state nothing are forgiven outside the
+quotations. The judge reads this rule in its instructions (`FILLER_RULE` in `application/judge-prompt.ts`), and the code
+applies it to what the judge left out (`claimReach` in `domain/claim-text.ts`), on the server and in the browser. Change
+both together; a test puts every example of the prompt through the code. The words are in
+`src/modules/language/domain/rules/filler-words.ts`: Uzbek in both scripts, Russian and English. All lists apply to every
+text, because a post in one language often carries tags of another.
+
+| Outside the quotations | Forgiven | Still counts as unchecked |
+| --- | --- | --- |
+| Call to share, urgency label | It stands apart from the sentences: `TEZKOR:` | It is a word of a sentence: "Share prices fell" |
+| Greeting | It stands apart, also with a listed word for the readers: "Assalomu alaykum, aziz do‘stlar!" | Anything said behind it ("Hello, winners!"), a greeting in quotation marks or before a dash, one without a mark after it |
+| Hashtag for news | One of the list, anywhere: `#yangiliklar` | |
+| Hashtag for a topic | One of the list, after a sentence or on its own: `#iqtisodiyot`, `#спорт` | It is a word of the sentence: "#Sport minister resigned", "spending on #education" |
+| Hashtag that repeats the claims | One word of theirs in any case (`#Toshkent` for "Toshkentda"), or a name of two or three words (`#AmirTemur`) | The claims deny something or report a rumour: "was not arrested #arrested" |
+| Any other hashtag | Never | A number (`#2027`), a statement (`#narx_oshdi`), a denial (`#фейк`), or a place, person or event that the claims do not name |
+| Link, `@name` | Up to the end of the address; a name of one or two words | Text attached with an invisible character, a longer `@name` |
+| Emoji | Decoration | A meaning: an arrow, a cross, a number |
+
+A minus or a decimal point is never forgiven.
 
 If the judge says "complete" but words are left out, coverage becomes `partial` and certainty low. In a text of up to 320
 characters without a second sentence, the answer is refused instead. If the judge says "partial" and only forgiven words
@@ -515,8 +530,9 @@ node --env-file=.env.local scripts/read-telemetry.mjs 7
   judge's reading, checked by the rules above. No independent model checks a confirmation.
 - **Long texts.** Six quotations of 320 characters cover at most 1,920 characters, so a longer text cannot be called
   supported as a whole.
-- **Unknown filler.** A post cannot be called supported when words outside the claims are not on the forgiven list. A
-  greeting is not on it.
+- **Unknown filler.** A post cannot be called supported when words outside the claims are not on the forgiven lists, such
+  as "thank you" or a greeting without a mark after it. The same holds for a hashtag with a place that the claims do not
+  name, such as `#Uzbekistan`, and for one that repeats their word in another script or language.
 - **Year on the page.** A wrong year can pass when the source names it elsewhere: 1 of 34 on 22 December 2026.
 - **Not measured yet.** The rule for statements, event comparison, choosing sites by subject, and the second search for
   Russian and English. The effect of the language and preferred-site options inside Tavily is not confirmed.
