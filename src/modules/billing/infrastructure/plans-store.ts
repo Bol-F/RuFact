@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Redis } from "@upstash/redis";
 import { PLAN_DURATION_MS } from "../domain/plans.ts";
-import { PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS } from "../domain/retention.ts";
+import { PLAN_EARLY_REFUND_RETENTION_SECONDS, PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS } from "../domain/retention.ts";
 import type { GrantResult, PlanStore, PlanTransaction, RefundResult } from "../application/plan-service.ts";
 
 // Every state change is one bounded atomic script: no read/modify/write race between webhook retries.
@@ -33,7 +33,7 @@ redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[6])
 return cjson.encode({approved=true, locale=tx.locale})
 `;
 
-export const PLAN_GRANT_SCRIPT = `-- rufact-plan-grant-v2
+export const PLAN_GRANT_SCRIPT = `-- rufact-plan-grant-v3
 local raw = redis.call('GET', KEYS[1])
 if not raw then return cjson.encode({status='invalid'}) end
 local ok, tx = pcall(cjson.decode, raw)
@@ -44,6 +44,15 @@ if tx.id ~= ARGV[1] or tx.currency ~= 'XTR' or tx.amount ~= amount or tx.userId 
   return cjson.encode({status='invalid'})
 end
 local previous = redis.call('GET', KEYS[2])
+-- The mark of a refund that came before this confirmation, see the refund script. A reference never contains a colon.
+local refundedUser, refundedAt = string.match(previous or '', '^refunded:(%d+):(%d+)$')
+if refundedUser == user and tx.status == 'approved' then
+  tx.status, tx.paidAt, tx.chargeId, tx.queryId, tx.refundedAt = 'paid', now, ARGV[4], nil, tonumber(refundedAt)
+  local receipt = cjson.encode(tx)
+  redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
+  redis.call('SET', KEYS[1], receipt, 'EX', ARGV[7])
+  return cjson.encode({status='done', locale=tx.locale})
+end
 if previous and previous ~= ARGV[1] then return cjson.encode({status='invalid'}) end
 local entRaw = redis.call('GET', KEYS[3])
 local ent = nil
@@ -83,9 +92,13 @@ redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, stars=stars, expi
 return cjson.encode({status='granted', plan=plan, expiresAt=expiresAt, locale=tx.locale})
 `;
 
-export const PLAN_REFUND_SCRIPT = `-- rufact-plan-refund-v2
+export const PLAN_REFUND_SCRIPT = `-- rufact-plan-refund-v3
 local id = redis.call('GET', KEYS[1])
-if not id then return 'unknown' end
+if not id then
+  -- Telegram does not promise the order of updates. The mark makes a confirmation that comes later grant nothing.
+  redis.call('SET', KEYS[1], 'refunded:' .. ARGV[3] .. ':' .. ARGV[1], 'EX', ARGV[4])
+  return 'unknown'
+end
 local raw = redis.call('GET', ARGV[2] .. 'transaction:' .. id)
 if not raw then return 'unknown' end
 local ok, tx = pcall(cjson.decode, raw)
@@ -160,7 +173,9 @@ export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "mget" |
       return { status: "granted", entitlement: { plan: result.plan, expiresAt: result.expiresAt }, locale: result.locale as "uz" | "ru" | "en" };
     },
     refund: async (input): Promise<RefundResult> => {
-      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [input.now, prefix, String(input.userId)]);
+      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [
+        input.now, prefix, String(input.userId), PLAN_EARLY_REFUND_RETENTION_SECONDS,
+      ]);
       if (result === "refunded" || result === "unknown" || result === "already") return result;
       throw new Error("Plan storage returned an invalid result");
     },

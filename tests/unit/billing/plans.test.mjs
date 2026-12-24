@@ -149,6 +149,16 @@ test("a confirmation that Telegram repeats is accepted, also when the plan is go
   assert.deepEqual(h.calls, [], "nobody is told a second time");
 });
 
+test("a refund hands the script a mark that outlives every confirmation Telegram still keeps", async () => {
+  const asked = [];
+  const store = createRedisPlanStore({ eval: async (_script, keys, given) => { asked.push([keys, given]); return "unknown"; } }, "plans:");
+  assert.equal(await store.refund({ chargeId: "charge-1", userId: 42, now: NOW }), "unknown");
+  const [[keys, given]] = asked;
+  assert.equal(keys.length, 1);
+  assert.match(keys[0], /^plans:charge:[a-f0-9]{64}$/u);
+  assert.deepEqual(given, [NOW, "plans:", "42", 2 * 24 * 60 * 60], "Telegram keeps an update for 24 hours at most");
+});
+
 test("plans are on sale only with every setting that a sale needs", async () => {
   const { plansEnabled } = await loadFile("src/modules/billing/server/plans.ts");
   const complete = {

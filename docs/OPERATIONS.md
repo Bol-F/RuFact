@@ -281,8 +281,8 @@ npm audit --omit=dev
 docker build --pull -t rufact-ml:2 ./ml
 ```
 
-- `npm run check` runs the secret scan, types, lint, unit tests, the site's build, and lint and tests of the ML service. It
-  calls no paid service. CI runs it and the browser tests for each pull request and each push to `main`.
+- `npm run check` runs the secret scan, types, lint, unit tests, the Lua scripts of the plans, the site's build, and lint
+  and tests of the ML service. It calls no paid service. CI runs it and the browser tests for each pull request and each push to `main`.
 - To audit the Python packages of the image, write their list with
   `uv export --project ml --frozen --no-dev --no-emit-project -o runtime-requirements.txt`, check it with `pip-audit`, and
   delete the file. Known findings: [SECURITY.md](SECURITY.md).

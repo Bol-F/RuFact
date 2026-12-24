@@ -59,7 +59,7 @@ safer. The prices were decided by the owner on 20 December 2026.
 | `src/modules/billing/application/` | `support-service.ts` and `plan-service.ts`: the steps of a payment |
 | `src/modules/billing/infrastructure/` | Redis stores with their Lua scripts; payment requests to the Bot API |
 | `src/modules/billing/server/` | settings, HTTP handling, limits, and `plan-gate.ts`, which applies a plan to a check |
-| `scripts/check-support-store.mjs`, `scripts/verify-plan-lua.py` | checks of the Lua scripts |
+| `scripts/check-support-store.mjs`, `scripts/verify-plan-scripts.mjs` with `scripts/verify-plan-lua.py` | checks of the Lua scripts |
 
 Support and plans share the bot and the transport, but no records. The prefix of the invoice payload decides which part
 handles an event: `rufact_support_v1:` or `rufact_plan_v1:`, followed by a random reference of 192 bits.
@@ -101,7 +101,8 @@ project are in [OPERATIONS.md](OPERATIONS.md).
 4. One atomic Lua script checks the reference, amount, currency, age and payer and binds the transaction to this payer
    and query. Only then the bot answers `answerPreCheckoutQuery` with approval.
 5. Telegram sends `successful_payment`. Another atomic script stores the receipt and an index of the charge ID, so a
-   repeated confirmation changes nothing.
+   repeated confirmation changes nothing. If the refund of this charge was processed first, the receipt is stored as paid
+   and refunded, and no plan starts.
 6. Support: the bot sends a thank-you. Plans: the plan starts, and the bot sends a notice.
 
 The browser never confirms a payment. The page says that the invoice is ready, not that it is paid; changing the amount
@@ -127,11 +128,13 @@ the privacy page uses the same ones.
   same bot is therefore safe. **Another bot, another `RATE_LIMIT_NAMESPACE` or another database separates the records
   from their payments.**
 - A key is `<namespace>:support:<bot>:` or `<namespace>:plans:<bot>:` and then `transaction:<reference>` (the receipt),
-  `charge:<SHA-256 of the charge ID>` (holds the reference) or, for plans, `entitlement:<Telegram ID>` (the active plan).
-  `<bot>` is the first 16 hexadecimal characters of the SHA-256 of the bot ID. The records keep Telegram IDs as text,
-  because Lua could round a large number.
+  `charge:<SHA-256 of the charge ID>` (holds the reference, or the mark of an early refund) or, for plans,
+  `entitlement:<Telegram ID>` (the active plan). `<bot>` is the first 16 hexadecimal characters of the SHA-256 of the bot
+  ID. The records keep Telegram IDs as text, because Lua could round a large number.
 - The record of an active plan holds the plan, its price, its end, the last charge ID, and for each paid period the
   reference, length and end. It expires one day after the end.
+- A refund for a plan whose payment is not confirmed yet leaves a mark under the charge ID for 2 days: the Telegram ID and
+  the time of the refund. Telegram keeps an update for at most 24 hours, so the mark outlives every late confirmation.
 - Counters of plan use live for 10 minutes or 2 days.
 - Not stored: names, usernames, cards, addresses, e-mail addresses, phone numbers and texts. The second charge ID in the
   event, that of the payment provider, is not kept. Nothing about payments is stored in the browser, and no payment data
@@ -192,7 +195,14 @@ timeouts; the real delay of a checkout has not been measured.
 | A valid confirmation has no matching transaction, or another amount or payer | 503 each time, for up to 24 hours; an operator reconciles it, see below |
 | A malformed payment event | acknowledged without credit |
 | `refunded_payment` for a plan | the unused part of its period is taken back, also while sales are off |
-| `refunded_payment` for support, or for an unknown charge | nothing changes |
+| `refunded_payment` for a plan arrives before the first accepted confirmation | the charge is marked for 2 days; the confirmation then gets 200, stores a refunded receipt and grants nothing |
+| `refunded_payment` for support | nothing changes |
+
+Whether a refund can really overtake its confirmation was checked on 25 December 2026. Telegram's
+[documentation](https://core.telegram.org/bots/api#update) says that updates of a webhook can get out of order and promises
+nothing about payments. The published [source of its server](https://github.com/tdlib/telegram-bot-api) sends the messages of
+one chat one after another, so there the refund waits for the confirmation. The case has not been seen; the mark is a
+precaution, because the source is not a promise.
 
 An unmatched confirmation blocks later messages of that chat for up to 24 hours. Never mark it as paid by hand, never
 clear the queue or Redis, and never change the namespace to make the error go away.
@@ -310,24 +320,27 @@ npm run check:support -- --live-redis
   cleanup is a failure.
 - It says nothing about another database, the production secrets, a real checkout, a refund or the 10-second deadline.
 
-There is no such diagnostic for the scripts of the plans. They run in a substitute database, `fakeredis`, which the
-second command downloads. In bash, with `TEMP` set to a writable folder:
+There is no such diagnostic for the scripts of the plans. One command runs them in a substitute database, `fakeredis`:
 
 ```bash
-node --experimental-strip-types -e "import('./src/modules/billing/infrastructure/plans-store.ts').then(m=>require('fs').writeFileSync(process.env.TEMP+'/plan-scripts.json',JSON.stringify({approve:m.PLAN_APPROVE_SCRIPT,grant:m.PLAN_GRANT_SCRIPT,refund:m.PLAN_REFUND_SCRIPT})))"
-uv run --no-project --with "fakeredis[lua]" python scripts/verify-plan-lua.py
+npm run test:plan-scripts
 ```
+
+- It is a part of `npm run check`, so GitHub runs it for each pull request and each push to `main`.
+- It needs `uv`. The first run downloads `fakeredis`; `scripts/verify-plan-lua.py.lock` fixes the versions and hashes.
+- It says nothing about a real Redis or Upstash.
 
 ## Tests
 
 ```bash
 npm run test:unit -- billing telegram/support-telegram tooling/support-store-diagnostic platform/daily-limits
+npm run test:plan-scripts
 npm run test:e2e -- tests/e2e/support.spec.ts
 ```
 
-The unit tests replace Redis and Telegram. The browser tests force both support flags to `false`. The tests of the
-enabled page use invented credentials, answer every payment request themselves, and need a port on which no other server
-runs:
+The unit tests replace Redis and Telegram and do not run Lua; `test:plan-scripts` does for the plans. The browser tests
+force both support flags to `false`. The tests of the enabled page use invented credentials, answer every payment request
+themselves, and need a port on which no other server runs:
 
 ```bash
 SUPPORT_STARS_E2E=1 PLAYWRIGHT_PORT=3013 npm run test:e2e -- tests/e2e/support.spec.ts

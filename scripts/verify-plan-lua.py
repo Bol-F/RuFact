@@ -1,9 +1,14 @@
 # Runs the Redis Lua scripts of src/modules/billing/infrastructure/plans-store.ts against fakeredis (not a real Redis server).
-#   node --experimental-strip-types -e "import('./src/modules/billing/infrastructure/plans-store.ts').then(m=>require('fs').writeFileSync(process.env.TEMP+'/plan-scripts.json',JSON.stringify({approve:m.PLAN_APPROVE_SCRIPT,grant:m.PLAN_GRANT_SCRIPT,refund:m.PLAN_REFUND_SCRIPT})))"
-#   uv run --no-project --with "fakeredis[lua]" python scripts/verify-plan-lua.py
-import json, os, hashlib
+# Start it with `npm run test:plan-scripts`: scripts/verify-plan-scripts.mjs hands over the scripts as JSON on standard input.
+# After a change of the versions below: uv lock --script scripts/verify-plan-lua.py
+#
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["fakeredis[lua]==2.41.0"]
+# ///
+import json, sys, hashlib
 import fakeredis
-S = json.load(open(os.path.join(os.environ['TEMP'], 'plan-scripts.json')))
+S = json.load(sys.stdin.buffer)
 P = 'p:'
 DUR = 30*24*3600*1000
 def sha(x): return hashlib.sha256(x.encode()).hexdigest()
@@ -18,7 +23,7 @@ def grant(r, id, amount, user, charge, now):
     return json.loads(r.eval(S['grant'], 3, P+'transaction:'+id, P+'charge:'+sha(charge), P+'entitlement:'+user,
                              id, amount, user, charge, now, DUR, 99999999))
 def refund(r, charge, now, user='123'):
-    return r.eval(S['refund'], 1, P+'charge:'+sha(charge), now, P, user)
+    return r.eval(S['refund'], 1, P+'charge:'+sha(charge), now, P, user, 2*86400)
 def ent(r, user):
     v = r.get(P+'entitlement:'+user); return json.loads(v) if v else None
 ok = 0
@@ -131,4 +136,24 @@ for name, record in [('without a rank', dict(plan='plus', expiresAt=9*DAY)), ('w
     check('and its refund works', refund(r,'c1',1000)=='refunded')
 r = fresh(); buy(r,'a'*32,0,'c1'); e = ent(r,'123'); e['periods'].append(dict(id='x')); r.set(P+'entitlement:123', json.dumps(e))
 check('a refund with a broken period in the record still takes its own back', attempt(lambda: refund(r,'c1',10*DAY))=='refunded' and ent(r,'123') is None)
+
+# Telegram does not promise the order of updates, so a refund may be processed before the confirmation of its payment.
+r = fresh(); create(r, tx('a'*32)); approve(r,'a'*32,150,'123','q',2000)
+check('a refund before its confirmation is unknown', refund(r,'c1',3000)=='unknown' and refund(r,'c1',3500)=='unknown')
+ttl = r.ttl(P+'charge:'+sha('c1'))
+check('it is remembered for two days, longer than Telegram keeps an update', 86400 < ttl <= 2*86400)
+check('the confirmation after it is done and gives nothing', grant(r,'a'*32,150,'123','c1',4000)['status']=='done' and ent(r,'123') is None)
+receipt = json.loads(r.get(P+'transaction:'+'a'*32))
+check('the receipt shows the payment and its refund', (receipt['status'], receipt['chargeId'], receipt['paidAt'], receipt['refundedAt'])==('paid','c1',4000,3000))
+check('and stays as long as every other receipt', r.ttl(P+'transaction:'+'a'*32) > 2*86400 and r.ttl(P+'charge:'+sha('c1')) > 2*86400)
+check('repeating both changes nothing', grant(r,'a'*32,150,'123','c1',5000)['status']=='done' and refund(r,'c1',5001)=='already' and ent(r,'123') is None)
+check('the refunded invoice cannot be paid with another charge', grant(r,'a'*32,150,'123','c2',6000)['status']=='invalid')
+r = fresh(); buy(r,'b'*32,0,'c1'); create(r, tx('a'*32)); approve(r,'a'*32,150,'123','q',2000); refund(r,'c2',3000)
+check('a plan from another payment stays as it was', grant(r,'a'*32,150,'123','c2',4000)['status']=='done' and left(r,0)==30)
+r = fresh(); create(r, tx('a'*32)); refund(r,'c1',1500)
+check('a payment that was never approved stays invalid', grant(r,'a'*32,150,'123','c1',2000)['status']=='invalid')
+approve(r,'a'*32,150,'123','q',2000)
+check('so does another amount', grant(r,'a'*32,1,'123','c1',3000)['status']=='invalid')
+r = fresh(); create(r, tx('a'*32)); approve(r,'a'*32,150,'123','q',2000); refund(r,'c1',3000,'999')
+check('a refund to somebody else does not settle this payment', grant(r,'a'*32,150,'123','c1',4000)['status']=='invalid' and ent(r,'123') is None)
 print('ALL', ok, 'passed')

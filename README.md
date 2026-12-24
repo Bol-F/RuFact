@@ -116,10 +116,11 @@ Never commit `.env.local`. Development counts limits in memory; production needs
 | --- | --- |
 | `npm run dev`, `npm run dev:ml` | Start the website (port 3000) or the ML service (port 8000) |
 | `npm run build`, `npm run start` | Build and start the production version |
-| `npm run check` | Secrets, types, style, unit tests, build and Python tests; everything except the browser tests |
+| `npm run check` | Secrets, types, style, unit tests, plan scripts, build and Python tests; everything except the browser tests |
 | `npm run check:secrets` | Look for secrets in the files |
 | `npm run typecheck`, `npm run lint`, `npm run lint:ml` | Check types, TypeScript style and Python style |
 | `npm run test:unit` | Run all unit tests; `npm run test:unit -- <folder>` runs one folder |
+| `npm run test:plan-scripts` | Run the Lua scripts of the paid plans in a substitute database |
 | `npm run test:ml`, `npm run test:e2e` | Run the Python tests or the browser tests |
 | `npm run evaluate:verify -- <file.json>` | Report on a file of independently labelled outcomes |
 | `npm run build:language-model`, `npm run build:registry` | Rebuild the two generated source files |

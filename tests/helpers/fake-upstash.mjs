@@ -132,7 +132,7 @@ const SCRIPTS = {
     return 1;
   },
   /** Only what the first payment for a plan does. */
-  "rufact-plan-grant-v2"(call, [invoice, charge, entitlement], [id, amount, user, chargeId, now, duration, seconds]) {
+  "rufact-plan-grant-v3"(call, [invoice, charge, entitlement], [id, amount, user, chargeId, now, duration, seconds]) {
     const tx = JSON.parse(call("GET", invoice) ?? "null"), expiresAt = Number(now) + Number(duration);
     if (tx?.id !== id || tx.amount !== Number(amount) || tx.userId !== user || tx.status !== "approved" || call("GET", charge) !== null || call("GET", entitlement) !== null) return JSON.stringify({ status: "invalid" });
     call("SET", charge, id, "EX", seconds);
