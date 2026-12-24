@@ -30,7 +30,7 @@ function engine({ calls, page = text, quoted = page }) {
       requestMl: async () => assert.fail("the v2 API must not ask the wording model"),
       getAssessment: (body, locale, inputLanguage) => requestAnalysisAssessment({
         text: body, locale, inputLanguage, signal, tavilyApiKey: "test", geminiApiKey: "test", model: "test-model", record: () => {},
-        now: () => startedAt, providers: OFFICIAL_PROVIDERS, answerFromTable: answerRate, findings: found => { findings = found; },
+        providers: OFFICIAL_PROVIDERS, answerFromTable: answerRate, findings: found => { findings = found; },
         fetchImpl: async (target, init) => {
           const host = new URL(String(target)).host;
           calls.push(host);
@@ -120,7 +120,9 @@ test("a lost worker cannot strand an authenticated result in running forever", a
   assert.deepEqual(await (await handleCheck(get, d, accepted.checkId)).json(), { status: "failed" });
 });
 
-test("a calculation and an official rate need neither a search nor a model", async () => {
+test("a calculation and an official rate need neither a search nor a model", async (t) => {
+  // The engine reads the real clock, and a rate set more than two weeks before "today" is not accepted.
+  t.mock.method(Date, "now", () => startedAt);
   forgetOfficialFigures();
   const d = fixture();
   const sum = (await events(await handleCheck(post(d, "2 + 2 = 5"), d))).at(-1).result;
