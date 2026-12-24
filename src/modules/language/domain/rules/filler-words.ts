@@ -26,6 +26,11 @@ export interface FillerWords {
    * known to be a name there: "Toshkentda metro ochildi #Toshkent".
    */
   readonly places: readonly string[];
+  /**
+   * How a claim denies something or calls it a rumour, in lower case with a straight apostrophe. Never complete, so it is
+   * only the second layer: the first is that no ordinary word of a claim is forgiven as a tag.
+   */
+  readonly denials: readonly RegExp[];
 }
 
 const UZBEK: FillerWords = {
@@ -70,6 +75,13 @@ const UZBEK: FillerWords = {
     "ўзбекистон", "тошкент", "самарқанд", "бухоро", "андижон", "фарғона", "наманган", "навоий", "қашқадарё", "сурхондарё",
     "сирдарё", "жиззах", "хоразм", "қорақалпоғистон",
   ],
+  denials: [
+    /emas\p{L}*|yo'q\p{L}*|yolg'on\p{L}*|soxta\p{L}*|uydirma\p{L}*|noto'g'ri\p{L}*|asossiz\p{L}*|rad et\p{L}*|inkor\p{L}*|mish-mish\p{L}*/u,
+    /эмас\p{L}*|йўқ\p{L}*|ёлғон\p{L}*|сохта\p{L}*|уйдирма\p{L}*|нотўғри\p{L}*|асоссиз\p{L}*|рад эт\p{L}*|инкор\p{L}*|миш-миш\p{L}*/u,
+    // "olinmadi", "olinmagan", "olinmaydi", "olinmayapti", "olinmas".
+    /\p{L}{2,}ma(?:di|gan\p{L}*|ydi|yapti|s)(?:lar)?/u,
+    /\p{L}{2,}ма(?:ди|ган\p{L}*|йди|япти|с)(?:лар)?/u,
+  ],
 };
 
 const RUSSIAN: FillerWords = {
@@ -95,6 +107,7 @@ const RUSSIAN: FillerWords = {
     "узбекистан", "ташкент", "самарканд", "бухара", "андижан", "фергана", "наманган", "навои", "кашкадарья", "сурхандарья",
     "сырдарья", "джизак", "хорезм", "каракалпакстан",
   ],
+  denials: [/не|нет|ни|нельзя|без|якобы|ложь|ложн\p{L}*|фейк\p{L}*|неправд\p{L}*|недостоверн\p{L}*|опров\p{L}*|отрица\p{L}*|отверг\p{L}*|слух(?:и|ов|ам|ах|ами)?/u],
 };
 
 const ENGLISH: FillerWords = {
@@ -120,6 +133,7 @@ const ENGLISH: FillerWords = {
     "uzbekistan", "tashkent", "samarkand", "bukhara", "andijan", "fergana", "namangan", "navoi", "kashkadarya", "surkhandarya",
     "syrdarya", "jizzakh", "khorezm", "karakalpakstan",
   ],
+  denials: [/not?|never|nor|none|without|cannot|\p{L}+n't|false\p{L}*|fake\p{L}*|untrue|hoax\p{L}*|den(?:y|ies|ied|ying)|debunk\p{L}*|refut\p{L}*|dismiss\p{L}*|reject\p{L}*|wrong\p{L}*|rumou?r\p{L}*/u],
 };
 
 export const FILLER_WORDS: Readonly<Record<Lang, FillerWords>> = { uz: UZBEK, ru: RUSSIAN, en: ENGLISH };

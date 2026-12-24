@@ -254,7 +254,7 @@ out. Half of its checks took less than 2.7 s and nine in ten less than 5.2 s. Fo
 | 2026-12-22 | Second search in English for Uzbek claims without a verdict | 49 Uzbek `dev` claims | Right 29 → 44, wrong stays 0, credits per check 1.00 → 1.37 |
 | 2026-12-22 | Search query built from the most checkable sentence of a post | 24 posts, 9 of them judged | Pages found that the bare claim finds: 24% → 72%. Right 3 → 7 of 9, wrong 0 |
 | 2026-12-22 | One set of evidence rules for all three languages | 147 `dev` claims | English right 45 → 44, nothing else changed |
-| 2026-12-25 | A greeting and an ordinary hashtag leave nothing unchecked | The same claims and answers, put into posts | Confirmed again as often as without them: 70, before 0. With a number, a statement or a denial in the tag still 0 |
+| 2026-12-25 | A greeting and an ordinary hashtag leave nothing unchecked | The same claims and answers, put into posts | With a greeting or topic tags confirmed as often as without them: 70, before 0. With a tag that repeats a name 68, before 22. With a number, a statement or a denial in the tag still 0 |
 
 The change to one set of rules was accepted because one standard for three languages was its purpose. The lost claim names
 a year that the quoted page never states.

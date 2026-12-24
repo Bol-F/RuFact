@@ -350,7 +350,7 @@ text, because a post in one language often carries tags of another.
 | Greeting | It stands apart, also with a listed word for the readers: "Assalomu alaykum, aziz do‘stlar!" | Anything said behind it ("Hello, winners!"), a greeting in quotation marks or before a dash, one without a mark after it |
 | Hashtag for news | One of the list, anywhere: `#yangiliklar` | |
 | Hashtag for a topic | One of the list, after a sentence or on its own: `#iqtisodiyot`, `#спорт` | It is a word of the sentence: "#Sport minister resigned", "spending on #education" |
-| Hashtag that repeats a name of the claims | A word with a capital letter inside a sentence, whatever its ending, a name of two or three words (`#AmirTemur`), or a region of Uzbekistan (`#Toshkent` for "Toshkentda") | An ordinary word, although the claims hold it: "was not arrested #arrested", "prices fell, wages rose #prices #rose" |
+| Hashtag that repeats a name of the claims | A word with a capital letter inside a sentence, whatever its ending, a name of two or three words (`#AmirTemur`), or a region of Uzbekistan (`#Toshkent` for "Toshkentda") | An ordinary word, although the claims hold it: "was not arrested #arrested", "prices fell, wages rose #prices #rose"; any name but a region when the claim denies something or is a headline in Title Case |
 | Any other hashtag | Never | A number (`#2027`), a statement (`#narx_oshdi`), a denial (`#фейк`), or a place, person or event that the claims do not name |
 | Link, `@name` | Up to the end of the address; a name of one or two words | Text attached with an invisible character, a longer `@name` |
 | Emoji | Decoration | A meaning: an arrow, a cross, a number |

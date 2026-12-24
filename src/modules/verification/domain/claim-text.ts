@@ -120,6 +120,8 @@ const ENDINGS = anyOf(fillerWords("endings"));
 const INFLECTED = new RegExp(`^(?:${ENDINGS}){0,3}$`, "u");
 const LAST_ENDING = new RegExp(`(?:${ENDINGS})$`, "u");
 const PLACES = new Set(fillerWords("places"));
+const LINKING = new Set(fillerWords("linking"));
+const DENIAL = new RegExp(`(?<![\\p{L}\\p{N}'])(?:${fillerWords("denials").map(denial => denial.source).join("|")})(?![\\p{L}\\p{N}'])`, "u");
 const TAG_MARK = /^[^\p{L}\p{N}_]?#\p{L}$/u;
 const NAME = /^\p{Lu}[\p{Ll}']+$/u;
 /** Inside a sentence, where only a name has a capital letter. */
@@ -128,15 +130,19 @@ const INSIDE = /[\p{L}\p{N}',-]\s+$/u;
 /**
  * Does a tag say nothing that the claims do not say? It names a topic, or it repeats a name of theirs ("#Toshkent",
  * "#AmirTemur"). An ordinary word is not forgiven even when the claims hold it: "was not arrested #arrested", or
- * "prices fell, wages rose #prices #rose". No list of denials would find every such pair.
+ * "prices fell, wages rose #prices #rose". When a claim denies something, no name of its own is forgiven either: a word
+ * with a capital letter may be the denied one, as in "Prices Rose, ministry denies". A listed place always is.
  */
 function ordinaryTag(claims: readonly string[]): (tag: string) => boolean {
   const words: string[] = [], names: string[] = [];
   for (const claim of claims.map(quote => folded(quote.normalize("NFC")))) {
     const found = [...claim.matchAll(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu)];
     words.push(...found.map(([word]) => word.toLowerCase()));
-    // In "Claim That Prices Rose Is False" a capital letter shows no name.
-    if (!found.some(([word]) => /^\p{Ll}[\p{L}']{3,}$/u.test(word))) continue;
+    // In a headline such as "Claim That Prices Rose Is False, experts say" a capital letter shows no name. One word
+    // like "That" with a capital gives it away, and so do capitals on most words after the first.
+    const later = found.slice(1).filter(([word]) => /^\p{L}/u.test(word));
+    const capitals = later.filter(([word]) => /^\p{Lu}/u.test(word));
+    if (DENIAL.test(claim.toLowerCase()) || capitals.length * 2 > later.length || capitals.some(([word]) => LINKING.has(word.toLowerCase()))) continue;
     const named = found.map(({ 0: word, index }) => NAME.test(word) && INSIDE.test(claim.slice(Math.max(0, index - 8), index)));
     found.forEach(([word], at) => {
       if (named[at]) names.push(word.toLowerCase());

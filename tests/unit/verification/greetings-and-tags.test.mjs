@@ -152,6 +152,19 @@ test("a tag may state the very thing that the claims deny, in every language", (
     ["The minister dismissed talk that he was arrested", "arrested", "society"],
     ["Claim That Prices Rose Is Wrong", "PricesRose", "society"],
     ["Claim That Prices Rose Is Wrong", "Rose", "society"],
+    // A headline that is only partly in capitals.
+    ["Claim That Prices Rose from March Is False", "PricesRose", "society"],
+    ["Claim That Prices Rose Is False, experts say", "Rose", "society"],
+    ["Reports That Prices Rose Are False according to experts in the region", "PricesRose", "society"],
+    ["Prices Rose Sharply, ministry denies", "Rose", "society"],
+    ["Prices Rose, ministry denies", "Rose", "society"],
+    ["Vazir Karimov hibsga olingan emas", "Karimov", "jamiyat"],
+    ["Вазир Каримов ҳибсга олинган эмас", "Каримов", "жамият"],
+    ["Министра Каримова не арестовали", "Каримов", "общество"],
+    ["The minister Karimov was not arrested", "Karimov", "society"],
+    ["Vazir Hibsga Olingani Haqidagi Xabar yolg'on", "Olingani", "jamiyat"],
+    ["Вазир Ҳибсга Олингани Ҳақидаги Хабар ёлғон", "Олингани", "жамият"],
+    ["Сообщение О Том, Что Министр Арестован, ложно", "Арестован", "общество"],
   ]) {
     assert.equal(claimReach([quote], `${quote}. #${tag}`), "partial", `${quote} #${tag}`);
     // A topic states nothing, whatever the claims say.
@@ -164,8 +177,8 @@ test("a tag may state the very thing that the claims deny, in every language", (
     ["Samarqand qadimiy shahar, Toshkent esa poytaxt", "#Samarqand #poytaxt"], ["Самарқанд қадимий шаҳар, Тошкент эса пойтахт", "#Самарқанд #пойтахт"],
     ["Самарканд древний город, а Ташкент столица", "#Самарканд #столица"], ["Samarkand is an ancient city and Tashkent is the capital", "#Samarkand #capital"],
   ]) assert.equal(claimReach([quote], `${quote}. ${tags}`), "partial", `${quote} ${tags}`);
-  // A name states nothing, also beside a denial.
-  for (const [quote, tag] of [["Vazir Karimov hibsga olingan emas", "Karimov"], ["Вазир Каримов ҳибсга олинган эмас", "Каримов"], ["Министра Каримова не арестовали", "Каримов"], ["The minister Karimov was not arrested", "Karimov"]]) {
+  // A listed place states nothing, also beside a denial. Another name is not told from the denied word.
+  for (const [quote, tag] of [["Buxoroda gaz yo'q", "Buxoro"], ["Бухорода газ йўқ", "Бухоро"], ["В Бухаре нет газа", "Бухара"], ["There is no gas in Bukhara", "Bukhara"]]) {
     assert.equal(claimReach([quote], `${quote}. #${tag}`), "filler", `${quote} #${tag}`);
   }
   // A name that only begins like another one.
@@ -210,6 +223,7 @@ test("each language names its own words, Uzbek in both scripts", () => {
   for (const [language, words] of Object.entries(FILLER_WORDS)) {
     for (const [kind, list] of Object.entries(words)) {
       const scripts = language === "uz" ? [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u] : language === "ru" ? [/\p{Script=Cyrillic}/u] : [/\p{Script=Latin}/u];
+      if (kind === "denials") continue; // Patterns, tried out in the test about denials.
       for (const script of scripts) assert.ok(list.some(word => script.test(word)), `${language} ${kind} ${script}`);
       assert.equal(new Set(list).size, list.length, `${language} ${kind} names a word twice`);
       for (const word of list) assert.equal(word, word.toLowerCase().normalize("NFC"), word);
