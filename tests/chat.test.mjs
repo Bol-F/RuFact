@@ -113,9 +113,10 @@ test("a short follow-up is not carried to the check, a full claim is", async () 
 test("the bot never speaks about this browser or a file button, and the website never says /check", () => {
   for (const locale of LOCALES) {
     const bot = chatGuide(locale, "telegram");
-    const storage = chatGuide(locale).findIndex(item => item.answer.includes("localStorage"));
+    const site = chatGuide(locale), storage = site.findIndex(item => /(?:Tavily).+(?:Google Gemini)/u.test(item.answer) && item.bot);
     assert.ok(storage > 0);
-    assert.doesNotMatch(bot[storage].answer, /localStorage/u);
+    assert.match(site[storage].answer, { uz: /shu brauzerda 30 kun/u, ru: /в этом браузере 30 дней/u, en: /in this browser for 30 days/u }[locale]);
+    assert.doesNotMatch(bot[storage].answer, /brauzer|браузер|browser/iu);
     assert.match(bot[storage].answer, /\/privacy/u);
     assert.match(bot[0].answer, /^(?:Send|Отправьте|\/check)/u);
     assert.doesNotMatch(chatGuide(locale)[0].answer, /\/check/u);

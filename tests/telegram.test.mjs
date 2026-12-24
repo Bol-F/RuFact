@@ -7,7 +7,7 @@ import { handleTelegramMessage } from "#src/modules/telegram/application/handle-
 import { privateChatName } from "#src/modules/telegram/infrastructure/bot-api.ts";
 import { parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/updates.ts";
 import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
-import { isTelegramLoginRequest, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
+import { isTelegramLoginRequest, telegramAgreementCopy, telegramAgreementKeyboard, telegramButtonCommand, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../lib/arithmetic.ts";
 
 const message = { updateId: 1, chatId: 123, messageId: 42, text: "Ўзбекистон пойтахти Тошкент.", language: "uz" };
@@ -18,8 +18,9 @@ const assessment = {
   externalSourcesChecked: true, searchQueries: [], model: "test", promptVersion: "misinfo-tavily-v3",
 };
 
-function harness() {
-  const values = new Map();
+/** Somebody who has agreed to the privacy policy, unless the test says otherwise. */
+function harness({ agreed = "2" } = {}) {
+  const values = new Map(agreed === null ? [] : [["agreed:hashed-123", agreed]]);
   const sent = [];
   const assessed = [];
   const limits = [];
@@ -43,7 +44,7 @@ function harness() {
     lockToken: () => "lease-owner",
     limit: async (id, internet) => { limits.push({ id, internet }); return { allowed: true, configured: true }; },
     assess: async (text, locale) => { assessed.push({ text, locale }); return assessment; },
-    send: async (incoming, text, locale, chatMode) => { sent.push({ incoming, text, locale, chatMode }); },
+    send: async (incoming, text, locale, chatMode, agreed) => { sent.push({ incoming, text, locale, chatMode, agreed }); },
   };
   return { deps, values, sent, assessed, limits, ttls, operations };
 }
@@ -436,7 +437,7 @@ test("fresh source checks batch bounded state/cache I/O instead of repeated Redi
   assert.equal(operations.length, 10);
   assert.deepEqual(operations.filter(item => item.method === "get").map(item => item.key), ["update:1:done", "update:1:done"]);
   assert.deepEqual(operations.find(item => item.method === "getMany").keys, [
-    "mode:hashed-123", "language:hashed-123", "update:1:reply", "update:1:format", "update:1:locale",
+    "mode:hashed-123", "language:hashed-123", "update:1:reply", "update:1:format", "update:1:locale", "agreed:hashed-123",
   ]);
   const cacheWrite = operations.find(item => item.method === "setMany");
   assert.equal(cacheWrite.entries.length, 3);
@@ -555,7 +556,8 @@ test("parallel releases cannot remove leases that have a different owner", async
 
 test("native Redis SDK batching reduces simulated transport round trips without network", async () => {
   const { deps } = harness();
-  const values = new Map();
+  // The real database gives back a number where the text of a number was stored.
+  const values = new Map([["agreed:hashed-123", 2]]);
   const requests = [];
   function execute(command) {
     const [operation, key, ...args] = command;
@@ -713,6 +715,103 @@ test("an answered check or chat is told once and without the text; commands, ref
   values.set("language:hashed-123", "ru");
   await say(21, "/forget");
   assert.deepEqual(Object.values(conversationKeys("hashed-123")).filter(key => values.has(key)), [], "deleting an account removes these same keys");
+});
+
+test("before the agreement the bot looks at no text, keeps nothing of it and asks no outside service", async () => {
+  // Nobody asked yet, or the person agreed to an older policy, which promised something else.
+  for (const agreed of [null, "1", 1, "yes"]) {
+    const { deps, values, sent, assessed, limits } = harness({ agreed });
+    deps.webUrl = "https://rufact.example/start";
+    deps.chat = deps.answered = deps.agreed = () => assert.fail("before the agreement");
+    const secretText = "Mening sirli matnim";
+    for (const [index, change] of [{ text: secretText }, { text: secretText, forwarded: true }, { text: `/check ${secretText}` }, { text: `/chat ${secretText}` }, { text: "2+2=5" },
+      { text: "/new" }, { text: "/start" }, { text: "/help" }, { text: "" }, { text: "x".repeat(5_001) }].entries()) {
+      await handleTelegramMessage({ ...message, updateId: index + 1, ...change }, deps);
+      assert.equal(sent.at(-1).agreed, false, change.text.slice(0, 20));
+      assert.ok(sent.at(-1).text.includes("https://rufact.example/privacy"));
+      assert.match(sent.at(-1).text, /\/agree/u);
+    }
+    assert.deepEqual([assessed.length, limits.some(({ internet }) => internet)], [0, false]);
+    assert.doesNotMatch(JSON.stringify([...values, sent.map(({ text }) => text)]), /sirli/u);
+    assert.deepEqual([...values.keys()].filter(key => !key.startsWith("update:") && key !== "agreed:hashed-123"), []);
+  }
+});
+
+test("before the agreement people can read, choose a language, pay, sign in and delete", async () => {
+  for (const locale of ["uz", "ru", "en"]) {
+    const { deps, sent, values } = harness({ agreed: null });
+    deps.login = true;
+    const asks = text => text.includes(telegramNotice(telegramAgreementCopy[locale].button)) || /\/agree/u.test(text);
+    for (const [index, text] of ["/privacy", "/terms", "/paysupport", "/donate", "/stop", "/language", "/login"].entries()) {
+      await handleTelegramMessage({ ...message, language: locale, updateId: index + 1, text }, deps);
+      assert.equal(asks(sent.at(-1).text), false, text);
+    }
+    await handleTelegramMessage({ ...message, language: "en", updateId: 50, text: `/${locale}` }, deps);
+    assert.deepEqual([values.get("language:hashed-123"), asks(sent.at(-1).text), sent.at(-1).locale], [locale, true, locale], "the choice of a language is followed by the question in that language");
+    await handleTelegramMessage({ ...message, updateId: 51, text: "/forget" }, deps);
+    assert.equal(values.has("language:hashed-123"), false);
+  }
+});
+
+test("the button or /agree starts the account and opens the bot, and /forget takes it back", async () => {
+  for (const [locale, text] of [["uz", "/agree"], ["ru", telegramAgreementCopy.ru.button], ["en", telegramAgreementCopy.uz.button]]) {
+    const { deps, sent, values, ttls, assessed } = harness({ agreed: null });
+    let accounts = 0, ended = 0;
+    deps.agreed = async () => { accounts += 1; };
+    deps.forgotten = async () => { ended += 1; };
+    const say = (updateId, words, more) => handleTelegramMessage({ ...message, language: locale, updateId, text: words, ...more }, deps);
+    // Somebody else's words cannot agree for the person who forwards them.
+    await say(1, text, { forwarded: true });
+    assert.deepEqual([accounts, values.has("agreed:hashed-123"), sent.at(-1).agreed], [0, false, false]);
+    await say(2, text);
+    assert.deepEqual([accounts, values.get("agreed:hashed-123"), ttls.get("agreed:hashed-123"), sent.at(-1).agreed], [1, "2", 365 * 86_400, true]);
+    assert.ok(sent.at(-1).text.includes("/forget"));
+    await say(2, text);
+    assert.equal(accounts, 1, "a repeated delivery agrees once");
+    await say(3, "Tashkent is the capital of Uzbekistan");
+    assert.deepEqual([assessed.length, sent.at(-1).agreed], [1, true]);
+    await say(4, "/forget");
+    assert.deepEqual([values.has("agreed:hashed-123"), sent.at(-1).agreed, ended], [false, false, 1]);
+    assert.match(sent.at(-1).text, /\/account/u, "texts saved on the website are deleted there");
+    assert.match(sent.at(-1).text, /30/u, "says when the records are erased");
+    await say(5, "Tashkent is the capital of Uzbekistan");
+    assert.equal(assessed.length, 1);
+  }
+});
+
+test("a forwarded /forget takes nothing back", async () => {
+  const { deps, values } = harness();
+  let ended = 0;
+  deps.forgotten = async () => { ended += 1; };
+  values.set("language:hashed-123", "ru");
+  await handleTelegramMessage({ ...message, text: "/forget", forwarded: true }, deps);
+  assert.deepEqual([ended, values.get("language:hashed-123"), values.has("agreed:hashed-123")], [0, "ru", true]);
+});
+
+test("an agreement that could not be stored is no agreement, and the message comes again", async () => {
+  const { deps, sent, values } = harness({ agreed: null });
+  deps.agreed = async () => { throw new Error("down"); };
+  await assert.rejects(handleTelegramMessage({ ...message, text: "/agree" }, deps), /down/u);
+  assert.deepEqual([values.has("agreed:hashed-123"), values.has("update:1:done"), sent.length], [false, false, 0]);
+  deps.agreed = async () => undefined;
+  await handleTelegramMessage({ ...message, text: "/agree" }, deps);
+  assert.deepEqual([values.get("agreed:hashed-123"), sent.length], ["2", 1]);
+  // The same the other way round: the bot does not say that it has forgotten somebody whose account goes on.
+  deps.forgotten = async () => { throw new Error("down"); };
+  await assert.rejects(handleTelegramMessage({ ...message, updateId: 2, text: "/forget" }, deps), /down/u);
+  assert.deepEqual([values.get("agreed:hashed-123"), sent.length], ["2", 1]);
+});
+
+test("the question names what is kept and who sees it in every language, with a button that agrees", () => {
+  for (const locale of ["uz", "ru", "en"]) {
+    const { ask, button, done } = telegramAgreementCopy[locale];
+    for (const fact of ["{url}", "Tavily", "Google Gemini", "Telegram ID", "@username", "/agree"]) assert.ok(ask.includes(fact), `${locale}: ${fact}`);
+    assert.match(ask, { uz: /sayt egasi/u, ru: /владелец сайта/u, en: /site’s owner/u }[locale]);
+    assert.match(done, /\/forget/u);
+    assert.equal(telegramButtonCommand(button), "/agree");
+    assert.equal(telegramAgreementKeyboard(locale).keyboard[0][0].text, button);
+    assert.equal(telegramAgreementKeyboard(locale, true).keyboard[1].length, 3, "all three languages");
+  }
 });
 
 test("Telegram is asked for a name with the ID only, and trouble there is no name", async t => {

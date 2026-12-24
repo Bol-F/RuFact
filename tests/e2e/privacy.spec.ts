@@ -4,11 +4,11 @@ import { changeLanguage } from "./helpers/language";
 test("the page about data opens from the footer and speaks every language", async ({ page }) => {
   await page.goto("/support");
   await page.locator('footer a[href="/privacy"]').click();
-  await expect(page.getByRole("heading", { level: 1, name: "Ma’lumotlaringiz" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Maxfiylik siyosati" })).toBeVisible();
   await expect(page.locator("#records")).toContainText("Test Operator");
   await expect(page.locator("#contact").getByRole("link")).toHaveAttribute("href", "mailto:privacy@rufact.example");
 
-  for (const [locale, title, country] of [["ru", "Ваши данные", "Германия"], ["en", "Your data", "Germany"]] as const) {
+  for (const [locale, title, country] of [["ru", "Политика конфиденциальности", "Германия"], ["en", "Privacy policy", "Germany"]] as const) {
     await changeLanguage(page, locale);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.locator("#contact")).toContainText(country);

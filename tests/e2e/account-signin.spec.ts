@@ -10,7 +10,7 @@ test("sign-in data from Telegram never stays in the address bar, whatever the ac
 test("after signing in, the header shows the account's avatar instead of the sign-in button, and nowhere else", async ({ page }, testInfo) => {
   // The test server has history switched off: mark the page as the live site is marked and mock the account.
   await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { document.documentElement.dataset.account = "on"; }));
-  await page.route("**/api/history", route => route.fulfill({ json: { available: true, signedIn: true, avatar: "teal.8.sharp.double.star.gold-ivory", enabled: false, checks: [], chats: [] } }));
+  await page.route("**/api/history", route => route.fulfill({ json: { available: true, signedIn: true, avatar: "teal.8.sharp.double.star.gold-ivory", saving: "off", checks: [], chats: [] } }));
   await page.goto("/account");
   await expect(page.locator("#account-settings")).toBeVisible();
   await expect(page.locator("main .avatar-picture")).toHaveCount(0);

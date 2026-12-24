@@ -45,7 +45,7 @@ async function site(overrides = {}) {
     records: () => records, sessions: () => sessions, log: entry => store.writeLog(entry), now, ...overrides,
   };
   const panel = more => createAccountPanel({
-    records, sessions, openings: store, now, historyOn: async id => id === DILNOZA,
+    records, sessions, openings: store, now, texts: async (id, agreed) => ({ checks: [{ id: "check-0001", at: agreed, text: `text of ${id}` }], chats: [], closed: 2 }),
     plans: async ids => ids.map(id => id === DILNOZA ? { plan: "pro", expiresAt: START + DAY } : null), ...more,
   });
   const request = (body, { method = "POST", headers = {} } = {}) => new Request(`${SITE}/api/admin/accounts`, {
@@ -119,7 +119,9 @@ test("wrong requests change nothing: unknown accounts, unknown actions, the admi
   const { call, key, clock, records, sessions, store, own } = await site();
   assert.equal((await call({ action: "delete", account: key })).status, 400);
   for (const account of [undefined, "", "x", `${key}x`, String(DILNOZA), { $ne: null }]) assert.equal((await call({ action: "end-all", account })).status, 400);
-  assert.equal((await call({ action: "end-all", account: "A".repeat(43) })).status, 410);
+  for (const action of ["end-all", "erase"]) assert.equal((await call({ action, account: "A".repeat(43) })).status, 410);
+  assert.equal((await call({ action: "erase", account: key })).status, 410, "an account that nobody deleted cannot be erased from here");
+  assert.equal((await records.records(DILNOZA)).visits.length, 2);
   assert.deepEqual(await call({ action: "end-all", account: records.keyOf(ADMIN) }), { status: 409, body: { error: "own" } });
   assert.equal(await sessions.isEnded(own), false);
   assert.deepEqual(await store.latestLog(10, clock.now), []);
@@ -132,6 +134,49 @@ test("somebody who was signed out is not reported as a failure when only the log
   assert.equal(await sessions.isEnded(phone), true);
   assert.equal(console.error.mock.callCount(), 1);
   assert.doesNotMatch(JSON.stringify(console.error.mock.calls[0].arguments), /1001|Dilnoza|777/u);
+});
+
+test("the admin erases what is left of a deleted account at once, and that is written down", async t => {
+  const { call, key, clock, records, store } = await site();
+  await records.end(DILNOZA);
+  for (const action of ["end-all", "end-session"]) assert.equal((await call({ action, account: key })).status, 410, "there is no sign-in left to end");
+  assert.deepEqual(await call({ action: "erase", account: key }), { status: 200, body: { erased: true } });
+  assert.deepEqual(await records.records(DILNOZA), { account: null, deleted: null, visits: [], actions: [], signIns: [] });
+  assert.equal((await call({ action: "erase", account: key })).status, 410);
+  assert.deepEqual(await store.latestLog(10, clock.now), [{ at: START + 2_000, admin: ADMIN, action: "account-erase", account: key }]);
+
+  t.mock.method(console, "error", () => undefined);
+  const silent = await site({ log: async () => { throw new Error("down"); } });
+  await silent.records.end(DILNOZA);
+  assert.equal((await silent.call({ action: "erase", account: silent.key })).status, 200, "done is done, also when only the log is down");
+});
+
+test("a deleted account stays in the list and can be opened until it is erased, but its texts are gone", async () => {
+  const { panel, key, clock, records } = await site();
+  clock.now += 1_000;
+  await records.end(DILNOZA);
+  const { accounts } = await panel().list();
+  const row = accounts.find(account => account.key === key);
+  assert.deepEqual([accounts.length, row.person.name, row.account, row.deleted.at, row.last.place.ip], [3, "Dilnoza", null, clock.now, "203.0.113.7"]);
+  const opened = await panel({ texts: () => assert.fail("asked for the texts of a deleted account") }).open(ADMIN, key);
+  assert.deepEqual([opened.person.name, opened.account, opened.visits.length, opened.signIns, opened.texts], ["Dilnoza", null, 2, [], null]);
+
+  // Back again: the new account and the rest of the old one are the same line.
+  clock.now += 1_000;
+  await records.agree({ id: DILNOZA, name: "Dilnoza again" });
+  const back = await panel().list();
+  assert.deepEqual([back.accounts.length, back.accounts[0].person.name, back.accounts[0].deleted.person.name], [3, "Dilnoza again", "Dilnoza"]);
+});
+
+test("the panel shows only texts from the time since the person agreed that they may be read", async () => {
+  const { panel, key, records } = await site();
+  const asked = [], texts = async (id, agreed) => { asked.push([id, agreed]); return { checks: [], chats: [], closed: 0 }; };
+  await panel({ texts }).open(ADMIN, key);
+  // Somebody who agreed only to an older policy was told that nobody reads them.
+  const older = { ...records, recordsByKey: async found => { const all = await records.recordsByKey(found); return { ...all, account: { ...all.account, current: false } }; } };
+  await panel({ texts, records: older }).open(ADMIN, key);
+  assert.deepEqual(asked, [[DILNOZA, START], [DILNOZA, Infinity]]);
+  assert.equal((await panel({ texts: () => null }).open(ADMIN, key)).texts, null, "the site saves none");
 });
 
 test("the list names everybody who agreed, newest visit first, with their plans", async () => {
@@ -149,7 +194,8 @@ test("opening somebody's records is written down first, once a day, and nothing 
   const { panel, key, clock, store, sessions, phone, records } = await site();
   await sessions.end(sessionKey(phone.number));
   const opened = await panel().open(ADMIN, key);
-  assert.deepEqual([opened.person.name, opened.visits.length, opened.actions.length, opened.historyOn, opened.plan.plan, opened.own], ["Dilnoza", 2, 1, true, "pro", false]);
+  assert.deepEqual([opened.person.name, opened.visits.length, opened.actions.length, opened.account.saving, opened.plan.plan, opened.own], ["Dilnoza", 2, 1, true, "pro", false]);
+  assert.deepEqual(opened.texts, { checks: [{ id: "check-0001", at: START, text: "text of 1001" }], chats: [], closed: 2 });
   assert.equal(opened.visits[0].place.ip, "203.0.113.7", "the admin sees whole addresses, as agreed");
   assert.equal(opened.signIns.length, 1, "a sign-in that ended is not listed");
   await panel().open(ADMIN, key);
@@ -160,7 +206,7 @@ test("opening somebody's records is written down first, once a day, and nothing 
   ]);
 
   const order = [];
-  const silent = panel({ openings: { writeOpening: async () => { throw new Error("down"); } }, plans: async () => { order.push("read"); return [null]; } });
+  const silent = panel({ openings: { writeOpening: async () => { throw new Error("down"); } }, plans: async () => { order.push("read"); return [null]; }, texts: async () => { order.push("texts"); return null; } });
   await assert.rejects(silent.open(ADMIN, key));
   assert.deepEqual(order, []);
 
@@ -169,7 +215,7 @@ test("opening somebody's records is written down first, once a day, and nothing 
   assert.equal((await store.latestOpenings(10, clock.now)).length, 2, "one's own records and unknown accounts are not openings");
 });
 
-test("no cookie value, sign-in number or text is among what the panel gets", async () => {
+test("no cookie value and no number of a sign-in is among what the panel gets", async () => {
   const { panel, key, phone, computer } = await site();
   const everything = JSON.stringify([await panel().open(ADMIN, key), await panel().list()]);
   for (const ticket of [phone, computer]) assert.ok(!everything.includes(ticket.number));
@@ -203,7 +249,7 @@ test("openings have their own list in the database, one line a day, for a year",
   assert.equal((await store.latestOpenings(20, clock.now)).length, 2, "a broken line is left out");
 
   const ended = { at: START, admin: ADMIN, action: "session-end", account: opening.account };
-  assert.deepEqual(parseAdminLogEntry(ended), ended);
+  for (const action of ["session-end", "sessions-end", "account-erase"]) assert.deepEqual(parseAdminLogEntry({ ...ended, action }), { ...ended, action });
   assert.deepEqual(parseAdminLogEntry({ ...ended, account: "<script>" }), { at: START, admin: ADMIN, action: "session-end" });
 });
 

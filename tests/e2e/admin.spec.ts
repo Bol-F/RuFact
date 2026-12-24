@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Cookie } from "@playwright/test";
 import { holdSignIn, mockAccount, openReady, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
 import { day } from "./helpers/holidays";
+import { HOLIDAY_CALENDAR } from "../../src/modules/holidays/domain/calendar-days.ts";
 
 // The panel says these things and nothing else on the site does.
-const PANEL_WORDS = /Boshqaruv paneli|Панель управления|Admin panel|Bayram qo‘shing|Telegram orqali tasdiqlang/u;
+const PANEL_WORDS = /Boshqaruv paneli|Панель управления|Admin panel|Panel bo‘limlari|Bayram qo‘shish|Telegram orqali tasdiqlang/u;
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
 const NAMES = { uz: "Sinov kuni", ru: "Пробный день", en: "Trial day" };
 
@@ -15,11 +16,13 @@ let adminCookies: Cookie[] = [];
 test("a stranger and an ordinary account get “not found” from the panel and from every method of its API", async ({ page, context, baseURL }) => {
   for (const visitor of ["signed out", "signed in"]) {
     if (visitor === "signed in") await signedInAs(context, TEST_VISITOR_ID, baseURL!);
-    const response = await page.goto("/admin");
-    expect(response?.status(), visitor).toBe(404);
-    expect(await response!.text(), visitor).not.toMatch(PANEL_WORDS);
-    await expect(page.locator("body")).not.toContainText(PANEL_WORDS);
-    await expect(page).not.toHaveTitle(/Admin/u);
+    for (const path of ["/admin", "/admin/holidays"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), `${visitor}, ${path}`).toBe(404);
+      expect(await response!.text(), `${visitor}, ${path}`).not.toMatch(PANEL_WORDS);
+      await expect(page.locator("body")).not.toContainText(PANEL_WORDS);
+      await expect(page).not.toHaveTitle(/Admin/u);
+    }
     for (const method of METHODS) {
       const answer = await context.request.fetch("/api/admin/holidays", {
         method, headers: { origin: baseURL!, "sec-fetch-site": "same-origin", "content-type": "application/json" },
@@ -37,10 +40,12 @@ test("a stranger and an ordinary account get “not found” from the panel and 
 
 test("the admin’s old sign-in is not enough; a fresh one through Telegram opens the panel", async ({ page, context, baseURL }) => {
   await signedInAs(context, TEST_ADMIN_ID, baseURL!);
-  const gate = await page.goto("/admin");
-  expect(gate?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Telegram orqali tasdiqlang" })).toBeVisible();
-  await expect(page.locator(".admin-list, .admin-form")).toHaveCount(0);
+  for (const path of ["/admin", "/admin/holidays"]) {
+    const gate = await page.goto(path);
+    expect(gate?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Telegram orqali tasdiqlang" })).toBeVisible();
+    await expect(page.locator(".admin-list, .admin-form, .admin-people")).toHaveCount(0);
+  }
   expect((await context.request.post("/api/admin/holidays", {
     headers: { origin: baseURL!, "sec-fetch-site": "same-origin" }, data: { action: "remove", id: "holiday-1" },
   })).status()).toBe(401);
@@ -52,10 +57,15 @@ test("the admin’s old sign-in is not enough; a fresh one through Telegram open
   await expect(page.getByRole("button", { name: /Somebody/u })).toHaveCount(0);
   await expect(page).toHaveURL(/\/account$/u);
 
+  // In a browser that has not agreed the box comes first, as for everybody.
+  await context.clearCookies({ name: "rufact_agreed" });
   await page.goto(`/account?${telegramReturn(TEST_ADMIN_ID, "Sinovchi")}`);
+  await page.locator("section", { has: page.locator("#account-admin") }).getByRole("checkbox").click();
   await page.getByRole("button", { name: "Sinovchi sifatida kirish" }).click();
   await expect(page).toHaveURL(/\/admin$/u);
-  await expect(page.getByRole("heading", { name: "Boshqaruv paneli" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hisoblar" })).toBeVisible();
+  await page.getByRole("link", { name: "Bayramlar" }).click();
+  await expect(page).toHaveURL(/\/admin\/holidays$/u);
   await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeVisible();
 
   adminCookies = await context.cookies();
@@ -66,8 +76,8 @@ test("the admin’s old sign-in is not enough; a fresh one through Telegram open
 
 test("the admin adds, previews, changes, switches off and deletes a holiday, and visitors see it only when it is on", async ({ page, context }) => {
   await context.addCookies(adminCookies);
-  await openReady(page, "/admin");
-  const list = page.locator(".admin-list"), form = page.locator(".admin-form");
+  await openReady(page, "/admin/holidays");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form"), editor = page.locator(".admin-editor > summary");
   const published = async () => ((await (await context.request.get("/holidays.json")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
   const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
 
@@ -78,7 +88,9 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
     await expect(item).toHaveCount(left - 1);
   }
 
-  // Everything wrong is named at its field, and the cursor goes to the first one.
+  // The form is folded until it is needed. Everything wrong is named at its field, and the cursor goes to the first one.
+  await expect(form).toBeHidden();
+  await editor.click();
   await form.getByRole("button", { name: "Saqlash" }).click();
   await expect(form.getByText("Bezakni tanlang.")).toBeVisible();
   await expect(form.getByText("Nomini yozing.")).toHaveCount(3);
@@ -132,9 +144,11 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
 
   await item.getByRole("button", { name: `O‘zgartirish: ${NAMES.uz}` }).click();
   await form.getByRole("button", { name: "Bekor qilish" }).click();
-  await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeFocused();
+  await expect(editor).toHaveText("Bayram qo‘shish");
+  await expect(editor).toBeFocused();
   await item.getByRole("button", { name: `O‘zgartirish: ${NAMES.uz}` }).click();
-  await expect(page.getByRole("heading", { name: "Bayramni o‘zgartirish" })).toBeFocused();
+  await expect(editor).toHaveText("Bayramni o‘zgartirish");
+  await expect(editor).toBeFocused();
   await form.getByLabel("Oxirgi kun").fill(day(5));
   await form.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByRole("heading", { name: "Bayram qo‘shish" })).toBeVisible();
@@ -159,10 +173,46 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
   await expect(page.locator(".admin-log")).toContainText(`O‘chirildi: ${NAMES.uz}`);
 });
 
+test("holidays of the calendar are there by themselves, and can be switched off and moved but not deleted", async ({ page, context }) => {
+  await context.addCookies(adminCookies);
+  await openReady(page, "/admin/holidays");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form"), editor = page.locator(".admin-editor > summary");
+  await expect(list.getByRole("heading", { level: 3 })).toHaveCount(HOLIDAY_CALENDAR.length);
+  const hayit = list.getByRole("listitem").filter({ hasText: "Qurbon hayiti" });
+  await expect(hayit.getByRole("button", { name: /^O‘chirish/u })).toHaveCount(0);
+  if (!await hayit.getByRole("switch").isChecked()) await hayit.getByRole("switch").click();
+  await expect(hayit).toContainText("Taxminiy sana");
+  const usual = await hayit.locator("p").first().textContent();
+
+  await hayit.getByRole("button", { name: "Kunlarini o‘zgartirish: Qurbon hayiti" }).click();
+  await expect(editor).toHaveText("Kunlarini o‘zgartirish: Qurbon hayiti");
+  await expect(form.getByRole("radio")).toHaveCount(0);
+  const first = await form.getByLabel("Birinchi kun").inputValue(), last = await form.getByLabel("Oxirgi kun").inputValue();
+  const later = (value: string, days: number) => new Date(Date.parse(value) + days * 86_400_000).toISOString().slice(0, 10);
+  await form.getByLabel("Birinchi kun").fill(later(first, 100));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(form.getByText("Sana odatdagidan 45 kundan ortiq uzoqlashmasin.")).toBeVisible();
+  await expect(form.getByLabel("Birinchi kun")).toBeFocused();
+  await form.getByLabel("Birinchi kun").fill(later(first, 1));
+  await form.getByLabel("Oxirgi kun").fill(later(last, 1));
+  await form.getByRole("button", { name: "Saqlash" }).click();
+  await expect(hayit).toContainText("Kunlarini siz o‘zgartirgansiz.");
+  await expect(hayit.locator("p").first()).not.toHaveText(usual!);
+  await expect(form).toBeHidden();
+
+  await hayit.getByRole("button", { name: /^Kunlarini/u }).click();
+  await expect(form.getByLabel("Birinchi kun")).toHaveValue(later(first, 1));
+  await form.getByRole("button", { name: "Odatdagi kunlar" }).click();
+  await expect(hayit.locator("p").first()).toHaveText(usual!);
+  await hayit.getByRole("switch").click();
+  await expect(hayit).toContainText("Yoqilmagan");
+});
+
 test("a change that failed says so in view, and keeps what was typed", async ({ page, context }) => {
   await context.addCookies(adminCookies);
-  await openReady(page, "/admin");
-  const list = page.locator(".admin-list"), form = page.locator(".admin-form");
+  await openReady(page, "/admin/holidays");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form"), editor = page.locator(".admin-editor > summary");
+  await editor.click();
   await form.getByRole("radio", { name: "Hilol va yulduzlar" }).check();
   await form.getByLabel("English").fill(NAMES.en);
   await form.getByLabel("Birinchi kun").fill(day(0));
@@ -195,9 +245,10 @@ test("the form does not undo a switch pressed in the list, and a slow save does 
     await late;
     await route.fulfill({ json: { holidays: stored, log: [] } });
   });
-  await openReady(page, "/admin");
-  const list = page.locator(".admin-list"), form = page.locator(".admin-form");
+  await openReady(page, "/admin/holidays");
+  const list = page.locator(".admin-list"), form = page.locator(".admin-form"), editor = page.locator(".admin-editor > summary");
   const item = (name: string) => list.getByRole("listitem").filter({ hasText: name });
+  await editor.click();
   await form.getByRole("radio", { name: "Qor va chiroqlar" }).check();
   await form.getByLabel("Birinchi kun").fill(day(3));
   await form.getByLabel("Oxirgi kun").fill(day(4));
@@ -239,14 +290,15 @@ test("the form does not undo a switch pressed in the list, and a slow save does 
 test("the panel passes automated accessibility checks in every language and both themes", async ({ page, context }) => {
   await context.addCookies(adminCookies);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [locale, theme, title] of [["uz", "light", "Boshqaruv paneli"], ["ru", "dark", "Панель управления"], ["en", "light", "Admin panel"]] as const) {
+  for (const [locale, theme, title] of [["uz", "light", "Bayramlar"], ["ru", "dark", "Праздники"], ["en", "light", "Holidays"]] as const) {
     await page.addInitScript(([language, colours]) => {
       localStorage.setItem("rufact.locale.v1", language);
       localStorage.setItem("rufact.preferences.v1", JSON.stringify({ version: 1, font: "original", textSize: "normal", theme: colours, topic: "general" }));
     }, [locale, theme] as const);
-    await openReady(page, "/admin");
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await openReady(page, "/admin/holidays");
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const fold of await page.locator(".admin-fold > summary").all()) await fold.click();
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].target.join(" ")}`), `${locale}, ${theme}`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

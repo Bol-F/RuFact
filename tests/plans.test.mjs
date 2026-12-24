@@ -163,7 +163,7 @@ test("refund service messages are parsed only from private chats with XTR", () =
 const SITE = "https://rufact.example";
 function planRequest(body = { plan: "plus", locale: "en" }, headers = {}) {
   return new Request(`${SITE}/api/plan`, {
-    method: "POST", headers: { host: "rufact.example", origin: SITE, "content-type": "application/json", ...headers },
+    method: "POST", headers: { host: "rufact.example", origin: SITE, "content-type": "application/json", cookie: "rufact_agreed=2", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
@@ -192,6 +192,9 @@ test("a plan request is counted only after its origin, sign-in, size and plan we
   const cases = [
     [403, planRequest(undefined, { origin: "https://elsewhere.example" })],
     [403, planRequest(undefined, { "sec-fetch-site": "cross-site" })],
+    [403, planRequest(undefined, { origin: "https://elsewhere.example", cookie: "" })],
+    // Without the tick under the current policy nothing is sold, and nobody is asked who it is.
+    ...["", "rufact_agreed=1", "rufact_visits=2"].map(cookie => [428, planRequest(undefined, { cookie }), { hasCookie: () => assert.fail("asked who it is") }]),
     [401, planRequest(), { hasCookie: () => false, session: () => assert.fail("a stranger costs a question to the database") }],
     // The signature is good, but the sign-in was ended, asks too often, or nobody can say.
     [401, planRequest(), { session: async () => ({ state: "out" }) }],

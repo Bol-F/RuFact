@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { AGREED } from "./tests/e2e/helpers/agreement";
 import { ACCOUNTS_ADMIN_IDS, TEST_ADMIN_ID, TEST_BOT_TOKEN, TEST_SESSION_SECRET } from "./tests/e2e/helpers/admin";
 
 const inheritedEnvironment = Object.fromEntries(
@@ -56,8 +57,12 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   outputDir: join(tmpdir(), "rufact-playwright-results"),
+  // Both other kinds of server have no memory in which the calendar could be switched off.
+  globalSetup: supportFixture || useProductionServer ? undefined : "./tests/e2e/helpers/plain-days.ts",
   use: {
     baseURL,
+    // Whoever visits has agreed to the privacy policy. Tests about the question itself start with NOBODY_ASKED.
+    storageState: AGREED,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

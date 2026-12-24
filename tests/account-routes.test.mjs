@@ -16,13 +16,16 @@ Object.assign(process.env, {
   RATE_LIMIT_HASH_SECRET: "test-only-hash-secret-with-32-bytes!!!!", SESSION_SECRET: secret, HISTORY_ENABLED: "true",
   TELEGRAM_BOT_USERNAME: "rufact_test_bot", TELEGRAM_BOT_TOKEN: botToken, TELEGRAM_WEBHOOK_SECRET: "a".repeat(32),
   PLANS_ENABLED: "true", PAID_DAILY_MAX_REQUESTS: "50", GEMINI_REVIEW_ENABLED: "true", GEMINI_API_KEY: "fake", TAVILY_API_KEY: "fake", VERIFY_V5_ENABLED: "true",
+  PRIVACY_OPERATOR: "Example Person", PRIVACY_CONTACT: "privacy@rufact.example", PRIVACY_DATABASE_COUNTRY: "DE",
 });
 const NOON = Date.parse("2026-12-24T12:00:00Z"), DAY = 86_400_000;
 const PLANS_KEY = "site:plans:15e2b0d3c33891eb:";
 const SITE = { origin: "https://site.example", host: "site.example", "content-type": "application/json" };
 let accounts = 6_000_000_000;
 
-const cookieOf = (ticket, issued = NOON) => `${SESSION_COOKIE}=${issueSession(ticket, issued, secret)}`;
+/** The browser of somebody who ticked the box in front of the site. */
+const TICKED = "rufact_agreed=2";
+const cookieOf = (ticket, issued = NOON) => `${SESSION_COOKIE}=${issueSession(ticket, issued, secret)}; ${TICKED}`;
 const ticketIn = response => readTicket(response.headers.getSetCookie().map(line => new RegExp(`^${SESSION_COOKIE}=([^;]+)`, "u").exec(line)?.[1]).find(Boolean) ?? null, Date.now(), secret);
 
 /** What the bot's button sends to the site, signed the way Telegram signs it. */
@@ -41,12 +44,14 @@ function start(t) {
     return init.body.startsWith('[["evalsha"') ? Response.json([{ result: [50, 100] }]) : database.fetch(url, init);
   });
   const account = accounts += 1;
+  // What the site does after an answer still needs the made-up database.
+  t.after(() => Promise.all(globalThis.afterAnswers ?? []));
   return {
     account, database,
     counted: () => database.commands.filter(([command]) => command === "INCR").map(([, key]) => key),
-    async send(address, body, { cookie = "", server, wrapped = false } = {}) {
+    async send(address, body, { cookie = "", server, wrapped = false, headers } = {}) {
       const { POST } = await loadRoute(address, server);
-      const request = new Request(`https://site.example/api/${address}`, { method: "POST", headers: { ...SITE, ...(cookie && { cookie }) }, body: JSON.stringify(body) });
+      const request = new Request(`https://site.example/api/${address}`, { method: "POST", headers: { ...SITE, ...(cookie && { cookie }), ...headers }, body: JSON.stringify(body) });
       // Next.js hands most routes the request inside a wrapping like this one.
       return POST(wrapped ? new Proxy(request, { get: (target, name) => { const value = Reflect.get(target, name, target); return typeof value === "function" ? value.bind(target) : value; } }) : request);
     },
@@ -125,15 +130,105 @@ test("a renewed cookie stays the same sign-in, so ending the sign-in ends both",
   assert.equal((await (await read("history", cookie, "second")).json()).signedIn, false);
 });
 
-test("deleting the account leaves nothing of it in the database but the sign-out itself", async t => {
+test("without the tick nothing that uses a text or money works, and that is said before anything is counted or sent", async t => {
+  const { account, database, send } = start(t);
+  const text = "Samarqand shahri O\u2018zbekistonda joylashgan.";
+  const signedIn = cookieOf(newSession(account, NOON)).split("; ")[0];
+  for (const [address, body] of [
+    ["analyze", { text, locale: "uz" }], ["extract", { name: "a.txt" }], ["chat", { messages: [{ role: "user", content: text }], locale: "uz" }],
+    ["plan", { plan: "plus", locale: "uz" }], ["history", { action: "enable" }], ["history", { action: "save", kind: "check", id: "aaaaaaaa-1", data: text }],
+  ]) {
+    // Nothing, an older policy, a cookie that only looks like it, and a sign-in, which agrees to nothing by itself.
+    for (const cookie of ["", "rufact_agreed=1", "xrufact_agreed=2", "rufact_agreed=22", signedIn, `${signedIn}; rufact_agreed=`]) {
+      const answer = await send(address, body, { cookie });
+      assert.deepEqual([answer.status, await answer.json()], [428, { error: "agree" }], `${address} ${cookie}`);
+      assert.equal(answer.headers.get("cache-control")?.includes("no-store"), true, address);
+    }
+    // Another site does not even learn whether somebody agreed.
+    for (const cookie of ["", TICKED]) assert.equal((await send(address, body, { cookie, headers: { origin: "https://elsewhere.example" } })).status, 403, address);
+  }
+  assert.deepEqual(database.commands, []);
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+});
+
+test("signing in needs no tick, but then nothing about the person is stored", async t => {
+  const { account, database, send, read } = start(t);
+  const signedIn = await send("auth/telegram", fromTelegram(account));
+  assert.equal(signedIn.status, 200);
+  const cookie = `${SESSION_COOKIE}=${issueSession(ticketIn(signedIn), NOON, secret)}`;
+  const history = await (await read("history", cookie)).json();
+  assert.deepEqual([history.signedIn, history.saving, history.avatar], [true, "agree", undefined]);
+  assert.equal((await send("visit", { page: "/", locale: "uz" }, { cookie })).status, 409);
+  assert.equal((await send("history", { action: "save", kind: "check", id: "aaaaaaaa-1", data: "Toshkent" }, { cookie: `${cookie}; ${TICKED}` })).status, 428, "a cookie alone is not the account's agreement");
+  assert.equal((await send("auth/logout", {}, { cookie })).status, 200);
+  await Promise.all(globalThis.afterAnswers);
+  assert.deepEqual([...database.data.keys()].filter(key => !/^site:(?:requests:|ended:)/u.test(key)), []);
+});
+
+test("a sign-in with its own tick starts the account at once, with saving switched on", async t => {
+  const { account, database, send, read } = start(t);
+  const signedIn = await send("auth/telegram", { ...fromTelegram(account), ticked: true }, { cookie: TICKED });
+  assert.ok(signedIn.headers.getSetCookie().some(line => line.startsWith("rufact_visits=2;")));
+  const cookie = cookieOf(ticketIn(signedIn));
+  await Promise.all(globalThis.afterAnswers);
+  const { account: row, signIns, actions } = await (await read("account", cookie)).json();
+  assert.deepEqual([row.person, row.saving, row.current, signIns.length, actions.map(({ kind }) => kind)], [{ id: account, name: "Sinovchi" }, true, true, 1, ["sign-in"]]);
+  assert.equal((await send("history", { action: "save", kind: "check", id: "aaaaaaaa-1", data: "Toshkent" }, { cookie })).status, 200);
+  const saved = await (await read("history", cookie)).json();
+  assert.deepEqual([saved.saving, saved.checks.map(({ text }) => text)], ["on", ["Toshkent"]]);
+  assert.doesNotMatch(JSON.stringify([...database.data.values()].map(({ value }) => value instanceof Object ? { ...value } : value)), /Toshkent/u, "encrypted");
+});
+
+test("a tick that this browser has from before does not speak for whoever signs in", async t => {
+  const { account, database, send, read } = start(t);
+  const people = () => [...database.data.keys()].filter(key => key.startsWith("site:people:"));
+  const names = answer => answer.headers.getSetCookie().map(line => line.split(";", 1)[0]).filter(line => !line.startsWith(SESSION_COOKIE));
+  // Somebody else ticked the box at this computer and never signed in.
+  const first = await send("auth/telegram", fromTelegram(account), { cookie: TICKED });
+  assert.deepEqual([first.status, names(first)], [200, ["rufact_agreed="]], "the site asks this person too");
+  const cookie = cookieOf(ticketIn(first));
+  await Promise.all(globalThis.afterAnswers);
+  assert.deepEqual([people(), (await (await read("history", cookie)).json()).saving], [[], "agree"]);
+
+  // The account agrees, takes it back on the phone, and signs in where the older tick is still there.
+  assert.equal((await send("agreement", { agree: true, id: account, version: 2, page: "/account", locale: "uz" }, { cookie })).status, 200);
+  assert.equal((await send("agreement", { agree: false }, { cookie })).status, 200);
+  const again = await send("auth/telegram", fromTelegram(account), { cookie: TICKED });
+  assert.deepEqual([again.status, names(again)], [200, ["rufact_agreed="]]);
+  await Promise.all(globalThis.afterAnswers);
+  const seen = await (await read("account", cookieOf(ticketIn(again)))).json();
+  assert.deepEqual([seen.account, seen.actions, typeof seen.erased], [null, [], "number"]);
+});
+
+test("without the tick nothing new is stored about an account that agreed somewhere else", async t => {
+  const { account, send, read } = start(t);
+  const home = cookieOf(newSession(account, NOON));
+  assert.equal((await send("agreement", { agree: true, version: 2, page: "/", locale: "uz" }, { cookie: home })).status, 200);
+  const before = await (await read("account", home)).json();
+  const guest = `${SESSION_COOKIE}=${issueSession(ticketIn(await send("auth/telegram", fromTelegram(account))), NOON, secret)}`;
+  assert.equal((await send("history", { action: "disable" }, { cookie: guest })).status, 200);
+  assert.equal((await send("auth/logout", {}, { cookie: guest })).status, 200);
+  await Promise.all(globalThis.afterAnswers);
+  const after = await (await read("account", home, "later")).json();
+  assert.deepEqual([after.actions, after.visits, after.signIns], [before.actions, before.visits, before.signIns]);
+  assert.equal(after.account.saving, false, "what the person asked for is done all the same");
+  // With the tick the same is written down.
+  assert.equal((await send("auth/logout", {}, { cookie: home })).status, 200);
+  await Promise.all(globalThis.afterAnswers);
+  const later = await (await read("account", cookieOf(newSession(account, NOON + 1)), "later")).json();
+  assert.deepEqual(later.actions.map(({ kind }) => kind), ["sign-out"]);
+});
+
+test("deleting the account erases the texts at once, and what the policy names 30 days later", async t => {
   const { account, database, send, read } = start(t);
   const { botUserKey } = await loadFile("src/modules/telegram/server/bot-account.ts");
   const bot = `site:telegram:${createHash("sha256").update(botToken).digest("hex").slice(0, 16)}:`;
   const remembered = Object.values(conversationKeys(botUserKey(account))).map(key => bot + key);
   for (const key of remembered) database.data.set(key, { value: "uz", until: Infinity });
   const ticket = newSession(account, NOON), cookie = cookieOf(ticket);
-  assert.equal((await send("history", { action: "enable", account }, { cookie })).status, 200);
+  assert.equal((await send("agreement", { agree: true, version: 2, page: "/", locale: "uz" }, { cookie })).status, 200);
   assert.equal((await send("history", { action: "save", kind: "check", id: "aaaaaaaa-1", data: "Toshkent" }, { cookie })).status, 200);
+  assert.equal((await (await read("history", `${SESSION_COOKIE}=${issueSession(ticket, NOON, secret)}`)).json()).avatar, undefined, "a browser without the tick stores no picture for good");
   assert.ok((await (await read("history", cookie)).json()).avatar);
   const names = () => [...database.data].flatMap(([key, { value }]) => value && typeof value === "object" ? Object.keys(value).map(field => `${key} ${field}`) : [key]);
   const before = names().filter(name => /history|telegram/u.test(name));
@@ -141,8 +236,25 @@ test("deleting the account leaves nothing of it in the database but the sign-out
 
   const deleted = await send("account", { action: "delete", id: account }, { cookie });
   assert.deepEqual([deleted.status, await deleted.json()], [200, { signedIn: false }]);
-  // What stays is the sign-out, and today's counters, which name the account by a keyed hash and end by themselves.
-  assert.deepEqual(names().filter(name => !/^site:(?:requests:|ended-all:)/u.test(name)), []);
+  // The sign-out stays, and today's counters, which name the account by a keyed hash and end by themselves.
+  const left = () => names().filter(name => !/^site:(?:requests:|ended-all:)/u.test(name));
+  const kept = left();
+  assert.ok(kept.length > 0 && kept.every(name => name.startsWith("site:people:")), String(kept));
+  assert.deepEqual(kept.filter(name => /:people:accounts/u.test(name)), []);
+  // Another tab that has not heard of it saves and records nothing any more.
+  for (const late of [cookie, cookieOf(newSession(account, NOON + 1))]) {
+    assert.notEqual((await send("history", { action: "save", kind: "check", id: "aaaaaaaa-2", data: "Buxoro" }, { cookie: late, server: "late" })).status, 200);
+    assert.notEqual((await send("visit", { page: "/", locale: "uz" }, { cookie: late, server: "late" })).status, 200);
+  }
+  await Promise.all(globalThis.afterAnswers);
+  assert.deepEqual(left(), kept);
+  t.mock.timers.setTime(NOON + 30 * DAY - 1_000);
+  assert.ok((await (await read("account", cookieOf(newSession(account, NOON + 30 * DAY - 2_000)), "later")).json()).erased);
+  t.mock.timers.setTime(NOON + 30 * DAY + 1_000);
+  assert.equal((await (await read("account", cookieOf(newSession(account, NOON + 30 * DAY)), "much later")).json()).erased, null);
+  const { accountPanel } = await loadFile("src/modules/admin/server/accounts.ts");
+  assert.deepEqual((await accountPanel().list()).accounts, [], "the admin's list is empty too");
+  assert.deepEqual(left().filter(name => database.data.get(name.split(" ")[0]).until > Date.now()), [], "the database has thrown everything away by itself");
   assert.equal((await (await read("history", cookieOf(newSession(account, NOON - 1)), "second")).json()).signedIn, false, "signed out everywhere");
 });
 

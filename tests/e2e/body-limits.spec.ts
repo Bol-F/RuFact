@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { request as httpRequest } from "node:http";
+import { AGREED_COOKIE, AGREEMENT_VERSION } from "../../src/modules/privacy/domain/agreement.ts";
 
 function postChunked(url: string, body: Buffer, extraHeaders: Record<string, string> = {}) {
   return new Promise<{ status: number; body: string; headers: Record<string, string | string[] | undefined> }>((resolve, reject) => {
     const request = httpRequest(url, {
       method: "POST", headers: {
         "content-type": "application/json", "transfer-encoding": "chunked",
-        "x-vercel-forwarded-for": `2001:db8:${process.pid.toString(16)}:c::1`, ...extraHeaders,
+        "x-vercel-forwarded-for": `2001:db8:${process.pid.toString(16)}:c::1`, cookie: `${AGREED_COOKIE}=${AGREEMENT_VERSION}`, ...extraHeaders,
       },
     }, response => {
       const chunks: Buffer[] = [];
@@ -47,4 +48,6 @@ test("analyze caps chunked bytes before JSON parsing and preserves valid UTF-8 a
   // Security checks still precede reading an oversized body.
   const crossSite = await postChunked(url, Buffer.concat([exact, Buffer.from(" ")]), { origin: "https://evil.example" });
   expect(crossSite.status).toBe(403);
+  const notAgreed = await postChunked(url, Buffer.concat([exact, Buffer.from(" ")]), { cookie: "" });
+  expect(notAgreed.status).toBe(428);
 });

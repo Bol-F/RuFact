@@ -172,7 +172,7 @@ function memoryCounters(t) {
 const visitor = (address, body) => request(body, { "x-forwarded-for": address });
 /** A signed-in account asks for a plan from an address: the real handler with the real counters. */
 const buyPlan = (account, address) => handlePlanInvoiceRequest(new Request("https://rufact.example/api/plan", {
-  method: "POST", headers: { host: "rufact.example", origin: "https://rufact.example", "x-forwarded-for": address }, body: '{"plan":"plus"}',
+  method: "POST", headers: { host: "rufact.example", origin: "https://rufact.example", "x-forwarded-for": address, cookie: "rufact_agreed=2" }, body: '{"plan":"plus"}',
 }), { ...dependencies(), hasCookie: () => true, session: async () => ({ state: "in", ticket: { id: account } }), limit: rateLimitPlanRequest });
 
 test("broken requests are not counted, so they cannot use up the day's invoices", async t => {

@@ -15,17 +15,19 @@ Object.assign(process.env, {
   SESSION_SECRET: secret, HISTORY_ENABLED: "true", TELEGRAM_BOT_USERNAME: "rufact_test_bot",
   TELEGRAM_BOT_TOKEN: ["123456789", "a_made_up_token_for_counting_only"].join(":"),
   PLANS_ENABLED: "true", TELEGRAM_WEBHOOK_SECRET: "a".repeat(32), PAID_DAILY_MAX_REQUESTS: "50",
+  PRIVACY_OPERATOR: "Example Person", PRIVACY_CONTACT: "privacy@rufact.example", PRIVACY_DATABASE_COUNTRY: "DE",
 });
 const NOON = Date.parse("2026-12-24T12:00:00Z"), DAY = 86_400_000;
-/** A sign-in that Telegram confirmed an hour before noon, like most of them, or some other time ago. */
-const signIn = (account, minutesAgo = 60) => `${SESSION_COOKIE}=${issueSession({ ...newSession(account, NOON), started: NOON - minutesAgo * 60_000 }, NOON, secret)}`;
+/** A sign-in that Telegram confirmed an hour before noon, like most of them, or some other time ago. The box in front of the site is ticked. */
+const signIn = (account, minutesAgo = 60) => `${SESSION_COOKIE}=${issueSession({ ...newSession(account, NOON), started: NOON - minutesAgo * 60_000 }, NOON, secret)}; rufact_agreed=2`;
 const PLANS_KEY = "site:plans:15e2b0d3c33891eb:";
 const [[READS], [SAVES], [DELETIONS], [PLAN_READS]] = ["history-read", "history-save", "history-delete", "plan"].map(kind => REQUESTS_PER_DAY[kind]);
 
 // The servers keep their memory from test to test, so every test has an account of its own.
 let accounts = 5_000_000_000;
 
-function start(t) {
+/** An account that agreed to the policy yesterday, so everything is recorded and saved, unless the test says otherwise. */
+async function start(t, { agreed = true } = {}) {
   t.mock.timers.enable({ apis: ["Date"], now: NOON });
   const database = createFakeUpstash({ now: () => Date.now() });
   const network = t.mock.method(globalThis, "fetch", database.fetch);
@@ -34,12 +36,24 @@ function start(t) {
   const cookies = [1, 2].map(() => signIn(account));
   let turn = 0;
   const flooding = () => cookies[(turn += 1) % 2];
+  // What the site does after an answer still needs the made-up database.
+  t.after(() => Promise.all(globalThis.afterAnswers ?? []));
+  if (agreed) {
+    const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+    t.mock.timers.setTime(NOON - DAY);
+    assert.equal(await activityService().agree({ id: account }), "saving");
+    t.mock.timers.setTime(NOON);
+    database.commands.length = 0;
+    network.mock.resetCalls();
+  }
   return {
     account, database, network, cookies, flooding,
-    /** Runs something and tells what it cost. */
+    /** Runs something and tells what it cost, with the work after the answers. */
     async cost(run) {
+      await Promise.all(globalThis.afterAnswers ?? []);
       database.commands.length = 0;
       await run();
+      await Promise.all(globalThis.afterAnswers ?? []);
       return database.commands.length;
     },
     async open(address, { server, headers, cookie = cookies[0] } = {}) {
@@ -78,7 +92,7 @@ async function statuses(answers) {
 const times = (count, run) => Array.from({ length: count }, (_, index) => run(index));
 
 test("an ordinary visit costs a few commands and is answered in full", async t => {
-  const { account, database, cost, open, change } = start(t);
+  const { account, database, cost, open, change } = await start(t);
   const plan = { plan: "pro", expiresAt: NOON + DAY };
   database.data.set(`${PLANS_KEY}entitlement:${account}`, { value: JSON.stringify(plan), until: Infinity });
 
@@ -89,15 +103,19 @@ test("an ordinary visit costs a few commands and is answered in full", async t =
   assert.deepEqual(database.commands.map(([command]) => command), ["MGET", "INCR", "MGET"], "the plans page");
 
   assert.equal((await (await open("history")).json()).id, account);
-  assert.equal(await cost(() => open("history")), 5, "the history on the account page");
+  assert.equal(await cost(() => open("history")), 8, "the history on the account page while it is empty, with a look at the room that is left");
   assert.equal((await change({ action: "enable" })).status, 200);
   assert.equal((await change(save(1))).status, 200);
   assert.equal(await cost(() => change(save(2))), 10, "a check that is saved");
+  assert.equal(await cost(() => open("history")), 6, "the history with something in it");
+  assert.equal(await cost(() => open("account")), 6, "the records on the account page, with the end of a new counter");
+  const visit = () => change({ page: "/", locale: "uz" }, { address: "visit" });
+  assert.deepEqual([await cost(visit), await cost(visit)], [11, 5], "a visit, and another page load within half an hour of it");
   assert.deepEqual((await (await open("history")).json()).checks.length, 2);
 });
 
 test("the limits leave room for the busiest honest day", async t => {
-  const { open, change } = start(t);
+  const { open, change } = await start(t);
   const kept = 25;
   assert.equal((await change({ action: "enable" })).status, 200);
   const checks = PLANS.ultra.dailyChecks;
@@ -111,13 +129,14 @@ test("the limits leave room for the busiest honest day", async t => {
 for (const [name, address, limit, most] of [
   // For each request that is let in: whether the sign-in was ended, one count and one read; once a day the end of the counter.
   ["the plans page", "plan", PLAN_READS, 3 * PLAN_READS + 1],
-  // The same with the avatar, which is a script. A new account is given one first, which costs two commands more.
-  ["the history", "history", READS, 5 * READS + 1 + 2],
-  // The same with two reads: the account's line and its records.
-  ["the account page", "account", REQUESTS_PER_DAY["account-read"][0], 4 * REQUESTS_PER_DAY["account-read"][0] + 1],
+  // The same with the account's line, the room that is left and the avatar, which is a script. A new account is given one first,
+  // which costs two commands more.
+  ["the history", "history", READS, 8 * READS + 1 + 2],
+  // The same with three reads: the account's line, that of a deleted account and the records.
+  ["the account page", "account", REQUESTS_PER_DAY["account-read"][0], 5 * REQUESTS_PER_DAY["account-read"][0] + 1],
 ]) {
   test(`a flood of ${name} stops at the daily limit and then costs nothing`, async t => {
-    const { cost, open, change, flooding } = start(t);
+    const { cost, open, change, flooding } = await start(t);
     let answers;
     assert.ok(await cost(async () => { answers = await statuses(times(3_000, () => open(address, { cookie: flooding() }))); }) <= most, "all at once");
     assert.deepEqual(answers, { 200: limit, 429: 3_000 - limit });
@@ -139,7 +158,7 @@ for (const [name, address, limit, most] of [
 }
 
 test("a flood of saves stops at the daily limit, and the account can still be opened and emptied", async t => {
-  const { cost, open, change, flooding } = start(t);
+  const { cost, open, change, flooding } = await start(t);
   await change({ action: "enable" });
   let answers;
   // Saving is the dearest change: eleven commands, once the oldest item has to make room.
@@ -148,14 +167,14 @@ test("a flood of saves stops at the daily limit, and the account can still be op
   assert.equal(await cost(() => change({ action: "made-up" })), 0, "what is no known action counts as a save");
   assert.equal((await (await open("history")).json()).checks.length, 20);
   assert.equal((await change({ action: "disable" })).status, 200);
-  assert.equal((await (await open("history")).json()).enabled, false);
+  assert.equal((await (await open("history")).json()).saving, "off");
 
   answers = await statuses(times(3_000, () => change({ action: "remove", kind: "check", id: save(1).id }, { cookie: flooding() })));
   assert.deepEqual(answers, { 200: DELETIONS - 1, 429: 3_000 - DELETIONS + 1 });
 });
 
 test("a flood of the plans page leaves the paid checks alone", async t => {
-  const { account, database, open, flooding } = start(t);
+  const { account, database, open, flooding } = await start(t);
   const plan = { plan: "ultra", expiresAt: NOON + DAY };
   database.data.set(`${PLANS_KEY}entitlement:${account}`, { value: JSON.stringify(plan), until: Infinity });
   await statuses(times(PLAN_READS + 1, () => open("plan", { cookie: flooding() })));
@@ -166,7 +185,7 @@ test("a flood of the plans page leaves the paid checks alone", async t => {
 });
 
 test("both pages go on working while the database is silent", async t => {
-  const { network, database, open, change } = start(t);
+  const { network, database, open, change } = await start(t);
   network.mock.mockImplementation(async () => { throw new Error("no answer"); });
   const status = await open("plan");
   assert.equal(status.status, 200);
@@ -197,7 +216,7 @@ test("both pages go on working while the database is silent", async t => {
 });
 
 test("answers that come too late do not lift the limit", async t => {
-  const { network, database, open, flooding } = start(t);
+  const { network, database, open, flooding } = await start(t);
   // The command has run, but the site hears nothing. Asking again and again must not count again and again.
   network.mock.mockImplementation(async (url, init) => { await database.fetch(url, init); throw new Error("too late"); });
   for (let round = 0; round < 4; round += 1) await statuses(times(300, () => open("plan", { cookie: flooding() })));
@@ -206,7 +225,7 @@ test("answers that come too late do not lift the limit", async t => {
 });
 
 test("a refusal that arrives after midnight does not count for the new day", async t => {
-  const { network, database, open, flooding } = start(t);
+  const { network, database, open, flooding } = await start(t);
   await statuses(times(PLAN_READS, () => open("plan", { cookie: flooding() })));
   t.mock.timers.setTime(Date.parse("2026-12-24T23:59:59.999Z"));
   let answer;
@@ -223,7 +242,7 @@ test("a refusal that arrives after midnight does not count for the new day", asy
 });
 
 test("another site cannot use up a visitor's day, and a visitor without an account costs nothing", async t => {
-  const { cost, open } = start(t);
+  const { cost, open } = await start(t);
   assert.equal(await cost(async () => {
     for (const address of ["plan", "history", "account"]) {
       for (const site of ["cross-site", "same-site"]) assert.equal((await open(address, { headers: { "sec-fetch-site": site } })).status, 403);
@@ -240,7 +259,7 @@ test("another site cannot use up a visitor's day, and a visitor without an accou
 });
 
 test("the counters name the account only by a keyed hash, one for each address, and end by themselves", async t => {
-  const { account, database, open, change } = start(t);
+  const { account, database, open, change } = await start(t);
   assert.deepEqual(await statuses([await open("plan"), await open("history"), await change({ action: "enable" }), await change({ action: "disable" })]), { 200: 4 });
   const counters = database.commands.filter(([command]) => command === "INCR").map(([, key]) => key);
   assert.equal(counters.length, 4);
@@ -255,11 +274,12 @@ test("the counters name the account only by a keyed hash, one for each address, 
 });
 
 test("one sign-in cannot use up the day of the others on the same server", async t => {
-  const { account, cost, open, change, cookies: [owner, stolen] } = start(t);
+  const { account, cost, open, change, cookies: [owner, stolen] } = await start(t, { agreed: false });
   const protect = (cookie, action = "withdraw") => change({ action, id: account }, { address: "account", cookie });
   const share = REQUESTS_PER_DAY["account-protect"][1];
   assert.deepEqual(await statuses(times(500, () => protect(stolen))), { 200: share, 429: 500 - share });
   assert.equal(await cost(() => protect(stolen, "end-others")), 0);
+  assert.equal(await cost(async () => assert.equal((await change({ agree: false }, { address: "agreement", cookie: stolen })).status, 429)), 0, "taking the agreement back counts with these");
   assert.deepEqual(await statuses(times(500, () => open("account", { cookie: stolen }))), { 200: REQUESTS_PER_DAY["account-read"][1], 429: 500 - REQUESTS_PER_DAY["account-read"][1] });
   assert.equal((await open("account", { cookie: owner })).status, 200);
   assert.equal((await open("history", { cookie: owner })).status, 200);
@@ -268,7 +288,7 @@ test("one sign-in cannot use up the day of the others on the same server", async
 });
 
 test("a stolen cookie takes nothing from an owner whom Telegram has just confirmed, on however many servers it is used", async t => {
-  const { account, cost, open, change } = start(t);
+  const { account, cost, open, change } = await start(t, { agreed: false });
   const stolen = signIn(account, 11), other = signIn(account);
   const servers = ["first", "second", "third"];
   const protect = (cookie, action, server) => change({ action, id: account }, { address: "account", cookie, server });
@@ -292,7 +312,7 @@ test("a stolen cookie takes nothing from an owner whom Telegram has just confirm
 });
 
 test("somebody who gets hold of a sign-in in its first minutes cannot keep the owner from ending it either", async t => {
-  const { account, open, change } = start(t);
+  const { account, open, change } = await start(t, { agreed: false });
   const servers = ["first", "second", "third"];
   const protect = (cookie, action, server) => change({ action, id: account }, { address: "account", cookie, server });
   // The owner has just signed in on somebody else's computer and gone away.
@@ -310,7 +330,7 @@ test("somebody who gets hold of a sign-in in its first minutes cannot keep the o
 });
 
 test("whoever loads the account page often right after signing in only goes over to the ordinary day", async t => {
-  const { account, database, open } = start(t);
+  const { account, database, open } = await start(t);
   const owner = signIn(account, 0), own = CONFIRMED_REQUESTS_PER_SIGN_IN["account-read"];
   assert.deepEqual(await statuses(times(own + 20, () => open("account", { cookie: owner }))), { 200: own + 20 });
   // Another server learns from the database that the sign-in's own requests are gone.
@@ -320,7 +340,7 @@ test("whoever loads the account page often right after signing in only goes over
 });
 
 test("whoever shares the cookie with a thief can still sign out, which ends the copy, and sign in again", async t => {
-  const { account, cost, open, change, cookies: [cookie] } = start(t);
+  const { account, cost, open, change, cookies: [cookie] } = await start(t);
   for (const address of ["history", "account", "plan"]) await statuses(times(150, () => open(address)));
   assert.deepEqual([(await open("history")).status, (await open("account")).status], [429, 429]);
   assert.equal((await change({}, { address: "auth/logout" })).status, 200);
@@ -331,7 +351,7 @@ test("whoever shares the cookie with a thief can still sign out, which ends the 
 });
 
 test("when the day is used up, the history can still be switched off and deleted by the account the page names", async t => {
-  const { account, cost, database, open, change, flooding } = start(t);
+  const { account, cost, database, open, change, flooding } = await start(t);
   await change({ action: "enable" });
   await change(save(1));
   await statuses(times(3 * READS, () => open("history", { cookie: flooding() })));
@@ -349,15 +369,15 @@ test("when the day is used up, the history can still be switched off and deleted
 });
 
 test("the account page knows who is signed in also while the site keeps no history", async t => {
-  const { account, open } = start(t);
+  const { account, open } = await start(t);
   process.env.HISTORY_ENABLED = "false";
   t.after(() => { process.env.HISTORY_ENABLED = "true"; });
-  assert.deepEqual(await (await open("history")).json(), { available: false, signedIn: true, id: account, enabled: false, checks: [], chats: [] });
-  assert.deepEqual(await (await open("history", { cookie: "" })).json(), { available: false, signedIn: false, enabled: false, checks: [], chats: [] });
+  assert.deepEqual(await (await open("history")).json(), { available: false, signedIn: true, id: account, saving: "off", checks: [], chats: [] });
+  assert.deepEqual(await (await open("history", { cookie: "" })).json(), { available: false, signedIn: false, saving: "off", checks: [], chats: [] });
 });
 
 test("the buttons of an account page do nothing to somebody else who has signed in since then", async t => {
-  const { account, change, open } = start(t);
+  const { account, change, open } = await start(t);
   await change({ action: "enable", account });
   await change(save(1));
   for (const action of ["disable", "enable", "remove"]) assert.equal((await change({ action, account: account + 1, kind: "check", id: save(1).id })).status, 409);
@@ -366,7 +386,7 @@ test("the buttons of an account page do nothing to somebody else who has signed 
 });
 
 test("a sign-in that was ended uses up nothing of the account's day", async t => {
-  const { database, cost, open, cookies: [owner, ended] } = start(t);
+  const { database, cost, open, cookies: [owner, ended] } = await start(t);
   const [, , , , number] = ended.split(".");
   database.data.set(`site:ended:${sessionKey(number)}`, { value: "1", until: Infinity });
   // All at once, while the server has not heard of the ending yet.
@@ -377,31 +397,35 @@ test("a sign-in that was ended uses up nothing of the account's day", async t =>
   assert.equal(read, REQUESTS_PER_DAY["history-read"][1]);
 });
 
-/** Records of visits can be switched on, but this person has not agreed. */
-function offerRecords(t) {
-  const settings = { PRIVACY_OPERATOR: "Example Person", PRIVACY_CONTACT: "privacy@rufact.example", PRIVACY_DATABASE_COUNTRY: "DE" };
-  Object.assign(process.env, settings);
-  t.after(() => { for (const name of Object.keys(settings)) delete process.env[name]; });
-}
-
 test("visits stop at the daily limit too", async t => {
-  offerRecords(t);
-  const { cost, change } = start(t);
   const [limit] = REQUESTS_PER_DAY.visit;
-  const visit = () => change({ page: "/", locale: "uz" }, { address: "visit" });
-  assert.ok(await cost(async () => assert.deepEqual(await statuses(times(1_000, visit)), { 409: limit, 429: 1_000 - limit })) <= 5 * limit + 1);
+  for (const [agreed, status, most] of [[true, 200, 6], [false, 409, 5]]) {
+    const { cost, change, flooding } = await start(t, { agreed });
+    const visit = () => change({ page: "/", locale: "uz" }, { address: "visit", cookie: flooding() });
+    assert.ok(await cost(async () => assert.deepEqual(await statuses(times(1_000, visit)), { [status]: limit, 429: 1_000 - limit })) <= most * limit + 20, String(agreed));
+    t.mock.timers.reset();
+    t.mock.restoreAll();
+  }
+});
+
+test("the tick itself is counted for an account and costs a visitor without one nothing", async t => {
+  const { cost, change, flooding } = await start(t, { agreed: false });
+  const tick = cookie => change({ agree: true, version: 2, page: "/", locale: "uz" }, { address: "agreement", cookie });
+  const [limit] = REQUESTS_PER_DAY["account-agree"];
+  assert.equal(await cost(async () => assert.deepEqual(await statuses(times(500, () => tick(""))), { 200: 500 })), 0);
+  assert.ok(await cost(async () => assert.deepEqual(await statuses(times(500, () => tick(flooding()))), { 200: limit, 429: 500 - limit })) <= 20 * limit);
+  assert.equal(await cost(async () => { for (let count = 0; count < 100; count += 1) await tick(flooding()); }), 0);
 });
 
 test("what somebody does is recorded no more often in a day than the list has places", async t => {
-  offerRecords(t);
-  const { database, change } = start(t);
+  const { database, change } = await start(t);
   for (let count = 0; count < SAVES; count += 1) await change({ action: "enable" });
   await Promise.all(globalThis.afterAnswers);
-  assert.equal(database.commands.filter(([command, script]) => command === "EVAL" && script === "rufact-activity-record-v1").length, MAX_ACTIONS);
+  assert.equal(database.commands.filter(([command, script]) => command === "EVAL" && script === "rufact-activity-record-v2").length, MAX_ACTIONS);
 });
 
 test("many sign-ins of one account share one limit of questions about sign-ins", async t => {
-  const { account, database } = start(t);
+  const { account, database } = await start(t);
   const cookies = times(8, () => signIn(account));
   // Checks, uploads and the chat ask this way: they name no kind, because they have no daily limit for the account.
   const { currentSession } = await loadFile("src/modules/account/server/current-session.ts");
@@ -413,7 +437,7 @@ test("many sign-ins of one account share one limit of questions about sign-ins",
 });
 
 test("asking for invoices without end costs no more than a few of them", async t => {
-  const { database, change, flooding } = start(t);
+  const { database, change, flooding } = await start(t);
   const [limit] = REQUESTS_PER_DAY.invoice;
   const ask = body => change(body, { address: "plan", cookie: flooding() });
   assert.deepEqual(await statuses(times(50, () => ask({ plan: "gold" }))), { 400: 50 });

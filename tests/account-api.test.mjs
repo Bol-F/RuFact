@@ -4,10 +4,11 @@ import { createEndedSessions, sessionKey } from "#src/modules/account/applicatio
 import { createMemoryEndedSessionStore } from "#src/modules/account/infrastructure/ended-session-store.ts";
 import { newSession } from "#src/modules/account/server/session.ts";
 import { createActivityService } from "#src/modules/activity/application/activity-service.ts";
-import { MAX_ACCOUNTS, NOTICE_VERSION, VISIT_GAP_MS } from "#src/modules/activity/domain/activity.ts";
+import { ENTRY_MS, NOTICE_VERSION, VISIT_GAP_MS } from "#src/modules/activity/domain/activity.ts";
 import { partOfAddress } from "#src/modules/activity/domain/place.ts";
 import { createMemoryActivityStore } from "#src/modules/activity/infrastructure/activity-store.ts";
 import { handleAccount, handleVisit, signOut } from "#src/modules/activity/server/activity-http.ts";
+import { handleAgreement } from "#src/modules/activity/server/agreement-http.ts";
 import { countryNames, privacyOperator } from "#src/modules/privacy/server/operator.ts";
 
 const SITE = "https://rufact.example", START = 1_800_000_000_000;
@@ -31,7 +32,8 @@ function siteAt(overrides = {}) {
     },
     records: () => records, sessions: () => sessions, offered: () => true, now,
     person: async id => ({ id, name: "Dilnoza", username: "dilnoza" }),
-    forgetTheRest: async id => { forgotten.push(id); }, endAdminSession: async () => null, onVercel: true, secure: true, ...overrides,
+    forgetTheRest: async id => { forgotten.push(id); }, endAdminSession: async () => null, onVercel: true, secure: true,
+    historyKept: () => true, forgetTexts: async id => { forgotten.push(`texts of ${id}`); }, ...overrides,
   };
   function browser(id = 777, { fresh = true, agent = ANDROID } = {}) {
     const ticket = { ...newSession(id, clock.now), ...(fresh ? {} : { started: clock.now - 3_600_000 }) };
@@ -57,7 +59,7 @@ function siteAt(overrides = {}) {
       ticket, jar, session: sessionKey(ticket.number),
       see: () => call(handleAccount, "GET"),
       act: (action, more, headers) => call(handleAccount, "POST", { action, id, ...more }, headers),
-      agree: more => call(handleAccount, "POST", { action: "agree", id, version: NOTICE_VERSION, page: "/account", locale: "ru", ...more }),
+      agree: (more, headers) => call(handleAgreement, "POST", { agree: true, version: NOTICE_VERSION, page: "/account", locale: "ru", ...more }, headers),
       visit: (body = { page: "/", locale: "ru", model: "Pixel 9" }, headers) => call(handleVisit, "POST", body, headers),
       raw: (handler, method, body, headers) => call(handler, method, body, headers),
     };
@@ -65,44 +67,33 @@ function siteAt(overrides = {}) {
   return { clock, records, sessions, forgotten, browser };
 }
 
-test("nothing is recorded before somebody agrees, and agreeing shows at once what is stored", async () => {
+const NOBODY = { account: null, full: false, erased: null, visits: [], actions: [], signIns: [] };
+const LONG = "Path=/; Max-Age=31536000; SameSite=Lax; Secure", GONE = "Path=/; Max-Age=0; SameSite=Lax; Secure";
+
+test("nothing is recorded before somebody agrees, and from then on it is, without another question", async () => {
   const site = siteAt();
   const phone = site.browser();
-  assert.deepEqual((await phone.see()).body, { signedIn: true, id: 777, offered: true, here: false, confirmed: true, account: null, visits: [], actions: [], signIns: [] });
+  assert.deepEqual((await phone.see()).body, { signedIn: true, id: 777, offered: true, confirmed: true, ...NOBODY });
   const early = await phone.visit();
   assert.deepEqual([early.status, early.body], [409, { error: "off" }]);
   assert.deepEqual((await site.records.accounts()), []);
 
   const agreed = await phone.agree({ model: "Pixel 9" });
-  assert.equal(agreed.status, 200);
-  assert.deepEqual(agreed.cookies, [`rufact_visits=${NOTICE_VERSION}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`], "the page has to read this one, so it is not HttpOnly");
+  assert.deepEqual([agreed.status, agreed.body], [200, { ok: true, saving: true }]);
+  assert.deepEqual(agreed.cookies, [`rufact_agreed=2; ${LONG}`, `rufact_visits=2; ${LONG}`], "the page has to read both, so they are not HttpOnly");
   const device = { kind: "phone", browser: "Chrome 143", system: "Android", model: "Pixel 9" };
-  assert.deepEqual(agreed.body, {
-    signedIn: true, id: 777, offered: true, here: true, confirmed: true,
-    account: { person: { id: 777, name: "Dilnoza", username: "dilnoza" }, agreed: START, current: true, since: START, lastVisit: START },
+  assert.deepEqual((await phone.see()).body, {
+    signedIn: true, id: 777, offered: true, confirmed: true, full: false, erased: null,
+    account: { person: { id: 777, name: "Dilnoza", username: "dilnoza" }, agreed: START, current: true, saving: true, since: START, lastSeen: START },
     visits: [{ at: START, locale: "ru", page: "/account", device, place: { ip: "203.0.113.7", country: "UZ", city: "Tashkent" } }],
     actions: [], signIns: [{ session: phone.session, started: START, lastVisit: START, device, own: true }],
   });
-  assert.deepEqual((await phone.see()).body, agreed.body);
   site.clock.now += VISIT_GAP_MS;
   assert.deepEqual([(await phone.visit()).status, (await phone.visit()).status], [200, 200], "the second one belongs to the same visit");
   assert.deepEqual((await phone.see()).body.visits.map(visit => visit.page), ["/", "/account"]);
 });
 
-test("agreeing counts only for the notice on the screen, and only while the site can say who keeps the records", async () => {
-  const site = siteAt();
-  for (const version of [NOTICE_VERSION - 1, NOTICE_VERSION + 1, String(NOTICE_VERSION), undefined]) {
-    assert.deepEqual((await site.browser().agree({ version })).body, { error: "notice" });
-  }
-  assert.equal((await site.browser().agree({ locale: "de" })).status, 400);
-  assert.equal((await siteAt({ offered: () => false }).browser().agree()).status, 409);
-  assert.deepEqual(await site.records.accounts(), []);
-  for (let id = 1; id <= MAX_ACCOUNTS; id += 1) await site.records.agree({ id });
-  const full = await site.browser(9_999).agree();
-  assert.deepEqual([full.status, full.body, full.cookies], [507, { error: "full" }, []]);
-});
-
-test("recording stops everywhere when it is withdrawn or when the site stops offering it, and the browser forgets it", async () => {
+test("recording stops when the site stops offering it, and a browser of a deleted account is asked again", async () => {
   let offered = true;
   const site = siteAt({ offered: () => offered });
   const phone = site.browser(), computer = site.browser();
@@ -110,13 +101,57 @@ test("recording stops everywhere when it is withdrawn or when the site stops off
   await computer.agree();
   offered = false;
   assert.equal((await computer.visit()).status, 409);
-  assert.equal(computer.jar.has("rufact_visits"), false);
+  assert.deepEqual([computer.jar.has("rufact_visits"), computer.jar.has("rufact_agreed")], [false, true], "the site can still be used");
   assert.equal((await phone.see()).body.visits.length, 2, "what is stored can still be seen");
-  const withdrawn = await phone.act("withdraw");
-  assert.deepEqual([withdrawn.status, withdrawn.body.account, withdrawn.body.visits, withdrawn.body.signIns, phone.jar.has("rufact_visits")], [200, null, [], [], false]);
   offered = true;
-  assert.equal((await phone.visit()).status, 409);
+  await site.records.end(777);
+  const refused = await phone.visit();
+  assert.deepEqual([refused.status, refused.cookies], [409, [`rufact_visits=; ${GONE}`, `rufact_agreed=; ${GONE}`]]);
   assert.equal((await phone.see()).body.signedIn, true, "it does not sign anybody out");
+});
+
+test("the account page asks again when the agreement was taken back elsewhere, and says so when every place is taken", async () => {
+  const site = siteAt();
+  const phone = site.browser();
+  await phone.agree();
+  assert.deepEqual((await phone.see()).cookies, [], "nothing changes for an account that has agreed");
+  await site.records.end(777);
+  const asked = await phone.see();
+  assert.deepEqual([asked.body.account, asked.body.full, asked.cookies], [null, false, [`rufact_visits=; ${GONE}`, `rufact_agreed=; ${GONE}`]]);
+  assert.deepEqual((await phone.see()).cookies, []);
+
+  const crowded = siteAt({ records: () => new Proxy(site.records, { get: (service, name) => name === "isFull" ? async () => true : name === "agree" ? async () => "full" : service[name] }) });
+  const late = crowded.browser();
+  assert.equal((await late.see()).body.full, false, "whoever has not agreed is asked first");
+  assert.deepEqual((await late.agree()).body, { ok: true, saving: null });
+  const told = await late.see();
+  assert.deepEqual([told.body.account, told.body.full, told.cookies, late.jar.has("rufact_agreed")], [null, true, [], true], "the site can be used, so it does not ask again and again");
+});
+
+test("the button that deletes at once is only for records kept under an older policy", async () => {
+  const site = siteAt();
+  const phone = site.browser();
+  await phone.agree();
+  assert.deepEqual([(await phone.act("withdraw")).status, (await phone.see()).body.visits.length], [400, 1]);
+  const older = new Proxy(site.records, { get: (service, name) => name !== "records" ? service[name] : async id => { const found = await service.records(id); return { ...found, account: found.account && { ...found.account, current: false } }; } });
+  const before = siteAt({ records: () => older }).browser();
+  const withdrawn = await before.act("withdraw");
+  assert.deepEqual([withdrawn.status, withdrawn.body.account, withdrawn.cookies], [200, null, [`rufact_visits=; ${GONE}`]]);
+});
+
+test("what was deleted is shown with the day when it is gone, also beside a new account", async () => {
+  const site = siteAt();
+  const phone = site.browser();
+  await phone.agree();
+  await phone.act("delete");
+  site.clock.now += 1_000;
+  const back = site.browser();
+  const seen = (await back.see()).body;
+  assert.deepEqual([seen.account, seen.erased, seen.visits.length, seen.signIns], [null, START + ENTRY_MS, 1, []]);
+  site.clock.now += 1_000;
+  await back.agree();
+  const both = (await back.see()).body;
+  assert.deepEqual([both.account.since, both.erased, both.visits.map(({ at }) => at)], [START + 2_000, START + ENTRY_MS, [START + 2_000, START]]);
 });
 
 test("a page that was left open does nothing to somebody else who has signed in since then", async () => {
@@ -124,7 +159,7 @@ test("a page that was left open does nothing to somebody else who has signed in 
   const other = site.browser(888), phone = site.browser(888);
   await phone.agree();
   // The page still shows the account 777, the cookie already belongs to 888.
-  for (const [action, more] of [["agree", { version: NOTICE_VERSION, page: "/account", locale: "ru" }], ["withdraw"], ["end-session", { session: phone.session }], ["end-others"], ["delete"]]) {
+  for (const [action, more] of [["withdraw"], ["end-session", { session: phone.session }], ["end-others"], ["delete"]]) {
     for (const id of [777, "888", undefined]) {
       const answer = await other.act(action, { ...more, id });
       assert.deepEqual([action, answer.status, answer.body, answer.cookies], [action, 409, { error: "account" }, []]);
@@ -139,10 +174,15 @@ test("a copied cookie shows no full address and can end nothing", async () => {
   const site = siteAt();
   const owner = site.browser(), copied = site.browser(777, { fresh: false });
   await owner.agree();
+  const place = { ip: "203.0.113.7", country: "UZ", city: "Tashkent" };
+  await site.records.action(777, "check");
+  site.clock.now += 1;
+  await site.records.action(777, "sign-out", { place, device: { kind: "phone" } });
   const seen = (await copied.see()).body;
   assert.equal(seen.confirmed, false);
-  assert.deepEqual(seen.visits.map(visit => visit.place), [{ ip: "203.0.113.…", country: "UZ", city: "Tashkent" }]);
-  assert.equal((await owner.see()).body.visits[0].place.ip, "203.0.113.7");
+  assert.deepEqual([...seen.visits, ...seen.actions].map(({ place }) => place), [{ ip: "203.0.113.…", country: "UZ", city: "Tashkent" }, { ip: "203.0.113.…", country: "UZ", city: "Tashkent" }, undefined]);
+  assert.ok(!JSON.stringify(seen).includes("203.0.113.7"));
+  assert.deepEqual((({ visits, actions }) => [visits[0].place.ip, actions[0].place.ip])((await owner.see()).body), ["203.0.113.7", "203.0.113.7"]);
   for (const [action, more] of [["end-others"], ["delete"], ["end-session", { session: owner.session }]]) {
     assert.deepEqual([action, (await copied.act(action, more)).body], [action, { error: "confirm" }]);
   }
@@ -162,7 +202,7 @@ test("somebody ends another browser of their own, but never one of somebody else
   assert.deepEqual(ended.body.signIns.map(signIn => signIn.session), [phone.session]);
   assert.deepEqual((await computer.see()).body, { signedIn: false });
   assert.equal((await computer.visit()).status, 401);
-  assert.equal(computer.jar.has("rufact_visits"), false);
+  assert.deepEqual([computer.jar.has("rufact_visits"), computer.jar.has("rufact_agreed")], [false, false], "the next person there is asked");
   assert.equal((await stranger.see()).body.signIns.length, 1);
 });
 
@@ -178,7 +218,7 @@ test("signing out everywhere else keeps only this browser, also the ones that ar
   assert.equal((await without.act("end-others")).status, 200, "nobody has to agree to records for this");
 });
 
-test("deleting the account removes everything, signs out everywhere and can be repeated after a failure", async () => {
+test("deleting the account ends it, signs out everywhere and can be repeated after a failure", async () => {
   let broken = true;
   const forgotten = [];
   const site = siteAt({
@@ -193,9 +233,10 @@ test("deleting the account removes everything, signs out everywhere and can be r
   broken = false;
   const deleted = await phone.act("delete");
   assert.deepEqual([deleted.status, deleted.body, forgotten], [200, { signedIn: false }, [777]]);
-  assert.deepEqual(deleted.cookies.map(cookie => /^(\w+)=;.*Max-Age=0/u.exec(cookie)?.[1]), ["rufact_session", "rufact_visits", "rufact_admin"]);
+  assert.deepEqual(deleted.cookies.map(cookie => /^(\w+)=;.*Max-Age=0/u.exec(cookie)?.[1]), ["rufact_session", "rufact_visits", "rufact_agreed", "rufact_admin"]);
   assert.deepEqual([(await phone.see()).body, (await computer.see()).body], [{ signedIn: false }, { signedIn: false }]);
-  assert.deepEqual((await site.records.accounts()).map(account => account.person.id), [888]);
+  assert.deepEqual((await site.records.accounts()).map(({ account, deleted }) => [account?.person.id, deleted?.person.id]), [[888, undefined], [undefined, 777]]);
+  assert.equal((await site.records.records(777)).deleted.at, START);
   assert.equal((await site.browser(999).act("delete")).status, 200, "also for somebody who never agreed to records");
 });
 
@@ -240,12 +281,12 @@ test("signing out clears the cookies in any case, and is written down once", asy
   const deps = { ticket: () => ticket, end: async () => "ended", endAdminSession: async () => "rufact_admin=; Max-Age=0", ended: found => { written.push(found); }, secure: true };
   const answer = await signOut("cookies", deps);
   assert.deepEqual(await answer.json(), { ok: true, ended: true });
-  assert.deepEqual(answer.headers.getSetCookie().map(cookie => cookie.split("=", 1)[0]), ["rufact_session", "rufact_visits", "rufact_admin"]);
+  assert.deepEqual(answer.headers.getSetCookie().map(cookie => cookie.split("=", 1)[0]), ["rufact_session", "rufact_visits", "rufact_agreed", "rufact_admin"], "the next person here agrees for themselves");
   await signOut("cookies", { ...deps, end: async () => "before" });
   await signOut(null, { ...deps, ticket: () => null, end: () => assert.fail("nothing to end") });
   assert.deepEqual([written, said.mock.callCount()], [[ticket], 0]);
   const failed = await signOut("cookies", { ...deps, end: async () => "failed" });
-  assert.deepEqual([await failed.json(), failed.headers.getSetCookie().length, written.length, said.mock.callCount()], [{ ok: true, ended: false }, 3, 1, 1]);
+  assert.deepEqual([await failed.json(), failed.headers.getSetCookie().length, written.length, said.mock.callCount()], [{ ok: true, ended: false }, 4, 1, 1]);
 });
 
 test("nobody is asked before the page about privacy can name who keeps the records", () => {

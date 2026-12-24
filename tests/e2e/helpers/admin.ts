@@ -1,5 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 import { expect, type BrowserContext, type Page, type Request, type Response } from "@playwright/test";
+import { hasAgreed } from "../../../src/modules/privacy/domain/agreement.ts";
+import type { CloudHistory } from "../../../src/modules/account/domain/history-payload.ts";
 import { issueSession, newSession, readTicket, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
 
 // Made-up values that playwright.config.ts gives to the test server. None of them exists anywhere else.
@@ -74,16 +76,19 @@ export async function signedInHere(context: BrowserContext) {
 }
 
 /** The test server runs without a database, so the account page needs its answer from here. Like the server, it names whoever is signed in by now. */
-export async function mockAccount(page: Page, id: number, admin: boolean, available = true) {
-  await page.route("**/api/history", async route => route.fulfill({
-    json: { available, signedIn: true, id: await signedInHere(page.context()) ?? id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
-  }));
+export async function mockAccount(page: Page, id: number, admin: boolean, available = true, saving?: CloudHistory["saving"]) {
+  await page.route("**/api/history", async route => {
+    const agreed = hasAgreed((await page.context().cookies()).map(({ name, value }) => `${name}=${value}`).join("; "));
+    return route.fulfill({ json: {
+      available, signedIn: true, id: await signedInHere(page.context()) ?? id, ...(admin ? { admin: true } : {}), saving: saving ?? (agreed ? "on" : "agree"), checks: [], chats: [],
+    } });
+  });
 }
 
-/** A fresh sign-in, straight from Telegram. For the admin it opens the panel too, and closes it in every other browser. */
+/** A fresh sign-in, straight from Telegram, with the box ticked for it if this browser has agreed. For the admin it opens the panel too, and closes it in every other browser. */
 export async function signInWithTelegram(context: BrowserContext, id: number, name: string, baseURL: string) {
   const answer = await context.request.post("/api/auth/telegram", {
-    headers: { origin: baseURL, "sec-fetch-site": "same-origin" }, data: Object.fromEntries(telegramReturn(id, name)),
+    headers: { origin: baseURL, "sec-fetch-site": "same-origin" }, data: { ...Object.fromEntries(telegramReturn(id, name)), ticked: true },
   });
   if (!answer.ok()) throw new Error(`Signing in failed: ${answer.status()}`);
 }

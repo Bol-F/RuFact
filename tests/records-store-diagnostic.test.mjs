@@ -40,8 +40,10 @@ test("a database that cannot give a record its own end is reported, and the run 
   const before = globalThis.fetch;
   const report = await runRecordsStoreDiagnostic({ args: ["--live-redis"], env });
   assert.deepEqual(report, { status: "failed", checksPassed: 0, cleanup: "complete", problem: "RedisDiagnosticError after: the start" });
-  assert.deepEqual(commands.map(([name]) => name), ["EVAL", "DEL", "EXISTS"]);
-  assert.match(commands[1][1], /^rufact-records-diagnostic-[0-9a-f]{48}:people:accounts$/u);
+  assert.deepEqual(commands.map(([name]) => name), ["EVAL", "EVAL", "DEL", "EXISTS"], "the save before the agreement, and the switch that needs an end");
+  const removed = commands[2].slice(1);
+  assert.ok(removed.every(key => /^rufact-records-diagnostic-[0-9a-f]{48}:(?:people:accounts|history:.+)$/u.test(key)) && removed.some(key => key.endsWith(":people:accounts")), String(removed));
+  assert.deepEqual(commands[3].slice(1), removed);
   assert.doesNotMatch(JSON.stringify(report), /token|upstash\.io/u);
   assert.equal(globalThis.fetch, before, "the guard is taken away again");
 });

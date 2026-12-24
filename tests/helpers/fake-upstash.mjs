@@ -5,8 +5,15 @@ import { createServer } from "node:http";
 const encode = value => typeof value === "string" ? (value === "OK" ? value : Buffer.from(value).toString("base64"))
   : Array.isArray(value) ? value.map(encode) : value;
 
-// The scripts of the account history and the paid checks, repeated in JavaScript and found by their first line. A script of another version is
+// The scripts of the accounts, their history and the paid checks, repeated in JavaScript and found by their first line. A script of another version is
 // unknown on purpose: whoever changes one has to change it here too.
+const put = (call, key, field, value, ms) => call("HSETEX", key, "PX", ms, "FIELDS", 1, field, value);
+/** "<state>|<agreed>|<since>|<last seen>|<person>", the row of an account. */
+function rowOf(call, people, account) {
+  const text = call("HGET", people, account);
+  const [state, agreed, since, lastSeen, ...person] = text?.split("|") ?? [];
+  return text === null ? null : { text, state, agreed, since, lastSeen, person: person.join("|") };
+}
 const SCRIPTS = {
   "rufact-plan-count-v1"(call, [counter], [seconds]) {
     const count = call("INCR", counter);
@@ -20,12 +27,66 @@ const SCRIPTS = {
     if (free) call("HSET", avatars, account, free);
     return free ?? null;
   },
-  "rufact-history-enable-v1"(call, [history, users], [account, now, seconds, most]) {
-    call("ZREMRANGEBYSCORE", users, "-inf", now - seconds * 1000);
-    if (call("ZSCORE", users, account) === null && call("ZCARD", users) >= Number(most)) return 0;
-    call("ZADD", users, now, account);
-    call("HSET", history, "on", "1");
-    call("EXPIRE", history, seconds);
+  /** Answers 1 when texts are saved for the account, 2 when that was switched off before, 0 without room. */
+  "rufact-activity-agree-v2"(call, [people, deleted], [account, version, now, person, named, lives, most, renew]) {
+    const row = rowOf(call, people, account);
+    const current = row?.state === version || row?.state === `${version}-`;
+    let [state, agreed, since] = [version, now, now], name = person;
+    if (renew === "1" && !current) return 3;
+    if (row) {
+      since = row.since;
+      if (current) [state, agreed] = [row.state, row.agreed];
+      if (named !== "1") name = row.person;
+    } else if (call("HLEN", people) + call("HLEN", deleted) >= Number(most)) return 0;
+    put(call, people, account, [state, agreed, since, now, name].join("|"), lives);
+    return state === version ? 1 : 2;
+  },
+  "rufact-activity-record-v2"(call, [people, log, last], [account, version, now, field, value, own, browser, named, from, seen, lives, stays, gap, visits, actions, browsers]) {
+    const row = rowOf(call, people, account);
+    if (!row || (row.state !== version && row.state !== `${version}-`)) return 0;
+    const visit = field.startsWith("v");
+    if (visit) {
+      const before = call("HGET", log, own);
+      if (before !== null && Number(now) - Number(before.split("|", 1)[0]) < Number(gap)) return 2;
+    }
+    put(call, log, field, value, lives);
+    if (own) put(call, log, own, `${visit ? now : "0"}|${browser}`, stays);
+    if (from) put(call, last, account, from, lives);
+    if (seen === "1") put(call, people, account, [row.state, row.agreed, row.since, now, named || row.person].join("|"), stays);
+    const names = call("HKEYS", log).filter(name => name !== own);
+    const drop = [["v", visits], ["a", actions]].flatMap(([letter, most]) => names.filter(name => name.startsWith(letter)).sort().reverse().slice(Number(most)));
+    const signIns = names.filter(name => name.startsWith("s"));
+    if (own && signIns.length >= Number(browsers)) {
+      const left = call("HPTTL", log, "FIELDS", signIns.length, ...signIns);
+      const used = signIns.map((name, index) => ({ name, left: left[index] })).sort((a, b) => b.left - a.left || (a.name < b.name ? 1 : -1));
+      drop.push(...used.slice(Number(browsers) - 1).map(({ name }) => name));
+    }
+    if (drop.length) call("HDEL", log, ...drop);
+    return 1;
+  },
+  "rufact-activity-end-v1"(call, [people, log, last, deleted], [account, version, now, lives]) {
+    const row = rowOf(call, people, account);
+    if (!row) return 0;
+    if (row.state !== version && row.state !== `${version}-`) {
+      call("HDEL", people, account);
+      call("HDEL", last, account);
+      call("DEL", log);
+      return 1;
+    }
+    put(call, deleted, account, `${now}|${row.text}`, lives);
+    call("HDEL", people, account);
+    const signIns = call("HKEYS", log).filter(name => name.startsWith("s"));
+    if (signIns.length) call("HDEL", log, ...signIns);
+    return 2;
+  },
+  "rufact-history-switch-v1"(call, [people, history, users], [account, version, wanted, user, lives]) {
+    if (wanted !== version) {
+      call("DEL", history);
+      call("ZREM", users, user);
+    }
+    const row = rowOf(call, people, account);
+    if (!row || (row.state !== version && row.state !== `${version}-`)) return 0;
+    put(call, people, account, wanted + row.text.slice(row.state.length), lives);
     return 1;
   },
   "rufact-sessions-end-all-v1"(call, [every, own], [now, kept, started, seconds]) {
@@ -34,27 +95,31 @@ const SCRIPTS = {
     call("SET", every, `${Math.max(Number(at), Number(now))}|${kept}`, "EX", seconds);
     return 1;
   },
-  /** Only for somebody who did not agree: the script then reads one line and stops. */
-  "rufact-activity-record-v1"(call, [people], [account]) {
-    if (call("HGET", people, account) !== null) throw new Error("Not copied here; `npm run check:records` tries the script itself");
-    return 0;
-  },
-  "rufact-history-save-v2"(call, [history, users], [field, value, most, now, seconds, account]) {
-    if (call("HEXISTS", history, "on") === 0) return 0;
-    call("HSET", history, field, value);
-    const all = call("HGETALL", history), same = [], kept = [];
+  "rufact-history-save-v3"(call, [history, users, people], [field, value, before, account, version, user, most, now, seconds, room]) {
+    const state = rowOf(call, people, account)?.state;
+    if (state !== version) return state === `${version}-` ? 0 : -1;
+    const all = call("HGETALL", history), kindOf = name => name.split(":", 1)[0];
+    const same = [[field, Number(now)]], kept = [[field, seconds * 1000]], gone = [];
+    let old = "";
     for (let index = 0; index < all.length; index += 2) {
-      if (all[index] === "on") continue;
-      const at = Number(all[index + 1].split("|", 1)[0]);
-      if (at <= now - seconds * 1000) call("HDEL", history, all[index]);
-      else {
-        kept.push([all[index], at + seconds * 1000 - now]);
-        if (all[index].split(":", 1)[0] === field.split(":", 1)[0]) same.push([all[index], at]);
+      const name = all[index], at = /^(\d+)\|/u.exec(all[index + 1])?.[1];
+      if (name === field) old = at ?? "";
+      else if (at !== undefined && Number(at) <= now - seconds * 1000) gone.push(name);
+      else if (at !== undefined) {
+        kept.push([name, Number(at) + seconds * 1000 - now]);
+        if (kindOf(name) === kindOf(field)) same.push([name, Number(at)]);
       }
     }
-    for (const [old] of same.sort((a, b) => b[1] - a[1]).slice(Number(most))) call("HDEL", history, old);
+    if (old !== before) return -3;
+    if (!all.length) {
+      call("ZREMRANGEBYSCORE", users, "-inf", now - seconds * 1000);
+      if (call("ZSCORE", users, user) === null && call("ZCARD", users) >= Number(room)) return -2;
+    }
+    call("HSET", history, field, value);
+    gone.push(...same.sort((a, b) => b[1] - a[1]).slice(Number(most)).map(([name]) => name));
+    if (gone.length) call("HDEL", history, ...gone);
     call("EXPIRE", history, seconds);
-    call("ZADD", users, now, account);
+    call("ZADD", users, now, user);
     const left = call("HPTTL", history, "FIELDS", kept.length, ...kept.map(([name]) => name));
     left.forEach((ms, index) => { if (ms === -1) call("HPEXPIRE", history, kept[index][1], "FIELDS", 1, kept[index][0]); });
     return 1;
@@ -68,6 +133,12 @@ export function createFakeUpstash({ now = Date.now } = {}) {
   const live = key => {
     const item = data.get(key);
     if (item && item.until <= now()) data.delete(key);
+    // Single fields of a hash can have an end of their own.
+    for (const [field, end] of Object.entries(item?.ends ?? {})) {
+      if (end > now()) continue;
+      delete item.ends[field];
+      item.value = Object.fromEntries(Object.entries(item.value).filter(([name]) => name !== field));
+    }
     return data.get(key);
   };
   const keep = (key, value) => { const before = live(key); data.set(key, { ...before, value, until: before?.until ?? Infinity }); return value; };
@@ -102,23 +173,32 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         return 1;
       }
       case "MGET": return [key, ...args].map(one => live(one)?.value ?? null);
-      // The ends of single fields are kept next to the hash. Nothing here waits long enough for one to pass.
-      case "HPTTL": return args.slice(2).map(field => !Object.hasOwn(live(key)?.value ?? {}, field) ? -2 : data.get(key).ends?.[field] ?? -1);
+      case "HPTTL": return args.slice(2).map(field => !Object.hasOwn(live(key)?.value ?? {}, field) ? -2 : (data.get(key).ends?.[field] ?? now() - 1) - now());
       case "HPEXPIRE": {
         const item = live(key);
-        item.ends = { ...item.ends, [args[3]]: Number(args[0]) };
+        item.ends = { ...item.ends, [args[3]]: now() + Number(args[0]) };
         return [1];
       }
       case "HGET": return live(key)?.value[args[0]] ?? null;
       case "HEXISTS": return Number(Object.hasOwn(live(key)?.value ?? {}, args[0]));
       case "HGETALL": return Object.entries(live(key)?.value ?? {}).flat();
+      case "HKEYS": return Object.keys(live(key)?.value ?? {});
+      case "HLEN": return Object.keys(live(key)?.value ?? {}).length;
+      // Only as the scripts write it: one field and its end in milliseconds.
+      case "HSETEX": {
+        const [, ms, , , field, value] = args;
+        keep(key, { ...live(key)?.value, [field]: String(value) });
+        const item = live(key);
+        item.ends = { ...item.ends, [field]: now() + Number(ms) };
+        return 1;
+      }
       case "HSET": {
-        const hash = { ...live(key)?.value };
+        const hash = { ...live(key)?.value }, known = Object.keys(hash).length;
         for (let index = 0; index < args.length; index += 2) hash[args[index]] = String(args[index + 1]);
         keep(key, hash);
         // Writing a field takes its end away, as in Redis.
         for (let index = 0; index < args.length; index += 2) delete live(key).ends?.[args[index]];
-        return args.length / 2;
+        return Object.keys(hash).length - known;
       }
       case "HDEL": case "ZREM": case "SREM": {
         const hash = { ...live(key)?.value };
@@ -133,6 +213,7 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         return Number(added);
       }
       case "ZSCORE": return live(key)?.value[args[0]] ?? null;
+      case "ZCOUNT": return Object.values(live(key)?.value ?? {}).filter(score => score >= Number(args[0]) && (args[1] === "+inf" || score <= Number(args[1]))).length;
       case "ZCARD": return Object.keys(live(key)?.value ?? {}).length;
       case "ZADD": { keep(key, { ...live(key)?.value, [args[1]]: Number(args[0]) }); return 1; }
       case "ZREMRANGEBYSCORE": case "ZREMRANGEBYRANK": {

@@ -135,7 +135,7 @@ function signIn(body, { headers = {}, ...deps } = {}) {
     method: "POST", headers: { host: "rufact.example", origin: SITE, "sec-fetch-site": "same-origin", ...headers }, duplex: "half",
     body: typeof body === "string" || body instanceof ReadableStream ? body : JSON.stringify(body),
   });
-  return handleTelegramSignIn(request, { botToken, secret, today: async () => true, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, signedIn: () => {}, now: () => NOW, secure: true, ...deps });
+  return handleTelegramSignIn(request, { botToken, secret, today: async () => true, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, agree: async () => "recorded", now: () => NOW, secure: true, ...deps });
 }
 
 test("a correct sign-in sets the session cookie, and the admin's second one only when there is one", async () => {
@@ -175,27 +175,55 @@ test("a sign-in that was ended cannot be repeated with the same data, and a new 
   assert.equal((await withCookie(issueSession(before, NOW, secret), { replaced: async () => { throw new Error("silent"); } })).status, 200);
 });
 
-test("a sign-in that counts is told with the name that Telegram signed, and a refused one is not", async () => {
+const cookiesOf = async (deps, ...before) => (await signIn(loginOf(42), { headers: { cookie: before.join("; ") }, ...deps })).headers.getSetCookie().map(value => value.split(";")[0]);
+
+test("an account agrees only in a browser where the box was ticked, with the name that Telegram signed", async () => {
   const told = [];
-  const signedIn = (ticket, person) => { told.push([ticket, person]); };
+  const agree = async (...said) => { told.push(said); return "recorded"; };
+  const ticked = { headers: { cookie: "theme=dark; rufact_agreed=2" }, agree };
   const login = signedLogin({ id: 42, first_name: "Dil\u202Enoza  K", username: "dilnoza", last_name: "Surname", photo_url: "https://t.me/i/x.jpg", auth_date: Math.floor(NOW / 1000) });
-  assert.equal((await signIn(login, { signedIn })).status, 200);
-  assert.deepEqual(told, [[telegramSession(42, login, secret), { id: 42, name: "Dil noza K", username: "dilnoza" }]], "nothing but the ID, the first name and the @username");
-  const bare = signedLogin({ id: 42, auth_date: Math.floor(NOW / 1000) });
-  await signIn(bare, { signedIn });
+  for (const cookie of ["", "rufact_agreed=1", "rufact_agreed=", "rufact_agreed=22", "xrufact_agreed=2", "rufact_visits=2"]) {
+    assert.equal((await signIn(login, { ...ticked, headers: { cookie } })).status, 200, "signing in itself needs no tick: it is the way to see and to delete");
+  }
+  assert.deepEqual(told, []);
+  assert.equal((await signIn(login, ticked)).status, 200);
+  assert.deepEqual(told, [[telegramSession(42, login, secret), { id: 42, name: "Dil noza K", username: "dilnoza" }, false]], "nothing but the ID, the first name and the @username");
+  await signIn(signedLogin({ id: 42, auth_date: Math.floor(NOW / 1000) }), ticked);
   assert.deepEqual(told[1][1], { id: 42 });
-  await signIn({ ...login, id: 43 }, { signedIn });
-  await signIn(login, { signedIn, isEnded: async () => true });
-  await signIn(login, { signedIn, limit: async () => ({ allowed: false, configured: true }) });
-  assert.equal(told.length, 2);
+  await signIn({ ...login, id: 43 }, ticked);
+  await signIn(login, { ...ticked, isEnded: async () => true });
+  await signIn(login, { ...ticked, limit: async () => ({ allowed: false, configured: true }) });
+  assert.equal(told.length, 2, "a refused sign-in agrees to nothing");
+  // Only a tick made for this very sign-in speaks for the account, and Telegram's signature does not cover it.
+  for (const [ticked, counts] of [[true, true], [false, false], ["true", false], [1, false], [null, false]]) {
+    assert.equal((await signIn({ ...login, ticked }, { agree, headers: { cookie: "rufact_agreed=2" } })).status, 200);
+    assert.equal(told.at(-1)[2], counts, String(ticked));
+  }
+  const before = told.length;
+  assert.equal((await signIn({ ...login, ticked: true }, { agree })).status, 200);
+  assert.equal(told.length, before, "without the cookie the word of the page is not enough");
 });
 
-test("a mark for recording visits stays with the person who agreed, not with the browser", async () => {
-  const cookies = async (...before) => (await signIn(loginOf(42), { headers: { cookie: before.join("; ") } })).headers.getSetCookie().map(value => value.split(";")[0]);
-  const as = id => `rufact_session=${issueSession(newSession(id, NOW), NOW, secret)}`;
-  assert.equal((await cookies(as(42), "rufact_visits=1")).length, 1, "confirming again keeps it");
-  for (const before of [[as(43), "rufact_visits=1"], ["rufact_visits=1"], ["rufact_session=made-up", "rufact_visits=1"]]) assert.deepEqual((await cookies(...before)).slice(1), ["rufact_visits="]);
-  assert.equal((await cookies(as(43))).length, 1);
+test("when the agreement cannot be stored, nobody is signed in and the browser's old sign-in goes on", async () => {
+  const answer = await signIn(loginOf(42), {
+    headers: { cookie: `rufact_agreed=2; rufact_session=${issueSession(newSession(43, NOW), NOW, secret)}` }, agree: async () => { throw new Error("silent"); },
+    replaced: () => assert.fail("ended the old sign-in"), adminCookie: () => assert.fail("opened the panel"),
+  });
+  assert.deepEqual([answer.status, answer.headers.getSetCookie()], [503, []]);
+});
+
+test("the mark for visits follows the account that has just agreed, never the browser", async () => {
+  assert.deepEqual((await cookiesOf({}, "rufact_agreed=2")).slice(1), ["rufact_visits=2"]);
+  assert.deepEqual((await cookiesOf({ agree: async () => "unrecorded" }, "rufact_agreed=2")).slice(1), [], "no room for another account");
+  assert.deepEqual((await cookiesOf({ agree: async () => "unrecorded" }, "rufact_agreed=2", "rufact_visits=2")).slice(1), ["rufact_visits="]);
+  // An older tick in this browser does not speak for an account that has not agreed.
+  assert.deepEqual((await cookiesOf({ agree: async () => "ask" }, "rufact_agreed=2")).slice(1), ["rufact_agreed="]);
+  assert.deepEqual((await cookiesOf({ agree: async () => "ask" }, "rufact_agreed=2", "rufact_visits=2")).slice(1), ["rufact_agreed=", "rufact_visits="]);
+  // Without the tick the account may be somebody else's, or may not have agreed.
+  for (const before of [["rufact_visits=2"], ["rufact_agreed=1", "rufact_visits=1"], [`rufact_session=${issueSession(newSession(42, NOW), NOW, secret)}`, "rufact_visits=2"]]) {
+    assert.deepEqual((await cookiesOf({}, ...before)).slice(1), ["rufact_visits="]);
+  }
+  assert.equal((await cookiesOf({})).length, 1);
 });
 
 test("a refused sign-in sets no cookie and never asks about the admin", async () => {
@@ -249,20 +277,19 @@ test("nobody can use up the sign-ins of others", async t => {
 });
 
 test("sign-in completes by itself only with this browser's own code, once and in time", async () => {
-  const { markSignInStarted, signInPurpose, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
+  const { markSignInStarted, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
-  assert.equal(takeSignInStarted(storage, "mine", 1_000), false);
+  assert.equal(takeSignInStarted(storage, "mine", 1_000), null);
   markSignInStarted(storage, "mine", 1_000);
-  assert.equal(takeSignInStarted(storage, null, 2_000), false);
-  assert.equal(takeSignInStarted(storage, "somebody-else", 2_000), false);
-  assert.equal(signInPurpose(storage), "");
-  assert.equal(takeSignInStarted(storage, "mine", 2_000), true);
-  markSignInStarted(storage, "again", 2_000, "confirm");
-  assert.equal(signInPurpose(storage), "confirm");
-  assert.equal(takeSignInStarted(storage, "again", 2_000), true);
-  assert.equal(signInPurpose(storage), "");
-  assert.equal(takeSignInStarted(storage, "mine", 2_000), false);
+  assert.equal(takeSignInStarted(storage, null, 2_000), null);
+  assert.equal(takeSignInStarted(storage, "somebody-else", 2_000), null);
+  assert.deepEqual(takeSignInStarted(storage, "mine", 2_000), { purpose: "", ticked: false });
+  for (const start of [{ purpose: "confirm", ticked: false }, { purpose: "", ticked: true }]) {
+    markSignInStarted(storage, "again", 2_000, start);
+    assert.deepEqual(takeSignInStarted(storage, "again", 2_000), start);
+    assert.equal(takeSignInStarted(storage, "again", 2_000), null, "once");
+  }
   markSignInStarted(storage, "mine", 1_000);
-  assert.equal(takeSignInStarted(storage, "mine", 1_001 + SIGN_IN_WINDOW_MS), false);
+  assert.equal(takeSignInStarted(storage, "mine", 1_001 + SIGN_IN_WINDOW_MS), null);
 });

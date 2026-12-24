@@ -9,6 +9,7 @@ import { parseAdminIds } from "#src/modules/admin/domain/admin-ids.ts";
 import { ADMIN_LOG_MAX, ADMIN_LOG_SECONDS, parseAdminLogEntry } from "#src/modules/admin/domain/admin-log.ts";
 import { createMemoryAdminStore, createRedisAdminStore } from "#src/modules/admin/infrastructure/admin-store.ts";
 import { handleAdminHolidays } from "#src/modules/admin/server/holidays-http.ts";
+import { HOLIDAY_CALENDAR } from "#src/modules/holidays/domain/calendar-days.ts";
 import { createHolidayService } from "#src/modules/holidays/application/holiday-service.ts";
 import { createMemoryHolidayStore } from "#src/modules/holidays/infrastructure/holiday-store.ts";
 import { createFakeUpstash } from "./helpers/fake-upstash.mjs";
@@ -171,10 +172,10 @@ function request(body, { method = "POST", headers = {}, raw } = {}) {
     body: method === "GET" || method === "HEAD" ? undefined : raw ?? JSON.stringify(body),
   });
 }
-function panel(overrides = {}) {
+function panel({ calendar, ...overrides } = {}) {
   let ids = 0;
   const log = [], refreshed = [];
-  const service = createHolidayService({ store: createMemoryHolidayStore(), newId: () => `holiday-${ids += 1}` });
+  const service = createHolidayService({ store: createMemoryHolidayStore(), newId: () => `holiday-${ids += 1}`, calendar, today: () => "2027-01-10" });
   const deps = {
     access: async () => ({ state: "open", id: ADMIN }),
     allow: async () => true,
@@ -254,6 +255,28 @@ test("the admin adds, changes, switches and removes a holiday, and every change 
   assert.deepEqual((await act({ action: "remove", id: "holiday-1" })).holidays, []);
   assert.deepEqual(log.map(entry => entry.action), ["holiday-remove", "holiday-on", "holiday-off", "holiday-change", "holiday-add"]);
   assert.equal(refreshed.length, 5);
+});
+
+test("the admin moves a holiday of the calendar, takes that back, and can never move one that is not in it", async () => {
+  const { call, log, refreshed } = panel({ calendar: HOLIDAY_CALENDAR });
+  const act = async body => { const response = await call(body); return [response.status, await response.json()]; };
+  const navruz = answer => answer.holidays.find(({ id }) => id === "auto-navruz");
+  const [, usual] = await act({ action: "switch", id: "auto-navruz", on: true });
+  const { from, to } = navruz(usual);
+  const [status, moved] = await act({ action: "dates", id: "auto-navruz", dates: { from: "2027-03-20", to: "2027-03-23" } });
+  assert.deepEqual([status, navruz(moved).from, navruz(moved).to, moved.log[0].action], [200, "2027-03-20", "2027-03-23", "holiday-change"]);
+  assert.deepEqual((({ from, to }) => [from, to])(navruz((await act({ action: "dates", id: "auto-navruz", dates: null }))[1])), [from, to]);
+  assert.deepEqual([log.length, refreshed.length], [3, 3]);
+
+  for (const dates of [{ from: "2027-03-23", to: "2027-03-20" }, { from: "2027-02-30", to: "2027-03-20" }, { from: "2030-03-20", to: "2030-03-21" }, { from: "2027-01-01", to: "2027-12-31" }, {}, "soon"]) {
+    const [refused, { error }] = await act({ action: "dates", id: "auto-navruz", dates });
+    assert.deepEqual([refused, error], [400, "invalid"], JSON.stringify(dates));
+  }
+  await act({ action: "save", holiday });
+  for (const id of ["holiday-1", "nowhere-1"]) assert.equal((await act({ action: "dates", id, dates: { from: "2027-03-20", to: "2027-03-21" } }))[0], 410);
+  // A holiday of the calendar can be switched off, but not removed or rewritten.
+  for (const body of [{ action: "remove", id: "auto-navruz" }, { action: "save", id: "auto-navruz", holiday }]) assert.equal((await act(body))[0], 410);
+  assert.equal(refreshed.length, 4);
 });
 
 test("a change that was saved is not reported as failed when only the log is down", async t => {
