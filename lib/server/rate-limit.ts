@@ -326,7 +326,8 @@ async function refusedToday(scope: DailyScope, identifier: string | null): Promi
 /**
  * Asks whether a payment may go on. Payments never meet a limit, so somebody could press "Pay" on an expired invoice all
  * day, and each time costs the database something. Only such refusals count here: after 20 in a day the payer is refused
- * without a question. An approval gives its turn back, and trouble with the counter changes no answer.
+ * without a question. An approval gives its turn back, and so does a question without an answer: a database that is silent
+ * for a while must not refuse a payer for the rest of the day. Trouble with the counter changes no answer.
  */
 export async function limitRefusedPayments<Answer extends { approved: boolean }>(telegramUserId: number, approve: () => Promise<Answer>) {
   const credentials = redisCredentials();
@@ -334,7 +335,7 @@ export async function limitRefusedPayments<Answer extends { approved: boolean }>
   if (!credentials || !payer) return approve();
   const turn = turnOfToday("refused-payment", payer);
   if (!turn) return { approved: false };
-  const answer = await approve();
+  const answer = await approve().catch(error => { turn.giveBack(); throw error; });
   if (answer.approved) turn.giveBack();
   else await turn.count(redisForCounters(credentials)).catch(() => undefined);
   return answer;

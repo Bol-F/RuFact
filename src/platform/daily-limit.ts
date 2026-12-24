@@ -13,9 +13,9 @@ export interface DayTurn {
 
 /** What this server knows about one key today. */
 interface Memory {
-  /** Turns that were taken and neither counted nor given back. */
+  /** Turns that were taken and are neither counted nor given back yet. */
   open: number;
-  /** How many turns this server has counted, or how many the database has counted, whichever is more. */
+  /** The most that the database has counted, as far as this server knows, and one more for each question without an answer. */
   used: number;
   /** The last question to the database. It may still be waiting for its answer. */
   last?: Promise<number>;
@@ -36,10 +36,11 @@ interface Group {
  *
  * The count is in the database, because the site runs on several servers. Each server also remembers what it knows about
  * whom. Whoever has used up the day therefore costs a server nothing more until midnight. A question that got no answer
- * counts there too: the database may have run the command and only answered too late.
+ * counts there too: the database may have run the command and only answered too late, and that must not go on all day.
  *
- * A server has one question about a key on its way at a time. Whoever comes meanwhile waits, shares its failure, and is
- * then counted together with the others by one command. Otherwise a burst would ask up to the whole limit on every server.
+ * A server has one question about a key on its way at a time. Whoever comes meanwhile waits, and then one command counts them
+ * all. Otherwise a burst would ask up to the whole limit on every server. They do not share a failure of the question before
+ * theirs: behind one address there may be many people, and one lost answer must not be an error for all of them.
  *
  * Take a turn before asking the database anything: null means that the day is used up. `key` must name the account or the
  * address only by a keyed hash. Trouble with the database is an error in `count`, and the caller decides.
@@ -57,25 +58,30 @@ export function createDailyLimit(limit: number) {
     known.set(key, memory);
 
     async function ask(redis: Redis, group: Group) {
-      try { await memory.last; } finally { memory.waiting = undefined; memory.open -= group.size; }
-      if (memory.used >= limit) return Infinity;
-      memory.used += group.size;
-      const name = `${key}:${day}`;
-      const total = await (group.size === 1 ? redis.incr(name) : redis.incrby(name, group.size));
-      // Not a script: Upstash bills those extra. A counter that misses its end is one small key that blocks nobody tomorrow.
-      if (total === group.size) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
-      memory.used = Math.max(memory.used, total);
-      return total;
-    }
-    function newGroup(redis: Redis) {
-      const group: Group = { size: 0, total: Promise.resolve(0) };
-      const total = group.total = memory.last = ask(redis, group);
-      total.catch(() => { if (memory.last === total) memory.last = undefined; });
-      return group;
+      await memory.last?.catch(() => undefined);
+      memory.waiting = undefined;
+      try {
+        if (memory.used >= limit) return Infinity;
+        const name = `${key}:${day}`;
+        const total = await (group.size === 1 ? redis.incr(name) : redis.incrby(name, group.size));
+        memory.used = Math.max(memory.used, total);
+        // Not a script: Upstash bills those extra. A counter that misses its end is one small key that blocks nobody tomorrow.
+        if (total === group.size) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
+        return total;
+      } catch (error) {
+        memory.used += 1;
+        throw error;
+      } finally {
+        memory.open -= group.size;
+      }
     }
     return {
       async count(redis) {
-        const group = memory.waiting ??= newGroup(redis);
+        let group = memory.waiting;
+        if (!group) {
+          group = memory.waiting = { size: 0, total: Promise.resolve(0) };
+          memory.last = group.total = ask(redis, group);
+        }
         const place = group.size += 1;
         return await group.total - group.size + place <= limit;
       },

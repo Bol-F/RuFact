@@ -176,8 +176,10 @@ test("answers that come too late do not lift the limit", async t => {
   // The command has run, but the site hears nothing. Asking again and again must not count again and again.
   network.mock.mockImplementation(async (url, init) => { await database.fetch(url, init); throw new Error("too late"); });
   for (let round = 0; round < 4; round += 1) await statuses(times(300, () => open("plan")));
+  for (let count = 0; count < 3 * PLAN_READS; count += 1) await open("plan");
   // The client itself sends a command that failed a second time.
   assert.ok(database.commands.filter(([command]) => command === "INCR").length <= 2 * PLAN_READS);
+  assert.ok(database.commands.filter(([command]) => command.startsWith("INCR")).length <= 2 * PLAN_READS, "however many are counted at once");
 });
 
 test("a refusal that arrives after midnight does not count for the new day", async t => {
@@ -188,7 +190,10 @@ test("a refusal that arrives after midnight does not count for the new day", asy
   const waiting = new Promise(resolve => { answer = resolve; });
   network.mock.mockImplementation(async (url, init) => { const found = await database.fetch(url, init); await waiting; return found; });
   const late = open("plan", { server: "fourth" });
-  while (database.commands.at(-1)[0] !== "INCR") await new Promise(resolve => setImmediate(resolve));
+  for (let round = 0; database.commands.at(-1)[0] !== "INCR"; round += 1) {
+    assert.ok(round < 10_000, "the question never came");
+    await new Promise(resolve => setImmediate(resolve));
+  }
   network.mock.mockImplementation(database.fetch);
   t.mock.timers.setTime(Date.parse("2026-12-25T00:00:00Z"));
   assert.equal((await open("plan", { server: "fourth" })).status, 200);
@@ -267,4 +272,6 @@ test("after a question that failed, a burst again asks only once", async t => {
   for (let round = 0; round < 3; round += 1) await statuses(times(300, () => open("plan", { server: "slow" })));
   // The client itself sends a command that failed a second time.
   assert.ok(database.commands.filter(([command]) => command === "INCR").length <= 2 * 3);
+  // Whoever waited for that question asks once more, all of them together.
+  assert.ok(database.commands.filter(([command]) => command === "INCRBY").length <= 2 * 3);
 });

@@ -3,10 +3,12 @@ import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
 import { issueSession, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { PLAN_PAYLOAD_PREFIX } from "#src/modules/billing/application/plan-service.ts";
-import { SUPPORT_PAYLOAD_PREFIX } from "#src/modules/billing/application/support-service.ts";
+import { SUPPORT_PAYLOAD_PREFIX, supportPaymentCopy } from "#src/modules/billing/application/support-service.ts";
 import { PLANS } from "#src/modules/billing/domain/plans.ts";
+import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
+import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { createFakeUpstash } from "./helpers/fake-upstash.mjs";
-import { loadRoute } from "./helpers/load-route.mjs";
+import { loadFile, loadRoute } from "./helpers/load-route.mjs";
 
 // The real routes and the real client against a database that counts what Upstash bills. The free plan has 500,000 commands a
 // month for the whole site, so nobody alone may cost more than a part of that, however many requests they send.
@@ -31,11 +33,11 @@ function start(t) {
   t.mock.timers.enable({ apis: ["Date"], now: NOON });
   const database = createFakeUpstash({ now: () => Date.now() });
   const sent = [];
-  let silent = false, telegramRefuses = null;
+  let silent = null, telegramRefuses = null;
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const { hostname, pathname } = new URL(url);
     if (hostname === "redis.example.invalid") {
-      if (silent) throw new Error("The database does not answer");
+      if (silent?.test(init.body)) throw new Error("The database does not answer");
       return database.fetch(url, init);
     }
     assert.equal(hostname, "api.telegram.org", "nothing else may be asked");
@@ -56,7 +58,8 @@ function start(t) {
   return {
     database, sent, deliver,
     tick: ms => t.mock.timers.setTime(Date.now() + ms),
-    silence: (on = true) => { silent = on; },
+    /** From now on the database answers nothing, or nothing to the commands that match. Null ends it. */
+    silence: (commands = /./u) => { silent = commands; },
     /** From now on Telegram answers every message of the bot with this status. */
     refuse: status => { telegramRefuses = status; },
     answers: () => sent.filter(({ method }) => method === "sendMessage").map(({ text }) => text),
@@ -105,7 +108,7 @@ function file() {
 }
 
 test("a flood of messages to the bot stops for the day and then costs next to nothing", async t => {
-  const { cost, write, sent, tick } = start(t);
+  const { database, cost, write, deliver, sent, tick } = start(t);
   const person = newPerson();
   // Nobody can write faster than ten messages a minute without being refused, and those refusals cost nearly as much.
   const day = await cost(async () => { for (let count = 0; count < 100; count += 1) { tick(6_000); assert.equal((await write(person, "2 + 2 = 4")).status, 200); } });
@@ -115,8 +118,14 @@ test("a flood of messages to the bot stops for the day and then costs next to no
   sent.length = 0;
   // Every five minutes it looks whether a plan was bought meanwhile.
   assert.ok(await cost(async () => { for (let count = 0; count < 590; count += 1) { tick(1_000); assert.equal((await write(person, "2 + 2 = 4")).status, 200); } }) <= 2);
+  for (const language of ["uz", "ru", "en"]) {
+    tick(60_000);
+    await deliver({ message: { message_id: 5, date: 1, text: "2 + 2 = 4", chat: { id: person, type: "private" }, from: { id: person, is_bot: false, language_code: language } } });
+    assert.equal(sent.pop().text.replace(/<\/?b>/gu, ""), botCopy[language].limitedToday);
+  }
   assert.equal(sent.length, 10, "it says so at most once a minute");
   assert.ok(sent.every(({ text }) => text.includes("05:00")));
+  assert.ok(![...database.data.keys()].some(key => key.includes(String(person))), "the sender is named by a hash");
   assert.equal(await cost(() => Promise.all(times(300, () => write(person, "/start", "second")))), 2, "a new server asks once for the day and once for the plan");
   assert.equal((await write(newPerson(), "/start")).status, 200);
   assert.ok(sent.at(-1).text.includes("/check"), "somebody else is answered");
@@ -188,9 +197,25 @@ test("a database that does not say whether there is a plan is not taken for a no
   for (let count = 0; count < 100; count += 1) await write(person, "/start");
   silence();
   assert.equal((await write(person, "/start")).status, 503, "Telegram delivers the message again");
-  silence(false);
+  silence(null);
   assert.equal((await write(person, "/start")).status, 200);
   assert.ok(answers().length === 101 && answers().every(text => !text.includes("05:00")));
+});
+
+test("a plan that another server has sold is known after five minutes, and without plans nothing is asked", async t => {
+  const { database, cost, write, answers, tick } = start(t);
+  const person = newPerson();
+  for (let count = 0; count < 101; count += 1) await write(person, "/start");
+  database.data.set(`${PLANS_KEY}entitlement:${person}`, { value: JSON.stringify({ plan: "plus", expiresAt: NOON + DAY }), until: Infinity });
+  tick(5 * 60_000 + 1);
+  await write(person, "/start");
+  assert.ok(answers().at(-1).includes("/check"));
+
+  const other = newPerson();
+  process.env.PLANS_ENABLED = "false";
+  t.after(() => { process.env.PLANS_ENABLED = "true"; });
+  for (let count = 0; count < 100; count += 1) await write(other, "/start");
+  assert.equal(await cost(async () => { for (let count = 0; count < 20; count += 1) { tick(60_000); await write(other, "/start"); } }), 0);
 });
 
 test("a post with many photos is one message", async t => {
@@ -246,16 +271,55 @@ test("pressing Pay on a dead invoice again and again soon costs nothing, and liv
     const invoice = { id, amount: 50, currency: "XTR", locale: "en", createdAt: NOON, expiresAt: NOON + 900_000, status: "pending", ...(count % 2 ? { userId: String(buyer), rank: 1 } : {}) };
     database.data.set(`${count % 2 ? PLANS_KEY : SUPPORT_KEY}transaction:${id}`, { value: JSON.stringify(invoice), until: Infinity });
     assert.equal(await pay(buyer, (count % 2 ? PLAN_PAYLOAD_PREFIX : SUPPORT_PAYLOAD_PREFIX) + id), true, `payment ${count + 1}`);
+    // The refusals of the same payer change nothing about that.
+    if (count % 6 === 0) assert.equal(await pay(buyer, dead[0]), false);
   }
   assert.ok(![...database.data.keys()].some(key => key.includes(`refused-payment:${buyer}`) || key.includes(`refused-payment:${person}`)), "the payer is named by a hash");
 });
 
 test("a silent database never leaves a payer without an answer", async t => {
-  const { sent, pay, silence } = start(t);
-  const person = newPerson();
+  const { database, sent, pay, silence } = start(t);
+  const person = newPerson(), id = "C".repeat(32);
+  database.data.set(`${SUPPORT_KEY}transaction:${id}`, { value: JSON.stringify({ id, amount: 50, currency: "XTR", locale: "en", createdAt: NOON, expiresAt: NOON + 900_000, status: "pending" }), until: Infinity });
   silence();
-  for (let count = 0; count < 25; count += 1) assert.equal(await pay(person, SUPPORT_PAYLOAD_PREFIX + "C".repeat(32)), false);
+  for (let count = 0; count < 25; count += 1) assert.equal(await pay(person, SUPPORT_PAYLOAD_PREFIX + id), false);
   assert.equal(sent.length, 25);
+  silence(null);
+  assert.equal(await pay(person, SUPPORT_PAYLOAD_PREFIX + id), true, "the payer can pay as soon as the database answers again");
+});
+
+test("whoever kept trying while the database was silent is let in as soon as it answers again", async t => {
+  const { post, silence } = start(t);
+  const address = newAddress(), ask = () => post("analyze", address, { body: SUM });
+  silence();
+  const refused = await statuses(times(250, ask));
+  assert.deepEqual(refused, { 429: 50, 503: 200 });
+  silence(null);
+  assert.equal((await ask()).status, 200);
+});
+
+test("while only the count of the day fails, nobody gets in uncounted and a payer still gets the right answer", async t => {
+  const { database, sent, post, write, pay, silence, answers } = start(t);
+  silence(/"incr(?:by)?"/u);
+  assert.equal((await post("analyze", newAddress(), { body: SUM })).status, 503);
+  assert.equal((await write(newPerson(), "2 + 2 = 4")).status, 503, "Telegram delivers the message again");
+  assert.deepEqual(answers(), []);
+
+  const invoice = (id, expiresAt) => {
+    database.data.set(`${SUPPORT_KEY}transaction:${id}`, { value: JSON.stringify({ id, amount: 50, currency: "XTR", locale: "ru", createdAt: NOON, expiresAt, status: "pending" }), until: Infinity });
+    return SUPPORT_PAYLOAD_PREFIX + id;
+  };
+  assert.equal(await pay(newPerson(), invoice("D".repeat(32), NOON - 1)), false);
+  assert.equal(sent.at(-1).error_message, supportPaymentCopy.ru.checkoutError);
+  assert.equal(await pay(newPerson(), invoice("E".repeat(32), NOON + 900_000)), true);
+
+  // On a server that cannot name the payer, nobody can be counted. That is no reason to refuse a payment.
+  const { limitRefusedPayments } = await loadFile("lib/server/rate-limit.ts");
+  const { NODE_ENV, RATE_LIMIT_HASH_SECRET } = process.env;
+  t.after(() => { Object.assign(process.env, { RATE_LIMIT_HASH_SECRET }); if (NODE_ENV === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = NODE_ENV; });
+  process.env.NODE_ENV = "production";
+  delete process.env.RATE_LIMIT_HASH_SECRET;
+  assert.deepEqual(await limitRefusedPayments(newPerson(), async () => ({ approved: true })), { approved: true });
 });
 
 test("one address can use up only its own day of checks and questions", async t => {
@@ -295,6 +359,18 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   assert.ok(await cost(() => statuses(times(600, () => post("support/stars", address, { body: INVOICE })))) <= 20 * 8);
   assert.equal(await cost(async () => assert.equal((await post("support/stars", address, { body: INVOICE })).status, 429)), 0);
   assert.equal((await post("support/stars", newAddress(), { body: INVOICE })).status, 200, "somebody else can still give");
+  t.mock.timers.setTime(NOON + 20 * 60_000);
+  assert.equal((await post("support/stars", address, { body: INVOICE, account: newPerson() })).status, 200, "and so can whoever signs in there");
+
+  const buyer = newPerson(), order = () => post("plan", newAddress(), { body: { plan: "plus", locale: "en" }, account: buyer });
+  assert.ok(await cost(() => statuses(times(100, order))) <= 20 * 15);
+  assert.equal(await cost(async () => assert.equal((await order()).status, 429)), 0);
+
+  // This route is switched off, but its limits are ready.
+  const { rateLimitVerificationResult } = await loadFile("lib/server/rate-limit.ts");
+  const again = () => rateLimitVerificationResult(new Request("https://site.example/api/v2/check/one", { headers: { "x-vercel-forwarded-for": address } }));
+  assert.ok(await cost(() => Promise.all(times(1_000, again))) <= 200 * 4);
+  assert.equal(await cost(async () => assert.equal((await again()).allowed, false)), 0);
 
   const login = person => {
     const fields = { id: person, first_name: "A", auth_date: Math.floor(Date.now() / 1000) - 10 };
@@ -309,22 +385,87 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   assert.equal((await post("auth/telegram", address, { body: login(newPerson()) })).status, 200, "somebody else can still sign in there");
 });
 
+const pause = async rounds => { for (let round = 0; round < rounds; round += 1) await new Promise(resolve => setImmediate(resolve)); };
+/** A database that only counts. `lose` tells which questions run and then get no answer. */
+function counter({ counted = 0, lose = () => false } = {}) {
+  const redis = { counted, questions: 0, ends: 0,
+    async incrby(_name, by) {
+      const question = redis.questions += 1;
+      await pause(2);
+      const total = redis.counted += by;
+      await pause(2);
+      if (lose(question)) throw new Error("no answer");
+      return total;
+    },
+    incr: name => redis.incrby(name, 1),
+    async expire() { redis.ends += 1; },
+  };
+  return redis;
+}
+
 test("a burst that reaches many servers costs each of them a few commands and lets in exactly the day", async () => {
-  const { createDailyLimit } = await import("#src/platform/daily-limit.ts");
-  const pause = async rounds => { for (let round = 0; round < rounds; round += 1) await new Promise(resolve => setImmediate(resolve)); };
   for (const [limit, requests] of [[200, 200], [200, 40], [20, 3]]) {
-    let counted = 0, commands = 0;
-    const incrby = async (_name, by) => { commands += 1; await pause(2); const total = counted += by; await pause(2); return total; };
-    const redis = { incrby, incr: name => incrby(name, 1), expire: async () => { commands += 1; } };
-    const servers = times(40, () => createDailyLimit(limit)), waves = 20;
+    const redis = counter(), servers = times(40, () => createDailyLimit(limit)), waves = 20;
     const answers = await Promise.all(times(servers.length * requests, async index => {
       await pause(Math.floor(index / servers.length) % waves);
-      return await servers[index % servers.length]("site:day:somebody")?.count(redis) ?? false;
+      return await servers[index % servers.length]("somebody")?.count(redis) ?? false;
     }));
     assert.equal(answers.filter(Boolean).length, Math.min(limit, answers.length), `${limit} a day, ${answers.length} requests`);
     // One question at a time: hardly more than the time of the burst divided by the time of an answer.
-    assert.ok(commands <= servers.length * (waves / 4 + 2) + 1, `${commands} commands`);
+    assert.ok(redis.questions <= servers.length * (waves / 4 + 2), `${redis.questions} questions`);
+    assert.equal(redis.ends, 1);
   }
+});
+
+test("the count of a day holds while answers get lost, turns are given back and the database forgets", async () => {
+  const LIMIT = 10, ask = async (turn, redis) => turn ? turn.count(redis).catch(() => "lost") : null;
+  const oneByOne = async (take, redis, count) => { const found = []; for (let index = 0; index < count; index += 1) found.push(await ask(take("somebody"), redis)); return found; };
+
+  // Whoever comes at the same moment is counted together, and the counter still gets its end.
+  let redis = counter(), take = createDailyLimit(LIMIT);
+  assert.deepEqual(await Promise.all(times(LIMIT + 5, () => ask(take("somebody"), redis))), [...times(LIMIT, () => true), ...times(5, () => null)]);
+  assert.deepEqual([redis.questions, redis.counted, redis.ends], [1, LIMIT, 1]);
+
+  // A question without an answer may have been counted, so asking again and again must come to an end.
+  redis = counter({ lose: () => true }); take = createDailyLimit(LIMIT);
+  assert.deepEqual(await oneByOne(take, redis, LIMIT + 5), [...times(LIMIT, () => "lost"), ...times(5, () => null)]);
+  assert.equal(redis.counted, LIMIT);
+
+  // The same for many at once, but there a question counts everybody. It costs no more than for one, so it takes no more.
+  redis = counter({ lose: question => question <= 2 }); take = createDailyLimit(LIMIT);
+  assert.deepEqual(await Promise.all(times(LIMIT, async index => { if (index) await pause(1); return ask(take("somebody"), redis); })), times(LIMIT, () => "lost"));
+  assert.equal(redis.questions, 2);
+  redis.counted = 0;
+  assert.deepEqual(await oneByOne(take, redis, LIMIT + 1), [...times(LIMIT, () => true), null], "the day is not used up by that");
+
+  // A database that has lost its counter starts at one again. A server remembers what it was told.
+  redis = counter({ counted: LIMIT - 1 }); take = createDailyLimit(LIMIT);
+  assert.equal(await ask(take("somebody"), redis), true);
+  redis.counted = 0;
+  assert.equal(await ask(take("somebody"), redis), null);
+
+  // A turn that is given back is free again.
+  redis = counter(); take = createDailyLimit(LIMIT);
+  for (let index = 0; index < 3 * LIMIT; index += 1) take("somebody").giveBack();
+  assert.deepEqual(await oneByOne(take, redis, LIMIT + 1), [...times(LIMIT, () => true), null]);
+
+  // Other servers have used up the rest: whoever waited for that answer needs no question of their own.
+  redis = counter({ counted: LIMIT - 1 }); take = createDailyLimit(LIMIT);
+  const first = ask(take("somebody"), redis);
+  await pause(1);
+  assert.deepEqual(await Promise.all([first, ask(take("somebody"), redis), ask(take("somebody"), redis)]), [true, false, false]);
+  assert.equal(redis.questions, 1);
+});
+
+test("one lost answer is an error only for those whom that question counted", async () => {
+  const redis = counter({ lose: question => question === 5 }), take = createDailyLimit(200);
+  assert.equal(await take("school").count(redis), true);
+  const answers = await Promise.all(times(60, async index => { await pause(index); return take("school").count(redis).catch(() => "lost"); }));
+  const lost = answers.filter(answer => answer === "lost").length;
+  // One of them comes in each moment, and a question takes four.
+  assert.ok(lost >= 1 && lost <= 6, `${lost} errors`);
+  assert.equal(answers.filter(answer => answer === true).length, 60 - lost);
+  assert.equal(redis.counted, 61);
 });
 
 test("a home with IPv6 is one visitor, however many addresses it has", async () => {

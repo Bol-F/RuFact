@@ -1,5 +1,5 @@
 const MAX_RETRY_AFTER_SECONDS = 86_400;
-/** The limits of a minute let a visitor in again soon. Whoever has to wait longer has used up a limit of the day. */
+/** The limits of a minute let a visitor in again soon. Longer waits are those of a day, and of five minutes in the chat. */
 const SHORT_WAIT_SECONDS = 120;
 
 /** Reads delta-seconds or an HTTP date; anything else is ignored. */
