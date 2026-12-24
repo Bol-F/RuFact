@@ -128,6 +128,13 @@ for (const locale of locales) {
     await expect(page.getByTestId("model-route-sources")).toContainText("Tavily");
     await expect(page.getByTestId("model-route-sources")).toContainText("Gemini");
     await expect(page.getByTestId("model-route-statistical")).toContainText("TF-IDF");
+    // A check on the site always goes to the sources, so the page must not present these models as part of it.
+    await expect(page.getByTestId("model-route-statistical")).toContainText({
+      uz: "Saytdagi tekshiruvda ishlatilmaydi", ru: "В проверках на сайте не используются", en: "Not used in checks on the site",
+    }[locale]);
+    // Both lists of sites come from the code that ranks the search.
+    await expect(page.getByTestId("uz-model-info")).toContainText("president.uz · gov.uz");
+    await expect(page.getByTestId("uz-model-info")).toContainText("un.org · who.int");
     // Rules are named by what the result says, never by the internal REAL/FAKE/UNSURE labels.
     await expect(page.getByTestId("model-verdict-rules").locator("h4")).toHaveText({
       uz: ["Manbalar da’volarni tasdiqlaydi", "Manbalarga zid", "Umumiy xulosa yo‘q"],
@@ -139,7 +146,7 @@ for (const locale of locales) {
     await expect(corrections).toContainText({ uz: "Toshkent", ru: "Ташкент", en: "Tashkent" }[locale]);
     await expect(corrections).toContainText({ uz: "Samarqand", ru: "Самарканд", en: "Samarkand" }[locale]);
     await expect(page.getByTestId("model-system-accuracy-note")).toContainText({
-      uz: "26 / 49", ru: "26 из 49", en: "26 of 49",
+      uz: "o‘zbekcha 44 / 49", ru: "узбекский 44 из 49", en: "Uzbek 44 of 49",
     }[locale]);
     const russian = page.getByTestId("ru-model-quality");
     await expect(russian).toContainText("tfidf-word-char-logreg-ru-v2");

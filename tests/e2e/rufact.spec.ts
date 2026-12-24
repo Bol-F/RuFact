@@ -245,8 +245,10 @@ test("model page exposes measured errors and limitations", async ({ page }, test
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Почему нужна осторожность" })).toBeVisible();
   await expect(page.getByTestId("model-limitations")).toBeVisible();
-  await expect(page.getByTestId("model-system-accuracy-note")).toContainText("26 из 49");
-  await expect(page.getByTestId("uz-model-info")).toContainText("26 из 49");
+  await expect(page.getByTestId("model-system-accuracy-note")).toContainText("узбекский 44 из 49, русский 44 из 49, английский 44 из 49");
+  await expect(page.getByTestId("model-system-accuracy-note")).toContainText("Это не измеренная точность сайта");
+  await expect(page.getByTestId("uz-model-info")).toContainText("44 из 49");
+  await expect(page.getByTestId("uz-model-info")).toContainText("14 из 40");
   await expect(page.locator('.model-tabs a[href="#uzbek-check"]')).toBeVisible();
 
   if (process.env.CAPTURE_QA === "1") {

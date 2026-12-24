@@ -16,9 +16,9 @@ const copy = {
     readTitle: "Javobni qanday o‘qish kerak",
     read: [
       "geminiReview.label — manbalar bo‘yicha xulosa: REAL (manbalar da’voni tasdiqlaydi), FAKE (da’vo manbalarga zid) yoki UNSURE (dalil yetarli emas; bu yolg‘onlik isboti emas).",
-      "Yuqoridagi label faqat rus va ingliz matnining uslubini baholaydi, o‘zbekcha matnda u doim UNSURE. Uni fakt xulosasi sifatida ishlatmang.",
+      "geminiReview bo‘lsa, yuqoridagi label doim UNSURE. useGemini: true yuborilmasa, u ruscha yoki inglizcha matnning faqat uslubini baholaydi. Uni fakt xulosasi sifatida ishlatmang. Tenglik bundan mustasno: uning javobi calculation ichida.",
       "geminiReview.status «unavailable» bo‘lsa, manbalarni tekshirib bo‘lmadi (limit, vaqt tugashi yoki natija yo‘q). Bu xulosa emas.",
-      "Har bir iqtibos qidiruv topgan sahifadan olingan: ishonishdan oldin sources ichidagi havolani oching.",
+      "Har bir iqtibos qidiruv topgan sahifadan yoki rasmiy jadvaldan olingan: ishonishdan oldin sources ichidagi havolani oching.",
     ],
   },
   ru: {
@@ -30,9 +30,9 @@ const copy = {
     readTitle: "Как читать ответ",
     read: [
       "geminiReview.label — вывод по источникам: REAL (источники подтверждают утверждения), FAKE (утверждение противоречит источникам) или UNSURE (данных недостаточно; это не доказательство ложности).",
-      "label верхнего уровня оценивает только стиль русского и английского текста, для узбекского он всегда UNSURE. Не используйте его как вывод о фактах.",
+      "Когда есть geminiReview, label верхнего уровня всегда UNSURE. Без useGemini: true он оценивает только стиль русского или английского текста. Не используйте его как вывод о фактах. Исключение — равенства: ответ на них лежит в calculation.",
       "Если geminiReview.status равен «unavailable», источники проверить не удалось (лимит, время или нет результатов). Это не вывод.",
-      "Каждая цитата взята со страницы, которую нашёл поиск: перед тем как положиться на неё, откройте ссылку из sources.",
+      "Каждая цитата взята со страницы, которую нашёл поиск, или из официальной таблицы: перед тем как положиться на неё, откройте ссылку из sources.",
     ],
   },
   en: {
@@ -44,9 +44,9 @@ const copy = {
     readTitle: "How to read the answer",
     read: [
       "geminiReview.label is the verdict from the sources: REAL (sources support the claims), FAKE (a claim contradicts the sources) or UNSURE (not enough evidence, which is not proof of falsehood).",
-      "The top-level label only scores the wording of Russian and English text, and for Uzbek it is always UNSURE. Do not use it as a verdict on the facts.",
+      "When geminiReview is there, the top-level label is always UNSURE. Without useGemini: true it only rates the wording of a Russian or English text. Do not use it as a verdict on the facts. Equations are the exception: their answer is in calculation.",
       "If geminiReview.status is “unavailable”, the sources could not be checked (limit, timeout or no results). That is not a verdict.",
-      "Every quotation comes from a page the search found: open the link in sources before you rely on it.",
+      "Every quotation comes from a page the search found or from an official table: open the link in sources before you rely on it.",
     ],
   },
 };

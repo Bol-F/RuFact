@@ -23,6 +23,7 @@ outside service below is marked "not rechecked" and must be read on the official
 | --- | --- |
 | Full check, 26 easy claims that got an answer | 25 right, 1 unsure, 0 wrong; 3 more got no answer |
 | Full check, 20 real Uzbek claims (UzFact) | 7 right, 12 unsure, 0 wrong, 1 no answer |
+| Full check, 40 other UzFact claims, 21 December, no second search | 14 right, 24 unsure, 1 wrong, 1 no answer |
 | English wording model, 1,016 unseen claims | 65.1% right; always saying "fake" gives 54.7% |
 | Russian wording model, 157 outside texts | 80.9% right, but the test follows the source of the text |
 | Uzbek wording trial, 999 unseen claims | 66.9% right; 41% of true claims called fake |

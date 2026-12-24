@@ -1128,10 +1128,12 @@ Choose claims with `--split dev|exam` and `--lang uz|ru|en`.
 
 All modes take `--claims <file>` for another claim file in the same format.
 
-The model page (`/model`) quotes the measured accuracy of the whole check (26 of 49 Uzbek, 44 of 49 Russian,
-45 of 49 English, measured on 2026-12-21) in `components/ModelTransparency.tsx` and `components/ModelUzbek.tsx`, and
-the e2e tests read it. These figures are typed in by hand: when a later measurement replaces them, change both
-components and `tests/e2e/rufact.spec.ts` together.
+The model page (`/model`) quotes the last measurement of the whole check (44 of 49 right in each language, on saved
+searches and answers of 2026-12-21 and 2026-12-22, and 14 of 40 for an earlier version on a separate Uzbek set) in
+`ModelTransparency.tsx` and `ModelUzbek.tsx` in `src/modules/model-info/ui/`, and the e2e tests read it. These figures
+are typed in by hand: when a later measurement replaces them, change both components, `tests/e2e/rufact.spec.ts` and
+`tests/e2e/header-model-info.spec.ts` together. The page also describes the steps of the check in three languages: a change to the
+steps needs a change there.
 
 The script runs the production path of all three languages. The set measures the check on common facts, so it shows failures but cannot show that a
 language is good on real news.

@@ -12,7 +12,7 @@ const translations = {
     missed: "FAKE matnlardan REAL deb o‘tkazib yuborilgan", flagged: "REAL matnlardan FAKE deb noto‘g‘ri belgilangan",
     limitationsTitle: "Nega ehtiyotkorlik kerak",
     limitations: [
-      "Asosiy FAKE misollar sintetik; qo‘shimcha Panorama satirasi va Lenta yangiliklari uslub yoki manbani o‘rgatishi mumkin. Ichki 99,75% accuracy shu sababli asosiy sifat mezoni emas.",
+      "Asosiy FAKE misollar sintetik, ichki 99,75% accuracy esa faqat shu korpusda (KazFakeCorpus) o‘lchangan, shuning uchun u asosiy sifat mezoni emas. Qo‘shilgan Panorama satirasi va Lenta yangiliklari ham modelga uslub yoki manba belgilarini o‘rgatishi mumkin.",
       "157 ta tashqi matn Qozog‘iston yangiliklariga oid; manba va sinf bir-biriga bog‘langan. Benchmark tarixiy taqqoslash va kalibrlash uchun ishlatilgan, yangi mustaqil release testi emas.",
       "Oddiy uslubdagi yolg‘on, yangi mavzu yoki parafraz modelni chalg‘itishi mumkin. Tilni aniqlash ham taxminiy: juda qisqa yoki aralash matn noto‘g‘ri yo‘naltirilishi mumkin.",
     ],
@@ -26,7 +26,7 @@ const translations = {
     missed: "FAKE-текстов пропущено как REAL", flagged: "REAL-текстов ошибочно отмечено как FAKE",
     limitationsTitle: "Почему нужна осторожность",
     limitations: [
-      "Основные FAKE-примеры синтетические; дополнительные сатира Panorama и новости Lenta могут обучать признакам стиля и источника. Поэтому внутренняя accuracy 99,75% не является главным показателем качества.",
+      "Основные FAKE-примеры синтетические, а внутренняя accuracy 99,75% измерена только на этом корпусе (KazFakeCorpus), поэтому она не главный показатель качества. Добавленные сатира Panorama и новости Lenta тоже могут обучать модель признакам стиля и источника.",
       "157 внешних текстов относятся к казахстанским новостям; источник связан с классом. Benchmark использовался для исторических сравнений и калибровки, а не как новый независимый release-тест.",
       "Нейтрально написанная ложь, новые темы и перефразирование могут обмануть модель. Определение языка тоже эвристическое: очень короткий или смешанный текст может попасть не в тот маршрут.",
     ],
@@ -40,7 +40,7 @@ const translations = {
     missed: "FAKE texts missed as REAL", flagged: "REAL texts incorrectly flagged as FAKE",
     limitationsTitle: "Why caution matters",
     limitations: [
-      "Core FAKE examples are synthetic; auxiliary Panorama satire and Lenta reporting can teach style and source cues. Inflated internal accuracy of 99.75% is therefore not the headline quality measure.",
+      "Core FAKE examples are synthetic, and the internal accuracy of 99.75% was measured only on that corpus (KazFakeCorpus), so it is not the headline quality measure. The added Panorama satire and Lenta news can also teach the model signs of style and source.",
       "The 157 external texts concern Kazakhstan news; their labels are confounded with source. This benchmark has been used for historical comparisons and calibration, not as a fresh independent release test.",
       "Neutral-sounding falsehoods, new topics and paraphrases can fool the model. Language detection is also heuristic: very short or mixed text can be routed incorrectly.",
     ],

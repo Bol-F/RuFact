@@ -1,17 +1,7 @@
-import { UZBEK_PREFERRED_DOMAINS } from "../uzbek-domains.ts";
+import { INTERNATIONAL_PREFERRED_DOMAINS, UZBEK_PREFERRED_DOMAINS } from "../uzbek-domains.ts";
 
-// The list lives in lib/uzbek-domains.ts so the model page can show it without importing server code.
-export { UZBEK_PREFERRED_DOMAINS };
-
-/** International bodies and news agencies, for a subject that is not only about Uzbekistan. */
-export const INTERNATIONAL_PREFERRED_DOMAINS = [
-  "un.org",
-  "who.int",
-  "worldbank.org",
-  "reuters.com",
-  "apnews.com",
-  "bbc.com",
-] as const;
+// The lists live in lib/uzbek-domains.ts so the model page can show them without importing server code.
+export { INTERNATIONAL_PREFERRED_DOMAINS, UZBEK_PREFERRED_DOMAINS };
 
 /** A subject that is not only about Uzbekistan: the Uzbek sites and the international ones. */
 export const WIDER_PREFERRED_DOMAINS = [...UZBEK_PREFERRED_DOMAINS, ...INTERNATIONAL_PREFERRED_DOMAINS] as const;

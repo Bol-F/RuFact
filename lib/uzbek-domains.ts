@@ -11,3 +11,13 @@ export const UZBEK_PREFERRED_DOMAINS = [
   "cbu.uz",
   "stat.uz",
 ] as const;
+
+/** International bodies and news agencies, for a subject that is not only about Uzbekistan. */
+export const INTERNATIONAL_PREFERRED_DOMAINS = [
+  "un.org",
+  "who.int",
+  "worldbank.org",
+  "reuters.com",
+  "apnews.com",
+  "bbc.com",
+] as const;

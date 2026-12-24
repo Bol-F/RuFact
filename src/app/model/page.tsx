@@ -5,7 +5,7 @@ import { ModelPageContent } from "#src/modules/model-info/ui/ModelPageContent.ts
 
 export const metadata: Metadata = {
   title: "RuFact tekshiruv tizimi haqida",
-  description: "RuFact ML modeli, Tavily qidiruvi va Gemini tahlilini qanday birlashtirishi haqida.",
+  description: "RuFact matnni qanday tekshiradi: Tavily manbalarni topadi, Gemini da’volarni ular bilan solishtiradi, dastur iqtiboslarni tekshiradi. O‘lchangan sifat va cheklovlar.",
 };
 
 export default function ModelPage() {
