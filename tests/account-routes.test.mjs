@@ -189,6 +189,11 @@ test("a sign-in with its own tick starts the account at once, with saving switch
   assert.ok(signedIn.headers.getSetCookie().some(line => line.startsWith("rufact_visits=2;")));
   const cookie = cookieOf(ticketIn(signedIn));
   await Promise.all(globalThis.afterAnswers);
+  // The mark for visits is renewed by every sign-in, the browser's agreement is not, so the mark can be here alone.
+  const alone = await send("visit", { page: "/", locale: "uz" }, { cookie: cookie.replace(TICKED, "rufact_visits=2") });
+  assert.equal(alone.status, 409);
+  assert.deepEqual(alone.headers.getSetCookie().map(line => line.split(";", 1)[0]), ["rufact_visits=", "rufact_agreed="]);
+  assert.deepEqual((await (await read("account", cookie)).json()).visits, []);
   const { account: row, signIns, actions } = await (await read("account", cookie)).json();
   assert.deepEqual([row.person, row.saving, row.current, signIns.length, actions.map(({ kind }) => kind)], [{ id: account, name: "Sinovchi" }, true, true, 1, ["sign-in"]]);
   assert.equal((await send("history", { action: "save", kind: "check", id: "aaaaaaaa-1", data: "Toshkent" }, { cookie })).status, 200);

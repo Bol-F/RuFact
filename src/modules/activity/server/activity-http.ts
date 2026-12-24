@@ -76,6 +76,8 @@ export async function handleVisit(request: Request, deps: ActivityDependencies):
   if (session.state === "out") return stopped(refuse("out", NOT_SIGNED_IN_STATUS.out));
   if (session.state !== "in") return refuse(session.state, NOT_SIGNED_IN_STATUS[session.state]);
   if (!deps.offered()) return withCookies(refuse("off", 409), [mark(false, deps.secure)]);
+  // The mark is renewed by every sign-in and can outlive the browser's agreement. The site asks here again, so nothing is recorded.
+  if (!hasAgreed(request.headers.get("cookie"))) return stopped(refuse("off", 409));
   const visit = visitOf(request, body, deps.onVercel);
   if (!visit) return refuse("invalid", 400);
   try {

@@ -76,6 +76,8 @@ async function tryEverything(redis, namespace, check, historyKey) {
   await history.switchOff(id);
   check("switching saving off deletes the texts and stays off", await redis.exists(itemKey) === 0 && await save("Synthetic text") === "off" && await records.agree({ id }) === "not-saving");
   check("the person's line keeps its end after a switch", await endsWithin(accounts, [account], ACCOUNT_MS));
+  const picture = await history.avatar(id);
+  check("an account has one picture that stays, and nobody gets one without the agreement", Boolean(picture) && await history.avatar(id) === picture && await history.avatar(stranger) === null);
   check("coming back without a new tick renews the agreement", await records.agree({ id }, true) === "not-saving" && await endsWithin(accounts, [account], ACCOUNT_MS));
   check("saving can be switched on again", await history.switchOn(id) && await save("Synthetic text") === "saved");
 

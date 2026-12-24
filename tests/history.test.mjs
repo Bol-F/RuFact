@@ -209,10 +209,12 @@ test("invalid items are refused and long chats are trimmed from the oldest turn"
 });
 
 test("each account keeps one avatar that no other account has", async t => {
-  const { history, records } = start(t);
+  const { history, records, database } = start(t);
+  assert.equal(await history.avatar(7), null, "a picture is stored for good, so not without the agreement");
+  assert.deepEqual([...database.data.keys()], []);
+  for (const id of [7, ...Array.from({ length: 100 }, (_, index) => 100 + index)]) await records.agree({ id });
   const first = await history.avatar(7);
   assert.match(first, /^[a-z0-9-]+(\.[a-z0-9-]+){5}$/u);
-  await records.agree({ id: 7 });
   await history.switchOff(7);
   await history.clear(7);
   assert.equal(await history.avatar(7), first);
@@ -231,6 +233,10 @@ test("deleting the account removes the history and the picture, and frees the pi
   assert.notEqual(code, null);
   await history.forget(7);
   assert.deepEqual(await history.list(7), { saving: "on", ...EMPTY }, "somebody without a picture");
+  // Another tab was reading the account while it was being deleted.
+  await records.end(7);
+  assert.equal(await history.avatar(7), null);
+  assert.deepEqual([database.data.get("site:history:avatars").value, database.data.get("site:history:avatars-used").value], [{}, {}]);
 });
 
 test("a database that gives an item no end of its own is written down, without personal data", async t => {

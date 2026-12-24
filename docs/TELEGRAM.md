@@ -40,7 +40,8 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 
 - **First the agreement.** Before anything is checked or answered, the bot asks the person to read the privacy policy and press **I agree** or
   send `/agree`. Until then it does not look at the text and keeps nothing of it. The mark `agreed:<hashed id>` holds the version of the policy for
-  365 days; a new version (`NOTICE_VERSION`) asks everybody again. A forwarded "/agree" does not count. Without agreeing these still work:
+  365 days; a new version (`NOTICE_VERSION`) asks everybody again. A forwarded "/agree" does not count. The last turns of a chat are stored only while the mark is still there, in one step: the
+  account may be deleted on the website while an answer is being written. Without agreeing these still work:
   the language, `/privacy`, `/terms`, `/donate`, `/paysupport`, signing in to the website, `/stop` and `/forget`. If the person has an account on the
   site or signs in later, agreeing here also lets the account agree: see [ADMIN.md](ADMIN.md#first-the-tick).
 - `/start` or `/help`: instructions and data processing notice.

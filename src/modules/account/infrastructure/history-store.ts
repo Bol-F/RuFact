@@ -67,11 +67,14 @@ end
 return 1
 `;
 
-// Atomic, so two accounts can never receive the same picture. No expiry: it stays the same until the account is deleted.
-export const AVATAR_SCRIPT = `-- rufact-avatar-v1
+// Atomic, so two accounts can never receive the same picture. No expiry: it stays the same until the account is deleted. The
+// account's row is asked in the same step, so an account that was deleted a moment ago does not get a new one.
+export const AVATAR_SCRIPT = `-- rufact-avatar-v2
 local mine = redis.call('HGET', KEYS[1], ARGV[1])
 if mine then return mine end
-for i = 2, #ARGV do
+local state = string.match(redis.call('HGET', KEYS[3], ARGV[2]) or '', '^([^|]*)|')
+if state ~= ARGV[3] and state ~= ARGV[3] .. '-' then return false end
+for i = 4, #ARGV do
   if redis.call('SADD', KEYS[2], ARGV[i]) == 1 then
     redis.call('HSET', KEYS[1], ARGV[1], ARGV[i])
     return ARGV[i]
@@ -126,8 +129,8 @@ export function createRedisHistoryStore(redis: Redis, namespace: string): Histor
       if (code !== null) everything.srem(`${prefix}avatars-used`, code);
       await everything.exec();
     },
-    async avatar({ user }, candidates) {
-      const code = await redis.eval(AVATAR_SCRIPT, [`${prefix}avatars`, `${prefix}avatars-used`], [user, ...candidates]);
+    async avatar({ user, account }, candidates) {
+      const code = await redis.eval(AVATAR_SCRIPT, [`${prefix}avatars`, `${prefix}avatars-used`, rows], [user, account, AGREED, ...candidates]);
       return typeof code === "string" ? code : null;
     },
   };

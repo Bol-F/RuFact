@@ -34,7 +34,7 @@ export interface HistoryStore {
   clear(owner: HistoryOwner): Promise<void>;
   /** Everything of this person, the picture included. */
   forget(owner: HistoryOwner): Promise<void>;
-  /** The person's avatar; somebody new gets the first candidate nobody else has, for good. Null when all are taken. */
+  /** The person's avatar; somebody new gets the first candidate nobody else has, for good. Null when all are taken, or without the account's agreement. */
   avatar(owner: HistoryOwner, candidates: string[]): Promise<string | null>;
 }
 

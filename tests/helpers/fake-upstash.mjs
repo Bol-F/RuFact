@@ -21,12 +21,18 @@ const SCRIPTS = {
     if (count === 1) call("EXPIRE", counter, seconds);
     return count;
   },
-  "rufact-avatar-v1"(call, [avatars, used], [account, ...candidates]) {
-    const mine = call("HGET", avatars, account);
+  "rufact-avatar-v2"(call, [avatars, used, people], [user, account, version, ...candidates]) {
+    const mine = call("HGET", avatars, user);
     if (mine) return mine;
+    const state = rowOf(call, people, account)?.state;
+    if (state !== version && state !== `${version}-`) return null;
     const free = candidates.find(code => call("SADD", used, code) === 1);
-    if (free) call("HSET", avatars, account, free);
+    if (free) call("HSET", avatars, user, free);
     return free ?? null;
+  },
+  "rufact-bot-set-while-v1"(call, [condition, key], [wanted, value, seconds]) {
+    if (call("GET", condition) === wanted) call("SET", key, value, "EX", seconds);
+    return 0;
   },
   /** Answers 1 when texts are saved for the account, 2 when that was switched off before, 0 without room. */
   "rufact-activity-agree-v2"(call, [people, deleted], [account, version, now, person, named, lives, most, renew]) {

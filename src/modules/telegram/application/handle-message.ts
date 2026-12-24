@@ -16,6 +16,8 @@ export interface TelegramStore {
   getMany(keys: string[]): Promise<(string | null)[]>;
   set(key: string, value: string, ttl?: number): Promise<void>;
   setMany(entries: { key: string; value: string; ttl?: number }[]): Promise<void>;
+  /** Stores the value only while the other key still holds what it should, in one step. */
+  setWhile(condition: { key: string; value: string }, key: string, value: string, ttl: number): Promise<void>;
   remove(key: string): Promise<void>;
   removeMany(keys: string[]): Promise<void>;
   claim(key: string, token: string, ttl: number): Promise<boolean>;
@@ -248,7 +250,9 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
                 const result = local ?? await deps.chat?.(messages, locale) ?? { status: "unavailable", reason: "not-configured" };
                 reply = formatTelegramChat(result, locale, deps.webUrl);
                 if (result.status === "complete") {
-                  await deps.store.set(historyKey, JSON.stringify([...messages, { role: "assistant", content: result.text.slice(0, 2000) }].slice(-6)), 1800);
+                  // The person may have deleted the account on the website while the answer was being written.
+                  await deps.store.setWhile({ key: agreedKey, value: AGREEMENT_VERSION },
+                    historyKey, JSON.stringify([...messages, { role: "assistant", content: result.text.slice(0, 2000) }].slice(-6)), 1800);
                 }
               } else if (calculation) reply = formatTelegramCalculation(calculation, locale);
               else if (free) reply = formatTelegramAssessment(free, locale, message.forwardedFrom);

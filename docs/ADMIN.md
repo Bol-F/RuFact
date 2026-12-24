@@ -379,7 +379,7 @@ The person's own routes. Who is signed in comes only from the signed cookie:
 | `POST /api/agreement` | `{ "agree": true, "version", "page", "locale", "model"? }` sets `rufact_agreed` and lets the account agree when somebody is signed in; `{ "agree": false }` takes it back. An older `version` answers 409 `notice` |
 | `GET /api/account` | what is stored about the account, for the list on the page |
 | `POST /api/account` | `{ "action", "id" }` with `end-session`, `end-others`, `delete`, and `withdraw` for somebody who agreed only to version 1; `id` is the account on the page, and 409 `account` means that the cookie belongs to another one |
-| `POST /api/visit` | tells the server about a visit, only from a browser with the cookie `rufact_visits` |
+| `POST /api/visit` | tells the server about a visit, only from a browser with the cookies `rufact_visits` and `rufact_agreed`: a sign-in renews only the first, so after a year the agreement can be missing. Then nothing is recorded and the site asks again |
 
 ## What is stored
 

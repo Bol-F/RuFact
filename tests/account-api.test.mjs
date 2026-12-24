@@ -268,9 +268,11 @@ test("trouble with the database is said, and never taken for an answer", async t
     assert.deepEqual([(await phone.see()).status, (await phone.act("withdraw")).status, (await phone.visit()).status], [state[1], state[1], state[1]]);
   }
   const without = siteAt({ records: () => null }).browser();
+  without.jar.set("rufact_agreed", "2");
   assert.deepEqual([(await without.see()).status, (await without.visit()).status], [503, 503]);
   const broken = new Proxy({}, { get: () => async () => { throw new Error("secret detail 203.0.113.7"); } });
   const phone = siteAt({ records: () => broken }).browser();
+  phone.jar.set("rufact_agreed", "2");
   assert.deepEqual([(await phone.see()).status, (await phone.act("withdraw")).status, (await phone.visit()).status], [503, 503, 503]);
   assert.ok(said.length === 3 && said.every(text => !text.includes("secret") && !text.includes("203.")), said.join());
 });

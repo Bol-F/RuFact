@@ -35,6 +35,10 @@ function harness({ agreed = "2" } = {}) {
         operations.push({ method: "setMany", entries });
         for (const { key, value, ttl } of entries) { values.set(key, value); ttls.set(key, ttl); }
       },
+      setWhile: async (condition, key, value, ttl) => {
+        operations.push({ method: "setWhile", key, ttl });
+        if (String(values.get(condition.key)) === condition.value) { values.set(key, value); ttls.set(key, ttl); }
+      },
       remove: async key => { operations.push({ method: "remove", key }); values.delete(key); },
       removeMany: async keys => { operations.push({ method: "removeMany", keys }); for (const key of keys) values.delete(key); },
       claim: async (key, value) => { operations.push({ method: "claim", key }); if (values.has(key)) return false; values.set(key, value); return true; },
@@ -406,6 +410,17 @@ test("chat mode survives expired content and stops only on an explicit exit", as
   assert.equal(assessed.length, 1);
 });
 
+test("a chat answered while the account was being deleted on the website is not kept", async () => {
+  const { deps, values, sent } = harness();
+  deps.chat = async () => {
+    for (const name of ["agreed", "chat", "mode", "language"]) values.delete(`${name}:hashed-123`);
+    return { status: "complete", text: "Answer", sources: [] };
+  };
+  await handleTelegramMessage({ ...message, text: "/chat First factual question" }, deps);
+  assert.equal(sent.length, 1, "the person still gets the answer to what they asked before");
+  assert.deepEqual([...values.keys()], ["update:1:done"]);
+});
+
 test("introductions have no irrelevant sources and consume no internet quota", async () => {
   const { deps, limits, sent, values } = harness();
   deps.chat = async () => { throw new Error("Should not call provider"); };
@@ -574,7 +589,12 @@ test("native Redis SDK batching reduces simulated transport round trips without 
         return deleted;
       }
       case "EVAL": {
-        // The only scripts here are the existing token-checked lease releases.
+        // The other scripts here are the existing token-checked lease releases.
+        if (key.startsWith("-- rufact-bot-set-while-v1")) {
+          const [condition, name, wanted, value] = args.slice(1);
+          if (String(values.get(condition)) === wanted) values.set(name, value);
+          return 0;
+        }
         const [lease, token] = args.slice(1);
         return values.get(lease) === token && values.delete(lease) ? 1 : 0;
       }
@@ -600,6 +620,7 @@ test("native Redis SDK batching reduces simulated transport round trips without 
       for (const { key, value, ttl } of entries) transaction.set(key, value, ttl === undefined ? undefined : { ex: ttl });
       await transaction.exec();
     },
+    setWhile: async (condition, key, value, ttl) => { await redis.eval("-- rufact-bot-set-while-v1", [condition.key, key], [condition.value, value, ttl]); },
     remove: async key => { await redis.del(key); },
     removeMany: async keys => { await redis.del(...keys); },
     claim: async (key, token, ttl) => await redis.set(key, token, { nx: true, ex: ttl }) === "OK",

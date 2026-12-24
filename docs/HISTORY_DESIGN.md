@@ -39,7 +39,7 @@ sign-in, or from somebody else, therefore never gets into an account.
 | --- | --- |
 | Reading another user's history | The storage key comes only from the signed session cookie; no user id is accepted from the client |
 | Cross-site requests | Writes need a same-origin `Origin`; cookie is HttpOnly, SameSite=Lax; no CORS |
-| Same avatar twice, or a user changing it | Assigned by one Redis script from unused combinations; no write API. The record (HMAC user key → four words) does not expire and stays after history is switched off; deleting the account removes it |
+| Same avatar twice, or a user changing it | Assigned by one Redis script from unused combinations, and only while the account's row says that the person agreed, so an account deleted a moment ago gets none; no write API. The record (HMAC user key → four words) does not expire and stays after history is switched off; deleting the account removes it |
 | Running out of avatars, or rotating `SESSION_SECRET` | 4,096 combinations; add options before they run out. A new secret orphans the avatar records, so delete `avatars` and `avatars-used` when rotating |
 | Staying signed in | The cookie lasts 400 days and `/account` renews it. Each sign-in has a random number. Signing out ends that number on the server, so a copied cookie stops working too; `/account` can also end other sign-ins or all of them (`src/modules/account/application/ended-sessions.ts`, kept as hashes for 400 days). Rotating `SESSION_SECRET` signs everyone out |
 | Automatic completion | Only when the returning address carries the one-time code this browser made in the last 10 minutes; otherwise the person confirms the account |

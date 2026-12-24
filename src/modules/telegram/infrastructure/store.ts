@@ -1,6 +1,11 @@
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
 import type { TelegramStore } from "../application/handle-message.ts";
 
+const SET_WHILE_SCRIPT = `-- rufact-bot-set-while-v1
+if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3]) end
+return 0
+`;
+
 const localStore = new Map<string, { value: string; expiry: number }>();
 
 /** What the bot remembers. Production must use the database; local development may keep it in memory. */
@@ -19,6 +24,9 @@ export function createTelegramStore(botToken: string): TelegramStore {
           transaction.set(prefix + key, value, ttl === undefined ? undefined : { ex: ttl });
         }
         await transaction.exec();
+      },
+      setWhile: async (condition, key, value, ttl) => {
+        await redis.eval(SET_WHILE_SCRIPT, [prefix + condition.key, prefix + key], [condition.value, value, ttl]);
       },
       remove: async key => { await redis.del(prefix + key); },
       removeMany: async keys => { await redis.del(...keys.map(key => prefix + key)); },
@@ -54,6 +62,7 @@ export function createTelegramStore(botToken: string): TelegramStore {
         localStore.set(prefix + key, { value, expiry: ttl === undefined ? Infinity : Date.now() + ttl * 1000 });
       }
     },
+    setWhile: async (condition, key, value, ttl) => { if (read(condition.key) === condition.value) write(key, value, ttl); },
     remove: async key => { localStore.delete(prefix + key); },
     removeMany: async keys => { for (const key of keys) localStore.delete(prefix + key); },
     claim: async (key, token, ttl) => {
