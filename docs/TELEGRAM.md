@@ -38,6 +38,11 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 
 ## Use
 
+- **First the agreement.** Before anything is checked or answered, the bot asks the person to read the privacy policy and press **I agree** or
+  send `/agree`. Until then it does not look at the text and keeps nothing of it. The mark `agreed:<hashed id>` holds the version of the policy for
+  365 days; a new version (`NOTICE_VERSION`) asks everybody again. A forwarded "/agree" does not count. Without agreeing these still work:
+  the language, `/privacy`, `/terms`, `/donate`, `/paysupport`, signing in to the website, `/stop` and `/forget`. If the person has an account on the
+  site or signs in later, agreeing here also lets the account agree: see [ADMIN.md](ADMIN.md#first-the-tick).
 - `/start` or `/help`: instructions and data processing notice.
 - `/chat` or **AI chat**: open the helper, which explains how to use RuFact, then send questions and follow-ups normally without repeating the command. It does not check facts: it sends such questions to `/check`. Follow-ups use the last three exchanges. Chat questions are limited to 2000 characters. See [AI_CHAT.md](AI_CHAT.md).
 - `/new` or **New conversation**: clear context and keep chat active.
@@ -46,7 +51,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - Send or forward a text message: check it against online sources. A forwarded message is checked even while AI chat is on, and chat stays on. "Today" and "yesterday" in it mean the day Telegram says the original was posted, not the day it was forwarded. A text that is only an official Central Bank rate is answered from the bank's table and uses none of the user's checks.
 - `/check your text`: explicit text check.
 - `/privacy`: explain third-party processing and temporary storage, with a link to the site's `/privacy`.
-- `/forget`: remove language preference, chat mode and conversation context.
+- `/forget`: remove language preference, chat mode and conversation context, and take the agreement back. Nothing new is recorded about the account from then on, on the website either; what was recorded, with the name and the Telegram ID, ends within 30 days. Texts saved on the website stay until their own time is up; the answer links to `/account`, where they can be deleted at once.
 - `/donate` or **❤️ Support RuFact**: voluntary Stars support menu with **5 / 10 / 25** presets. `/donate 7` or another whole-number amount from **1 to 10,000 Stars** creates a one-time invoice only when explicitly enabled; this is an application safety cap. Chat/check mode and conversation history stay unchanged.
 - `/paysupport`: monitored payment-help/refund contact, available even after ordinary message quota is exhausted.
 - `/terms`: voluntary support, receipt-retention and payment-confirmation notice.

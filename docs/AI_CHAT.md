@@ -30,6 +30,8 @@ The first model asked is `gemini-3.1-flash-lite` (`BACKUP_GEMINI_MODEL`), so tha
 
 ## Data and safety
 
+- Nobody can ask before agreeing to the privacy policy: without the cookie `rufact_agreed` the route answers 428, and the bot asks for the agreement first.
+- When somebody is signed in and saving is on, the website's conversation is also saved in the account for 30 days, where the site's owner can read it ([HISTORY_DESIGN.md](HISTORY_DESIGN.md)). Conversations in the bot are not saved there.
 - Google Gemini receives the last questions and answers (at most three exchanges plus the new question). Tavily receives nothing from the chat. Do not submit confidential data.
 - Questions are capped at 2000 characters. Only alternating user/assistant text is accepted, never system messages, tool calls, attachments or provider settings. Total context is capped at 10,000 characters and JSON at 32,000 bytes. A `topic` field from an older page is ignored.
 - A short follow-up ("So is it true?") is not carried to the check, because it means nothing alone. "Check this text" puts the question into this tab's `sessionStorage` (`lib/check-draft.ts`), not into an address. The check page reads it once and does not start the check by itself. Starting a new chat or signing out deletes it.

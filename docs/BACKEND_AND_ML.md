@@ -89,6 +89,7 @@ Telegram ───────POST /api/telegram/webhook▶
 | Шаг | Где | Ошибка |
 | --- | --- | --- |
 | same-origin: `Sec-Fetch-Site` только `same-origin`/`same-site`; `Origin`, если есть, должен совпасть с `X-Forwarded-Host` или `Host` | `:60-82`, `:186-188` | 403 |
+| согласие с политикой: cookie `rufact_agreed` текущей версии (`hasAgreed`) | сразу после same-origin | 428 `{"error":"agree"}` |
 | лимит `analyze` на клиента | `:190-210` | 503 без защиты, 429 + `Retry-After` |
 | `Content-Type: application/json` | `:212-220` | 415 |
 | тело не больше 24 000 байт, потоковое чтение | `:222-237` | 413 / 400 |
@@ -586,7 +587,7 @@ Telegram ───────POST /api/telegram/webhook▶
 ### `POST /api/chat` (`app/api/chat/route.ts`)
 
 - Origin строже, чем в анализаторе: `Origin`, если есть, должен совпасть с origin самого
-  запроса (`:21`). Лимит `analyze` (`:22-24`), JSON (`:25`), тело до 32 000 байт
+  запроса (`:21`). Потом согласие (428), лимит `analyze` (`:22-24`), JSON (`:25`), тело до 32 000 байт
   (`:26-41`).
 - Сообщения (`parseChatMessages`, `lib/chat.ts:9`): нечётное число до 7, чередование
   `user/assistant` с `user` первым, каждое до 2000 символов, всего до 10 000. `locale`
@@ -606,7 +607,7 @@ Telegram ───────POST /api/telegram/webhook▶
 
 ### `POST /api/extract` (`app/api/extract/route.ts`)
 
-- same-origin (`:42-60`), лимит `extract` (`:193-213`), `multipart/form-data` (`:215-218`),
+- same-origin (`:42-60`), согласие (428), лимит `extract` (`:193-213`), `multipart/form-data` (`:215-218`),
   объявленный `Content-Length` до 3 MB + 256 KB (`:220-226`), поле `file`, размер до 3 MB
   (`lib/document-upload.ts:4`).
 - Форматы: TXT, MD, CSV, JSON, PDF, DOCX по расширению и MIME (`:67-98`), сигнатуры PDF
@@ -655,7 +656,8 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
   `rateLimitSupportRequest`: у него общий со счетами дневной бюджет, и посторонний мог бы занять все входы на день.
 - `/holidays.json` — публичное расписание. Это файл, а не API: открытие страниц не должно запускать работу сервера.
   Он собирается один раз и отдаётся из CDN (`force-static`, `revalidate = 300`), поэтому открытие страниц не вызывает ни
-  одной команды Redis. После изменения в панели `revalidatePath` собирает его заново. Не читайте в этом маршруте cookie и
+  одной команды Redis. Ежегодные праздники стоят в `src/modules/holidays/domain/calendar-days.ts`, в базе лежат только
+  изменения администратора. После изменения в панели `revalidatePath` собирает расписание заново. Не читайте в этом маршруте cookie и
   заголовки: он станет личным для каждого.
 - Запрос можно нарочно отправить в обход этой копии, поэтому один сервер читает список не чаще 10 раз в минуту
   (`src/modules/holidays/application/public-schedule.ts`). Если база не ответила, `holidaySchedule` намеренно бросает
@@ -665,6 +667,18 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
   `tests/admin.test.mjs` падает, если это забыли.
 - Правила, API, ключи и украшения: [`ADMIN.md`](ADMIN.md).
 
+### Согласие с политикой (`src/app/api/agreement`)
+
+- Маршрут, который обрабатывает текст или файл человека, продаёт или сохраняет что-то, проверяет `hasAgreed(cookie)`
+  (`src/modules/privacy/domain/agreement.ts`) сразу после origin и отвечает `NOT_AGREED` (428). Лимиты и база — после этого.
+  Добавляя такой маршрут, добавьте его и в список в `tests/account-routes.test.mjs`.
+- Согласие аккаунта — его строка в `<ns>:people:accounts`: `2` — согласен, `2-` — согласен, но тексты не сохраняются. Всё, что
+  пишет данные аккаунта, спрашивает эту строку в том же Lua-скрипте.
+- `POST /api/auth/telegram` создаёт согласие аккаунта только с `ticked: true` и cookie вместе. С одной cookie он лишь продлевает уже
+  данное (`agree(person, true)`); если его нет, ответ стирает `rufact_agreed`, и страница спрашивает сама.
+- `POST /api/agreement` принимает `id` аккаунта, который показывает страница: не тот — `409 account`.
+- На странице поле показывает `AgreementTick`; ответ 428 снова показывает его и оставляет текст и файл на месте.
+
 ### Аккаунт, записи и аккаунты в панели (`src/app/api/account`, `src/app/api/visit`, `src/app/api/admin/accounts`)
 
 - Кто вошёл, спрашивайте у `currentSession(cookie)` (`src/modules/account/server/current-session.ts`). Ответов четыре: `in`,
@@ -672,11 +686,13 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
   асинхронный. Не разбирайте cookie сами: подпись верна и у завершённого входа.
 - Действие записывает `recordAction(id, вид)` или `recordOwnAction(request, вид)` из `src/modules/activity/server/activity.ts`.
   Запись идёт после ответа (`after`), её сбой не мешает человеку. Передать туда текст нельзя: вид — слово из `ACTION_KINDS`.
-- Записывается только тот, кто согласился: это решает Lua-скрипт в базе, а не вызывающий код. Посещение стоит 7 команд
-  Redis, повторное в те же полчаса — 3, действие — 4, человек без согласия — 2.
+- Записывается только тот, кто согласился: это решает Lua-скрипт в базе, а не вызывающий код. Действие стоит 4 команды
+  Redis; остальные запросы посчитаны в [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта).
 - Открытие страницы не вызывает `/api/`, если в браузере нет cookie `rufact_visits` (её ставит согласие).
 - Новый вид данных, новый получатель или новый срок: сначала тексты `src/modules/privacy/copy/privacy-texts.ts` и
   `src/modules/activity/copy/activity-copy.ts` на трёх языках. Если изменилась суть, повысьте `NOTICE_VERSION`.
+- Удаление аккаунта и отзыв согласия — `records.end(id)`: строка переходит в `people:deleted` на 30 дней. Тексты стирает
+  `forgetTexts`, картинку и настройки бота — `forgetTheRest`.
 - Маршруты администратора начинаются с `adminRequest` (`src/modules/admin/server/admin-request.ts`).
 
 ## 10. Безопасность
@@ -732,7 +748,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 | `TELEGRAM_WEB_APP_URL` | `lib/server/telegram.ts:102` | HTTPS-ссылка на сайт в кнопках бота |
 | `TELEGRAM_FORWARD_ORIGIN_ENABLED` | `lib/server/telegram.ts` (`telegramForwardPolicy`) | только `true` показывает, из какого проверенного канала переслан пост; выключено |
 | `ADMIN_TELEGRAM_IDS` | `src/modules/admin/server/admin.ts` | номера Telegram через запятую; пусто или с ошибкой → панель не открывается ни у кого |
-| `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_DATABASE_COUNTRY` | `src/modules/privacy/server/operator.ts` | кто отвечает за данные, его адрес и страна базы (две буквы); без любой из них сайт никого не спрашивает и посещений не записывает |
+| `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_DATABASE_COUNTRY` | `src/modules/privacy/server/operator.ts` | кто отвечает за данные, его адрес и страна базы (две буквы); без любой из них посещения не записываются, согласие сайт просит всё равно |
 | `VERIFY_V5_ENABLED` | `lib/verify/flags.ts` | только `true` включает `/api/v2/check`; в production не включается никогда |
 | `VERIFY_RESULT_TTL_SECONDS` | `lib/verify/flags.ts` | сколько хранится результат v2: 3600 (от 60 до 86 400) |
 | `NODE_ENV` | `rate-limit.ts:125`, `:227` | `production` включает fail-closed |
