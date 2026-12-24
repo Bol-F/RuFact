@@ -15,8 +15,10 @@ import { claimsCoverShortText, isSingleShortStatement, restoreClaimQuote } from 
 import { arithmeticExplanation, evaluateArithmeticClaim, type ArithmeticClaimResult } from "./arithmetic.ts";
 import type { AppLocale } from "./i18n";
 import { isSearchTopic } from "./search-topics.ts";
+import { parseRetryAfter } from "#src/shared/retry-after.ts";
 
 export type { GeminiReview } from "@/lib/gemini-review";
+export { parseRetryAfter };
 
 export type AnalysisLabel = "REAL" | "FAKE" | "UNSURE";
 export type SignalTone = "risk" | "reassuring";
@@ -781,22 +783,6 @@ export class AnalysisRequestError extends Error {
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
   }
-}
-
-const MAX_RETRY_AFTER_SECONDS = 86_400;
-
-/** Reads delta-seconds or an HTTP date; anything else is ignored. */
-export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  if (/^\d+$/u.test(trimmed)) {
-    const seconds = Number(trimmed);
-    return Number.isSafeInteger(seconds) && seconds <= MAX_RETRY_AFTER_SECONDS ? seconds : null;
-  }
-  const date = Date.parse(trimmed);
-  if (!Number.isFinite(date)) return null;
-  const seconds = Math.ceil((date - now) / 1000);
-  return seconds >= 0 && seconds <= MAX_RETRY_AFTER_SECONDS ? seconds : null;
 }
 
 function errorFromStatus(response: Response) {

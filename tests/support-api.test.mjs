@@ -312,13 +312,16 @@ test("in production every way has a counter of its own in Redis, and a broken or
     process.env[name] = value;
     t.after(() => { if (before === undefined) delete process.env[name]; else process.env[name] = before; });
   }
-  const perDay = new Map(), sliding = new Map();
+  const perDay = new Map(), sliding = new Map(), days = new Map();
   let redis = "works";
   t.mock.method(globalThis, "fetch", async (_url, init) => {
     if (redis === "broken" || init.body.includes(redis)) throw new Error("no connection");
-    if (redis === "silent") return new Promise(() => {});
-    // Stands in for both limiter scripts: the daily one names a single key, the one per client names two.
-    return Response.json(JSON.parse(init.body).map(([, , names, key, ...rest]) => {
+    if (redis === "silent") return new Promise((_, reject) => { init.signal.addEventListener("abort", () => reject(init.signal.reason)); });
+    // Stands in for both limiter scripts: the daily one names a single key, the one per client names two. The day of an
+    // address is no script but a plain count.
+    return Response.json(JSON.parse(init.body).map(([name, counted, names, key, ...rest]) => {
+      if (name === "expire") return { result: 1 };
+      if (name === "incr") { days.set(counted, (days.get(counted) ?? 0) + 1); return { result: days.get(counted) }; }
       const counters = names === 1 ? perDay : sliding;
       const used = (counters.get(key) ?? 0) + 1, limit = Number(rest[names - 1]);
       counters.set(key, used);
@@ -331,7 +334,10 @@ test("in production every way has a counter of its own in Redis, and a broken or
   const used = scope => [...perDay].filter(([key]) => key.startsWith(`invoice-test:${scope}:`)).map(([, count]) => count);
   assert.deepEqual(used("support-global"), [4, 4, 4], "three counters, and none of them saw another way's requests");
   assert.deepEqual(used("support-account"), [2, 2, 2, 2], "one for each of the two buyers and the two payers, none for the support page");
-  assert.ok([...perDay.keys(), ...sliding.keys()].every(key => !/198\.51|192\.0|7000000/u.test(key)), "addresses and account ids are stored as keyed hashes only");
+  const today = new Date().toISOString().slice(0, 10);
+  assert.deepEqual([...days].map(([key, count]) => [key.split(":").slice(0, 3).join(":"), key.endsWith(`:${today}`), count]),
+    ["site", "site", "plans", "plans"].map(way => [`invoice-test:day:invoice-${way}`, true, 2]), "one day for each address and way, and none in the bot");
+  assert.ok([...perDay.keys(), ...sliding.keys(), ...days.keys()].every(key => !/198\.51|192\.0|7000000/u.test(key)), "addresses and account ids are stored as keyed hashes only");
   const hashed = value => createHmac("sha256", settings.RATE_LIMIT_HASH_SECRET).update(value).digest("hex");
   for (const [counters, start] of [[sliding, `support:support:${hashed("192.0.2.1")}:`], [perDay, `support-account:support-account:plans:${hashed("telegram:7000000001")}:`],
     [perDay, "support-account:support-account:bot:payer-1:"]]) {

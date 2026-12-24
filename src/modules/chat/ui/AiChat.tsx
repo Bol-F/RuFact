@@ -7,6 +7,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { endOfLongWait, parseRetryAfter } from "#src/shared/retry-after.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { chatCopy } from "../copy/chat-copy.ts";
 import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safeChatSources, type ChatMessage, type ChatReply } from "../domain/chat.ts";
@@ -137,7 +138,8 @@ export function AiChat() {
       const reply = await response.json() as ChatReply;
       if (controller.current !== abort) return;
       if (!response.ok || reply.status !== "complete") {
-        setError(reply.status === "unavailable" && reply.reason === "limited" ? copy.limited : reply.status === "unavailable" && reply.reason === "not-configured" ? copy.notConfigured : copy.unavailable);
+        const opens = endOfLongWait(parseRetryAfter(response.headers.get("Retry-After")));
+        setError(reply.status === "unavailable" && reply.reason === "limited" ? opens ? copy.limitedUntil.replace("{time}", opens) : copy.limited : reply.status === "unavailable" && reply.reason === "not-configured" ? copy.notConfigured : copy.unavailable);
       } else if (typeof reply.text === "string" && Array.isArray(reply.sources)) {
         const pages = safeChatPages(reply.pages);
         const answered: typeof reply = {

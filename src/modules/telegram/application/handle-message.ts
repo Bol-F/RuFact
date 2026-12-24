@@ -24,6 +24,11 @@ export interface TelegramDependencies {
   store: TelegramStore;
   userKey: (chatId: number) => string;
   lockToken: () => string;
+  /**
+   * Counts a message in the day of its sender. False: the day is used up, and nothing else may ask the database for this
+   * message. `deletes` marks one that only deletes what the bot remembers about the sender.
+   */
+  today?: (identifier: string, deletes: boolean) => Promise<boolean>;
   limit: (identifier: string, internet: boolean) => Promise<{ allowed: boolean; configured: boolean }>;
   /** The chat makes no web search, so it has limits of its own. Without them it counts as a check. */
   chatLimit?: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
@@ -39,6 +44,7 @@ export interface TelegramDependencies {
     limit: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
     createInvoice: (input: { amount: number; locale: AppLocale; telegramUserId: number }) => Promise<{ url: string }>;
   };
+  /** Without `chatMode` the bot does not know it, and the keyboard on the screen stays as it is. */
   send: (message: TelegramMessage, text: string, locale: AppLocale, chatMode?: boolean) => Promise<void>;
   /** Address of the website, for the pages the helper points to. */
   webUrl?: string;
@@ -80,6 +86,17 @@ async function donationReply(message: TelegramMessage, locale: AppLocale, argume
   }
 }
 
+/** What needs no database, so the bot goes on answering it when somebody's day is used up. */
+function fixedReply(input: string, command: string | undefined, locale: AppLocale, deps: TelegramDependencies) {
+  if (deps.login && isTelegramLoginRequest(input)) return telegramLoginCopy[locale].text;
+  if (command === "paysupport") return supportContact(locale, deps.support?.contactUrl);
+  if (command === "terms") return `${telegramSupportCopy[locale].terms}\n\n${telegramSupportCopy[locale].termsBody}\n\n${telegramSupportCopy[locale].retention}`;
+  if (command === "privacy") return `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}`;
+  return null;
+}
+
+const asHtml = (reply: string) => reply.startsWith("<b>") ? reply : telegramNotice(reply);
+
 export async function handleTelegramPaymentUpdate(update: TelegramPaymentUpdate, handlers: {
   preCheckout: (event: TelegramPreCheckoutEvent) => Promise<void>;
   successfulPayment: (event: TelegramSuccessfulPaymentEvent) => Promise<void>;
@@ -92,11 +109,21 @@ export async function handleTelegramPaymentUpdate(update: TelegramPaymentUpdate,
 
 // A failed delivery is retried by Telegram; completed updates never consume providers again.
 export async function handleTelegramMessage(message: TelegramMessage, deps: TelegramDependencies): Promise<"done" | "busy" | "duplicate"> {
+  const identifier = deps.userKey(message.chatId);
+  const input = telegramButtonCommand(message.text);
+  const commandMatch = /^\/(\w+)(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/.exec(input);
+  const command = commandMatch?.[1]?.toLowerCase();
+  if (deps.today && !await deps.today(identifier, command === "stop" || command === "forget")) {
+    // The language chosen in the bot is in the database, so this is the language of the Telegram app.
+    const reply = fixedReply(input, command, message.language, deps) ?? botCopy[message.language].limitedToday;
+    // Whoever has blocked the bot cannot get it. Telegram must not deliver the message again and again for that.
+    await deps.send(message, asHtml(reply), message.language).catch(() => {});
+    return "done";
+  }
   const updateKey = `update:${message.updateId}`;
   if (await deps.store.get(`${updateKey}:done`)) return "duplicate";
   const token = deps.lockToken();
   if (!await deps.store.claim(`${updateKey}:lock`, token, 90)) return "busy";
-  const identifier = deps.userKey(message.chatId);
   const userLock = `conversation:${identifier}:lock`;
   let ownsUserLock = false;
   try {
@@ -117,22 +144,16 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
     let locale: AppLocale = saved === "uz" || saved === "ru" || saved === "en" ? saved : message.language;
     let reply = cached;
     if (!reply) {
-      const input = telegramButtonCommand(message.text);
-      const commandMatch = /^\/(\w+)(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/.exec(input);
-      const command = commandMatch?.[1]?.toLowerCase();
       const generalLimit = await deps.limit(identifier, false);
       if (!generalLimit.configured) throw new Error("Telegram protection unavailable");
       if (!generalLimit.allowed && !["stop", "forget", "paysupport", "terms", "privacy"].includes(command ?? "")) {
         reply = botCopy[locale].limited;
       } else {
-        if (deps.login && isTelegramLoginRequest(input)) {
-          reply = telegramLoginCopy[locale].text;
+        const fixed = fixedReply(input, command, locale, deps);
+        if (fixed) {
+          reply = fixed;
         } else if (command === "donate") {
           reply = await donationReply(message, locale, commandMatch?.[2], identifier, deps);
-        } else if (command === "paysupport") {
-          reply = supportContact(locale, deps.support?.contactUrl);
-        } else if (command === "terms") {
-          reply = `${telegramSupportCopy[locale].terms}\n\n${telegramSupportCopy[locale].termsBody}\n\n${telegramSupportCopy[locale].retention}`;
         } else if (command === "uz" || command === "ru" || command === "en") {
           locale = command;
           await deps.store.set(languageKey, locale, 30 * 86_400);
@@ -162,8 +183,6 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           await deps.store.removeMany([languageKey, historyKey, modeKey]);
           chatMode = false;
           reply = botCopy[locale].forgotten;
-        } else if (command === "privacy") {
-          reply = `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}`;
         } else if (command && command !== "check" && command !== "chat") {
           const donate = deps.support?.starsEnabled ? `\n/donate — ${telegramSupportCopy[locale].button}\n/paysupport — ${telegramSupportCopy[locale].paySupport}` : "";
           reply = `${botCopy[locale].welcome}\n\n💬 /chat — AI chat\n🔎 /check — ${telegramUi[locale].check}\n🧹 /new — ${telegramUi[locale].clear}\n⏹ /stop — ${telegramUi[locale].stop}${deps.login ? `\n🔑 /login — ${telegramLoginCopy[locale].button}` : ""}${donate}`;
@@ -215,7 +234,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           }
         }
       }
-      if (!reply.startsWith("<b>")) reply = telegramNotice(reply);
+      reply = asHtml(reply);
       // D2: a delivery retry can reuse the rendered reply for at most 24 hours.
       // A completed update keeps only a text-free deduplication marker for 48 hours.
       await deps.store.setMany([

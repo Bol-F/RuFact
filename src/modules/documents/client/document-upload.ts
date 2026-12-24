@@ -1,3 +1,4 @@
+import { endOfLongWait, parseRetryAfter } from "#src/shared/retry-after.ts";
 import { MAX_DOCUMENT_BYTES, type ExtractedDocument } from "../domain/document.ts";
 
 export const DOCUMENT_ACCEPT =
@@ -27,6 +28,11 @@ function isExtractedDocument(value: unknown): value is ExtractedDocument {
   );
 }
 
+/** Too many uploads. `opens` is the time when a limit of the day ends, or null when a short wait is enough. */
+export class TooManyUploadsError extends Error {
+  constructor(readonly opens: string | null) { super("Too many uploads."); }
+}
+
 export async function extractDocumentText(file: File): Promise<ExtractedDocument> {
   if (file.size <= 0) {
     throw new Error("Файл пуст.");
@@ -49,6 +55,7 @@ export async function extractDocumentText(file: File): Promise<ExtractedDocument
       signal: controller.signal,
     });
 
+    if (response.status === 429) throw new TooManyUploadsError(endOfLongWait(parseRetryAfter(response.headers.get("Retry-After"))));
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const message =

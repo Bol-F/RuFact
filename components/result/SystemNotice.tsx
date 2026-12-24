@@ -4,6 +4,7 @@ import { AlertTriangle, Clock, RefreshCw, Square, WifiOff } from "lucide-react";
 import { useEffect, useState, type Ref } from "react";
 import type { AnalysisErrorKind } from "@/lib/api";
 import { resultStateCopy } from "@/lib/result-state-copy";
+import { endOfLongWait } from "#src/shared/retry-after.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 export interface AnalysisFailure {
@@ -13,9 +14,12 @@ export interface AnalysisFailure {
   occurredAt: number;
 }
 
-/** Seconds until a rate-limited check may be retried; 0 when nothing is pending. */
+/**
+ * Seconds until a rate-limited check may be retried; 0 when nothing is pending. A wait of hours holds nobody back: on
+ * another network the next check may work at once.
+ */
 export function retryWaitSeconds(error: AnalysisFailure | null, now: number) {
-  if (error?.kind !== "rate-limited" || !error.retryAfterSeconds) return 0;
+  if (error?.kind !== "rate-limited" || !error.retryAfterSeconds || endOfLongWait(error.retryAfterSeconds)) return 0;
   return Math.max(0, Math.ceil((error.occurredAt + error.retryAfterSeconds * 1000 - now) / 1000));
 }
 
@@ -69,6 +73,7 @@ export function SystemNotice({ failure, retryLabel, onRetry, focusRef }: SystemN
   const { locale } = useLanguage();
   const stateCopy = resultStateCopy[locale];
   const text = stateCopy.errors[failure.kind];
+  const opens = failure.kind === "rate-limited" ? endOfLongWait(failure.retryAfterSeconds, failure.occurredAt) : null;
   const cancelled = failure.kind === "cancelled";
   const Icon = ICONS[failure.kind];
   return (
@@ -86,9 +91,10 @@ export function SystemNotice({ failure, retryLabel, onRetry, focusRef }: SystemN
           {/* Only the message is live; the retry countdown stays outside it so a
               screen reader does not repeat it every second. */}
           <div role={cancelled ? "status" : "alert"}>
-            <h3 className="text-[0.9375rem] font-semibold text-ink">{text.title}</h3>
+            <h3 className="text-[0.9375rem] font-semibold text-ink">{opens ? stateCopy.dayUsedUp.title : text.title}</h3>
             <p className="mt-1 text-[0.875rem] leading-relaxed text-muted">
-              {failure.kind === "rate-limited" && failure.retryAfterSeconds ? stateCopy.serverWait(failure.retryAfterSeconds) : text.body}
+              {opens ? stateCopy.dayUsedUp.body(opens)
+                : failure.kind === "rate-limited" && failure.retryAfterSeconds ? stateCopy.serverWait(failure.retryAfterSeconds) : text.body}
               {" "}{stateCopy.textKept}
             </p>
           </div>

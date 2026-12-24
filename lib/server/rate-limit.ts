@@ -3,6 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { RESERVE_CREDITS } from "./budget.ts";
 
 const DEFAULT_LIMIT = 10;
@@ -23,6 +24,14 @@ const DEFAULT_CHAT_DAILY_LIMIT = 100;
 const DEFAULT_SUPPORT_LIMIT = 5;
 const DEFAULT_SUPPORT_WINDOW_SECONDS = 600;
 const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
+/**
+ * How often one address may ask in a UTC day, and one account for "sign-in". The database is a free plan with 500,000
+ * commands a month for the whole site, and a window of a minute starts again 1,440 times a day. On its own it lets one
+ * address use up the month in three days, or in three hours with a thousand requests at the same moment, because each
+ * of those asks the database. What a request costs, and how much a busy shared address needs: docs/SECURITY.md.
+ */
+const REQUESTS_PER_DAY = { analyze: 200, extract: 100, "verify-result": 200, "invoice-site": 20, "invoice-plans": 20, "sign-in": 20 } as const;
+type DailyScope = keyof typeof REQUESTS_PER_DAY;
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
 const RATE_LIMIT_TIMEOUT_MS = 3_000;
 
@@ -45,7 +54,8 @@ export interface AnalysisRateLimit {
 
 const memoryWindows = new Map<string, MemoryWindow>();
 const distributedLimiters = new Map<string, Ratelimit>();
-let creditRedis: Redis | undefined;
+const dailyLimits = new Map(Object.entries(REQUESTS_PER_DAY).map(([scope, limit]) => [scope, createDailyLimit(limit)]));
+let countingRedis: Redis | undefined;
 
 function positiveInteger(value: string | undefined, fallback: number) {
   const parsed = Number.parseInt(value ?? "", 10);
@@ -137,6 +147,10 @@ export function redisCredentials(env: NodeJS.ProcessEnv = process.env) {
 
   return url && token ? { url, token } : null;
 }
+
+/** The connection for counters that the limiter library does not keep: the requests of a day and the credits of a month. */
+const redisForCounters = (credentials: { url: string; token: string }) =>
+  countingRedis ??= new Redis({ ...credentials, retry: false, signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS) });
 
 export function clientAddress(request: Request) {
   const forwarded = (
@@ -275,16 +289,35 @@ async function rateLimitRequest(
   );
 }
 
-export function rateLimitAnalysisRequest(request: Request) {
-  return rateLimitRequest(request, "analyze");
+/**
+ * Counts one request of the day. Null when it may go on; otherwise the refusal. Ask this before any other limit: each
+ * server remembers whose day is used up, so a refusal here costs no command, while every other one does.
+ */
+async function refusedToday(scope: DailyScope, identifier: string | null): Promise<AnalysisRateLimit | null> {
+  const credentials = redisCredentials();
+  // Without a database there is nothing to protect. The limit that is asked next also refuses whoever has no identifier.
+  if (!credentials || !identifier) return null;
+  const limit = REQUESTS_PER_DAY[scope];
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    const key = `${safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact"}:day:${scope}:${identifier}`;
+    if (await dailyLimits.get(scope)!(redisForCounters(credentials), key)) return null;
+    return { allowed: false, configured: true, limit, remaining: 0, reset: Date.parse(today) + 86_400_000 };
+  } catch {
+    return { allowed: false, configured: false, limit, remaining: 0, reset: 0 };
+  }
 }
+
+const rateLimitAddress = async (request: Request, scope: "analyze" | "extract" | "verify-result") =>
+  await refusedToday(scope, identifierFor(request)) ?? rateLimitRequest(request, scope);
+
+/** A check or a question to the chat. */
+export const rateLimitAnalysisRequest = (request: Request) => rateLimitAddress(request, "analyze");
 
 /** Fetching a finished v2 check again. The check itself is counted like every other one. */
-export const rateLimitVerificationResult = (request: Request) => rateLimitRequest(request, "verify-result");
+export const rateLimitVerificationResult = (request: Request) => rateLimitAddress(request, "verify-result");
 
-export function rateLimitExtractRequest(request: Request) {
-  return rateLimitRequest(request, "extract");
-}
+export const rateLimitExtractRequest = (request: Request) => rateLimitAddress(request, "extract");
 
 export async function rateLimitInternetRequest(request: Request) {
   const perClient = await rateLimitRequest(request, "internet");
@@ -315,8 +348,7 @@ export async function reserveMonthlyCredit(now = Date.now()): Promise<"ok" | "us
     return consumeMemoryLimit(key, now, limit, 32 * 86_400).allowed ? "ok" : "used-up";
   }
   try {
-    creditRedis ??= new Redis({ ...credentials, retry: false, signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS) });
-    return Number(await creditRedis.eval(RESERVE_CREDITS, [key], [limit, 32 * 86_400])) === 1 ? "ok" : "used-up";
+    return Number(await redisForCounters(credentials).eval(RESERVE_CREDITS, [key], [limit, 32 * 86_400])) === 1 ? "ok" : "used-up";
   } catch {
     return "unavailable";
   }
@@ -353,6 +385,9 @@ export function rateLimitTelegramRequest(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "telegram", identifier);
 }
 
+/** One sign-in on the website. Telegram has signed who it is, and the account is named by a keyed hash. */
+export const rateLimitSignIn = async (account: string) => await refusedToday("sign-in", account) ?? rateLimitTelegramRequest(account);
+
 function rateLimitTelegramSearch(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "internet", `telegram:${identifier}`);
 }
@@ -366,14 +401,18 @@ export async function rateLimitTelegramInternet(identifier: string) {
 /**
  * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
  * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot. Where the
- * Telegram account is known, it gets only a part of that day. Counting stops at the first refusal, so a refused request
- * takes nothing from the counters after it. A request that passed stays counted, even if no invoice comes of it.
+ * Telegram account is known, it gets only a part of that day. On the website an address has a day of its own as well,
+ * which only spares the database; in the bot the day of its messages does that. Counting stops at the first refusal, so
+ * a refused request takes nothing from the counters after it. A request that passed stays counted, even if no invoice
+ * comes of it.
  */
 async function rateLimitInvoice(
   way: "site" | "plans" | "bot",
   request: Request,
   { client, account }: { client?: string; account?: string | null } = {},
 ) {
+  const refused = way === "bot" ? null : await refusedToday(`invoice-${way}`, identifierFor(request));
+  if (refused) return refused;
   const perClient = await rateLimitRequest(request, "support", client);
   if (!perClient.configured || !perClient.allowed) return perClient;
   if (way !== "site") {

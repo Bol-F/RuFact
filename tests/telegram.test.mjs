@@ -689,3 +689,31 @@ test("an answer from an official table counts as no source check, and only a req
   await handleTelegramMessage({ ...message, updateId: 4 }, deps);
   assert.equal(assessed.length, 2);
 });
+
+test("on a used-up day the bot answers without its database, and only deleting still reaches it", async () => {
+  const say = async (text, today) => {
+    const found = harness();
+    Object.assign(found.deps, { today, login: true, support: { starsEnabled: true, contactUrl: "https://example.com/help" } });
+    assert.equal(await handleTelegramMessage({ ...message, text }, found.deps), "done");
+    return found;
+  };
+  const usedUp = async (_, deletes) => deletes;
+  for (const text of ["Toshkent poytaxt", "2 + 2 = 5", "/start", "/donate 100", "/chat", "/uz"]) {
+    const { sent, operations, limits, assessed } = await say(text, usedUp);
+    assert.deepEqual([sent[0].text, sent[0].locale, sent[0].chatMode], [telegramNotice(botCopy.uz.limitedToday), "uz", undefined], text);
+    assert.deepEqual([sent.length, operations.length, limits.length, assessed.length], [1, 0, 0, 0], text);
+  }
+  for (const text of ["/paysupport", "/terms", "/privacy", "/login"]) {
+    const closed = await say(text, usedUp), open = await say(text, async () => true);
+    assert.equal(closed.sent[0].text, open.sent[0].text, text);
+    assert.equal(closed.operations.length, 0, text);
+  }
+  for (const text of ["/stop", "/forget"]) assert.ok((await say(text, usedUp)).operations.some(({ method }) => method === "removeMany"), text);
+
+  const blocked = harness();
+  Object.assign(blocked.deps, { today: async () => false, send: async () => { throw new Error("blocked by the user"); } });
+  assert.equal(await handleTelegramMessage(message, blocked.deps), "done", "Telegram must not deliver it again");
+  const broken = harness();
+  broken.deps.today = async () => { throw new Error("no database"); };
+  await assert.rejects(handleTelegramMessage(message, broken.deps), "an error is delivered again later");
+});

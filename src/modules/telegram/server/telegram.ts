@@ -6,6 +6,7 @@ import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequ
 import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
 import type { TelegramMessage, TelegramPaymentUpdate } from "../application/updates.ts";
 import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
+import { countMessage } from "./daily-messages.ts";
 import { createTelegramStore } from "../infrastructure/store.ts";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
@@ -39,6 +40,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
     store: createTelegramStore(botToken),
     userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
     lockToken: randomUUID,
+    today: (identifier, deletes) => countMessage(botToken, message.chatId, identifier, deletes),
     limit: async (identifier, internet) => {
       if (!internet) return rateLimitTelegramRequest(identifier);
       // Private chats only: a positive chat id is the verified Telegram user id from the signed webhook.
@@ -77,7 +79,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
         // Chat reads as one conversation; assessments retain their quoted input.
         ...(chatMode ? {} : { reply_parameters: { message_id: incoming.messageId, allow_sending_without_reply: true } }),
         link_preview_options: { is_disabled: true },
-        reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href, incoming.text) : telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
+        reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href, incoming.text) : chatMode === undefined ? undefined : telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
           /^\/donate(?:@[A-Za-z0-9_]+)?$/i.test(telegramButtonCommand(incoming.text)) && getSupportAvailability().starsEnabled,
           getSupportAvailability().starsEnabled),
       });

@@ -9,7 +9,8 @@ import { cloudHistoryState, saveToAccount, subscribeCloudHistory } from "#src/mo
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { takeCheckDraft } from "@/lib/check-draft";
-import { extractDocumentText } from "#src/modules/documents/client/document-upload.ts";
+import { extractDocumentText, TooManyUploadsError } from "#src/modules/documents/client/document-upload.ts";
+import { tooManyUploads } from "#src/modules/documents/copy/document-copy.ts";
 import { localeTags, type AppLocale } from "@/lib/i18n";
 import { resultStateCopy } from "@/lib/result-state-copy";
 import { AnalysisResult, retryWaitSeconds, type AnalysisFailure, type AnalysisStatus } from "./AnalysisResult";
@@ -199,8 +200,9 @@ function AnalyzerWorkspaceSession({
     } catch (error) {
       setDocumentMessage({
         kind: "error",
-        text:
-          error instanceof Error
+        text: error instanceof TooManyUploadsError
+          ? error.opens ? tooManyUploads[locale].until(error.opens) : tooManyUploads[locale].soon
+          : error instanceof Error
             ? error.message
             : copy.analyzer.readError,
       });
