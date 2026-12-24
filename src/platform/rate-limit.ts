@@ -332,8 +332,11 @@ async function refusedToday(scope: DailyScope, identifier: string | null): Promi
  * day, and each time costs the database something. Only such refusals count here: after 20 in a day the payer is refused
  * without a question. An approval gives its turn back, and so does a question without an answer: a database that is silent
  * for a while must not refuse a payer for the rest of the day. Trouble with the counter changes no answer.
+ *
+ * Telegram waits ten seconds for the answer, and counting can take longer than what is left of them. So `later` counts a
+ * refusal after the answer. Until then the turn stays taken, so this server never lets more than 20 through.
  */
-export async function limitRefusedPayments<Answer extends { approved: boolean }>(telegramUserId: number, approve: () => Promise<Answer>) {
+export async function limitRefusedPayments<Answer extends { approved: boolean }>(telegramUserId: number, approve: () => Promise<Answer>, later: (what: string, work: () => Promise<unknown>) => void) {
   const credentials = redisCredentials();
   const payer = identifierFor(new Request("https://telegram.invalid"), `telegram:${telegramUserId}`);
   if (!credentials || !payer) return approve();
@@ -341,7 +344,7 @@ export async function limitRefusedPayments<Answer extends { approved: boolean }>
   if (!turn) return { approved: false };
   const answer = await approve().catch(error => { turn.giveBack(); throw error; });
   if (answer.approved) turn.giveBack();
-  else await turn.count(redisForCounters(credentials)).catch(() => undefined);
+  else later("Counting a refused payment", () => turn.count(redisForCounters(credentials)));
   return answer;
 }
 

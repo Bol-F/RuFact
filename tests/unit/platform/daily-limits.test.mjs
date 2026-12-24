@@ -10,7 +10,7 @@ import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { agreeInBot } from "../../helpers/bot-agreement.mjs";
 import { createFakeUpstash } from "../../helpers/fake-upstash.mjs";
-import { loadFile, loadRoute } from "../../helpers/load-route.mjs";
+import { afterAnswers, loadFile, loadRoute } from "../../helpers/load-route.mjs";
 
 // The real routes and the real client against a database that counts what Upstash bills. The free plan has 500,000 commands a
 // month for the whole site, so nobody alone may cost more than a part of that, however many requests they send.
@@ -35,11 +35,12 @@ function start(t) {
   t.mock.timers.enable({ apis: ["Date"], now: NOON });
   const database = createFakeUpstash({ now: () => Date.now() });
   const sent = [];
-  let silent = null, telegramRefuses = null;
+  let silent = null, held = null, telegramRefuses = null;
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const { hostname, pathname } = new URL(url);
     if (hostname === "redis.example.invalid") {
       if (silent?.test(init.body)) throw new Error("The database does not answer");
+      if (held?.commands.test(init.body)) await held.released;
       return database.fetch(url, init);
     }
     assert.equal(hostname, "api.telegram.org", "nothing else may be asked");
@@ -66,6 +67,12 @@ function start(t) {
     tick: ms => t.mock.timers.setTime(Date.now() + ms),
     /** From now on the database answers nothing, or nothing to the commands that match. Null ends it. */
     silence: (commands = /./u) => { silent = commands; },
+    /** From now on the database answers the commands that match only after the returned function was called. */
+    hold(commands) {
+      const { promise: released, resolve } = Promise.withResolvers();
+      held = { commands, released };
+      return () => { held = null; resolve(); };
+    },
     /** From now on Telegram answers every message of the bot with this status. */
     refuse: status => { telegramRefuses = status; },
     answers: () => sent.filter(({ method }) => method === "sendMessage").map(({ text }) => text),
@@ -287,6 +294,32 @@ test("pressing Pay on a dead invoice again and again soon costs nothing, and liv
     if (count % 6 === 0) assert.equal(await pay(buyer, dead[0]), false);
   }
   assert.ok(![...database.data.keys()].some(key => key.includes(`refused-payment:${buyer}`) || key.includes(`refused-payment:${person}`)), "the payer is named by a hash");
+});
+
+test("a refused payer gets the answer without waiting for the count, and the refusal still counts", async t => {
+  // Telegram waits ten seconds for this answer. Each question to the database may take 2.5 of them, and the answer itself 3.
+  const { database, sent, pay, hold } = start(t);
+  for (const prefix of [SUPPORT_PAYLOAD_PREFIX, PLAN_PAYLOAD_PREFIX]) {
+    const person = newPerson(), dead = prefix + "A".repeat(32), before = sent.length;
+    const release = hold(/"(?:incr(?:by)?|expire)"/u);
+    const paying = Promise.all(times(3, () => pay(person, dead)));
+    const waited = new Promise(resolve => { setTimeout(resolve, 2_000, "still waiting for the count"); });
+    const answers = await Promise.race([paying, waited]);
+    release();
+    await paying;
+    assert.deepEqual(answers, [false, false, false]);
+    assert.equal(sent.length, before + 3);
+    await afterAnswers();
+    const counters = [...database.data].filter(([key]) => key.includes(":refused-payment:"));
+    assert.equal(counters.at(-1)[1].value, "3");
+    assert.ok(counters.at(-1)[1].until < Infinity, "the counter has an end");
+    for (let count = 0; count < 17; count += 1) await pay(person, dead);
+    await afterAnswers();
+    database.commands.length = 0;
+    assert.equal(await pay(person, dead), false);
+    await afterAnswers();
+    assert.equal(database.commands.length, 0, "after 20 refusals the database is not asked");
+  }
 });
 
 test("a silent database never leaves a payer without an answer", async t => {

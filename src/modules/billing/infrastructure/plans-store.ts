@@ -33,7 +33,7 @@ redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[6])
 return cjson.encode({approved=true, locale=tx.locale})
 `;
 
-export const PLAN_GRANT_SCRIPT = `-- rufact-plan-grant-v1
+export const PLAN_GRANT_SCRIPT = `-- rufact-plan-grant-v2
 local raw = redis.call('GET', KEYS[1])
 if not raw then return cjson.encode({status='invalid'}) end
 local ok, tx = pcall(cjson.decode, raw)
@@ -52,56 +52,66 @@ if entRaw then
   if eok and type(decoded) == 'table' then ent = decoded end
 end
 if tx.status == 'paid' then
-  if tx.chargeId ~= ARGV[4] or tx.refundedAt then return cjson.encode({status='invalid'}) end
-  if not ent then return cjson.encode({status='invalid'}) end
-  return cjson.encode({status='done', plan=ent.plan, expiresAt=ent.expiresAt, locale=tx.locale})
+  if tx.chargeId ~= ARGV[4] then return cjson.encode({status='invalid'}) end
+  -- Telegram repeats a confirmation until it is accepted. This payment did its work the first time, whatever became of
+  -- the plan since: a refund or its end must not turn the repetition into an error.
+  return cjson.encode({status='done', plan=ent and ent.plan, expiresAt=ent and ent.expiresAt, locale=tx.locale})
 end
 if tx.status ~= 'approved' or previous then return cjson.encode({status='invalid'}) end
 redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
 tx.status, tx.paidAt, tx.chargeId, tx.queryId = 'paid', now, ARGV[4], nil
 local active = ent and type(ent.expiresAt) == 'number' and ent.expiresAt > now
-local plan, expiresAt, rank, stars = tx.plan, now + duration, tx.rank, tx.amount
-local grantedMs = duration
+local plan, startsAt, rank, stars, periods = tx.plan, now, tx.rank, tx.amount, {}
 if active and ent.rank >= tx.rank then
   -- Same plan renews from the current end. A lower plan paid for while a higher one is active (both invoices
   -- were approved before either was paid) extends the higher plan only pro rata to what was paid.
-  local extension = duration
   if ent.rank > tx.rank and type(ent.stars) == 'number' and ent.stars > 0 then
-    extension = math.floor(duration * tx.amount / ent.stars)
+    duration = math.floor(duration * tx.amount / ent.stars)
   end
-  grantedMs = extension
-  plan, rank, stars, expiresAt = ent.plan, ent.rank, ent.stars or tx.amount, ent.expiresAt + extension
+  plan, startsAt, rank, stars = ent.plan, ent.expiresAt, ent.rank, ent.stars or tx.amount
+  for _, period in ipairs(type(ent.periods) == 'table' and ent.periods or {}) do
+    if period.endsAt > now then periods[#periods + 1] = period end
+  end
 end
--- Remembered so a refund removes exactly what this payment added.
-tx.grantedMs, tx.grantedRank = grantedMs, rank
+local expiresAt = startsAt + duration
+-- The paid periods in their order, so that a refund finds what is left of its own one. An upgrade begins a new list.
+periods[#periods + 1] = {id=tx.id, ms=duration, endsAt=expiresAt}
 redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[7])
-redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, stars=stars, expiresAt=expiresAt, chargeId=ARGV[4]}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
+redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, stars=stars, expiresAt=expiresAt, chargeId=ARGV[4], periods=periods}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
 return cjson.encode({status='granted', plan=plan, expiresAt=expiresAt, locale=tx.locale})
 `;
 
-export const PLAN_REFUND_SCRIPT = `-- rufact-plan-refund-v1
+export const PLAN_REFUND_SCRIPT = `-- rufact-plan-refund-v2
 local id = redis.call('GET', KEYS[1])
 if not id then return 'unknown' end
-local raw = redis.call('GET', ARGV[3] .. 'transaction:' .. id)
+local raw = redis.call('GET', ARGV[2] .. 'transaction:' .. id)
 if not raw then return 'unknown' end
 local ok, tx = pcall(cjson.decode, raw)
 if not ok or type(tx) ~= 'table' or tx.status ~= 'paid' then return 'unknown' end
-if tx.userId ~= ARGV[4] then return 'unknown' end
+if tx.userId ~= ARGV[3] then return 'unknown' end
 if tx.refundedAt then return 'already' end
-local now, duration = tonumber(ARGV[1]), tonumber(tx.grantedMs) or tonumber(ARGV[2])
+local now = tonumber(ARGV[1])
 tx.refundedAt = now
-redis.call('SET', ARGV[3] .. 'transaction:' .. id, cjson.encode(tx), 'KEEPTTL')
-local entKey = ARGV[3] .. 'entitlement:' .. tx.userId
+redis.call('SET', ARGV[2] .. 'transaction:' .. id, cjson.encode(tx), 'KEEPTTL')
+local entKey = ARGV[2] .. 'entitlement:' .. tx.userId
 local entRaw = redis.call('GET', entKey)
 if entRaw then
   local eok, ent = pcall(cjson.decode, entRaw)
-  -- After an upgrade the old period was already discarded, so refunding it must not cut the higher plan.
-  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' and ent.rank == tx.grantedRank then
-    local remaining = ent.expiresAt - duration
-    if remaining <= now then redis.call('DEL', entKey)
-    else
-      ent.expiresAt = remaining
-      redis.call('SET', entKey, cjson.encode(ent), 'EX', math.ceil((remaining - now) / 1000) + 86400)
+  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' and type(ent.periods) == 'table' then
+    -- Only the unused part of this payment's own period is taken back; the periods after it begin that much earlier.
+    -- A period that is over, or that an upgrade discarded, has nothing left, so a refund never cuts what others paid for.
+    local unused, periods = 0, {}
+    for _, period in ipairs(ent.periods) do
+      if period.id == id then unused = math.max(0, math.min(period.ms, period.endsAt - now))
+      else
+        period.endsAt = period.endsAt - unused
+        periods[#periods + 1] = period
+      end
+    end
+    if unused > 0 then
+      ent.expiresAt, ent.periods = ent.expiresAt - unused, periods
+      if ent.expiresAt <= now then redis.call('DEL', entKey)
+      else redis.call('SET', entKey, cjson.encode(ent), 'EX', math.ceil((ent.expiresAt - now) / 1000) + 86400) end
     end
   end
 end
@@ -137,14 +147,14 @@ export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "mget" |
         [transactionKey(input.id), chargeKey(input.chargeId), entitlementKey(input.userId)], [
           input.id, input.amount, String(input.userId), input.chargeId, input.now, PLAN_DURATION_MS, PLAN_RECEIPT_RETENTION_SECONDS,
         ]));
-      if (result.status === "invalid") return { status: "invalid" };
-      if ((result.status !== "granted" && result.status !== "done") || typeof result.plan !== "string" ||
+      if (result.status === "invalid" || result.status === "done") return { status: result.status };
+      if (result.status !== "granted" || typeof result.plan !== "string" ||
           typeof result.expiresAt !== "number" || !LOCALES.includes(String(result.locale))) throw new Error("Plan storage returned an invalid result");
       if (result.plan !== "plus" && result.plan !== "pro" && result.plan !== "ultra") throw new Error("Plan storage returned an invalid result");
-      return { status: result.status, entitlement: { plan: result.plan, expiresAt: result.expiresAt }, locale: result.locale as "uz" | "ru" | "en" };
+      return { status: "granted", entitlement: { plan: result.plan, expiresAt: result.expiresAt }, locale: result.locale as "uz" | "ru" | "en" };
     },
     refund: async (input): Promise<RefundResult> => {
-      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [input.now, PLAN_DURATION_MS, prefix, String(input.userId)]);
+      const result = await redis.eval(PLAN_REFUND_SCRIPT, [chargeKey(input.chargeId)], [input.now, prefix, String(input.userId)]);
       if (result === "refunded" || result === "unknown" || result === "already") return result;
       throw new Error("Plan storage returned an invalid result");
     },

@@ -15,7 +15,7 @@ Object.assign(process.env, {
   UPSTASH_REDIS_REST_URL: "https://redis.example.invalid", UPSTASH_REDIS_REST_TOKEN: "fake", RATE_LIMIT_NAMESPACE: "site",
   SESSION_SECRET: secret, HISTORY_ENABLED: "true", TELEGRAM_BOT_USERNAME: "rufact_test_bot",
   TELEGRAM_BOT_TOKEN: ["123456789", "a_made_up_token_for_counting_only"].join(":"),
-  PLANS_ENABLED: "true", TELEGRAM_WEBHOOK_SECRET: "a".repeat(32), PAID_DAILY_MAX_REQUESTS: "50",
+  PLANS_ENABLED: "true", SUPPORT_CONTACT_URL: "https://example.com/help", RATE_LIMIT_HASH_SECRET: "test-only-hash-secret-with-32-bytes!!!!", TELEGRAM_WEBHOOK_SECRET: "a".repeat(32), PAID_DAILY_MAX_REQUESTS: "50",
   PRIVACY_OPERATOR: "Example Person", PRIVACY_CONTACT: "privacy@rufact.example", PRIVACY_DATABASE_COUNTRY: "DE",
 });
 const NOON = Date.parse("2026-12-24T12:00:00Z"), DAY = 86_400_000;

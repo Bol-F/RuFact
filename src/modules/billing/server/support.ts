@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { limitRefusedPayments } from "#src/platform/rate-limit.ts";
+import { afterResponse } from "#src/platform/after-response.ts";
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
 import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
@@ -26,7 +27,7 @@ function service() {
   const store = redis && botId ? createRedisSupportStore(redis, identityKeyPrefix("support", botId)) : null;
   return createSupportService({
     enabled: getSupportAvailability().starsEnabled, now: Date.now,
-    store: store && { ...store, approve: input => limitRefusedPayments(input.userId, () => store.approve(input)) },
+    store: store && { ...store, approve: input => limitRefusedPayments(input.userId, () => store.approve(input), afterResponse) },
     randomReference: () => randomBytes(24).toString("base64url"),
     provider: createTelegramSupportProvider(token && botId ? token : null),
   });

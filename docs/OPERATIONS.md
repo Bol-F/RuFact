@@ -68,7 +68,7 @@ set them yourself. "In production" below means `NODE_ENV=production`: also a Pre
 | Admin panel | signing in, and `ADMIN_TELEGRAM_IDS` with the number that `/account` shows | [ADMIN.md](ADMIN.md) |
 | Records of visits | signing in, the three `PRIVACY_*` settings, and a passed `check:records` (step 3 of the database deployment) | [ADMIN.md](ADMIN.md) |
 | Voluntary support | `SUPPORT_STARS_ENABLED`, `SUPPORT_CONTACT_URL`, bot token, webhook secret, Redis, `RATE_LIMIT_HASH_SECRET`; the owner's approval and a test without real money | [PAYMENTS.md](PAYMENTS.md) |
-| Paid plans | signing in, `PLANS_ENABLED`, `PAID_DAILY_MAX_REQUESTS`, webhook secret, `RATE_LIMIT_HASH_SECRET`; a decision on the open questions about limits | [PAYMENTS.md](PAYMENTS.md) |
+| Paid plans | signing in, `PLANS_ENABLED`, `PAID_DAILY_MAX_REQUESTS`, `SUPPORT_CONTACT_URL`, webhook secret, `RATE_LIMIT_HASH_SECRET`; a decision on the open questions about limits | [PAYMENTS.md](PAYMENTS.md) |
 
 ### Database and hashing
 
@@ -125,7 +125,7 @@ are fixed in the code. They protect the database allowance: [SECURITY.md](SECURI
 | Name | Default | Accepted | What it does |
 | --- | --- | --- | --- |
 | `SUPPORT_STARS_ENABLED` | off | exactly `true` | new invoices of the support page and the bot |
-| `SUPPORT_CONTACT_URL` | none | public `https` address without a port, up to 500 characters | payment help |
+| `SUPPORT_CONTACT_URL` | none | public `https` address without a port, up to 500 characters | payment help; support and plans stay off without it |
 | `SUPPORT_RATE_LIMIT_MAX` in `SUPPORT_RATE_LIMIT_WINDOW_SECONDS` | 5 in 600 | positive numbers | invoice requests of one client; plans count too |
 | `SUPPORT_DAILY_LIMIT` | 100 | positive number; `0` means 100, not "off" | invoices a day for each of the support page, the plans and the bot |
 | `SUPPORT_WALLET_ENABLED` | off | none | reserved; no value switches anything on |
