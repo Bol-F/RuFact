@@ -1,6 +1,6 @@
 import type { Redis } from "@upstash/redis";
 import { endedWithAll, type EndedAll, type EndedSessionStore } from "../application/ended-sessions.ts";
-import { SESSION_MAX_AGE_SECONDS } from "../server/session.ts";
+import { SESSION_MAX_AGE_SECONDS } from "../domain/session-ticket.ts";
 
 // Checking the kept sign-in in the same step matters: otherwise somebody who was signed out a moment ago could end all others.
 export const SESSIONS_END_ALL_SCRIPT = `-- rufact-sessions-end-all-v1

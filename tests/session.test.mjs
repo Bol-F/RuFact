@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
 import {
-  isFreshSession, issueSession, newSession, readSession, readCookie, readTicket, sessionCookieHeader, sessionNeedsRenewal, telegramSession,
-  verifyTelegramLogin, withoutSession, LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS,
+  issueSession, newSession, readSession, readCookie, readTicket, sessionCookieHeader, sessionNeedsRenewal, telegramSession,
+  verifyTelegramLogin, withoutSession,
 } from "#src/modules/account/server/session.ts";
+import { isFreshSession, LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
 import { handleTelegramSignIn } from "#src/modules/account/server/sign-in-http.ts";
 import { rateLimitTelegramRequest } from "../lib/server/rate-limit.ts";
 

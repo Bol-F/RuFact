@@ -1,5 +1,5 @@
 import type { SignedIn } from "#src/modules/account/application/session-check.ts";
-import type { SessionTicket } from "#src/modules/account/server/session.ts";
+import type { SessionTicket } from "#src/modules/account/domain/session-ticket.ts";
 import type { AdminSessions } from "./admin-session.ts";
 
 /**

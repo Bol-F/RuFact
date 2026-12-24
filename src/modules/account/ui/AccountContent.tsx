@@ -8,7 +8,7 @@ import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "../client/h
 import type { CloudHistory, HistoryKind } from "../domain/history-payload.ts";
 import { localeTags } from "@/lib/i18n";
 import type { Keeper } from "#src/modules/activity/copy/activity-copy.ts";
-import { AccountRecords } from "#src/modules/activity/ui/AccountRecords.tsx";
+import { AccountRecords } from "./AccountRecords.tsx";
 import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin.tsx";

@@ -10,7 +10,8 @@ import { createHistoryService } from "#src/modules/account/application/history-s
 import { HISTORY_RETENTION_SECONDS } from "#src/modules/account/domain/history-payload.ts";
 import { createRedisEndedSessionStore } from "#src/modules/account/infrastructure/ended-session-store.ts";
 import { createRedisHistoryStore } from "#src/modules/account/infrastructure/history-store.ts";
-import { newSession, SESSION_MAX_AGE_SECONDS } from "#src/modules/account/server/session.ts";
+import { SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
+import { newSession } from "#src/modules/account/server/session.ts";
 import { createActivityService } from "#src/modules/activity/application/activity-service.ts";
 import { ACCOUNT_MS, ENTRY_MS, NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";
 import { ACTIVITY_RECORD_SCRIPT, createRedisActivityStore } from "#src/modules/activity/infrastructure/activity-store.ts";

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readDevice } from "#src/modules/activity/domain/device.ts";
-import { readPlace } from "#src/modules/activity/domain/place.ts";
+import { readPlace } from "#src/modules/activity/server/read-place.ts";
 import { plainName } from "#src/shared/plain-name.ts";
-import { createSealer } from "#src/platform/sealing.ts";
+import { createSealer } from "#src/modules/account/application/sealing.ts";
 
 const secret = "test-only-session-secret-with-32-bytes!!";
 

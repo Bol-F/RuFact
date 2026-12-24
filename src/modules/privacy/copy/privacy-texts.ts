@@ -1,10 +1,9 @@
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import { HISTORY_MAX, HISTORY_RETENTION_SECONDS } from "#src/modules/account/domain/history-payload.ts";
-import { SESSION_MAX_AGE_SECONDS } from "#src/modules/account/server/session.ts";
+import { SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
 import { ACCOUNT_DAYS, ENTRY_DAYS, MAX_ACTIONS, MAX_SIGN_INS, MAX_VISITS } from "#src/modules/activity/domain/activity.ts";
 import { ADMIN_LOG_SECONDS } from "#src/modules/admin/domain/admin-log.ts";
-import { PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS } from "#src/modules/billing/application/plan-service.ts";
-import { SUPPORT_RECEIPT_RETENTION_SECONDS } from "#src/modules/billing/application/support-service.ts";
+import { PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS, SUPPORT_RECEIPT_RETENTION_SECONDS } from "#src/modules/billing/domain/retention.ts";
 
 /** What this installation of the site really does; the texts say nothing about the rest. */
 export interface PrivacyFacts {

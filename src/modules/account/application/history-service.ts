@@ -1,5 +1,5 @@
 import { createHmac, randomInt } from "node:crypto";
-import { createSealer } from "#src/platform/sealing.ts";
+import { createSealer } from "./sealing.ts";
 import {
   HISTORY_MAX, HISTORY_RETENTION_SECONDS, historyPayload, isHistoryId,
   type CloudChat, type CloudCheck, type HistoryKind,

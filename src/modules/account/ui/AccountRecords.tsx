@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { localeTags } from "@/lib/i18n";
-import { TelegramLogin, type TelegramReturn } from "#src/modules/account/ui/TelegramLogin.tsx";
+import { TelegramLogin, type TelegramReturn } from "./TelegramLogin.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
-import { accountRequest, type AccountRequest } from "../client/account-api.ts";
-import { forgetVisits, refusedHere, setRefusedHere, visitDetails, visitDue } from "../client/visits.ts";
-import { activityCopy, type Keeper } from "../copy/activity-copy.ts";
-import type { AccountView } from "../domain/account-view.ts";
-import { NOTICE_VERSION } from "../domain/activity.ts";
-import { ActionList, deviceName, VisitList } from "./RecordList.tsx";
-import "./records.css";
+import { accountRequest, type AccountRequest } from "#src/modules/activity/client/account-api.ts";
+import { forgetVisits, refusedHere, setRefusedHere, visitDetails, visitDue } from "#src/modules/activity/client/visits.ts";
+import { activityCopy, type Keeper } from "#src/modules/activity/copy/activity-copy.ts";
+import type { AccountView } from "#src/modules/activity/domain/account-view.ts";
+import { NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";
+import { ActionList, deviceName, VisitList } from "#src/modules/activity/ui/RecordList.tsx";
+import "#src/modules/activity/ui/records.css";
 
 type Message = { text: string; failed?: boolean };
 const focusOnArrival = (button: HTMLButtonElement | null) => button?.focus();

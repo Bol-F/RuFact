@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
-import type { SessionTicket } from "#src/modules/account/server/session.ts";
-import { createSealer } from "#src/platform/sealing.ts";
+import { createSealer } from "#src/modules/account/application/sealing.ts";
+import type { SessionTicket } from "#src/modules/account/domain/session-ticket.ts";
 import { NOTICE_VERSION, type Account, type Action, type ActionKind, type Person, type Records, type SignIn, type Visit } from "../domain/activity.ts";
 import type { Device } from "../domain/device.ts";
 

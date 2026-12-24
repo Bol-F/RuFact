@@ -1,5 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
-import type { SessionTicket } from "../server/session.ts";
+import type { SessionTicket } from "../domain/session-ticket.ts";
 
 /** Every sign-in of an account confirmed until `at` (in milliseconds) has ended, except the kept one. */
 export interface EndedAll { at: number; kept: string | null }

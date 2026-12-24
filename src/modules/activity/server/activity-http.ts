@@ -3,15 +3,17 @@ import { isAppLocale } from "../../../../lib/i18n.ts";
 import { sessionKey, type EndedSessions } from "#src/modules/account/application/ended-sessions.ts";
 import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/application/session-check.ts";
 import type { AccountRequestKind } from "#src/modules/account/server/account-limits.ts";
-import { clearedSessionCookieHeader, isFreshSession, readCookie, type SessionTicket } from "#src/modules/account/server/session.ts";
+import { isFreshSession, type SessionTicket } from "#src/modules/account/domain/session-ticket.ts";
+import { clearedSessionCookieHeader, readCookie } from "#src/modules/account/server/session.ts";
 import { NO_STORE, ownJson, refuse } from "#src/platform/http/json-body.ts";
 import { isFromOtherSite } from "#src/platform/http/strict-origin.ts";
 import type { ActivityService } from "../application/activity-service.ts";
 import { NOTICE_VERSION, visitedPage, type Person, type Visit } from "../domain/activity.ts";
 import type { AccountView } from "../domain/account-view.ts";
 import { readDevice } from "../domain/device.ts";
-import { partOfAddress, readPlace } from "../domain/place.ts";
+import { partOfAddress } from "../domain/place.ts";
 import { VISITS_COOKIE, visitsCookieHeader as mark } from "../domain/visits-cookie.ts";
+import { readPlace } from "./read-place.ts";
 
 export interface ActivityDependencies {
   /** Who is signed in. The kind of request is counted, and "busy" also means that the account's day is used up. */

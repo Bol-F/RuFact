@@ -4,8 +4,6 @@ import { isTelegramUserId } from "#src/shared/telegram-identity.ts";
 
 export const PLAN_PAYLOAD_PREFIX = "rufact_plan_v1:";
 export const PLAN_PENDING_USABLE_MS = 15 * 60 * 1000;
-export const PLAN_PENDING_RETENTION_SECONDS = 24 * 60 * 60;
-export const PLAN_RECEIPT_RETENTION_SECONDS = 400 * 24 * 60 * 60;
 
 export type PlanErrorCode = "disabled" | "invalid-input" | "unavailable" | "invalid-payment" | "not-allowed";
 export class PlanError extends Error {

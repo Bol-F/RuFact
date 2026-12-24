@@ -4,7 +4,8 @@ import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { VISITS_COOKIE, visitsCookieHeader } from "#src/modules/activity/domain/visits-cookie.ts";
 import { plainName } from "#src/shared/plain-name.ts";
-import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHeader, telegramSession, verifyTelegramLogin, type SessionTicket } from "./session.ts";
+import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHeader, telegramSession, verifyTelegramLogin } from "./session.ts";
+import type { SessionTicket } from "../domain/session-ticket.ts";
 
 export interface SignInDependencies {
   botToken: string | undefined;

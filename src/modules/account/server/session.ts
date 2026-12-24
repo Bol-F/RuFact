@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS, type SessionTicket } from "../domain/session-ticket.ts";
 
 /**
  * Signed session for a Telegram user. The cookie carries only the numeric Telegram id, an expiry, and the time and number
@@ -8,10 +9,6 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  * Ask `currentSession` in `current-session.ts` for that.
  */
 export const SESSION_COOKIE = "rufact_session";
-/** As long as browsers allow a cookie to live. Each visit to the account page starts the count again. */
-export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
-/** The data is used the moment the bot's button is pressed, so it is accepted only briefly. */
-export const LOGIN_MAX_AGE_SECONDS = 10 * 60;
 
 export function sessionSecret(env: Record<string, string | undefined> = process.env): string | null {
   const value = env.SESSION_SECRET?.trim();
@@ -24,15 +21,6 @@ function mac(secret: string, body: string) {
   return createHmac("sha256", secret).update(body, "utf8").digest("base64url");
 }
 
-/** One sign-in in one browser. A renewed cookie keeps both the time and the number, so renewing never undoes an ending. */
-export interface SessionTicket {
-  id: number;
-  /** When Telegram confirmed the sign-in, in milliseconds. */
-  started: number;
-  /** Names the sign-in, so that it can be listed and ended. Not a secret: without the signature it opens nothing. */
-  number: string;
-}
-
 const NUMBER_CHARS = 22;
 export const isSessionNumber = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{22}$/u.test(value);
 
@@ -42,9 +30,6 @@ export function telegramSession(userId: number, login: { hash: string; auth_date
 }
 
 export const newSession = (userId: number, now: number): SessionTicket => ({ id: userId, started: now, number: randomBytes(16).toString("base64url") });
-
-/** True while the person has only just confirmed through Telegram. A copied cookie gets old, so it cannot do what asks for this. */
-export const isFreshSession = (ticket: SessionTicket, now: number) => now - ticket.started <= LOGIN_MAX_AGE_SECONDS * 1000;
 
 export function issueSession({ id, started, number }: SessionTicket, now: number, secret: string): string {
   if (!isUserId(id) || !isSessionNumber(number) || !(started > 0)) throw new Error("Invalid session");

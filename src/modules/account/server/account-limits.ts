@@ -2,7 +2,8 @@ import { createHmac } from "node:crypto";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import type { AccountTurn } from "../application/session-check.ts";
-import { sessionSecret, type SessionTicket } from "./session.ts";
+import type { SessionTicket } from "../domain/session-ticket.ts";
+import { sessionSecret } from "./session.ts";
 
 /**
  * How often one account may ask in a UTC day, and how much of that a single sign-in may use. All of it is far above what a

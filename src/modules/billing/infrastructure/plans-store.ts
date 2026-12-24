@@ -1,10 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Redis } from "@upstash/redis";
 import { PLAN_DURATION_MS } from "../domain/plans.ts";
-import {
-  PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS,
-  type GrantResult, type PlanStore, type PlanTransaction, type RefundResult,
-} from "../application/plan-service.ts";
+import { PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS } from "../domain/retention.ts";
+import type { GrantResult, PlanStore, PlanTransaction, RefundResult } from "../application/plan-service.ts";
 
 // Every state change is one bounded atomic script: no read/modify/write race between webhook retries.
 export const PLAN_APPROVE_SCRIPT = `-- rufact-plan-approve-v1

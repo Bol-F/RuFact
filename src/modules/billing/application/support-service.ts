@@ -4,7 +4,6 @@ import { isTelegramUserId, telegramBotId } from "#src/shared/telegram-identity.t
 
 export const SUPPORT_PENDING_USABLE_MS = 15 * 60 * 1000;
 export const SUPPORT_PENDING_RETENTION_SECONDS = 24 * 60 * 60;
-export const SUPPORT_RECEIPT_RETENTION_SECONDS = 90 * 24 * 60 * 60;
 export const SUPPORT_THANKS_LEASE_MS = 30_000;
 export const SUPPORT_PAYLOAD_PREFIX = "rufact_support_v1:";
 

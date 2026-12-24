@@ -1,4 +1,4 @@
-import type { SessionTicket } from "../server/session.ts";
+import type { SessionTicket } from "../domain/session-ticket.ts";
 import { sessionKey, type EndedSessions } from "./ended-sessions.ts";
 
 /**
