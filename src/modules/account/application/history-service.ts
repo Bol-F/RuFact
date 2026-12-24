@@ -16,6 +16,9 @@ export interface HistoryStore {
   save(key: string, field: string, value: string, max: number, now: number): Promise<boolean>;
   remove(key: string, ...fields: string[]): Promise<void>;
   disable(key: string): Promise<void>;
+  isOn(key: string): Promise<boolean>;
+  /** Everything of this user, the avatar included. */
+  forget(key: string): Promise<void>;
   /** The user's avatar; a new user gets the first candidate nobody else has, for good. Null when all are taken. */
   avatar(key: string, candidates: string[]): Promise<string | null>;
   /** Counts a request and reports whether the user is still under the per-minute limit. */
@@ -57,6 +60,9 @@ export function createHistoryService({ store, secret, now }: { store: HistorySto
     },
     enable: (userId: number) => store.enable(userKey(userId), now()),
     async disable(userId: number) { await store.disable(userKey(userId)); },
+    /** Whether the history is switched on, without reading any of it. */
+    isOn: (userId: number) => store.isOn(userKey(userId)),
+    forget: (userId: number) => store.forget(userKey(userId)),
     async remove(userId: number, kind: HistoryKind, id: string) {
       if (isHistoryId(id)) await store.remove(userKey(userId), `${kind}:${id}`);
     },

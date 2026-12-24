@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHistoryService } from "#src/modules/account/application/history-service.ts";
+import { createRedisHistoryStore } from "#src/modules/account/infrastructure/history-store.ts";
 import { fitChatTurns, historyPayload, HISTORY_MAX_CHAT_CHARS, HISTORY_RETENTION_SECONDS } from "#src/modules/account/domain/history-payload.ts";
 
 const secret = "test-only-session-secret-with-32-bytes!!";
@@ -14,6 +15,8 @@ function memoryStore() {
     save: async (key, field, value) => { if (!data.get(key)?.has("on")) return false; data.get(key).set(field, value); return true; },
     remove: async (key, ...fields) => { for (const field of fields) data.get(key)?.delete(field); },
     disable: async key => { data.delete(key); },
+    isOn: async key => data.get(key)?.has("on") ?? false,
+    forget: async key => { data.delete(key); taken.delete(key); },
     allow: async () => true,
     avatar: async (key, candidates) => {
       if (!taken.has(key)) { const free = candidates.find(code => ![...taken.values()].includes(code)); if (free) taken.set(key, free); }
@@ -102,3 +105,31 @@ test("each account keeps one avatar that no other account has", async () => {
   assert.equal(new Set([first, ...others]).size, 101);
 });
 
+
+test("deleting the account removes the history, the switch and the picture, and frees the picture for others", async t => {
+  const calls = [];
+  let code = "1.2.3.4.5.6", saved = 1;
+  const chain = { exec: async () => { calls.push(["exec"]); return []; } };
+  for (const command of ["del", "zrem", "hdel", "srem"]) chain[command] = (...args) => { calls.push([command, ...args]); return chain; };
+  const store = createRedisHistoryStore({
+    hget: async () => code, hexists: async (...args) => { calls.push(["hexists", ...args]); return 1; }, multi: () => chain, eval: async () => saved,
+  }, "site:history:");
+  const service = createHistoryService({ store, secret, now: () => 1_000 });
+  assert.equal(await service.isOn(7), true);
+  const key = calls[0][1].slice("site:history:".length);
+  await service.forget(7);
+  assert.deepEqual(calls, [["hexists", `site:history:${key}`, "on"], ["del", `site:history:${key}`], ["zrem", "site:history:users", key],
+    ["hdel", "site:history:avatars", key], ["srem", "site:history:avatars-used", code], ["exec"]]);
+  calls.length = 0; code = null;
+  await service.forget(7);
+  assert.deepEqual(calls.map(([name]) => name), ["del", "zrem", "hdel", "exec"], "somebody without a picture");
+
+  const logged = t.mock.method(console, "error", () => undefined);
+  assert.equal(await service.save(7, "check", id, "text"), "saved");
+  saved = 2;
+  assert.equal(await service.save(7, "check", id, "text"), "saved");
+  assert.equal(logged.mock.callCount(), 1, "a database without ends for single items is reported, without personal data");
+  assert.deepEqual(logged.mock.calls[0].arguments, ["The database gave a history item no end of its own."]);
+  saved = 0;
+  assert.equal(await service.save(7, "check", id, "text"), "off");
+});
