@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  DEFAULT_GEMINI_MODEL,
-  requestGeminiAssessment,
-} from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 const TEST_KEY = "test-only-key";
 const TEST_TEXT =

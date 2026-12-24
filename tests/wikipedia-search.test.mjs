@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment, withReferencePages } from "#src/modules/verification/application/check-engine.ts";
-import { DEFAULT_GEMINI_MODEL, FORECAST_RULE, referencePagesRule } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
+import { withReferencePages } from "#src/modules/verification/application/check-engine.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { FORECAST_RULE, referencePagesRule } from "#src/modules/verification/application/judge-prompt.ts";
 import { referencePause, referenceQuery, referenceTitles, referenceUserAgent, wikipediaProvider } from "#src/modules/verification/infrastructure/wikipedia-search.ts";
 
 const requestReferencePages = async (question) => {

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Clock, ExternalLink, RefreshCw, Square, WifiOff } from "lucide-react";
 import { useEffect, useState, type Ref } from "react";
-import type { AnalysisErrorKind } from "../../client/analyze-text.ts";
+import type { AnalysisErrorKind } from "../../domain/analysis.ts";
 import { checkResultCopy } from "../../copy/check-result-copy.ts";
 import { resultStateCopy } from "../../copy/result-state-copy.ts";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";

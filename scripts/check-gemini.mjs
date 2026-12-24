@@ -1,7 +1,5 @@
-import {
-  DEFAULT_GEMINI_MODEL,
-  requestGeminiAssessment,
-} from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 import { requestTavilyEvidence } from "#src/modules/verification/infrastructure/tavily-search.ts";
 
 const enabled = process.env.GEMINI_REVIEW_ENABLED?.trim().toLowerCase() === "true";

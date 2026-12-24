@@ -6,10 +6,8 @@ import {
   readBoundedText,
 } from "#src/platform/http/bounded-text.ts";
 import { requestTavilyEvidence } from "#src/modules/verification/infrastructure/tavily-search.ts";
-import {
-  DEFAULT_GEMINI_MODEL,
-  requestGeminiAssessment,
-} from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 const encoder = new TextEncoder();
 

@@ -2,28 +2,17 @@ import type { GeminiReviewUnavailable } from "../domain/source-review.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { SearchTopic } from "#src/shared/search-topics.ts";
 import type { TextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
-import { requestGeminiAssessment, withdrawContradictions, type GeminiAssessment } from "../infrastructure/gemini-judge.ts";
+import { withdrawContradictions, type GeminiAssessment, type TavilyEvidence } from "../domain/assessment.ts";
+import { languageLabel, type AmountSink, type TelemetrySink } from "./counters.ts";
 import type { CreditDecision } from "./credit-ledger.ts";
 import { isRequestFault, type Circuit } from "./circuit.ts";
 import { askProviders, dayOf, type EvidencePage, type EvidenceProvider, type Question } from "./evidence/provider.ts";
-import { evidenceRoute, type EvidenceRoute } from "./evidence/route.ts";
-import { tashkentDate } from "#src/shared/dates.ts";
+import { evidenceRoute } from "./evidence/route.ts";
 import { findingOf, type ClaimDetail, type ClaimFinding } from "../domain/finding.ts";
 import { searchQuery } from "./search-query.ts";
-import { doubtfulContradictions } from "../infrastructure/second-judge.ts";
-import { mergeEvidence, nextLanguage, openClaim, writeSearchQuery, type QueryRequest, type SecondSearchLanguage } from "../infrastructure/second-search.ts";
-import { requestTavilyEvidence, type TavilyEvidence, type TavilyRequest, type TavilySearchResult } from "../infrastructure/tavily-search.ts";
+import type { CheckServices, QueryRequest, TavilyRequest, TavilySearchResult } from "./ports.ts";
+import { mergeEvidence, nextLanguage, openClaim, type SecondSearchLanguage } from "./second-search.ts";
 import { safeSourceHref } from "../domain/claim-evidence.ts";
-import { languageLabel, recordTelemetry, type AmountSink, type TelemetrySink } from "../infrastructure/telemetry.ts";
-
-/**
- * Search for the text analyzer. `locale` is the language of the text (or of the interface when the text's language is
- * unknown). Which sites rank higher depends on what the text is about, not on its language: Uzbek official and news
- * sites for Uzbekistan, those and a few international ones for the rest. One search, the wider web included.
- */
-export function requestAnalysisEvidence(request: Omit<TavilyRequest, "preferredDomains">, route: EvidenceRoute = evidenceRoute(request.text, tashkentDate(Date.now()))) {
-  return requestTavilyEvidence({ ...request, preferredDomains: route.preferredDomains });
-}
 
 export interface AnalysisAssessmentRequest {
   text: string;
@@ -41,7 +30,7 @@ export interface AnalysisAssessmentRequest {
   secondJudge?: boolean;
   signal?: AbortSignal;
   fetchImpl?: TavilyRequest["fetchImpl"];
-  /** Text-free counters; defaults to Redis, tests inject their own. */
+  /** Text-free counters. */
   record?: TelemetrySink;
   /** Text-free amounts: credits, tokens, refused answers, coverage. */
   count?: AmountSink;
@@ -79,8 +68,6 @@ export interface SecondSearch {
   model: string;
   writeQuery?: (request: QueryRequest) => Promise<string | null>;
 }
-
-export type { CreditDecision } from "./credit-ledger.ts";
 
 /** The client accepts at most eight sources: six from the web search and two pages of a direct lookup. */
 const MAX_SOURCES = 8;
@@ -164,10 +151,10 @@ export function geminiTimeoutFor(elapsedMs: number) {
  * against what the search returned. The search language is decided once, so
  * the model is told about the Uzbek ranking only when the search used it.
  */
-export async function requestAnalysisAssessment({
-  text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = recordTelemetry, count,
+export async function runCheck({
+  text, locale, inputLanguage, topic = "general", tavilyApiKey, geminiApiKey, model, signal, fetchImpl, record = () => {}, count,
   wordingCheck, providers = [], answerFromTable, backupModel, secondJudge = false, deadlineAt = Infinity, reserveCredit, secondSearch, compareEvents = false, findings, postedOn, circuit,
-}: AnalysisAssessmentRequest): Promise<GeminiAssessment> {
+}: AnalysisAssessmentRequest, services: CheckServices): Promise<GeminiAssessment> {
   const refused = (reason: GeminiReviewUnavailable["reason"]): GeminiAssessment => ({ status: "unavailable", provider: "gemini", reason });
   /** What the caller still allows, whatever this check has used itself. */
   const untilDeadline = () => deadlineAt - performance.now();
@@ -194,7 +181,7 @@ export async function requestAnalysisAssessment({
   const route = evidenceRoute(text, today);
   /** One search. The circuit is told how the service is; what only this question or this visitor caused is not counted. */
   const searchFor = async (request: Pick<TavilyRequest, "text" | "locale" | "timeoutMs">) => {
-    const result = await requestAnalysisEvidence({
+    const result = await services.search({
       ...request, apiKey: tavilyApiKey, signal, topic, fetchImpl, onOutage: () => circuit?.report(SEARCH_SERVICE, false),
     }, route);
     if (result.ok || result.reason === "no-search-results") circuit?.report(SEARCH_SERVICE, true);
@@ -242,7 +229,7 @@ export async function requestAnalysisAssessment({
       else if (!signal?.aborted && (answer.reason !== "timeout" || timeoutMs >= GEMINI_MIN_MS)) circuit?.report(askedModel, false);
       return answer;
     };
-    const askJudge = (last: boolean, askedModel: string, timeoutMs: number, onStatus: (status: number) => void) => requestGeminiAssessment({
+    const askJudge = (last: boolean, askedModel: string, timeoutMs: number, onStatus: (status: number) => void) => services.judge({
       text,
       apiKey: geminiApiKey,
       model: askedModel,
@@ -292,7 +279,7 @@ export async function requestAnalysisAssessment({
     const judgeMs = left();
     if (secondJudge && assessment.status === "complete" && assessment.label === "FAKE" && judgeMs > 1_000 && !signal?.aborted) {
       const started = performance.now();
-      const { doubtful, asked, answered } = await doubtfulContradictions(assessment, {
+      const { doubtful, asked, answered } = await services.doubt(assessment, {
         evidence, apiKey: geminiApiKey, today, timeoutMs: judgeMs, signal, fetchImpl,
       });
       note(record, "second-judge", answered < asked ? "unavailable" : doubtful.length ? "withdrawn" : "kept", performance.now() - started);
@@ -322,7 +309,7 @@ export async function requestAnalysisAssessment({
     let query: string | null = null;
     for (const writer of new Set([secondSearch.model, model])) {
       if (query || signal?.aborted || left() < SECOND_SEARCH_MIN_MS) break;
-      query = await (secondSearch.writeQuery ?? writeSearchQuery)({
+      query = await (secondSearch.writeQuery ?? services.writeQuery)({
         claim, from: searchLanguage, language: next, apiKey: geminiApiKey, model: writer, signal, fetchImpl,
       }).catch(() => null);
     }

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestGeminiAssessment, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
-import { analyzeText, getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { analyzeText } from "#src/modules/verification/client/analyze-text.ts";
+import { getPublicVerdict } from "#src/modules/verification/domain/analysis.ts";
 import { deriveClaimLabel, readClaimEvidence, resolveClaimEvidence } from "#src/modules/verification/domain/claim-evidence.ts";
 import { claimsCoverShortText, isSingleShortStatement, restoreClaimQuote } from "#src/modules/verification/domain/claim-text.ts";
 

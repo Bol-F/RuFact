@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { agreeingFigure } from "#src/modules/language/domain/rules/figures.ts";
-import { DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const AREA = "Oʻzbekiston umumiy maydoni 448,978 km² boʻlib, gʻarbdan sharqqa 1 425 km masofaga choʻzilgan.";

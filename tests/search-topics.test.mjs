@@ -4,10 +4,12 @@ import { SEARCH_TOPICS, isSearchTopic, normalizeSearchTopic } from "#src/shared/
 import { preferredTopicDomains, searchTopicInstruction } from "#src/modules/sources/domain/search-topic-policy.ts";
 import { EXCLUDED_SOURCE_DOMAINS } from "#src/modules/sources/domain/excluded-sources.ts";
 import { requestTavilyEvidence } from "#src/modules/verification/infrastructure/tavily-search.ts";
-import { requestAnalysisEvidence } from "#src/modules/verification/application/check-engine.ts";
-import { requestGeminiAssessment, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { requestAnalysisEvidence } from "#src/modules/verification/server/check.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
 import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
-import { analyzeText, getCalculationAnalysis } from "#src/modules/verification/client/analyze-text.ts";
+import { analyzeText } from "#src/modules/verification/client/analyze-text.ts";
+import { getCalculationAnalysis } from "#src/modules/verification/domain/analysis.ts";
 
 const text = "This factual statement has not been independently established.";
 const source = { title: "An independent source outside the preferred sites", url: "https://example.org/independent", content: "This reference does not establish the submitted factual statement." };

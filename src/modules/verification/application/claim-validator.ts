@@ -8,7 +8,7 @@ import { agreeingDate, neighbouringDate } from "#src/modules/language/domain/rul
 import { agreeingFigure } from "#src/modules/language/domain/rules/figures.ts";
 import { deniedByPage } from "#src/modules/language/domain/rules/denial.ts";
 import type { LanguagePack } from "#src/modules/language/domain/rules/index.ts";
-import type { TavilyEvidence } from "../infrastructure/tavily-search.ts";
+import type { TavilyEvidence } from "../domain/assessment.ts";
 
 // Years 1000-2099 written in digits.
 const yearsIn = (text: string) => new Set(text.match(/(?<!\d)(?:1\d{3}|20\d{2})(?!\d)/g) ?? []);

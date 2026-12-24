@@ -1,6 +1,6 @@
 import { readBoundedText } from "#src/platform/http/bounded-text.ts";
-import type { GeminiAssessmentComplete } from "./gemini-judge.ts";
-import type { TavilyEvidence } from "./tavily-search.ts";
+import type { SecondJudgeRequest } from "../application/ports.ts";
+import type { GeminiAssessmentComplete } from "../domain/assessment.ts";
 
 /**
  * A second look at "false". The judge sometimes calls a true claim false because a source describes a similar but
@@ -25,17 +25,6 @@ const QUESTION = {
     silent: "The search results do not say whether the claim is true. This includes results about a different event, year, person or tournament, or results that only share the topic.",
   },
 } as const;
-
-export interface SecondJudgeRequest {
-  claims: readonly string[];
-  evidence: TavilyEvidence;
-  apiKey: string;
-  /** Today, as the claim's "now". */
-  today: string;
-  timeoutMs?: number;
-  signal?: AbortSignal;
-  fetchImpl?: (input: string, init: RequestInit) => Promise<Response>;
-}
 
 /** A page must not look like the next numbered result, or like one more claim. */
 const withoutMarkers = (text: string) => text

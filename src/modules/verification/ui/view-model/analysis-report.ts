@@ -1,4 +1,4 @@
-import type { AnalysisResponse } from "../../client/analyze-text.ts";
+import type { AnalysisResponse } from "../../domain/analysis.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { methodNoteOf, verdictCopy } from "../../copy/verdict-copy.ts";
 import { describeVerdict, styleSignalQuotes } from "./verdict-presentation.ts";

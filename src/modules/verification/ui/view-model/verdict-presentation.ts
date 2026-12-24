@@ -1,7 +1,7 @@
-import type { AnalysisResponse, EvidenceSpan } from "../../client/analyze-text.ts";
+import type { AnalysisResponse, EvidenceSpan } from "../../domain/analysis.ts";
 import type { GeminiUnavailableReason } from "../../domain/source-review.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
-import { getPublicVerdict } from "../../client/analyze-text.ts";
+import { getPublicVerdict } from "../../domain/analysis.ts";
 import { unavailableReasonCopy, verdictCopy } from "../../copy/verdict-copy.ts";
 
 export type VerdictTone = "contradicted" | "supported" | "mixed" | "neutral";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import type { AnalysisResponse } from "../client/analyze-text.ts";
+import type { AnalysisResponse } from "../domain/analysis.ts";
 import { resultStateCopy } from "../copy/result-state-copy.ts";
 import { verdictCopy } from "../copy/verdict-copy.ts";
 import { describeVerdict } from "./view-model/verdict-presentation.ts";

@@ -1,6 +1,6 @@
 // The words the engine uses for one claim, and the answer of the v2 API. A verdict exists only for a claim that was
 // checked, a failure is never a verdict, and nothing here is a percentage.
-import type { AnalysisResponse } from "../client/analyze-text.ts";
+import type { AnalysisResponse } from "./analysis.ts";
 import type { ClaimFinding } from "./finding.ts";
 
 export const CHECK_CONTRACT_VERSION = "rufact-check-v2";

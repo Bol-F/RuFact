@@ -5,7 +5,7 @@ import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { SearchTopic } from "#src/shared/search-topics.ts";
 import type { TextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
 import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured, type AssessmentOptions } from "./assessment.ts";
-import type { GeminiAssessment } from "../infrastructure/gemini-judge.ts";
+import type { GeminiAssessment } from "../domain/assessment.ts";
 import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
 import { rateLimitIdentifier, rateLimitInternetRequest } from "#src/platform/rate-limit.ts";
 import { readCookie, readSession, SESSION_COOKIE, sessionSecret } from "#src/modules/account/server/session.ts";

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
 import { checkLedger, PROFILE_CREDITS } from "#src/modules/verification/application/credit-ledger.ts";
 import { createCircuit } from "#src/modules/verification/application/circuit.ts";
 import { askProviders } from "#src/modules/verification/application/evidence/provider.ts";
-import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
 
 // Deterministic fixtures only: fetch is replaced and the clock is moved by hand, so nothing is contacted or waited for.
 const CLAIM = "Toshkentda yangi metro bekati ochildi.";

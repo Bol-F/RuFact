@@ -9,29 +9,8 @@ import { importEdges, rel, ROOT, specifiers, walk, withoutComments } from "./hel
 // The move into src/ runs one module at a time. These lists name what is not in its final shape yet.
 // They only ever get shorter: a line that no longer applies fails the test as well, so it has to be deleted.
 const FOLDERS_STILL_OUTSIDE = [];
-const KNOWN_VIOLATIONS = [
-  "src/app/api/analyze/route.ts -> src/modules/verification/infrastructure/ml-service-auth.ts",
-  "src/modules/chat/server/ai-chat.ts -> src/modules/verification/infrastructure/gemini-judge.ts",
-  "src/modules/telegram/application/format.ts -> src/modules/verification/infrastructure/gemini-judge.ts",
-  "src/modules/telegram/application/handle-message.ts -> src/modules/verification/infrastructure/gemini-judge.ts",
-  "src/modules/verification/application/check-engine.ts -> src/modules/verification/infrastructure/gemini-judge.ts",
-  "src/modules/verification/application/check-engine.ts -> src/modules/verification/infrastructure/second-judge.ts",
-  "src/modules/verification/application/check-engine.ts -> src/modules/verification/infrastructure/second-search.ts",
-  "src/modules/verification/application/check-engine.ts -> src/modules/verification/infrastructure/tavily-search.ts",
-  "src/modules/verification/application/check-engine.ts -> src/modules/verification/infrastructure/telemetry.ts",
-  "src/modules/verification/application/claim-validator.ts -> src/modules/verification/infrastructure/tavily-search.ts",
-  "src/modules/verification/application/evidence/rate-answer.ts -> src/modules/verification/infrastructure/gemini-judge.ts",
-  "src/modules/verification/application/evidence/rate-answer.ts -> src/modules/verification/infrastructure/official-figures.ts",
-  "src/modules/verification/application/resolve-analysis.ts -> src/modules/verification/client/analyze-text.ts",
-  "src/modules/verification/application/resolve-analysis.ts -> src/modules/verification/infrastructure/gemini-judge.ts",
-  "src/modules/verification/copy/result-state-copy.ts -> src/modules/verification/client/analyze-text.ts",
-  "src/modules/verification/domain/contract.ts -> src/modules/verification/client/analyze-text.ts",
-  "src/platform/rate-limit.ts -> src/modules/verification/application/credit-ledger.ts"
-];
-const KNOWN_CYCLES = [
-  "platform/platform <-> verification/application <-> verification/infrastructure",
-  "verification/client <-> verification/domain"
-];
+const KNOWN_VIOLATIONS = [];
+const KNOWN_CYCLES = [];
 const KNOWN_IMPURE = [];
 
 const SRC = path.join(ROOT, "src");

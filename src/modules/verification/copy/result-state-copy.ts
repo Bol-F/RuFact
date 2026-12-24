@@ -1,4 +1,4 @@
-import type { AnalysisErrorKind } from "../client/analyze-text.ts";
+import type { AnalysisErrorKind } from "../domain/analysis.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 
 interface ResultStateCopy {

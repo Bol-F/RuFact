@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment, requestAnalysisEvidence } from "#src/modules/verification/application/check-engine.ts";
-import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { requestAnalysisAssessment, requestAnalysisEvidence } from "#src/modules/verification/server/check.ts";
+import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { requestGeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
 import { preferredTopicDomains } from "#src/modules/sources/domain/search-topic-policy.ts";
 import { EXCLUDED_SOURCE_DOMAINS } from "#src/modules/sources/domain/excluded-sources.ts";
 import { evidenceRoute, subjectScope } from "#src/modules/verification/application/evidence/route.ts";
@@ -156,7 +157,7 @@ test("the model gets what the search left of the budget, within fixed bounds", a
 });
 
 test("counters carry stage, outcome and duration only, and never change or delay an answer", async () => {
-  const { telemetryFields, durationBucket } = await import("#src/modules/verification/infrastructure/telemetry.ts");
+  const { telemetryFields, durationBucket } = await import("#src/modules/verification/application/counters.ts");
   const secret = "SECRET-WORD-IN-USER-TEXT-9931";
   const seen = [];
   const run = (record) => requestAnalysisAssessment({

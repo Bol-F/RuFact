@@ -1,8 +1,8 @@
-import type { AnalysisResponse } from "../client/analyze-text.ts";
-import { getCalculationAnalysis } from "../client/analyze-text.ts";
+import type { AnalysisResponse } from "../domain/analysis.ts";
+import { getCalculationAnalysis } from "../domain/analysis.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { detectTextLanguage, type TextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
-import type { GeminiAssessment } from "../infrastructure/gemini-judge.ts";
+import type { GeminiAssessment } from "../domain/assessment.ts";
 import type { SearchTopic } from "#src/shared/search-topics.ts";
 
 interface AnalysisRoutingInput {

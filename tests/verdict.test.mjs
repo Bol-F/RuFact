@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeText, getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import { analyzeText } from "#src/modules/verification/client/analyze-text.ts";
+import { getPublicVerdict } from "#src/modules/verification/domain/analysis.ts";
 import { buildAnalysisReport } from "#src/modules/verification/ui/view-model/analysis-report.ts";
 import { describeVerdict } from "#src/modules/verification/ui/view-model/verdict-presentation.ts";
 

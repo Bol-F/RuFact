@@ -1,9 +1,9 @@
 import "./helpers/no-network.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
 import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
-import { answerRate } from "#src/modules/verification/application/evidence/rate-answer.ts";
+import { answerRate } from "#src/modules/verification/server/table-answer.ts";
 import { forgetOfficialFigures, OFFICIAL_PROVIDERS } from "#src/modules/verification/infrastructure/official-figures.ts";
 import { handleCheck } from "#src/modules/verification/server/v2/http.ts";
 import { CHECK_CONTRACT_VERSION } from "#src/modules/verification/domain/contract.ts";

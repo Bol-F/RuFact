@@ -4,20 +4,18 @@ import { after } from "next/server";
 
 import histories from "../../../../data/facts/histories.json";
 import type { GeminiReviewUnavailable } from "../domain/source-review.ts";
-import {
-  BACKUP_GEMINI_MODEL,
-  DEFAULT_GEMINI_MODEL,
-  type GeminiAssessment,
-} from "../infrastructure/gemini-judge.ts";
-import { requestAnalysisAssessment } from "../application/check-engine.ts";
+import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } from "../domain/models.ts";
+import type { GeminiAssessment } from "../domain/assessment.ts";
+import { requestAnalysisAssessment } from "./check.ts";
 import { checkLedger } from "../application/credit-ledger.ts";
 import { createCircuit } from "../application/circuit.ts";
-import { answerRate } from "../application/evidence/rate-answer.ts";
+import { answerRate } from "./table-answer.ts";
 import { reviewedFactsProvider } from "../application/evidence/reviewed-facts.ts";
 import { OFFICIAL_PROVIDERS } from "../infrastructure/official-figures.ts";
 import { takeFromPaidPool } from "#src/modules/billing/server/plan-gate.ts";
 import { reserveMonthlyCredit, reserveSecondSearch } from "#src/platform/rate-limit.ts";
-import { languageLabel, telemetryBatch } from "../infrastructure/telemetry.ts";
+import { languageLabel } from "../application/counters.ts";
+import { telemetryBatch } from "../infrastructure/telemetry.ts";
 import { requestUzbekWarnings } from "../infrastructure/uzbek-wording.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { detectTextLanguage, type TextLanguage } from "#src/modules/language/domain/detection/text-language.ts";

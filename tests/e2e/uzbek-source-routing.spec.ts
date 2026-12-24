@@ -4,13 +4,13 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { changeLanguage } from "./helpers/language";
-import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
-import { getPublicVerdict } from "#src/modules/verification/client/analyze-text.ts";
+import type { AnalysisResponse } from "#src/modules/verification/domain/analysis.ts";
+import { getPublicVerdict } from "#src/modules/verification/domain/analysis.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { TextLanguage } from "#src/modules/language/domain/detection/text-language.ts";
 import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
-import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
-import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
 import { UZBEK_PREFERRED_DOMAINS, UZBEK_SOURCE_GUIDANCE, WIDER_PREFERRED_DOMAINS, WIDER_SOURCE_GUIDANCE } from "#src/modules/sources/domain/preferred-sources.ts";
 import { consumeMemoryLimit } from "#src/platform/rate-limit.ts";
 

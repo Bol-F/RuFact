@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useId, type Ref } from "react";
-import type { AnalysisResponse } from "../../client/analyze-text.ts";
+import type { AnalysisResponse } from "../../domain/analysis.ts";
 import { checkResultCopy } from "../../copy/check-result-copy.ts";
 import { claimAssessmentCopy } from "../../copy/claim-copy.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";

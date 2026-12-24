@@ -1,12 +1,11 @@
-import type { GeminiSource } from "../domain/source-review.ts";
 import { createAbortScope } from "#src/platform/http/abort-scope.ts";
 import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
-import type { AppLocale } from "#src/shared/i18n/i18n.ts";
-import { safeSourceHref } from "../domain/claim-evidence.ts";
-import type { SearchTopic } from "#src/shared/search-topics.ts";
 import { EXCLUDED_SOURCE_DOMAINS, isExcludedSource } from "#src/modules/sources/domain/excluded-sources.ts";
-import { searchQuery } from "../application/search-query.ts";
 import { preferredTopicDomains } from "#src/modules/sources/domain/search-topic-policy.ts";
+import type { TavilyRequest, TavilySearchResult } from "../application/ports.ts";
+import { searchQuery } from "../application/search-query.ts";
+import type { TavilyEvidence, TavilyEvidenceSource } from "../domain/assessment.ts";
+import { safeSourceHref } from "../domain/claim-evidence.ts";
 
 const TAVILY_SEARCH_ENDPOINT = "https://api.tavily.com/search";
 const DEFAULT_TIMEOUT_MS = 8_000;
@@ -16,45 +15,6 @@ const MAX_RESULTS = 6;
 const MAX_CONTENT_LENGTH = 1_500;
 const MAX_TITLE_LENGTH = 240;
 const MAX_URL_LENGTH = 2_048;
-
-type FetchImplementation = (
-  input: string | URL | Request,
-  init?: RequestInit,
-) => Promise<Response>;
-
-export interface TavilyEvidenceSource extends GeminiSource {
-  content: string;
-}
-
-export interface TavilyEvidence {
-  query: string;
-  /** Every query behind these sources, when there was more than one. */
-  queries?: string[];
-  sources: TavilyEvidenceSource[];
-}
-
-export type TavilyFailureReason =
-  | "search-rate-limited"
-  | "no-search-results"
-  | "search-error";
-
-export type TavilySearchResult =
-  | { ok: true; evidence: TavilyEvidence }
-  | { ok: false; reason: TavilyFailureReason };
-
-export interface TavilyRequest {
-  text: string;
-  locale?: AppLocale;
-  apiKey: string;
-  timeoutMs?: number;
-  fetchImpl?: FetchImplementation;
-  signal?: AbortSignal;
-  // Server-owned ranking hints; prefer keeps the wider web searchable.
-  preferredDomains?: readonly string[];
-  topic?: SearchTopic;
-  /** Told when the service itself is down or refuses everybody, whatever was asked. */
-  onOutage?: () => void;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);

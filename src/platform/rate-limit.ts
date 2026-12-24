@@ -5,7 +5,6 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 import { createDailyLimit } from "./daily-limit.ts";
-import { RESERVE_CREDITS } from "#src/modules/verification/application/credit-ledger.ts";
 
 const DEFAULT_LIMIT = 10;
 const DEFAULT_WINDOW_SECONDS = 60;
@@ -366,6 +365,17 @@ function monthlyCredits(value = process.env.INTERNET_MONTHLY_MAX_CREDITS?.trim()
   if (!value) return DEFAULT_INTERNET_MONTHLY_CREDITS;
   return /^\d{1,7}$/u.test(value) ? Number(value) : null;
 }
+
+/** Redis runs this as one step: all ceilings are read before any counter moves, so parallel checks cannot pass one. */
+const RESERVE_CREDITS = `
+for i, key in ipairs(KEYS) do
+  local count = tonumber(redis.call('GET', key) or '0')
+  if count >= tonumber(ARGV[2*i-1]) then return 0 end
+end
+for i, key in ipairs(KEYS) do
+  if redis.call('INCR', key) == 1 then redis.call('EXPIRE', key, ARGV[2*i]) end
+end
+return 1`;
 
 /**
  * Takes one search credit from the month's allowance, for every search of the site and the bot: free, paid and second.

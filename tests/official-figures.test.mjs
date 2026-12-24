@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
-import { DEFAULT_GEMINI_MODEL, officialPagesRule } from "#src/modules/verification/infrastructure/gemini-judge.ts";
-import { forgetOfficialFigures, populationAsked, populationPage, rateAsked, ratePage, OFFICIAL_PROVIDERS } from "#src/modules/verification/infrastructure/official-figures.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
+import { officialPagesRule } from "#src/modules/verification/application/judge-prompt.ts";
+import { forgetOfficialFigures, OFFICIAL_PROVIDERS } from "#src/modules/verification/infrastructure/official-figures.ts";
+import { populationAsked, populationPage, rateAsked, ratePage } from "#src/modules/verification/application/evidence/official-tables.ts";
 import { createCircuit } from "#src/modules/verification/application/circuit.ts";
 import { askProviders } from "#src/modules/verification/application/evidence/provider.ts";
-import { answerRate, rateClaim } from "#src/modules/verification/application/evidence/rate-answer.ts";
+import { answerRate } from "#src/modules/verification/server/table-answer.ts";
+import { rateClaim } from "#src/modules/verification/application/evidence/rate-answer.ts";
 
 const requestOfficialPages = async (question) => (await askProviders(OFFICIAL_PROVIDERS, question)).official;
 /** A provider that answers with these pages. */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import type { AnalysisResponse } from "#src/modules/verification/domain/analysis.ts";
 import type { GeminiUnavailableReason } from "#src/modules/verification/domain/source-review.ts";
 import { changeLanguage } from "./helpers/language";
 

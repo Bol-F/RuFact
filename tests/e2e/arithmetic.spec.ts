@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import type { AnalysisResponse } from "#src/modules/verification/domain/analysis.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { changeLanguage, openProfile } from "./helpers/language";
 

@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 
-import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
-import { createMlServiceAuthorization } from "#src/modules/verification/infrastructure/ml-service-auth.ts";
 import { rateLimitHeaders } from "#src/platform/rate-limit.ts";
 import { checkSources } from "#src/modules/verification/server/source-check.ts";
-import { createAbortScope } from "#src/platform/http/abort-scope.ts";
+import { requestStyleRating } from "#src/modules/verification/server/style-rating.ts";
 import { isAppLocale, type AppLocale } from "#src/shared/i18n/i18n.ts";
 import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
 import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
@@ -16,24 +14,11 @@ import { recordAction } from "#src/modules/activity/server/activity.ts";
 
 const MAX_TEXT_LENGTH = 5_000;
 const MAX_BODY_BYTES = 24_000;
-const ML_TIMEOUT_MS = 8_000;
-const MAX_ML_RESPONSE_BYTES = 128_000;
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" } as const;
 
 export const maxDuration = 30;
 /** The function is cut at 30 s, counted from the arrival of the request. Leaves room to start up and to answer. */
 const ANSWER_WITHIN_MS = 27_000;
-
-type MlSuccess = {
-  ok: true;
-  payload: AnalysisResponse;
-};
-
-type MlFailure = {
-  ok: false;
-  status: 422 | 502 | 503;
-  message: string;
-};
 
 function jsonResponse(
   payload: unknown,
@@ -67,89 +52,6 @@ function isSameOriginRequest(request: Request) {
     return new URL(origin).host === host;
   } catch {
     return false;
-  }
-}
-
-function isAnalysisPayload(value: unknown): value is AnalysisResponse {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-
-  const payload = value as Record<string, unknown>;
-  return (
-    (payload.label === "REAL" || payload.label === "FAKE") &&
-    typeof payload.confidence === "number" &&
-    Number.isFinite(payload.confidence) &&
-    payload.confidence >= 0 &&
-    payload.confidence <= 1 &&
-    Boolean(payload.meta && typeof payload.meta === "object" &&
-      ["ru", "en"].includes((payload.meta as Record<string, unknown>).language as string))
-  );
-}
-
-async function requestMlPrediction(
-  endpoint: string,
-  text: string,
-  requestSignal: AbortSignal,
-): Promise<MlSuccess | MlFailure> {
-  const abortScope = createAbortScope(requestSignal, ML_TIMEOUT_MS);
-  const requestBody = JSON.stringify({ text, language: "auto" });
-
-  let authorization: ReturnType<typeof createMlServiceAuthorization>;
-  try {
-    authorization = createMlServiceAuthorization(requestBody);
-  } catch {
-    abortScope.cleanup();
-    return {
-      ok: false,
-      status: 503,
-      message: "ML-сервис не настроен безопасным образом.",
-    };
-  }
-
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${authorization.token}`,
-        "Content-Type": "application/json",
-        "X-Request-ID": authorization.requestId,
-      },
-      body: requestBody,
-      cache: "no-store",
-      signal: abortScope.signal,
-    });
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status === 422 ? 422 : 502,
-        message: "ML-сервис вернул ошибку. Попробуйте повторить запрос позже.",
-      };
-    }
-
-    const payload: unknown = JSON.parse(await readBoundedText(response, {
-      maxBytes: MAX_ML_RESPONSE_BYTES,
-      signal: abortScope.signal,
-    }));
-    if (!isAnalysisPayload(payload)) {
-      return {
-        ok: false,
-        status: 502,
-        message: "ML-сервис вернул некорректный ответ.",
-      };
-    }
-
-    return { ok: true, payload };
-  } catch {
-    return {
-      ok: false,
-      status: 503,
-      message:
-        "ML-сервис временно недоступен. Проверьте его состояние и повторите запрос.",
-    };
-  } finally {
-    abortScope.cleanup();
   }
 }
 
@@ -259,7 +161,7 @@ export async function POST(request: Request) {
     text: normalizedText, locale, topic, mlConfigured: Boolean(mlEndpoint),
     useGemini: typeof useGemini === "boolean" ? useGemini : undefined,
   }, {
-    requestMl: text => mlEndpoint ? requestMlPrediction(mlEndpoint, text, request.signal)
+    requestMl: text => mlEndpoint ? requestStyleRating(mlEndpoint, text, request.signal)
       : Promise.resolve({ ok: false as const }),
     getAssessment: (text, outputLocale, inputLanguage, topic = "general") =>
       checkSources(visitor, { text, locale: outputLocale, inputLanguage, topic, signal: request.signal }, { deadlineAt, route: "web" }),

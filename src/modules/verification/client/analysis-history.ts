@@ -1,4 +1,4 @@
-import type { AnalysisEngine, AnalysisLabel } from "./analyze-text.ts";
+import type { AnalysisEngine, AnalysisLabel } from "../domain/analysis.ts";
 
 export const ANALYSIS_HISTORY_STORAGE_KEY = "rufact:analysis-history:v1";
 export const ANALYSIS_HISTORY_SCHEMA_VERSION = 1 as const;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { AnalysisResponse } from "../client/analyze-text.ts";
+import type { AnalysisResponse } from "../domain/analysis.ts";
 import { buildAnalysisReport } from "./view-model/analysis-report.ts";
 import { checkResultCopy } from "../copy/check-result-copy.ts";
 import { copyText } from "#src/shared/client/copy-text.ts";

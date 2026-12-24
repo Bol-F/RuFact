@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, TextSearch } from "lucide-react";
-import type { AnalysisResponse } from "../client/analyze-text.ts";
+import type { AnalysisResponse } from "../domain/analysis.ts";
 import { verdictCopy } from "../copy/verdict-copy.ts";
 import { styleSignalQuotes } from "./view-model/verdict-presentation.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";

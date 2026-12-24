@@ -1,4 +1,4 @@
-import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import type { AnalysisResponse } from "#src/modules/verification/domain/analysis.ts";
 
 // Deterministic UI results: no Gemini, Tavily or deployed ML service is called.
 export function analysisFixture(label: AnalysisResponse["label"] = "REAL", confidence = 0.83): AnalysisResponse {

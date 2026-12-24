@@ -1,6 +1,6 @@
 import { conversationKeys } from "./conversation-keys.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
-import type { GeminiAssessment } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import type { GeminiAssessment } from "#src/modules/verification/domain/assessment.ts";
 import { botCopy } from "../copy/bot-copy.ts";
 import { escapeTelegramHtml, isTelegramLoginRequest, telegramAgreementCopy, telegramButtonCommand, telegramLoginCopy, telegramNotice, telegramSupportCopy, telegramUi } from "../copy/telegram-ui.ts";
 import { AGREEMENT_SECONDS, AGREEMENT_VERSION } from "#src/modules/privacy/domain/agreement.ts";

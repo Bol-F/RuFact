@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
-import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
 import { CONTRADICTION_FLOOR, contradictionShares, SECOND_JUDGE_MODEL } from "#src/modules/verification/infrastructure/second-judge.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.

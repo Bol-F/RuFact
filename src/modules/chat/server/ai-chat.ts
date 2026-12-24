@@ -4,7 +4,7 @@ import { createGoogle } from "@ai-sdk/google";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { ChatMessage, ChatReply } from "../domain/chat.ts";
 import { requestAiChat } from "../application/chat-reply.ts";
-import { BACKUP_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { BACKUP_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
 import { configuredModel, isGeminiConfigured } from "#src/modules/verification/server/assessment.ts";
 import { createAbortScope } from "#src/platform/http/abort-scope.ts";
 import { localChatReply, type ChatSurface } from "../application/local-reply.ts";

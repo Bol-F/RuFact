@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestAnalysisAssessment } from "#src/modules/verification/application/check-engine.ts";
+import { requestAnalysisAssessment } from "#src/modules/verification/server/check.ts";
 import { agreeingDate, dateMentions } from "#src/modules/language/domain/rules/dates.ts";
-import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/infrastructure/gemini-judge.ts";
+import { DEFAULT_GEMINI_MODEL } from "#src/modules/verification/domain/models.ts";
 
 // Deterministic fixtures only: fetch is replaced, so no provider is contacted.
 const read = text => dateMentions(text).map(date => [date.year, date.month ?? 0, date.day ?? 0].join("-"));

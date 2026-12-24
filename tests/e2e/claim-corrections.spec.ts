@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AnalysisResponse } from "#src/modules/verification/client/analyze-text.ts";
+import type { AnalysisResponse } from "#src/modules/verification/domain/analysis.ts";
 import type { GeminiClaim } from "#src/modules/verification/domain/source-review.ts";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { changeLanguage } from "./helpers/language";
