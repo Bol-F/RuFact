@@ -22,7 +22,7 @@ export function endedSessions(): EndedSessions | null {
 
 const sessionCheck = createSessionCheck({
   ended: endedSessions,
-  // For the addresses without a daily limit of their own, such as a check. The free database counts by the month.
+  // Every kind of request has a daily limit of its own. This one also holds for a question without a kind.
   // The sign-in first: a stolen cookie must not use up the requests of its owner.
   allow: ({ id, number }) => consumeMemoryLimit(`session:${number}`, Date.now(), 1_000, 86_400).allowed && consumeMemoryLimit(`session-account:${id}`, Date.now(), 3_000, 86_400).allowed,
 });

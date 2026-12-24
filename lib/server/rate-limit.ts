@@ -4,7 +4,6 @@ import { isIPv6 } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
-import { readCookie, readSession, SESSION_COOKIE, sessionSecret } from "#src/modules/account/server/session.ts";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { RESERVE_CREDITS } from "./budget.ts";
 
@@ -27,15 +26,18 @@ const DEFAULT_SUPPORT_LIMIT = 5;
 const DEFAULT_SUPPORT_WINDOW_SECONDS = 600;
 const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
 /**
- * How often one address or one signed-in account may ask in a UTC day. The database is a free plan with 500,000
+ * How often one address may ask in a UTC day, and how often a payer may be refused. The database is a free plan with 500,000
  * commands a month for the whole site, and a window of a minute starts again 1,440 times a day. On its own it lets one
  * address use up the month in three days, or in three hours with a thousand requests at the same moment, because each
- * of those asks the database. What a request costs, and how much a busy shared address needs: docs/SECURITY.md.
+ * of those asks the database. Whoever is signed in is counted in account-limits.ts, whoever writes to the bot in
+ * daily-messages.ts. What a request costs, and how much a busy shared address needs: docs/SECURITY.md.
  */
 const REQUESTS_PER_DAY = {
   analyze: 200, extract: 150, "verify-result": 200, "invoice-site": 20, "refused-payment": 20,
 } as const;
 type DailyScope = keyof typeof REQUESTS_PER_DAY;
+/** Checks together with questions to the chat, and uploads. Nobody has to sign in for them. */
+export type OpenRequestKind = "analyze" | "extract";
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
 const RATE_LIMIT_TIMEOUT_MS = 3_000;
 
@@ -305,6 +307,10 @@ async function rateLimitRequest(
 const turnOfToday = (scope: DailyScope, identifier: string) =>
   dailyLimits.get(scope)!(`${safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact"}:day:${scope}:${identifier}`);
 
+/** The refusal of a day that is used up. It ends when the next one begins. */
+export const usedUpToday = (limit: number): AnalysisRateLimit =>
+  ({ allowed: false, configured: true, limit, remaining: 0, reset: Date.parse(new Date().toISOString().slice(0, 10)) + 86_400_000 });
+
 /**
  * Counts one request of the day. Null when it may go on; otherwise the refusal. Ask this before any other limit: each
  * server remembers whose day is used up, so a refusal here costs no command, while every other one does.
@@ -314,10 +320,9 @@ async function refusedToday(scope: DailyScope, identifier: string | null): Promi
   // Without a database there is nothing to protect. The limit that is asked next also refuses whoever has no identifier.
   if (!credentials || !identifier) return null;
   const limit = REQUESTS_PER_DAY[scope];
-  const today = new Date().toISOString().slice(0, 10);
+  const refusal = usedUpToday(limit);
   try {
-    if (await turnOfToday(scope, identifier)?.count(redisForCounters(credentials))) return null;
-    return { allowed: false, configured: true, limit, remaining: 0, reset: Date.parse(today) + 86_400_000 };
+    return await turnOfToday(scope, identifier)?.count(redisForCounters(credentials)) ? null : refusal;
   } catch {
     return { allowed: false, configured: false, limit, remaining: 0, reset: 0 };
   }
@@ -341,22 +346,13 @@ export async function limitRefusedPayments<Answer extends { approved: boolean }>
   return answer;
 }
 
-/** Whoever is signed in has a day of their own: a mobile operator or a school puts many people behind one address. */
-function identifierOfDay(request: Request) {
-  const userId = readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret());
-  return userId === null ? identifierFor(request) : identifierFor(request, `account:${userId}`);
-}
-
-const rateLimitAddress = async (request: Request, scope: "analyze" | "extract" | "verify-result") =>
-  await refusedToday(scope, identifierOfDay(request)) ?? rateLimitRequest(request, scope);
-
-/** A check or a question to the chat. */
-export const rateLimitAnalysisRequest = (request: Request) => rateLimitAddress(request, "analyze");
+/** The day and the minute of an address. A route asks `limitVisitor` in visitor-limits.ts, which knows who is signed in. */
+export const refusedAddressToday = (request: Request, kind: OpenRequestKind) => refusedToday(kind, identifierFor(request));
+export const rateLimitAddress = (request: Request, kind: OpenRequestKind) => rateLimitRequest(request, kind);
 
 /** Fetching a finished v2 check again. The check itself is counted like every other one. */
-export const rateLimitVerificationResult = (request: Request) => rateLimitAddress(request, "verify-result");
-
-export const rateLimitExtractRequest = (request: Request) => rateLimitAddress(request, "extract");
+export const rateLimitVerificationResult = async (request: Request) =>
+  await refusedToday("verify-result", identifierFor(request)) ?? rateLimitRequest(request, "verify-result");
 
 export async function rateLimitInternetRequest(request: Request) {
   const perClient = await rateLimitRequest(request, "internet");
@@ -447,7 +443,7 @@ async function rateLimitInvoice(
   request: Request,
   { client, account }: { client?: string; account?: string | null } = {},
 ) {
-  const refused = way === "site" ? await refusedToday("invoice-site", identifierOfDay(request)) : null;
+  const refused = way === "site" ? await refusedToday("invoice-site", identifierFor(request)) : null;
   if (refused) return refused;
   const perClient = await rateLimitRequest(request, "support", client);
   if (!perClient.configured || !perClient.allowed) return perClient;

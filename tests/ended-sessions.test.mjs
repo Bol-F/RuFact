@@ -123,6 +123,44 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   assert.deepEqual([await check(last), await end(last)], [{ state: "silent" }, "failed"], "a sign-out that was not stored says so");
 });
 
+test("requests of the same moment share one question about their sign-in, and nobody gets an answer older than themselves", async () => {
+  const { sessions, signIn } = sessionsAt();
+  const ticket = signIn(), other = signIn(), waiting = [];
+  let asked = 0, broken = false;
+  const { check } = createSessionCheck({ allow: () => true, ended: () => ({ ...sessions, isEnded: async found => {
+    asked += 1;
+    const answer = await sessions.isEnded(found);
+    await new Promise(resolve => waiting.push(resolve));
+    if (broken) throw new Error("no answer");
+    return answer;
+  } }) });
+  const next = () => new Promise(resolve => setImmediate(resolve)), answer = async () => { await next(); waiting.shift()(); await next(); };
+  const states = async answers => [...new Set((await Promise.all(answers)).map(({ state }) => state))];
+
+  const first = [check(ticket), check(ticket)];
+  await next();
+  // Their question is on its way and has found nothing. Now the sign-in ends, and more requests come.
+  await sessions.end(sessionKey(ticket.number));
+  const later = Array.from({ length: 50 }, () => check(ticket)), elsewhere = check(other);
+  await next();
+  assert.equal(asked, 2, "one about each sign-in");
+  for (let count = 0; count < 3; count += 1) await answer();
+  assert.deepEqual([await states(first), await states(later), await states([elsewhere]), asked], [["in"], ["out"], ["in"], 3]);
+
+  // A failure is told only to those who shared that question.
+  broken = true;
+  const lost = check(other);
+  await next();
+  const patient = check(other);
+  await answer();
+  broken = false;
+  await answer();
+  assert.deepEqual([await states([lost]), await states([patient])], [["silent"], ["in"]]);
+  const again = check(other);
+  await answer();
+  assert.deepEqual([await states([again]), asked], [["in"], 6], "nothing is remembered about a sign-in that counts");
+});
+
 test("nobody can keep a person from signing out by using up the requests of a copied cookie", async () => {
   const { sessions, signIn } = sessionsAt();
   const ticket = signIn();

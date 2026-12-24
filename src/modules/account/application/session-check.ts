@@ -1,3 +1,4 @@
+import { createSharedQuestions } from "#src/shared/shared-questions.ts";
 import type { SessionTicket } from "../domain/session-ticket.ts";
 import { sessionKey, type EndedSessions } from "./ended-sessions.ts";
 
@@ -17,10 +18,12 @@ const REMEMBERED = 1_000;
 
 /**
  * Asks whether a correctly signed sign-in still counts. An ending is final, so this server remembers it: a cookie that was
- * ended could otherwise cost a database command with every request for as long as its signature is valid.
+ * ended could otherwise cost a database command with every request for as long as its signature is valid. Requests that
+ * come at the same moment share one question, or a burst would cost one for each of them on every server it reaches.
  */
 export function createSessionCheck({ ended, allow }: { ended: () => EndedSessions | null; allow: (ticket: SessionTicket) => boolean }) {
   const known = new Set<string>();
+  const together = createSharedQuestions<boolean>();
   function remember({ number }: SessionTicket) {
     if (known.size >= REMEMBERED) known.clear();
     known.add(number);
@@ -36,7 +39,7 @@ export function createSessionCheck({ ended, allow }: { ended: () => EndedSession
       const sessions = ended();
       if (!sessions) return { state: "silent" };
       try {
-        if (!await sessions.isEnded(ticket)) return !turn || await turn.count() ? { state: "in", ticket } : { state: "busy" };
+        if (!await together(ticket.number, () => sessions.isEnded(ticket))) return !turn || await turn.count() ? { state: "in", ticket } : { state: "busy" };
       } catch {
         return { state: "silent" };
       }

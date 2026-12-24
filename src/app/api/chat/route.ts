@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { parseChatMessages } from "#src/modules/chat/domain/chat.ts";
 import { isAppLocale } from "@/lib/i18n";
-import { recordOwnAction } from "#src/modules/activity/server/activity.ts";
+import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
-import { rateLimitAnalysisRequest, rateLimitChatRequest, rateLimitHeaders } from "@/lib/server/rate-limit";
+import { rateLimitChatRequest, rateLimitHeaders } from "@/lib/server/rate-limit";
 import { isGeminiConfigured } from "@/lib/server/gemini-review";
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   const site = request.headers.get("sec-fetch-site");
   if ((site && site !== "same-origin" && site !== "same-site") || (origin && origin !== new URL(request.url).origin)) return json({ error: "Request rejected" }, 403);
-  const limit = await rateLimitAnalysisRequest(request);
+  const limit = await limitVisitor(request, "analyze");
   if (!limit.configured) return json({ error: "Protection unavailable" }, 503);
   if (!limit.allowed) return json({ status: "unavailable", reason: "limited" }, 429, { ...rateLimitHeaders(limit), "Retry-After": String(Math.max(1, Math.ceil((limit.reset - Date.now()) / 1000))) });
   if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") return json({ error: "Expected JSON" }, 415);
@@ -43,9 +44,10 @@ export async function POST(request: Request) {
   const payload = body as Record<string, unknown>;
   const messages = parseChatMessages(payload.messages);
   if (!messages || !isAppLocale(payload.locale)) return json({ error: "Invalid conversation or language" }, 400);
+  const answered = () => { if (limit.account !== null) recordAction(limit.account, "chat"); };
   const local = localChatReply(messages, payload.locale);
   if (local) {
-    recordOwnAction(request, "chat");
+    answered();
     return json(local);
   }
   if (!isGeminiConfigured()) return json({ status: "unavailable", reason: "not-configured" }, 503);
@@ -53,6 +55,6 @@ export async function POST(request: Request) {
   if (!budget.configured) return json({ error: "Protection unavailable" }, 503);
   if (!budget.allowed) return json({ status: "unavailable", reason: "limited" }, 429, { "Retry-After": String(Math.max(1, Math.ceil((budget.reset - Date.now()) / 1000))) });
   const reply = await getAiChatReply(messages, payload.locale, request.signal);
-  recordOwnAction(request, "chat");
+  answered();
   return json(reply, reply.status === "complete" ? 200 : 503);
 }

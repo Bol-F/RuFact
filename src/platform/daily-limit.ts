@@ -15,7 +15,7 @@ export interface DayTurn {
 interface Memory {
   /** Turns that were taken and are neither counted nor given back yet. */
   open: number;
-  /** The most that the database has counted, as far as this server knows, and one more for each question without an answer. */
+  /** What the database had counted at its last answer, and one more for each question since then that got none. */
   used: number;
   /** The last question to the database. It may still be waiting for its answer. */
   last?: Promise<number>;
@@ -64,7 +64,7 @@ export function createDailyLimit(limit: number) {
         if (memory.used >= limit) return Infinity;
         const name = `${key}:${day}`;
         const total = await (group.size === 1 ? redis.incr(name) : redis.incrby(name, group.size));
-        memory.used = Math.max(memory.used, total);
+        memory.used = total;
         // Not a script: Upstash bills those extra. A counter that misses its end is one small key that blocks nobody tomorrow.
         if (total === group.size) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
         return total;

@@ -7,31 +7,36 @@ import { sessionSecret } from "./session.ts";
 
 /**
  * How often one account may ask in a UTC day, and how much of that a single sign-in may use. All of it is far above what a
- * person does: the highest plan has 150 checks a day and each one is saved once; 25 items can be
- * deleted one by one; a visit begins at most twice an hour.
+ * person does: the highest plan has 150 checks a day; the site saves each check and each answered question once; 25 items
+ * can be deleted one by one; a visit begins at most twice an hour.
  *
  * Each kind is counted apart. The site saves and records by itself, and that must never keep a person from deleting. The
  * second number keeps one sign-in from using up the day of the others on the same server. For "sign-in" it says how often
  * the same data from Telegram may be sent again.
+ *
+ * "analyze" is a check or a question to the chat, "extract" an upload. An address without a sign-in has the same numbers in
+ * lib/server/rate-limit.ts.
  */
 export const REQUESTS_PER_DAY = {
+  "analyze": [200, 200],
+  "extract": [150, 150],
   "plan": [100, 80],
   "invoice": [20, 15],
   "history-read": [100, 80],
-  "history-save": [300, 300],
+  "history-save": [220, 220],
   "history-delete": [100, 80],
   "account-read": [60, 40],
   "account-agree": [10, 8],
   "account-protect": [30, 20],
   "visit": [50, 50],
-  "sign-in": [20, 5],
+  "sign-in": [10, 5],
 } as const satisfies Record<string, readonly [account: number, signIn: number]>;
 export type AccountRequestKind = keyof typeof REQUESTS_PER_DAY;
 
 /**
  * What the owner needs to throw out a stolen cookie, for each sign-in of the first ten minutes after Telegram's confirmation.
  * These are counted for the sign-in, not for the account: no other sign-in can use them up, on however many servers and
- * however fresh it is itself. What goes beyond them counts as an ordinary request. An account signs in at most 20 times a day.
+ * however fresh it is itself. What goes beyond them counts as an ordinary request. An account signs in at most 10 times a day.
  */
 export const CONFIRMED_REQUESTS_PER_SIGN_IN = { "history-read": 6, "account-read": 8, "account-protect": 5 } as const satisfies Partial<Record<AccountRequestKind, number>>;
 

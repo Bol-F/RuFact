@@ -191,13 +191,15 @@ test("a plan that is bought because the day is used up helps at once", async t =
 });
 
 test("a database that does not say whether there is a plan is not taken for a no", async t => {
-  const { database, write, silence, answers } = start(t);
+  const { database, cost, write, silence, answers, tick } = start(t);
   const person = newPerson();
   database.data.set(`${PLANS_KEY}entitlement:${person}`, { value: JSON.stringify({ plan: "plus", expiresAt: NOON + DAY }), until: Infinity });
   for (let count = 0; count < 100; count += 1) await write(person, "/start");
   silence();
   assert.equal((await write(person, "/start")).status, 503, "Telegram delivers the message again");
   silence(null);
+  assert.equal(await cost(async () => { for (let count = 0; count < 20; count += 1) assert.equal((await write(person, "/start")).status, 503); }), 0, "it asks again after a minute");
+  tick(60_000);
   assert.equal((await write(person, "/start")).status, 200);
   assert.ok(answers().length === 101 && answers().every(text => !text.includes("05:00")));
 });
@@ -235,6 +237,10 @@ test("a post with many photos is one message", async t => {
   tick(7_000);
   for (let count = 0; count < 10; count += 1) await photo("album without text");
   assert.equal(answers().length, 31, "photos alone get one answer");
+  tick(7_000);
+  await photo("album with two texts", "2 + 3 = 5");
+  await photo("album with two texts", "3 + 3 = 6");
+  assert.ok(answers().at(-2).includes("5") && answers().at(-1).includes("6"), "a photo with a text of its own is answered");
 });
 
 test("Telegram does not repeat a message of somebody who has blocked the bot", async t => {
@@ -359,8 +365,6 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   assert.ok(await cost(() => statuses(times(600, () => post("support/stars", address, { body: INVOICE })))) <= 20 * 8);
   assert.equal(await cost(async () => assert.equal((await post("support/stars", address, { body: INVOICE })).status, 429)), 0);
   assert.equal((await post("support/stars", newAddress(), { body: INVOICE })).status, 200, "somebody else can still give");
-  t.mock.timers.setTime(NOON + 20 * 60_000);
-  assert.equal((await post("support/stars", address, { body: INVOICE, account: newPerson() })).status, 200, "and so can whoever signs in there");
 
   const buyer = newPerson(), order = () => post("plan", newAddress(), { body: { plan: "plus", locale: "en" }, account: buyer });
   assert.ok(await cost(() => statuses(times(100, order))) <= 20 * 15);
@@ -404,7 +408,8 @@ function counter({ counted = 0, lose = () => false } = {}) {
 }
 
 test("a burst that reaches many servers costs each of them a few commands and lets in exactly the day", async () => {
-  for (const [limit, requests] of [[200, 200], [200, 40], [20, 3]]) {
+  // Groups of seven and of three, so the last turn of the day is in the middle of one.
+  for (const [limit, requests] of [[200, 140], [200, 60], [20, 3]]) {
     const redis = counter(), servers = times(40, () => createDailyLimit(limit)), waves = 20;
     const answers = await Promise.all(times(servers.length * requests, async index => {
       await pause(Math.floor(index / servers.length) % waves);

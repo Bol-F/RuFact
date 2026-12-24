@@ -5,7 +5,8 @@ import { detectTextLanguage } from "../../text-language";
 import type { ClaimFinding } from "../../verify/finding";
 import { readVerifyFlags } from "../../verify/flags";
 import { resolveAnalysis } from "../analysis-routing";
-import { redisCredentials, rateLimitAnalysisRequest, rateLimitIdentifier, rateLimitVerificationResult } from "../rate-limit";
+import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
+import { redisCredentials, rateLimitIdentifier, rateLimitVerificationResult } from "../rate-limit";
 import { checkSources } from "../source-check";
 import { handleCheck, type CheckStore } from "./http";
 
@@ -33,7 +34,7 @@ export async function checkEndpoint(request: Request, id?: string) {
     secret: process.env.RATE_LIMIT_HASH_SECRET?.trim() ?? "",
     identity: await rateLimitIdentifier(request) ?? "",
     retain: promise => after(() => promise),
-    limit: scope => (scope === "result" ? rateLimitVerificationResult : rateLimitAnalysisRequest)(request),
+    limit: scope => scope === "result" ? rateLimitVerificationResult(request) : limitVisitor(request, "analyze"),
     async check(text, { signal, withinMs }) {
       const deadlineAt = performance.now() + withinMs;
       const language = detectTextLanguage(text);

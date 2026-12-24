@@ -108,7 +108,7 @@ test("an account signs in only so many times a day, and that stops nobody else",
     const { status } = await send("auth/telegram", fromTelegram(account, index));
     found[status] = (found[status] ?? 0) + 1;
   }
-  assert.deepEqual(found, { 200: 20, 429: 10 });
+  assert.deepEqual(found, { 200: 10, 429: 20 });
   database.commands.length = 0;
   assert.equal((await send("auth/telegram", fromTelegram(account, 40))).status, 429);
   assert.deepEqual(database.commands, [], "the refusals cost nothing");

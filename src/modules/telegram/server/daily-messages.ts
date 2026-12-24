@@ -15,6 +15,7 @@ const MESSAGES_PER_DAY = 100;
 /** /stop and /forget delete what the bot remembers about a person, so they still work on a day that is used up. */
 const DELETIONS_PER_DAY = 10;
 const PLAN_MEMORY_MS = 5 * 60 * 1000;
+const FAILURE_MEMORY_MS = 60 * 1000;
 const NOTICE_MS = 60 * 1000;
 
 const messages = createDailyLimit(MESSAGES_PER_DAY);
@@ -30,9 +31,10 @@ function planOf(userId: number) {
   const known = plans.get(userId);
   if (known && known.until > Date.now()) return known.plan;
   const plan = knownPlanEntitlementOf(userId).then(entitlement => entitlement?.plan ?? null);
-  plans.set(userId, { plan, until: Date.now() + PLAN_MEMORY_MS });
-  // A question without an answer is not "no plan". Telegram delivers the message again, and then it is asked again.
-  plan.catch(() => forgetPlan(userId));
+  const answer = { plan, until: Date.now() + PLAN_MEMORY_MS };
+  plans.set(userId, answer);
+  // A question without an answer is not "no plan": Telegram delivers the message again. The next question waits a minute.
+  plan.catch(() => { answer.until = Date.now() + FAILURE_MEMORY_MS; });
   return plan;
 }
 

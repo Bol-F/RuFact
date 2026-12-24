@@ -400,6 +400,7 @@ test("a thank-you that cannot reach somebody who has blocked the bot ends the pa
   await assert.rejects(busy.thank(123, "thanks"), error => error.code === "unavailable");
   const refused = createTelegramSupportProvider(validEnv.TELEGRAM_BOT_TOKEN, async () => Response.json({ ok: false }, { status: 403 }));
   await assert.rejects(refused.answerPreCheckout("query", true), error => error.code === "unavailable");
+  await assert.rejects(refused.createInvoice({ title: "T", description: "D", payload, amount: 50 }), error => error.code === "unavailable");
 });
 
 test("HTTP transport redacts errors, rejects non-ok and oversized responses, and never retries", async () => {

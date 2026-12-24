@@ -1,7 +1,6 @@
 import "server-only";
 
 import { consumeMemoryLimit } from "../../../../lib/server/rate-limit.ts";
-import { currentSession, signedTicket } from "#src/modules/account/server/current-session.ts";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
 import type { SessionTicket } from "#src/modules/account/domain/session-ticket.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
@@ -36,16 +35,6 @@ const storeAction = async (id: number, kind: ActionKind) => {
 /** What somebody did, never the text. Nothing happens for people who did not agree. */
 export function recordAction(id: number, kind: ActionKind) {
   if (recordsOffered()) afterResponse("Recording an action", () => storeAction(id, kind));
-}
-
-/** The same for a route that does not need to know who is signed in. */
-export function recordOwnAction(request: Request, kind: ActionKind) {
-  const cookies = request.headers.get("cookie");
-  if (!recordsOffered() || !signedTicket(cookies)) return;
-  afterResponse("Recording an action", async () => {
-    const session = await currentSession(cookies);
-    if (session.state === "in") await storeAction(session.ticket.id, kind);
-  });
 }
 
 export function recordSignIn(request: Request, ticket: SessionTicket, person: Person) {
