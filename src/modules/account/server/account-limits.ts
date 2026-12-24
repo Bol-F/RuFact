@@ -16,6 +16,7 @@ import { sessionSecret } from "./session.ts";
  */
 export const REQUESTS_PER_DAY = {
   "plan": [100, 80],
+  "invoice": [20, 15],
   "history-read": [100, 80],
   "history-save": [300, 300],
   "history-delete": [100, 80],

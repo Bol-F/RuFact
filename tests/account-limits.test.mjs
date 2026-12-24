@@ -6,7 +6,7 @@ import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
 import { MAX_ACTIONS } from "#src/modules/activity/domain/activity.ts";
 import { PLANS } from "#src/modules/billing/domain/plans.ts";
 import { createFakeUpstash } from "./helpers/fake-upstash.mjs";
-import { loadRoute } from "./helpers/load-route.mjs";
+import { loadFile, loadRoute } from "./helpers/load-route.mjs";
 
 // The real routes, the real client and a database that counts what Upstash bills: the free plan has 500,000 commands a month.
 const secret = "test-only-session-secret-with-32-bytes!!";
@@ -296,10 +296,22 @@ test("what somebody does is recorded no more often in a day than the list has pl
 test("many sign-ins of one account share one limit of questions about sign-ins", async t => {
   const { account, database } = start(t);
   const cookies = times(8, () => `${SESSION_COOKIE}=${issueSession(newSession(account, NOON), NOON, secret)}`);
-  // The invoice address has no daily limit of its own. Without a plan in the request it goes no further than the sign-in.
-  const { POST } = await loadRoute("plan");
-  for (const cookie of cookies) await Promise.all(times(1_100, () => POST(new Request("https://site.example/api/plan", {
-    method: "POST", headers: { cookie, origin: "https://site.example", host: "site.example", "content-type": "application/json" }, body: "{}",
-  }))));
-  assert.equal(database.commands.filter(([command]) => command === "MGET").length, 3_000);
+  // Checks, uploads and the chat ask this way: they name no kind, because they have no daily limit for the account.
+  const { currentSession } = await loadFile("src/modules/account/server/current-session.ts");
+  const answers = [];
+  for (const cookie of cookies) answers.push(...await Promise.all(times(1_100, () => currentSession(cookie))));
+  assert.equal(answers.filter(({ state }) => state === "in").length, 3_000);
+  assert.ok(answers.every(({ state }) => state === "in" || state === "busy"));
+  assert.deepEqual([database.commands.length, database.commands[0][0]], [3_000, "MGET"]);
+});
+
+test("asking for invoices without end costs no more than a few of them", async t => {
+  const { database, change, flooding } = start(t);
+  const [limit] = REQUESTS_PER_DAY.invoice;
+  const ask = body => change(body, { address: "plan", cookie: flooding() });
+  assert.deepEqual(await statuses(times(50, () => ask({ plan: "gold" }))), { 400: 50 });
+  assert.deepEqual(database.commands, [], "what cannot become an invoice costs nothing");
+  // The fake database knows no script of the invoice limits, so none of these becomes an invoice.
+  assert.deepEqual(await statuses(times(1_000, () => ask({ plan: "plus", locale: "uz" }))), { 429: 1_000 - limit, 503: limit });
+  assert.equal(database.commands.filter(([command]) => command === "MGET").length, limit);
 });

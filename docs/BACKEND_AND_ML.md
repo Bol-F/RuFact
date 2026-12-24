@@ -619,13 +619,19 @@ Telegram ───────POST /api/telegram/webhook▶
 ### `POST /api/support/stars` (`app/api/support/stars/route.ts`)
 
 Добровольная поддержка Telegram Stars, выключена по умолчанию. Логика в
-`handleSupportStarsRequest` (`lib/server/support-http.ts:23`): только POST, `Origin`
+`handleSupportStarsRequest` (`src/modules/billing/server/support-http.ts:23`): только POST, `Origin`
 **обязателен** и равен origin запроса, `Sec-Fetch-Site` только `same-origin` (`:26-30`),
-JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 байт и 3 с (`:48-49`), ровно
-`{ amount, locale }` (`:56-59`), URL счёта строго `https://t.me/$…` (`:62`). Включение
+JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`), ровно `{ amount, locale }`
+(`:48-51`), лимит (`:52-60`), URL счёта строго `https://t.me/$…` (`:63`). Не ставьте лимит выше
+проверки полей: иначе сломанные запросы тратят дневной бюджет счетов. `POST /api/plan`
+(`plan-http.ts` рядом) держится того же порядка. Дневной бюджет у страницы поддержки, тарифов
+и бота свой (`rateLimitInvoice` в `lib/server/rate-limit.ts`): вход на `/support` не нужен, и
+посторонний не должен занимать день остальных. Известный аккаунт Telegram получает десятую часть
+дня (`support-account`). Новому пути к счёту дайте свой бюджет. Включение
 требует `SUPPORT_STARS_ENABLED=true` и полной конфигурации бота, Redis, секретов и
-контакта (`supportAvailabilityFromEnvironment`, `lib/server/support-core.ts:141`).
-Денежные гарантии описаны в [`SUPPORT.md`](SUPPORT.md) и `SECURITY.md:150-189`.
+контакта (`supportAvailabilityFromEnvironment`, `src/modules/billing/application/support-service.ts:130`).
+Денежные гарантии описаны в [`SUPPORT.md`](SUPPORT.md) и в разделе «Telegram Stars» файла
+[`SECURITY.md`](SECURITY.md).
 
 ### `POST /api/telegram/webhook` (`app/api/telegram/webhook/route.ts`)
 
@@ -679,8 +685,8 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | --- | --- |
 | панель администратора: номер Telegram из переменной сервера, свой cookie на 12 часов, 404 для всех остальных | `src/modules/admin/application/admin-access.ts` |
 | same-origin и Fetch Metadata для браузерных маршрутов | `analyze/route.ts:60`, `extract/route.ts:42`, `chat/route.ts:21`, `support-http.ts:26` |
-| лимиты Upstash: sliding window на клиента, fixed window для общих дневных бюджетов | `lib/server/rate-limit.ts:163-194` |
-| дневные лимиты вошедшего аккаунта для тарифа, истории, записей, посещений и входа; отказ не стоит команды базы | `src/modules/account/server/account-limits.ts`, `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
+| лимиты Upstash: sliding window на клиента, fixed window для дневных бюджетов, общих и на аккаунт (`support-account`) | `lib/server/rate-limit.ts:163-194` |
+| дневные лимиты вошедшего аккаунта для тарифа и счетов, истории, записей, посещений и входа; отказ не стоит команды базы | `src/modules/account/server/account-limits.ts`, `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | fail-closed в production: нет Redis, нет `RATE_LIMIT_HASH_SECRET` длиной от 32 символов или Redis не ответил вовремя → `configured: false` → 503 | `rate-limit.ts:121-132`, `:196-230` |
 | IP клиента: `x-vercel-forwarded-for` → `x-forwarded-for` → `x-real-ip`; в ключ лимита идёт HMAC-SHA256 IP (вне production без секрета — простой SHA-256) | `rate-limit.ts:111-132` |
 | потоковое чтение тел с лимитом байт, в том числе ответов провайдеров | `lib/server/bounded-text.ts:23` |
@@ -720,7 +726,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | `SECOND_SEARCH_ENABLED` | `gemini-review.ts` (`secondSearchOn`) | второй поиск для текстов без вердикта, на любом языке: включён, пока не `false` |
 | `CHAT_RATE_LIMIT_MAX_REQUESTS`, `CHAT_RATE_LIMIT_WINDOW_SECONDS`, `CHAT_DAILY_MAX_REQUESTS` | `rate-limit.ts` (`rateLimitChatRequest`) | чат: 5 за 300 с на клиента, 100 в сутки на всех |
 | `SUPPORT_STARS_ENABLED`, `SUPPORT_CONTACT_URL` | `support-core.ts:141-155` | Stars выключены по умолчанию |
-| `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:43-54` | 5 за 600 с, 100 в сутки |
+| `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS`, `SUPPORT_DAILY_LIMIT` | `rate-limit.ts:62-72` | 5 за 600 с; в сутки по 100 у страницы поддержки, тарифов и бота, из них одному аккаунту Telegram по 10 у тарифов и у бота |
 | `SUPPORT_WALLET_ENABLED` | — | зарезервирована, ничего не включает (`walletEnabled: false`, `support-core.ts:152`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | `telegram/webhook/route.ts:11-12` | бот и секрет вебхука |
 | `TELEGRAM_WEB_APP_URL` | `lib/server/telegram.ts:102` | HTTPS-ссылка на сайт в кнопках бота |

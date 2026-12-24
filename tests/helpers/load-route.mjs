@@ -19,4 +19,5 @@ registerHooks({
 });
 
 /** The same name of a server gives the same memory, like one running server that answers several requests. */
-export const loadRoute = (address, server = "first") => import(`${root}src/app/api/${address}/route.ts?server=${server}`);
+export const loadFile = (path, server = "first") => import(`${root}${path}?server=${server}`);
+export const loadRoute = (address, server) => loadFile(`src/app/api/${address}/route.ts`, server);
