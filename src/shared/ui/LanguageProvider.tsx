@@ -14,21 +14,10 @@ import {
 import {
   DEFAULT_LOCALE,
   getTranslations,
-  isAppLocale,
   localeTags,
   type AppLocale,
 } from "@/lib/i18n";
-
-const STORAGE_KEY = "rufact.locale.v1";
-
-/** The language chosen earlier in this browser. */
-export function savedLocale(): AppLocale {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (isAppLocale(saved)) return saved;
-  } catch { /* Language switching still works when browser storage is disabled. */ }
-  return DEFAULT_LOCALE;
-}
+import { LOCALE_KEY, savedLocale } from "../client/saved-locale.ts";
 
 interface LanguageContextValue {
   locale: AppLocale;
@@ -53,7 +42,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((nextLocale: AppLocale) => {
     updateLocale(nextLocale);
-    try { window.localStorage.setItem(STORAGE_KEY, nextLocale); } catch { /* Session-only preference. */ }
+    try { window.localStorage.setItem(LOCALE_KEY, nextLocale); } catch { /* Session-only preference. */ }
   }, []);
 
   const value = useMemo(

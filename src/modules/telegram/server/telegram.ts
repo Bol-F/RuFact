@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "../../../../lib/server/gemini-review.ts";
 import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "../../../../lib/server/rate-limit.ts";
 import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
@@ -8,8 +8,10 @@ import type { TelegramMessage, TelegramPaymentUpdate } from "../application/upda
 import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
 import { countMessage, forgetPlan, isMoreOfAlbum } from "./daily-messages.ts";
 import { createTelegramStore } from "../infrastructure/store.ts";
+import { botUserKey } from "./bot-account.ts";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "#src/modules/billing/server/support.ts";
@@ -39,7 +41,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
   const loginOn = Boolean(sessionSecret() && loginBotUsername());
   return handleTelegramMessage(message, {
     store: createTelegramStore(botToken),
-    userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
+    userKey: botUserKey,
+    answered: kind => recordAction(message.chatId, kind === "chat" ? "bot-chat" : "bot-check"),
     lockToken: randomUUID,
     today: (identifier, deletes) => countMessage(botToken, message.chatId, identifier, deletes),
     limit: async (identifier, internet) => {

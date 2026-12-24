@@ -669,6 +669,20 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
   `tests/admin.test.mjs` падает, если это забыли.
 - Правила, API, ключи и украшения: [`ADMIN.md`](ADMIN.md).
 
+### Аккаунт, записи и аккаунты в панели (`src/app/api/account`, `src/app/api/visit`, `src/app/api/admin/accounts`)
+
+- Кто вошёл, спрашивайте у `currentSession(cookie)` (`src/modules/account/server/current-session.ts`). Ответов четыре: `in`,
+  `out`, `busy` (429), `silent` (503, база молчит); `GET /api/plan` в двух последних случаях отдаёт таблицу без тарифа человека. Он проверяет подпись, а потом список завершённых входов, поэтому он
+  асинхронный. Не разбирайте cookie сами: подпись верна и у завершённого входа.
+- Действие записывает `recordAction(id, вид)` или `recordOwnAction(request, вид)` из `src/modules/activity/server/activity.ts`.
+  Запись идёт после ответа (`after`), её сбой не мешает человеку. Передать туда текст нельзя: вид — слово из `ACTION_KINDS`.
+- Записывается только тот, кто согласился: это решает Lua-скрипт в базе, а не вызывающий код. Посещение стоит 7 команд
+  Redis, повторное в те же полчаса — 3, действие — 4, человек без согласия — 2.
+- Открытие страницы не вызывает `/api/`, если в браузере нет cookie `rufact_visits` (её ставит согласие).
+- Новый вид данных, новый получатель или новый срок: сначала тексты `src/modules/privacy/copy/privacy-texts.ts` и
+  `src/modules/activity/copy/activity-copy.ts` на трёх языках. Если изменилась суть, повысьте `NOTICE_VERSION`.
+- Маршруты администратора начинаются с `adminRequest` (`src/modules/admin/server/admin-request.ts`).
+
 ## 10. Безопасность
 
 | Мера | Где |
@@ -676,7 +690,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 | панель администратора: номер Telegram из переменной сервера, свой cookie на 12 часов, 404 для всех остальных | `src/modules/admin/application/admin-access.ts` |
 | same-origin и Fetch Metadata для браузерных маршрутов | `analyze/route.ts:60`, `extract/route.ts:42`, `chat/route.ts:21`, `support-http.ts:26` |
 | лимиты Upstash: sliding window на клиента, fixed window для дневных бюджетов, общих и на аккаунт (`support-account`) | `lib/server/rate-limit.ts:163-194` |
-| дневные лимиты вошедшего аккаунта для `/api/plan` и `/api/history`; отказ не стоит команды базы | `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
+| дневные лимиты вошедшего аккаунта для тарифа и счетов, истории, записей, посещений и входа; отказ не стоит команды базы | `src/modules/account/server/account-limits.ts`, `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | fail-closed в production: нет Redis, нет `RATE_LIMIT_HASH_SECRET` длиной от 32 символов или Redis не ответил вовремя → `configured: false` → 503 | `rate-limit.ts:121-132`, `:196-230` |
 | IP клиента: `x-vercel-forwarded-for` → `x-forwarded-for` → `x-real-ip`; в ключ лимита идёт HMAC-SHA256 IP (вне production без секрета — простой SHA-256) | `rate-limit.ts:111-132` |
 | дневные лимиты бота и адресов: сообщения, анализы, файлы, счета, входы, отказы в оплате | `lib/server/rate-limit.ts` (`REQUESTS_PER_DAY`), `src/modules/telegram/server/daily-messages.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) |
@@ -723,6 +737,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 | `TELEGRAM_WEB_APP_URL` | `lib/server/telegram.ts:102` | HTTPS-ссылка на сайт в кнопках бота |
 | `TELEGRAM_FORWARD_ORIGIN_ENABLED` | `lib/server/telegram.ts` (`telegramForwardPolicy`) | только `true` показывает, из какого проверенного канала переслан пост; выключено |
 | `ADMIN_TELEGRAM_IDS` | `src/modules/admin/server/admin.ts` | номера Telegram через запятую; пусто или с ошибкой → панель не открывается ни у кого |
+| `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_DATABASE_COUNTRY` | `src/modules/privacy/server/operator.ts` | кто отвечает за данные, его адрес и страна базы (две буквы); без любой из них сайт никого не спрашивает и посещений не записывает |
 | `VERIFY_V5_ENABLED` | `lib/verify/flags.ts` | только `true` включает `/api/v2/check`; в production не включается никогда |
 | `VERIFY_RESULT_TTL_SECONDS` | `lib/verify/flags.ts` | сколько хранится результат v2: 3600 (от 60 до 86 400) |
 | `NODE_ENV` | `rate-limit.ts:125`, `:227` | `production` включает fail-closed |
@@ -957,7 +972,7 @@ npm run dev:ml     # FastAPI на :8000, читает .env.local
 | `npm run typecheck`, `npm run lint` | TypeScript, ESLint | нет |
 | `npm run test:e2e` | Playwright; поднимает uvicorn на :8010 и `next dev` | только localhost, внешние API выключены |
 | `npm run check` | секреты, типы, линт, юнит-тесты, сборка, ML | платных API нет; сборка загружает шрифты `next/font/google` (`app/layout.tsx:2`) |
-| `npm run check:gemini`, `check:support`, `telegram:setup` | живые Gemini/Tavily, Redis, Telegram | **да, только с разрешения пользователя** |
+| `npm run check:gemini`, `check:support`, `check:records`, `telegram:setup` | живые Gemini/Tavily, Redis, Telegram | **да, только с разрешения пользователя** |
 
 На коммите `8f557d3` команды `npm run test:unit` (265 тестов) и `npm run test:ml`
 (40 тестов) проходят; проверено при написании этого документа. E2E, сборка и линт при

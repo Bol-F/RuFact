@@ -29,19 +29,35 @@ const SCRIPTS = {
     call("EXPIRE", history, seconds);
     return 1;
   },
-  "rufact-history-save-v1"(call, [history, users], [field, value, most, now, seconds, account]) {
+  "rufact-sessions-end-all-v1"(call, [every, own], [now, kept, started, seconds]) {
+    const [at, before] = call("GET", every)?.split("|") ?? ["0", ""];
+    if (kept !== "" && (call("GET", own) !== null || (Number(started) <= Number(at) && before !== kept))) return 0;
+    call("SET", every, `${Math.max(Number(at), Number(now))}|${kept}`, "EX", seconds);
+    return 1;
+  },
+  /** Only for somebody who did not agree: the script then reads one line and stops. */
+  "rufact-activity-record-v1"(call, [people], [account]) {
+    if (call("HGET", people, account) !== null) throw new Error("Not copied here; `npm run check:records` tries the script itself");
+    return 0;
+  },
+  "rufact-history-save-v2"(call, [history, users], [field, value, most, now, seconds, account]) {
     if (call("HEXISTS", history, "on") === 0) return 0;
     call("HSET", history, field, value);
-    const all = call("HGETALL", history), same = [];
+    const all = call("HGETALL", history), same = [], kept = [];
     for (let index = 0; index < all.length; index += 2) {
       if (all[index] === "on") continue;
       const at = Number(all[index + 1].split("|", 1)[0]);
       if (at <= now - seconds * 1000) call("HDEL", history, all[index]);
-      else if (all[index].split(":", 1)[0] === field.split(":", 1)[0]) same.push([all[index], at]);
+      else {
+        kept.push([all[index], at + seconds * 1000 - now]);
+        if (all[index].split(":", 1)[0] === field.split(":", 1)[0]) same.push([all[index], at]);
+      }
     }
     for (const [old] of same.sort((a, b) => b[1] - a[1]).slice(Number(most))) call("HDEL", history, old);
     call("EXPIRE", history, seconds);
     call("ZADD", users, now, account);
+    const left = call("HPTTL", history, "FIELDS", kept.length, ...kept.map(([name]) => name));
+    left.forEach((ms, index) => { if (ms === -1) call("HPEXPIRE", history, kept[index][1], "FIELDS", 1, kept[index][0]); });
     return 1;
   },
   /** Only what the first payment for a plan does. */
@@ -97,7 +113,7 @@ export function createFakeUpstash({ now = Date.now } = {}) {
     if (item && item.until <= now()) data.delete(key);
     return data.get(key);
   };
-  const keep = (key, value) => { data.set(key, { value, until: live(key)?.until ?? Infinity }); return value; };
+  const keep = (key, value) => { const before = live(key); data.set(key, { ...before, value, until: before?.until ?? Infinity }); return value; };
   const range = (length, from, to) => [from < 0 ? Math.max(0, length + from) : from, to < 0 ? length + to : Math.min(to, length - 1)];
   const sorted = key => Object.entries(live(key)?.value ?? {}).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
 
@@ -136,6 +152,13 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         return 1;
       }
       case "MGET": return [key, ...args].map(one => live(one)?.value ?? null);
+      // The ends of single fields are kept next to the hash. Nothing here waits long enough for one to pass.
+      case "HPTTL": return args.slice(2).map(field => !Object.hasOwn(live(key)?.value ?? {}, field) ? -2 : data.get(key).ends?.[field] ?? -1);
+      case "HPEXPIRE": {
+        const item = live(key);
+        item.ends = { ...item.ends, [args[3]]: Number(args[0]) };
+        return [1];
+      }
       case "HGET": return live(key)?.value[args[0]] ?? null;
       case "HEXISTS": return Number(Object.hasOwn(live(key)?.value ?? {}, args[0]));
       case "HGETALL": return Object.entries(live(key)?.value ?? {}).flat();
@@ -143,14 +166,15 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         const hash = { ...live(key)?.value };
         for (let index = 0; index < args.length; index += 2) hash[args[index]] = String(args[index + 1]);
         keep(key, hash);
+        // Writing a field takes its end away, as in Redis.
+        for (let index = 0; index < args.length; index += 2) delete live(key).ends?.[args[index]];
         return args.length / 2;
       }
-      case "HDEL": case "ZREM": {
+      case "HDEL": case "ZREM": case "SREM": {
         const hash = { ...live(key)?.value };
-        const known = args[0] in hash;
-        delete hash[args[0]];
-        keep(key, hash);
-        return Number(known);
+        const known = args.filter(field => delete hash[field] && Object.hasOwn(live(key)?.value ?? {}, field)).length;
+        if (live(key)) keep(key, hash);
+        return known;
       }
       case "SADD": {
         const set = { ...live(key)?.value };

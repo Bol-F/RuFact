@@ -1,10 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Redis } from "@upstash/redis";
 import { PLAN_DURATION_MS } from "../domain/plans.ts";
-import {
-  PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS,
-  type GrantResult, type PlanStore, type PlanTransaction, type RefundResult,
-} from "../application/plan-service.ts";
+import { PLAN_PENDING_RETENTION_SECONDS, PLAN_RECEIPT_RETENTION_SECONDS } from "../domain/retention.ts";
+import type { GrantResult, PlanStore, PlanTransaction, RefundResult } from "../application/plan-service.ts";
 
 // Every state change is one bounded atomic script: no read/modify/write race between webhook retries.
 export const PLAN_APPROVE_SCRIPT = `-- rufact-plan-approve-v1
@@ -119,7 +117,7 @@ function resultObject(value: unknown): Record<string, unknown> {
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 const LOCALES = ["uz", "ru", "en"];
 
-export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "eval">, prefix: string): PlanStore {
+export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "mget" | "eval">, prefix: string): PlanStore {
   const transactionKey = (id: string) => `${prefix}transaction:${id}`;
   const entitlementKey = (userId: number | string) => `${prefix}entitlement:${userId}`;
   const chargeKey = (chargeId: string) => `${prefix}charge:${sha(chargeId)}`;
@@ -154,5 +152,6 @@ export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "eval">,
       const raw = await redis.get(entitlementKey(userId));
       return typeof raw === "string" ? JSON.parse(raw) : raw;
     },
+    entitlements: async userIds => (await redis.mget<unknown[]>(userIds.map(entitlementKey))).map(raw => typeof raw === "string" ? JSON.parse(raw) : raw),
   };
 }

@@ -6,8 +6,16 @@
 const KEY = "rufact.signin-started";
 export const SIGN_IN_WINDOW_MS = 10 * 60 * 1000;
 
-export function markSignInStarted(storage: Pick<Storage, "setItem">, code: string, now: number) {
-  try { storage.setItem(KEY, `${now}|${code}`); } catch { /* Blocked storage: the confirm button is shown instead. */ }
+/** Why somebody who is signed in goes to Telegram again: "confirm" is for a button on the account page, otherwise the panel. */
+export type SignInPurpose = "confirm" | "";
+
+export function markSignInStarted(storage: Pick<Storage, "setItem">, code: string, now: number, purpose: SignInPurpose = "") {
+  try { storage.setItem(KEY, `${now}|${code}|${purpose}`); } catch { /* Blocked storage: the confirm button is shown instead. */ }
+}
+
+/** Ask before `takeSignInStarted`, which forgets it. */
+export function signInPurpose(storage: Pick<Storage, "getItem">): SignInPurpose {
+  try { return (storage.getItem(KEY) ?? "").split("|")[2] === "confirm" ? "confirm" : ""; } catch { return ""; }
 }
 
 /** True once per start, for the matching code only. */

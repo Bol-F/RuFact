@@ -120,12 +120,13 @@ const translations = {
         { question: "Nega natijada foiz yo‘q?", answer: "Statistik model foizi matn uslubini baholardi, da’voning to‘g‘ri bo‘lish ehtimolini emas. Shuning uchun xulosa faqat manbalar va tekshirilgan iqtiboslarga tayanadi. Ruscha va inglizcha modellar ko‘rsatkichlari tizim haqidagi sahifada keltirilgan." },
         { question: "RuFact internetdagi faktlarni tekshiradimi?", answer: "Internet tekshiruvi yoqilganda Tavily manbalarni topadi, Gemini esa da’volarni topilgan parchalar bilan solishtiradi va havolalarni ko‘rsatadi. O‘zbekcha matnlarda qidiruv president.uz, gov.uz, lex.uz, kun.uz, daryo.uz, cbu.uz va stat.uz saytlarini yuqoriroq qo‘yadi; ruscha va inglizcha matnlarda bularga un.org, who.int, worldbank.org, reuters.com, apnews.com va bbc.com ham qo‘shiladi. Internetning boshqa manbalarida ham qidiradi. Muhim manbalarni baribir ochib, kontekstini tekshiring." },
         { question: "O‘zbek kirill yozuvi qo‘llab-quvvatlanadimi?", answer: "Ha. O‘zbekcha matn lotin yoki kirill alifbosida bo‘lishi mumkin. Manba qidiruvi ikkala yozuvdagi so‘rovlarni qabul qiladi." },
-        { question: "Matnim qayerda saqlanadi?", answer: "Tarix sukut bo‘yicha o‘chirilgan. Yoqilganda tekshiruvlar faqat shu brauzerning localStorage xotirasida 30 kun saqlanadi. Hisobga kirib, hisob tarixini o‘zingiz yoqsangiz, matnlar va suhbatlar shifrlangan holda serverda ham 30 kun saqlanadi. Yuklangan faylning o‘zi serverda saqlanmaydi." },
+        { question: "Matnim qayerda saqlanadi?", answer: "Tarix sukut bo‘yicha o‘chirilgan. Yoqilganda tekshiruvlar faqat shu brauzerning localStorage xotirasida 30 kun saqlanadi. Hisobga kirib, hisob tarixini o‘zingiz yoqsangiz, matnlar va suhbatlar shifrlangan holda serverda ham 30 kun saqlanadi. Yuklangan faylning o‘zi serverda saqlanmaydi. Tekshirish uchun matn Tavily va Google Gemini xizmatlariga yuboriladi. Batafsil: sahifa pastidagi “Ma’lumotlaringiz”." },
       ],
     },
     footer: {
       tagline: "Yangiliklarni ongli o‘qish uchun ta’limiy vosita.",
       navigation: "Pastki navigatsiya",
+      privacy: "Ma’lumotlaringiz",
       check: "Matnni tekshirish",
     },
   },
@@ -147,9 +148,9 @@ const translations = {
       { question: "Почему в результате нет процента?", answer: "Процент статистической модели оценивал стиль текста, а не вероятность того, что утверждение верно. Поэтому вывод строится только по источникам и проверенным цитатам. Метрики русской и английской моделей приведены на странице о системе." },
       { question: "RuFact проверяет факты в интернете?", answer: "При включённой интернет-проверке Tavily находит источники, а Gemini сопоставляет утверждения с найденными фрагментами и показывает ссылки. Для текстов на узбекском поиск ставит выше president.uz, gov.uz, lex.uz, kun.uz, daryo.uz, cbu.uz и stat.uz; для русских и английских текстов — эти же сайты, а также un.org, who.int, worldbank.org, reuters.com, apnews.com и bbc.com. Остальной интернет тоже просматривается. Важные источники всё равно нужно открыть и проверить в контексте." },
       { question: "Поддерживается узбекская кириллица?", answer: "Да. Узбекский текст можно вводить как латиницей, так и кириллицей. Поиск источников принимает обе письменности." },
-      { question: "Где хранится мой текст?", answer: "По умолчанию история выключена. После включения проверки хранятся только в localStorage этого браузера 30 дней. Если вы вошли и сами включили историю аккаунта, тексты и разговоры также хранятся 30 дней на сервере в зашифрованном виде. Сам загруженный файл на сервере не сохраняется." },
+      { question: "Где хранится мой текст?", answer: "По умолчанию история выключена. После включения проверки хранятся только в localStorage этого браузера 30 дней. Если вы вошли и сами включили историю аккаунта, тексты и разговоры также хранятся 30 дней на сервере в зашифрованном виде. Сам загруженный файл на сервере не сохраняется. Для проверки текст отправляется сервисам Tavily и Google Gemini. Подробнее: «Ваши данные» внизу страницы." },
     ] },
-    footer: { tagline: "Образовательный инструмент для осознанного чтения новостей.", navigation: "Навигация в подвале", check: "Проверить текст" },
+    footer: { tagline: "Образовательный инструмент для осознанного чтения новостей.", navigation: "Навигация в подвале", privacy: "Ваши данные", check: "Проверить текст" },
   },
   en: {
     support: supportCopy.en,
@@ -169,9 +170,9 @@ const translations = {
       { question: "Why is there no percentage in the result?", answer: "The statistical model’s percentage rated the writing style, not the probability that a claim is true. Conclusions are therefore based only on sources and checked quotations. Russian and English model metrics are listed on the model-info page." },
       { question: "Does RuFact check facts online?", answer: "When internet verification is enabled, Tavily finds sources and Gemini compares claims with retrieved passages and displays links. For Uzbek texts, search ranks president.uz, gov.uz, lex.uz, kun.uz, daryo.uz, cbu.uz and stat.uz higher; for Russian and English texts, the same sites plus un.org, who.int, worldbank.org, reuters.com, apnews.com and bbc.com. It also searches the rest of the web. You should still open important sources and check their context." },
       { question: "Is Uzbek Cyrillic supported?", answer: "Yes. Uzbek text may be entered in either Latin or Cyrillic script. Source search accepts both scripts." },
-      { question: "Where is my text stored?", answer: "History is off by default. When enabled, checks are stored only in this browser’s localStorage for 30 days. If you sign in and switch on account history yourself, texts and chats are also kept encrypted on the server for 30 days. Uploaded files themselves are not stored." },
+      { question: "Where is my text stored?", answer: "History is off by default. When enabled, checks are stored only in this browser’s localStorage for 30 days. If you sign in and switch on account history yourself, texts and chats are also kept encrypted on the server for 30 days. Uploaded files themselves are not stored. For a check, the text is sent to Tavily and Google Gemini. For details, see “Your data” at the bottom of the page." },
     ] },
-    footer: { tagline: "An educational tool for more thoughtful news reading.", navigation: "Footer navigation", check: "Check text" },
+    footer: { tagline: "An educational tool for more thoughtful news reading.", navigation: "Footer navigation", privacy: "Your data", check: "Check text" },
   },
 } as const;
 

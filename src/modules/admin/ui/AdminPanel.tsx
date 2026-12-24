@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { localeTags } from "@/lib/i18n";
@@ -10,9 +9,11 @@ import { decorationNames } from "#src/modules/holidays/copy/holiday-copy.ts";
 import { holidayStatus, type Decoration, type Holiday } from "#src/modules/holidays/domain/holiday.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { changeHolidays, type HolidayRequest } from "../client/admin-api.ts";
+import { tashkentDates } from "../client/dates.ts";
 import { keepDraft, keptDraft, noDraft, subscribeDraft } from "../client/draft.ts";
 import { adminCopy } from "../copy/admin-copy.ts";
 import type { AdminLogEntry } from "../domain/admin-log.ts";
+import { AdminBand } from "./AdminBand.tsx";
 import { HolidayForm } from "./HolidayForm.tsx";
 import "./admin.css";
 
@@ -43,7 +44,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
   // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
   const language = locale === "uz" ? "en-GB" : localeTags[locale];
   const day = new Intl.DateTimeFormat(language, { dateStyle: locale === "uz" ? "short" : "long", timeZone: "UTC" });
-  const time = new Intl.DateTimeFormat(language, { dateStyle: locale === "uz" ? "short" : "medium", timeStyle: "short", timeZone: "Asia/Tashkent" });
+  const { moment } = tashkentDates(locale);
 
   async function change(request: HolidayRequest) {
     const pressed = document.activeElement;
@@ -95,12 +96,7 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
 
   return (
     <div className="content-gutter account-page">
-      <div className="page-band page-band--overlap">
-        {/* A full page load, so that the account page is rendered fresh. */}
-        <a className="focus-ring" href="/account"><ArrowLeft size={15} aria-hidden="true" />{copy.back}</a>
-        <h1>{copy.title}</h1>
-        <p>{copy.intro}</p>
-      </div>
+      <AdminBand back={{ href: "/account", text: copy.back }} title={copy.title} intro={copy.intro} section="holidays" />
 
       <div className="admin-sheets">
         <section className="account-panel admin-list" aria-labelledby="admin-holidays">
@@ -167,8 +163,8 @@ export function AdminPanel({ holidays: initial, log: initialLog, today }: { holi
             <h2 id="admin-log">{copy.log}</h2>
             <ol>{log.map(entry => (
               <li key={`${entry.at}-${entry.action}`}>
-                <time dateTime={new Date(entry.at).toISOString()}>{time.format(entry.at)}</time>
-                <span>{copy.actions[entry.action]}{entry.names ? `: ${entry.names[locale]}` : null}</span>
+                <time dateTime={new Date(entry.at).toISOString()}>{moment(entry.at)}</time>
+                <span>{copy.actions[entry.action]}{entry.names ? `: ${entry.names[locale]}` : null}{entry.account ? <>: <a className="focus-ring" href={`/admin/accounts/${entry.account}`}>{copy.account}</a></> : null}</span>
               </li>
             ))}</ol>
           </section>

@@ -19,6 +19,8 @@ interface PlanStatus {
   plans: PlanRow[];
   signedIn: boolean;
   current: { plan: PlanId; expiresAt: number } | null;
+  /** False when the server could not look, so that nobody with a plan reads that they have none. */
+  currentKnown: boolean;
 }
 
 const IDS: readonly string[] = ["plus", "pro", "ultra"];
@@ -41,7 +43,7 @@ function readStatus(value: unknown): PlanStatus | null {
   const c = v.current as Record<string, unknown> | null;
   const current = c && typeof c.plan === "string" && IDS.includes(c.plan) && num(c.expiresAt)
     ? { plan: c.plan as PlanId, expiresAt: c.expiresAt as number } : null;
-  return { enabled: v.enabled, durationDays: v.durationDays as number, free: { dailyChecks: free.dailyChecks as number, windowChecks: free.windowChecks as number }, plans, signedIn: v.signedIn, current };
+  return { enabled: v.enabled, durationDays: v.durationDays as number, free: { dailyChecks: free.dailyChecks as number, windowChecks: free.windowChecks as number }, plans, signedIn: v.signedIn, current, currentKnown: v.currentKnown !== false };
 }
 
 export function PlansPageContent({ botUsername }: { botUsername: string | null }) {
@@ -156,7 +158,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
               {status.signedIn ? (
                 <>
                   <h2 id="plans-account-heading">{copy.signedIn}</h2>
-                  <p className="plans-muted">{current ? copy.current.replace("{plan}", planName(current.plan)).replace("{date}", date) : copy.noCurrent}</p>
+                  <p className="plans-muted">{current ? copy.current.replace("{plan}", planName(current.plan)).replace("{date}", date) : status.currentKnown ? copy.noCurrent : copy.unknownCurrent}</p>
                   <button type="button" className="plans-logout focus-ring" onClick={() => void logout()}><LogOut size={15} aria-hidden="true" />{copy.logout}</button>
                 </>
               ) : (

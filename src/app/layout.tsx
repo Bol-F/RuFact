@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Literata, Onest } from "next/font/google";
+import { VisitRecorder } from "#src/modules/activity/ui/VisitRecorder.tsx";
 import { FeedbackProvider } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
 import { HolidayLayer } from "#src/modules/holidays/ui/HolidayLayer.tsx";
 import { LanguageProvider } from "#src/shared/ui/LanguageProvider.tsx";
@@ -85,6 +86,7 @@ export default function RootLayout({
           <PreferencesProvider><FeedbackProvider>{children}</FeedbackProvider></PreferencesProvider>
           <Mascot />
           <HolidayLayer />
+          <VisitRecorder />
         </LanguageProvider>
       </body>
     </html>

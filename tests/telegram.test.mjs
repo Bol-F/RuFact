@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Redis } from "@upstash/redis";
 import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat } from "#src/modules/telegram/application/format.ts";
+import { conversationKeys } from "#src/modules/telegram/application/conversation-keys.ts";
 import { handleTelegramMessage } from "#src/modules/telegram/application/handle-message.ts";
+import { privateChatName } from "#src/modules/telegram/infrastructure/bot-api.ts";
 import { parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/updates.ts";
 import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
 import { isTelegramLoginRequest, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
@@ -719,4 +721,39 @@ test("on a used-up day the bot answers without its database, and only deleting s
   const broken = harness();
   broken.deps.today = async () => { throw new Error("no database"); };
   await assert.rejects(handleTelegramMessage(message, broken.deps), "an error is delivered again later");
+});
+
+test("an answered check or chat is told once and without the text; commands, refusals and repeated deliveries are not", async () => {
+  const { deps, values } = harness();
+  const told = [];
+  deps.answered = (...what) => { told.push(what); };
+  deps.chat = async () => ({ status: "complete", text: "fixture", sources: [] });
+  const say = (updateId, text) => handleTelegramMessage({ ...message, updateId, text }, deps);
+  const send = deps.send;
+  deps.send = async () => { throw new Error("Transport unavailable"); };
+  await assert.rejects(say(1, "Tashkent is the capital of Uzbekistan"));
+  deps.send = send;
+  await say(1, "Tashkent is the capital of Uzbekistan");
+  await say(2, "2 + 2 = 5");
+  await say(3, "/chat Explain this public statement in detail");
+  assert.deepEqual(told, [["check"], ["check"], ["chat"]]);
+  for (const [index, text] of ["/language", "/new", "/stop", "/start", "/check", "x".repeat(5_001)].entries()) await say(10 + index, text);
+  deps.limit = async (id, internet) => ({ allowed: !internet, configured: true });
+  await say(20, "Another statement that is over the limit");
+  assert.equal(told.length, 3);
+  values.set("language:hashed-123", "ru");
+  await say(21, "/forget");
+  assert.deepEqual(Object.values(conversationKeys("hashed-123")).filter(key => values.has(key)), [], "deleting an account removes these same keys");
+});
+
+test("Telegram is asked for a name with the ID only, and trouble there is no name", async t => {
+  const asked = [];
+  let answer = { ok: true, result: { id: 42, type: "private", first_name: "Dilnoza", username: "dilnoza", bio: "text" } };
+  t.mock.method(globalThis, "fetch", async (url, init) => { asked.push([String(url), init.body]); if (answer instanceof Error) throw answer; return Response.json(answer); });
+  assert.equal((await privateChatName("1:token", 42)).first_name, "Dilnoza");
+  assert.deepEqual(asked, [["https://api.telegram.org/bot1:token/getChat", '{"chat_id":42}']]);
+  for (const wrong of [{ ok: false, description: "Bad Request: chat not found" }, { ok: true }, { ok: true, result: { id: 43, first_name: "Somebody" } }, new Error("down")]) {
+    answer = wrong;
+    assert.equal(await privateChatName("1:token", 42), null);
+  }
 });

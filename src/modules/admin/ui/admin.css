@@ -54,3 +54,30 @@
 .admin-log li:last-child { border-bottom: 0; }
 .admin-log time { min-width: 9.5rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 559px) { .admin-log time { flex-basis: 100%; } }
+
+/* Sections of the panel, at the foot of the band. */
+.admin-nav { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 16px; }
+.admin-nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; font-weight: 600; color: var(--on-navy-muted); text-underline-offset: 8px; }
+.admin-nav a:hover { color: var(--on-navy); }
+.admin-nav a[aria-current] { color: var(--on-navy); text-decoration: underline 2px; }
+
+.admin-people > ul { width: 100%; }
+.admin-people > ul > li { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-block: 12px; border-top: 1px solid var(--line); border-bottom: 0; }
+.admin-people > ul > li > * { flex: 1 1 15rem; min-width: 0; }
+.admin-people li p { font-size: .9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.admin-people li a { display: inline-flex; align-items: center; min-height: 32px; border-radius: 6px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.admin-search { width: 100%; max-width: 26rem; }
+
+.page-band--overlap + .admin-account { position: relative; margin-top: -40px; }
+.admin-account, .admin-account > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.admin-account h2 { font-size: 1.1875rem; letter-spacing: -.02em; }
+@media (min-width: 960px) { .admin-account { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.admin-facts { width: 100%; font-size: .9375rem; line-height: 1.5; }
+.admin-facts > div { display: flex; flex-wrap: wrap; gap: 0 16px; padding-block: 8px; border-top: 1px solid var(--line); }
+.admin-facts dt { flex: 0 0 9.5rem; color: var(--muted); }
+.admin-facts dd { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+@media (max-width: 559px) { .admin-facts dt { flex-basis: 100%; } }
+.admin-counts > div { justify-content: space-between; }
+.admin-counts :is(dt, dd) { flex: none; }
+.admin-counts dd { font-weight: 600; }
+.admin-log a { border-radius: 4px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

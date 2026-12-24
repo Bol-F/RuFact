@@ -117,9 +117,15 @@ test("pre-checkout approves only a matching stored invoice and always answers Te
 
 test("successful payment grants first and a failed message never undoes it", async () => {
   const payment = { chatId: 42, userId: 42, currency: "XTR", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "charge-1" };
-  const h = harness();
+  const h = harness(), told = [];
   await h.service.handleSuccessfulPayment(payment);
   assert.deepEqual(h.calls, ["grant", "notify"]);
+  const telling = createPlanService({ enabled: true, store: h.store, provider: h.provider, now: () => NOW, randomReference: () => ref, granted: id => { told.push(id); } });
+  await telling.handleSuccessfulPayment(payment);
+  h.store.grant = async () => ({ status: "done", entitlement: { plan: "plus", expiresAt: NOW + 5 }, locale: "en" });
+  await telling.handleSuccessfulPayment(payment);
+  assert.deepEqual(told, [42], "a payment that Telegram reports twice counts once");
+  h.store.grant = harness().store.grant;
   assert.match(h.provider.note.text, /PLUS/);
   const quiet = harness({ notifyFails: true });
   await quiet.service.handleSuccessfulPayment(payment);
@@ -164,7 +170,7 @@ function planRequest(body = { plan: "plus", locale: "en" }, headers = {}) {
 function routeDependencies(overrides = {}) {
   const calls = [];
   return {
-    calls, signedInUser: () => 42, enabled: () => true,
+    calls, hasCookie: () => true, session: async () => ({ state: "in", ticket: { id: 42 } }), enabled: () => true,
     limit: async (_request, account) => { calls.push(`counted for ${account}`); return { allowed: true, configured: true }; },
     createInvoice: async input => { calls.push(input); return { url: "https://t.me/$mock_plan" }; },
     ...overrides,
@@ -186,7 +192,11 @@ test("a plan request is counted only after its origin, sign-in, size and plan we
   const cases = [
     [403, planRequest(undefined, { origin: "https://elsewhere.example" })],
     [403, planRequest(undefined, { "sec-fetch-site": "cross-site" })],
-    [401, planRequest(), { signedInUser: () => null }],
+    [401, planRequest(), { hasCookie: () => false, session: () => assert.fail("a stranger costs a question to the database") }],
+    // The signature is good, but the sign-in was ended, asks too often, or nobody can say.
+    [401, planRequest(), { session: async () => ({ state: "out" }) }],
+    [429, planRequest(), { session: async () => ({ state: "busy" }) }],
+    [503, planRequest(), { session: async () => ({ state: "silent" }) }],
     [503, planRequest(), { enabled: () => false }],
     [413, planRequest(" ".repeat(1_001))],
     [413, planRequest(" ".repeat(1_001), { "content-length": "1" })],

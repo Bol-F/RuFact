@@ -1,3 +1,4 @@
+import { conversationKeys } from "./conversation-keys.ts";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { GeminiAssessment } from "../../../../lib/server/gemini-review-core.ts";
 import { botCopy } from "../copy/bot-copy.ts";
@@ -6,7 +7,7 @@ import { parseChatMessages, recentChatMessages, type ChatMessage, type ChatReply
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../../../../lib/arithmetic.ts";
 import { isStarsAmount } from "#src/modules/billing/domain/support.ts";
-import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat } from "./format.ts";
+import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, SITE_URL } from "./format.ts";
 import type { TelegramMessage, TelegramPaymentUpdate, TelegramPreCheckoutEvent, TelegramRefundedPaymentEvent, TelegramSuccessfulPaymentEvent } from "./updates.ts";
 
 export interface TelegramStore {
@@ -53,6 +54,8 @@ export interface TelegramDependencies {
   webUrl?: string;
   /** The website has Telegram sign-in switched on. */
   login?: boolean;
+  /** Called once for every answered text, never with the text. A repeated delivery does not count again. */
+  answered?: (kind: "chat" | "check") => void;
 }
 
 function supportContact(locale: AppLocale, contactUrl: string | null | undefined) {
@@ -94,7 +97,7 @@ function fixedReply(input: string, command: string | undefined, locale: AppLocal
   if (deps.login && isTelegramLoginRequest(input)) return telegramLoginCopy[locale].text;
   if (command === "paysupport") return supportContact(locale, deps.support?.contactUrl);
   if (command === "terms") return `${telegramSupportCopy[locale].terms}\n\n${telegramSupportCopy[locale].termsBody}\n\n${telegramSupportCopy[locale].retention}`;
-  if (command === "privacy") return `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}`;
+  if (command === "privacy") return `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}\n\n${botCopy[locale].privacyPage} ${new URL("/privacy", deps.webUrl ?? SITE_URL).href}`;
   return null;
 }
 
@@ -134,9 +137,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
     if (await deps.store.get(`${updateKey}:done`)) return "duplicate";
     ownsUserLock = await deps.store.claim(userLock, token, 90);
     if (!ownsUserLock) return "busy";
-    const languageKey = `language:${identifier}`;
-    const historyKey = `chat:${identifier}`;
-    const modeKey = `mode:${identifier}`;
+    const { language: languageKey, history: historyKey, mode: modeKey } = conversationKeys(identifier);
     // Read a bounded snapshot only after obtaining the conversation lease.
     const [savedMode, saved, cached, cachedFormat, cachedLocale] = await deps.store.getMany([
       modeKey, languageKey, `${updateKey}:reply`, `${updateKey}:format`, `${updateKey}:locale`,
@@ -234,6 +235,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
                 const result = await deps.assess(text, locale, message.postedOn);
                 reply = formatTelegramAssessment(result, locale, message.forwardedFrom);
               }
+              deps.answered?.(asChat ? "chat" : "check");
             }
           }
         }

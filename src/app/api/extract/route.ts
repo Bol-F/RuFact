@@ -5,6 +5,7 @@ import {
   rateLimitExtractRequest,
   rateLimitHeaders,
 } from "@/lib/server/rate-limit";
+import { recordOwnAction } from "#src/modules/activity/server/activity.ts";
 import { extractDocument, ExtractionError } from "#src/modules/documents/server/extract-document.ts";
 
 const MAX_MULTIPART_BYTES = MAX_DOCUMENT_BYTES + 256 * 1024;
@@ -102,7 +103,9 @@ export async function POST(request: Request) {
       );
     }
 
-    return jsonResponse(await extractDocument(file));
+    const extracted = await extractDocument(file);
+    recordOwnAction(request, "upload");
+    return jsonResponse(extracted);
   } catch (error) {
     if (error instanceof ExtractionError) {
       return jsonResponse({ error: error.message }, error.status);

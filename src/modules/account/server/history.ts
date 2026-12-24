@@ -5,7 +5,7 @@ import { createRedisHistoryStore } from "../infrastructure/history-store.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
 import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
-import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "./session.ts";
+import { sessionSecret } from "./session.ts";
 
 /** Public bot name for the Telegram Login Widget, or null when it is missing or malformed. */
 export function loginBotUsername(env: NodeJS.ProcessEnv = process.env) {
@@ -18,13 +18,13 @@ export function historyAvailable(env: NodeJS.ProcessEnv = process.env) {
     Boolean(telegramBotId(env.TELEGRAM_BOT_TOKEN?.trim() ?? "")) && Boolean(redisCredentials(env));
 }
 
-export function historyService() {
+function storedHistory() {
   const redis = sharedRedis();
   const secret = sessionSecret();
-  if (!historyAvailable() || !redis || !secret) return null;
-  return createHistoryService({ store: createRedisHistoryStore(redis, `${keyNamespace()}:history:`), secret, now: Date.now });
+  return redis && secret ? createHistoryService({ store: createRedisHistoryStore(redis, `${keyNamespace()}:history:`), secret, now: Date.now }) : null;
 }
 
-export function signedInUser(request: Request) {
-  return readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret());
-}
+export const historyService = () => historyAvailable() ? storedHistory() : null;
+
+/** Deletes the history, its switch and the avatar of an account, also while the history is switched off for the whole site. */
+export async function forgetHistory(userId: number) { await storedHistory()?.forget(userId); }

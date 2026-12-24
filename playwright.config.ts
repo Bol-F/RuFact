@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { TEST_ADMIN_ID, TEST_BOT_TOKEN, TEST_SESSION_SECRET } from "./tests/e2e/helpers/admin";
+import { ACCOUNTS_ADMIN_IDS, TEST_ADMIN_ID, TEST_BOT_TOKEN, TEST_SESSION_SECRET } from "./tests/e2e/helpers/admin";
 
 const inheritedEnvironment = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] =>
@@ -23,7 +23,10 @@ const testServiceEnvironment = {
   TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
   TELEGRAM_BOT_USERNAME: "rufact_playwright_bot",
   SESSION_SECRET: TEST_SESSION_SECRET,
-  ADMIN_TELEGRAM_IDS: String(TEST_ADMIN_ID),
+  ADMIN_TELEGRAM_IDS: [TEST_ADMIN_ID, ...Object.values(ACCOUNTS_ADMIN_IDS)].join(),
+  PRIVACY_OPERATOR: "Test Operator",
+  PRIVACY_CONTACT: "privacy@rufact.example",
+  PRIVACY_DATABASE_COUNTRY: "DE",
   TELEGRAM_WEBHOOK_SECRET: "playwright-telegram-webhook-secret-at-least-32-chars",
   ML_API_JWT_SECRET: "playwright-only-service-secret-with-at-least-32-bytes",
   RATE_LIMIT_HASH_SECRET:

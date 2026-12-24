@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Cookie } from "@playwright/test";
-import { mockAccount, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID } from "./helpers/admin";
+import { holdSignIn, mockAccount, openReady, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
 import { day } from "./helpers/holidays";
 
 // The panel says these things and nothing else on the site does.
@@ -66,7 +66,7 @@ test("the admin’s old sign-in is not enough; a fresh one through Telegram open
 
 test("the admin adds, previews, changes, switches off and deletes a holiday, and visitors see it only when it is on", async ({ page, context }) => {
   await context.addCookies(adminCookies);
-  await page.goto("/admin");
+  await openReady(page, "/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   const published = async () => ((await (await context.request.get("/holidays.json")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
   const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
@@ -161,7 +161,7 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
 
 test("a change that failed says so in view, and keeps what was typed", async ({ page, context }) => {
   await context.addCookies(adminCookies);
-  await page.goto("/admin");
+  await openReady(page, "/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   await form.getByRole("radio", { name: "Hilol va yulduzlar" }).check();
   await form.getByLabel("English").fill(NAMES.en);
@@ -195,7 +195,7 @@ test("the form does not undo a switch pressed in the list, and a slow save does 
     await late;
     await route.fulfill({ json: { holidays: stored, log: [] } });
   });
-  await page.goto("/admin");
+  await openReady(page, "/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   const item = (name: string) => list.getByRole("listitem").filter({ hasText: name });
   await form.getByRole("radio", { name: "Qor va chiroqlar" }).check();
@@ -244,7 +244,7 @@ test("the panel passes automated accessibility checks in every language and both
       localStorage.setItem("rufact.locale.v1", language);
       localStorage.setItem("rufact.preferences.v1", JSON.stringify({ version: 1, font: "original", textSize: "normal", theme: colours, topic: "general" }));
     }, [locale, theme] as const);
-    await page.goto("/admin");
+    await openReady(page, "/admin");
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -257,13 +257,33 @@ test("signing out closes the panel on the server too, even for a copy of the coo
   await context.addCookies(adminCookies);
   await mockAccount(page, TEST_ADMIN_ID, true);
   await page.goto("/account");
-  await page.getByRole("button", { name: "Chiqish" }).click();
+  await page.getByRole("button", { name: "Chiqish", exact: true }).click();
   await expect.poll(async () => (await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
   expect((await context.request.get("/admin")).status()).toBe(404);
 
-  await context.addCookies(adminCookies);
-  const answer = await context.request.post("/api/admin/holidays", {
+  const ask = async () => (await context.request.post("/api/admin/holidays", {
     headers: { origin: baseURL!, "sec-fetch-site": "same-origin" }, data: { action: "remove", id: "holiday-1" },
+  })).status();
+  await context.addCookies(adminCookies);
+  expect(await ask(), "the ordinary sign-in has ended too, so the copy is a stranger’s").toBe(404);
+  await signedInAs(context, TEST_ADMIN_ID, baseURL!);
+  expect(await ask(), "next to a new ordinary sign-in, the panel’s old cookie opens nothing").toBe(401);
+});
+
+test("signing out while the sign-in for the panel is under way does not open the panel", async ({ page, context, baseURL }) => {
+  await signedInAs(context, TEST_ADMIN_ID, baseURL!);
+  await mockAccount(page, TEST_ADMIN_ID, true);
+  await page.goto("/account");
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|`));
+  const answerSignIn = await holdSignIn(page);
+  const asked = page.waitForRequest("**/api/auth/telegram");
+  await page.goto(`/account?${telegramReturn(TEST_ADMIN_ID, "Sinovchi")}&n=one-time-code`);
+  await asked;
+  await page.getByRole("button", { name: "Chiqish", exact: true }).click();
+  await untilQuiet(page, async () => {
+    expect(await (await answerSignIn()).headerValue("set-cookie"), "the server did open the panel").toContain("rufact_admin=");
   });
-  expect(answer.status()).toBe(401);
+  await expect(page).toHaveURL(/\/account$/u);
+  expect((await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
+  expect((await context.request.get("/admin")).status()).toBe(404);
 });

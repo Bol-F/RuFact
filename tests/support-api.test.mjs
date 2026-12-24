@@ -173,7 +173,7 @@ const visitor = (address, body) => request(body, { "x-forwarded-for": address })
 /** A signed-in account asks for a plan from an address: the real handler with the real counters. */
 const buyPlan = (account, address) => handlePlanInvoiceRequest(new Request("https://rufact.example/api/plan", {
   method: "POST", headers: { host: "rufact.example", origin: "https://rufact.example", "x-forwarded-for": address }, body: '{"plan":"plus"}',
-}), { ...dependencies(), signedInUser: () => account, limit: rateLimitPlanRequest });
+}), { ...dependencies(), hasCookie: () => true, session: async () => ({ state: "in", ticket: { id: account } }), limit: rateLimitPlanRequest });
 
 test("broken requests are not counted, so they cannot use up the day's invoices", async t => {
   memoryCounters(t);
@@ -251,8 +251,8 @@ test("the support page, the plans and the bot are each wired to their own budget
   // These files need the framework, so the tests cannot load them and read them instead.
   for (const [file, limiter, ...identity] of [
     ["src/app/api/support/stars/route.ts", "rateLimitSupportRequest"],
-    ["src/app/api/plan/route.ts", "rateLimitPlanRequest", "return readSession(readCookie(request.headers.get(\"cookie\"), SESSION_COOKIE), Date.now(), sessionSecret());"],
-    ["src/modules/telegram/server/telegram.ts", "rateLimitTelegramSupport", "userKey: id => createHmac(\"sha256\", secret || \"local-telegram-development\").update(String(id)).digest(\"hex\"),",
+    ["src/app/api/plan/route.ts", "rateLimitPlanRequest", "session: request => currentSession(request.headers.get(\"cookie\"), \"invoice\"),"],
+    ["src/modules/telegram/server/telegram.ts", "rateLimitTelegramSupport", "userKey: botUserKey,",
       "if (process.env.NODE_ENV === \"production\" && (!secret || secret.length < 32)) throw"],
   ]) {
     const source = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
@@ -261,6 +261,8 @@ test("the support page, the plans and the bot are each wired to their own budget
     assert.deepEqual([...new Set(named)], [limiter], `${file} names no other invoice budget`);
     for (const line of identity) assert.ok(source.includes(line), `${file} no longer has: ${line}`);
   }
+  const key = "botUserKey = (id: number) => createHmac(\"sha256\", process.env.RATE_LIMIT_HASH_SECRET?.trim() || \"local-telegram-development\").update(String(id)).digest(\"hex\");";
+  assert.ok((await readFile(new URL("../src/modules/telegram/server/bot-account.ts", import.meta.url), "utf8")).includes(key), "the bot counts by a keyed hash of the ID");
 });
 
 const invoiceWays = {
@@ -336,7 +338,7 @@ test("in production every way has a counter of its own in Redis, and a broken or
   assert.deepEqual(used("support-account"), [2, 2, 2, 2], "one for each of the two buyers and the two payers, none for the support page");
   const today = new Date().toISOString().slice(0, 10);
   assert.deepEqual([...days].map(([key, count]) => [key.split(":").slice(0, 3).join(":"), key.endsWith(`:${today}`), count]),
-    ["site", "site", "plans", "plans"].map(way => [`invoice-test:day:invoice-${way}`, true, 2]), "one day for each address and way, and none in the bot");
+    ["site", "site"].map(way => [`invoice-test:day:invoice-${way}`, true, 2]), "one day for each address of the support page; accounts and the bot count theirs elsewhere");
   assert.ok([...perDay.keys(), ...sliding.keys(), ...days.keys()].every(key => !/198\.51|192\.0|7000000/u.test(key)), "addresses and account ids are stored as keyed hashes only");
   const hashed = value => createHmac("sha256", settings.RATE_LIMIT_HASH_SECRET).update(value).digest("hex");
   for (const [counters, start] of [[sliding, `support:support:${hashed("192.0.2.1")}:`], [perDay, `support-account:support-account:plans:${hashed("telegram:7000000001")}:`],

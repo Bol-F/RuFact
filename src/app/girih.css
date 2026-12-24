@@ -271,6 +271,8 @@ html:has(.mascot) .site-footer { padding-bottom: 72px; }
 .account-panel li { padding-block: 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .account-panel time { font-size: .8125rem; color: var(--muted); }
 .account-action { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; padding-inline: 8px; border-radius: 8px; font-weight: 600; color: var(--brand); }
+/* Its text stands in line with the paragraphs above. */
+.account-panel > .account-action { margin-left: -8px; }
 .account-primary { min-height: 44px; padding-inline: 20px; border-radius: 999px; font-weight: 600; background: var(--primary); color: var(--primary-ink); }
 .account-error { font-weight: 600; }
 

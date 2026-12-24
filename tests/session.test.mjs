@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
 import {
-  issueSession, readSession, readCookie, sessionCookieHeader, verifyTelegramLogin, LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS,
+  issueSession, newSession, readSession, readCookie, readTicket, sessionCookieHeader, sessionNeedsRenewal, telegramSession,
+  verifyTelegramLogin, withoutSession,
 } from "#src/modules/account/server/session.ts";
+import { isFreshSession, LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS } from "#src/modules/account/domain/session-ticket.ts";
 import { handleTelegramSignIn } from "#src/modules/account/server/sign-in-http.ts";
 import { rateLimitTelegramRequest } from "../lib/server/rate-limit.ts";
 
@@ -17,20 +19,83 @@ function signedLogin(fields, token = botToken) {
   return { ...fields, hash: createHmac("sha256", key).update(check).digest("hex") };
 }
 
+const loginOf = (id, secondsAgo = 10) => signedLogin({ id, first_name: "A", auth_date: Math.floor(NOW / 1000) - secondsAgo });
+
 test("session round-trips and rejects tampering, expiry and wrong secret", () => {
-  const token = issueSession(777, NOW, secret);
+  const ticket = newSession(777, NOW);
+  const token = issueSession(ticket, NOW, secret);
   assert.equal(readSession(token, NOW + 1000, secret), 777);
-  const [v, id, exp, mac] = token.split(".");
-  assert.equal(readSession([v, "778", exp, mac].join("."), NOW, secret), null);
-  assert.equal(readSession([v, id, String(Number(exp) + 99999), mac].join("."), NOW, secret), null);
+  assert.deepEqual(readTicket(token, NOW + 1000, secret), ticket);
+  const parts = token.split(".");
+  assert.equal(parts.length, 6);
+  const forged = [[1, "778"], [2, String(Number(parts[2]) + 99999)], [3, String(Number(parts[3]) + 99999)], [4, newSession(777, NOW).number]];
+  for (const [index, value] of forged) assert.equal(readTicket(parts.with(index, value).join("."), NOW, secret), null, `part ${index}`);
   assert.equal(readSession(token, NOW + (SESSION_MAX_AGE_SECONDS + 1) * 1000, secret), null);
   assert.equal(readSession(token, NOW, "t".repeat(40)), null);
   assert.equal(readSession(token, NOW, null), null);
   assert.equal(readSession("garbage", NOW, secret), null);
   assert.equal(readSession(undefined, NOW, secret), null);
   assert.equal(readSession(token + "x", NOW, secret), null);
-  assert.throws(() => issueSession(0, NOW, secret));
-  assert.throws(() => issueSession(1.5, NOW, secret));
+  for (const wrong of [{ id: 0 }, { id: 1.5 }, { number: "short" }, { number: "a.b".padEnd(22, "x") }, { started: NaN }]) {
+    assert.throws(() => issueSession({ ...ticket, ...wrong }, NOW, secret));
+  }
+});
+
+/** A cookie as the site wrote it before sign-ins had numbers. */
+function oldCookie(id, writtenAt) {
+  const body = `v1.${id}.${Math.floor(writtenAt / 1000) + SESSION_MAX_AGE_SECONDS}`;
+  return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+}
+
+test("a cookie from before the numbers still signs in, and the exchange stays the same sign-in", () => {
+  const token = oldCookie(777, NOW);
+  const ticket = readTicket(token, NOW, secret);
+  assert.equal(readSession(token, NOW, secret), 777);
+  assert.equal(isFreshSession(ticket, NOW), false, "it never counts as just confirmed, however new it is");
+  assert.ok(ticket.started < NOW && ticket.started > NOW - 2 * LOGIN_MAX_AGE_SECONDS * 1000);
+  assert.deepEqual(readTicket(token, NOW + 5_000, secret), ticket);
+  assert.equal(readTicket(token.replace(".777.", ".778."), NOW, secret), null);
+  assert.ok(sessionNeedsRenewal(token, NOW), "it is exchanged at the first visit");
+  const exchanged = issueSession(ticket, NOW + 86_400_000, secret);
+  assert.deepEqual(readTicket(exchanged, NOW + 86_400_000, secret), ticket, "ending the number ends the old copy as well");
+  assert.equal(sessionNeedsRenewal(exchanged, NOW + 86_400_000), false);
+  assert.ok(sessionNeedsRenewal(exchanged, NOW + 3 * 86_400_000));
+  // The two forms cannot be turned into each other.
+  assert.equal(readTicket(exchanged.replace("v2.", "v1."), NOW, secret), null);
+  assert.equal(readTicket(token.replace("v1.", "v2."), NOW, secret), null);
+});
+
+test("the same signed data from Telegram is always the same sign-in, and it stays fresh for ten minutes", () => {
+  const login = loginOf(42), again = loginOf(42, 9);
+  const ticket = telegramSession(42, login, secret);
+  assert.deepEqual(telegramSession(42, login, secret), ticket);
+  assert.notEqual(telegramSession(42, again, secret).number, ticket.number);
+  assert.ok(!login.hash.includes(ticket.number), "the number does not repeat the signature");
+  assert.equal(isFreshSession(ticket, NOW), true);
+  assert.equal(isFreshSession(ticket, NOW + LOGIN_MAX_AGE_SECONDS * 1000), false);
+  const renewed = readTicket(issueSession(ticket, NOW + 3_600_000, secret), NOW + 3_600_000, secret);
+  assert.equal(isFreshSession(renewed, NOW + 3_600_000), false, "renewing the cookie does not make it fresh");
+});
+
+test("a request can go on without its sign-in, even after its body was read", async () => {
+  const request = new Request("https://rufact.example/api/analyze", {
+    method: "POST", body: "{}", headers: { cookie: "a=1; rufact_session=tok; rufact_sessions=2", "x-forwarded-for": "203.0.113.7" },
+  });
+  await request.text();
+  const visitor = withoutSession(request);
+  assert.equal(visitor.headers.get("cookie"), "a=1; rufact_sessions=2");
+  assert.equal(visitor.headers.get("x-forwarded-for"), "203.0.113.7");
+  assert.equal(withoutSession(new Request("https://rufact.example/", { headers: { cookie: "rufact_session=tok" } })).headers.get("cookie"), null);
+
+  const unread = withoutSession(new Request("https://rufact.example/api/v2/check", { method: "POST", body: "words", headers: { cookie: "rufact_session=tok" } }));
+  assert.deepEqual([unread.method, unread.headers.get("cookie"), await unread.text()], ["POST", null, "words"], "a body that nobody has read stays");
+
+  // Next.js hands some routes the request in such a wrapping, and that cannot be copied.
+  const wrapped = new Proxy(new Request("https://rufact.example/api/v2/check", { method: "POST", body: "words", headers: { cookie: "a=1; rufact_session=tok" } }), {
+    get(target, name) { const value = Reflect.get(target, name, target); return typeof value === "function" ? value.bind(target) : value; },
+  });
+  const copy = withoutSession(wrapped);
+  assert.deepEqual([copy.method, copy.headers.get("cookie"), await copy.text()], ["POST", "a=1", "words"]);
 });
 
 test("cookie parsing and flags", () => {
@@ -64,14 +129,13 @@ test("Telegram login is accepted only when signed by this bot and fresh", () => 
 
 // ---------- The sign-in route ----------
 const SITE = "https://rufact.example";
-const loginOf = (id, secondsAgo = 10) => signedLogin({ id, first_name: "A", auth_date: Math.floor(NOW / 1000) - secondsAgo });
 const always = async () => ({ allowed: true, configured: true });
 function signIn(body, { headers = {}, ...deps } = {}) {
   const request = new Request(`${SITE}/api/auth/telegram`, {
     method: "POST", headers: { host: "rufact.example", origin: SITE, "sec-fetch-site": "same-origin", ...headers }, duplex: "half",
     body: typeof body === "string" || body instanceof ReadableStream ? body : JSON.stringify(body),
   });
-  return handleTelegramSignIn(request, { botToken, secret, limit: always, adminCookie: async () => null, now: () => NOW, secure: true, ...deps });
+  return handleTelegramSignIn(request, { botToken, secret, today: async () => true, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, signedIn: () => {}, now: () => NOW, secure: true, ...deps });
 }
 
 test("a correct sign-in sets the session cookie, and the admin's second one only when there is one", async () => {
@@ -89,6 +153,49 @@ test("a correct sign-in sets the session cookie, and the admin's second one only
   const admin = await signIn(login, { adminCookie: async (...question) => { asked.push(question); return "rufact_admin=a1"; } });
   assert.deepEqual(asked, [[42, login.hash]]);
   assert.deepEqual(admin.headers.getSetCookie().map(value => value.split("=")[0]), ["rufact_session", "rufact_admin"]);
+});
+
+test("a sign-in that was ended cannot be repeated with the same data, and a new one replaces the browser's old one", async () => {
+  const login = loginOf(42);
+  const ticket = telegramSession(42, login, secret);
+  const asked = [];
+  const refused = await signIn(login, { isEnded: async found => { asked.push(found); return true; }, adminCookie: () => assert.fail("asked for an ended sign-in") });
+  assert.deepEqual([refused.status, refused.headers.getSetCookie(), asked], [401, [], [ticket]]);
+  const silent = await signIn(login, { isEnded: async () => { throw new Error("silent"); } });
+  assert.deepEqual([silent.status, silent.headers.getSetCookie()], [503, []]);
+
+  const replaced = [];
+  const before = newSession(43, NOW - 1_000);
+  const withCookie = (value, deps) => signIn(login, { headers: { cookie: `rufact_session=${value}` }, replaced: async old => { replaced.push(old); }, ...deps });
+  assert.equal((await withCookie(issueSession(before, NOW, secret))).status, 200);
+  assert.deepEqual(replaced, [before], "whoever it belonged to");
+  await withCookie(issueSession(ticket, NOW, secret));
+  await withCookie("made-up");
+  assert.equal(replaced.length, 1, "sending the same data twice does not end the sign-in it has just made");
+  assert.equal((await withCookie(issueSession(before, NOW, secret), { replaced: async () => { throw new Error("silent"); } })).status, 200);
+});
+
+test("a sign-in that counts is told with the name that Telegram signed, and a refused one is not", async () => {
+  const told = [];
+  const signedIn = (ticket, person) => { told.push([ticket, person]); };
+  const login = signedLogin({ id: 42, first_name: "Dil\u202Enoza  K", username: "dilnoza", last_name: "Surname", photo_url: "https://t.me/i/x.jpg", auth_date: Math.floor(NOW / 1000) });
+  assert.equal((await signIn(login, { signedIn })).status, 200);
+  assert.deepEqual(told, [[telegramSession(42, login, secret), { id: 42, name: "Dil noza K", username: "dilnoza" }]], "nothing but the ID, the first name and the @username");
+  const bare = signedLogin({ id: 42, auth_date: Math.floor(NOW / 1000) });
+  await signIn(bare, { signedIn });
+  assert.deepEqual(told[1][1], { id: 42 });
+  await signIn({ ...login, id: 43 }, { signedIn });
+  await signIn(login, { signedIn, isEnded: async () => true });
+  await signIn(login, { signedIn, limit: async () => ({ allowed: false, configured: true }) });
+  assert.equal(told.length, 2);
+});
+
+test("a mark for recording visits stays with the person who agreed, not with the browser", async () => {
+  const cookies = async (...before) => (await signIn(loginOf(42), { headers: { cookie: before.join("; ") } })).headers.getSetCookie().map(value => value.split(";")[0]);
+  const as = id => `rufact_session=${issueSession(newSession(id, NOW), NOW, secret)}`;
+  assert.equal((await cookies(as(42), "rufact_visits=1")).length, 1, "confirming again keeps it");
+  for (const before of [[as(43), "rufact_visits=1"], ["rufact_visits=1"], ["rufact_session=made-up", "rufact_visits=1"]]) assert.deepEqual((await cookies(...before)).slice(1), ["rufact_visits="]);
+  assert.equal((await cookies(as(43))).length, 1);
 });
 
 test("a refused sign-in sets no cookie and never asks about the admin", async () => {
@@ -109,6 +216,8 @@ test("a refused sign-in sets no cookie and never asks about the admin", async ()
     [401, signIn(loginOf(42, LOGIN_MAX_AGE_SECONDS + 5))],
     [503, signIn(loginOf(42), { limit: async () => ({ allowed: false, configured: false }) })],
     [429, signIn(loginOf(42), { limit: async () => ({ allowed: false, configured: true }) })],
+    [429, signIn(loginOf(42), { today: async () => false, limit: () => assert.fail("asked although the day is used up") })],
+    [503, signIn(loginOf(42), { today: async () => { throw new Error("silent"); } })],
   ];
   for (const [index, [status, pending]] of answers.entries()) {
     const answer = await pending;
@@ -140,14 +249,19 @@ test("nobody can use up the sign-ins of others", async t => {
 });
 
 test("sign-in completes by itself only with this browser's own code, once and in time", async () => {
-  const { markSignInStarted, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
+  const { markSignInStarted, signInPurpose, takeSignInStarted, SIGN_IN_WINDOW_MS } = await import("#src/modules/account/client/sign-in-start.ts");
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   assert.equal(takeSignInStarted(storage, "mine", 1_000), false);
   markSignInStarted(storage, "mine", 1_000);
   assert.equal(takeSignInStarted(storage, null, 2_000), false);
   assert.equal(takeSignInStarted(storage, "somebody-else", 2_000), false);
+  assert.equal(signInPurpose(storage), "");
   assert.equal(takeSignInStarted(storage, "mine", 2_000), true);
+  markSignInStarted(storage, "again", 2_000, "confirm");
+  assert.equal(signInPurpose(storage), "confirm");
+  assert.equal(takeSignInStarted(storage, "again", 2_000), true);
+  assert.equal(signInPurpose(storage), "");
   assert.equal(takeSignInStarted(storage, "mine", 2_000), false);
   markSignInStarted(storage, "mine", 1_000);
   assert.equal(takeSignInStarted(storage, "mine", 1_001 + SIGN_IN_WINDOW_MS), false);

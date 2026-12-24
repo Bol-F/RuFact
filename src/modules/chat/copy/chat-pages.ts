@@ -9,6 +9,6 @@ export function chatPageLabel(page: ChatPage, locale: AppLocale): string {
   const copy = getTranslations(locale);
   return {
     check: copy.footer.check, how: copy.navigation.model, faq: copy.navigation.faq, plans: plansCopy[locale].nav,
-    support: copy.support.nav, settings: profileCopy[locale].nav, account: accountCopy[locale].link, api: "API",
+    support: copy.support.nav, settings: profileCopy[locale].nav, account: accountCopy[locale].link, api: "API", privacy: copy.footer.privacy,
   }[page];
 }

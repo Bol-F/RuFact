@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseChatMessages } from "#src/modules/chat/domain/chat.ts";
 import { isAppLocale } from "@/lib/i18n";
+import { recordOwnAction } from "#src/modules/activity/server/activity.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { rateLimitAnalysisRequest, rateLimitChatRequest, rateLimitHeaders } from "@/lib/server/rate-limit";
 import { isGeminiConfigured } from "@/lib/server/gemini-review";
@@ -43,11 +44,15 @@ export async function POST(request: Request) {
   const messages = parseChatMessages(payload.messages);
   if (!messages || !isAppLocale(payload.locale)) return json({ error: "Invalid conversation or language" }, 400);
   const local = localChatReply(messages, payload.locale);
-  if (local) return json(local);
+  if (local) {
+    recordOwnAction(request, "chat");
+    return json(local);
+  }
   if (!isGeminiConfigured()) return json({ status: "unavailable", reason: "not-configured" }, 503);
   const budget = await rateLimitChatRequest(request);
   if (!budget.configured) return json({ error: "Protection unavailable" }, 503);
   if (!budget.allowed) return json({ status: "unavailable", reason: "limited" }, 429, { "Retry-After": String(Math.max(1, Math.ceil((budget.reset - Date.now()) / 1000))) });
   const reply = await getAiChatReply(messages, payload.locale, request.signal);
+  recordOwnAction(request, "chat");
   return json(reply, reply.status === "complete" ? 200 : 503);
 }

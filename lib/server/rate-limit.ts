@@ -33,7 +33,7 @@ const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
  * of those asks the database. What a request costs, and how much a busy shared address needs: docs/SECURITY.md.
  */
 const REQUESTS_PER_DAY = {
-  analyze: 200, extract: 150, "verify-result": 200, "invoice-site": 20, "invoice-plans": 20, "refused-payment": 20, "sign-in": 20,
+  analyze: 200, extract: 150, "verify-result": 200, "invoice-site": 20, "refused-payment": 20,
 } as const;
 type DailyScope = keyof typeof REQUESTS_PER_DAY;
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
@@ -424,9 +424,6 @@ export function rateLimitTelegramRequest(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "telegram", identifier);
 }
 
-/** One sign-in on the website. Telegram has signed who it is, and the account is named by a keyed hash. */
-export const rateLimitSignIn = async (account: string) => await refusedToday("sign-in", account) ?? rateLimitTelegramRequest(account);
-
 function rateLimitTelegramSearch(identifier: string) {
   return rateLimitRequest(new Request("https://telegram.invalid"), "internet", `telegram:${identifier}`);
 }
@@ -440,17 +437,17 @@ export async function rateLimitTelegramInternet(identifier: string) {
 /**
  * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
  * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot. Where the
- * Telegram account is known, it gets only a part of that day. On the website an address or account has a day of its own
- * as well, which only spares the database; in the bot the day of its messages does that. Counting stops at the first
- * refusal, so a refused request takes nothing from the counters after it. A request that passed stays counted, even if
- * no invoice comes of it.
+ * Telegram account is known, it gets only a part of that day. Besides, every visitor has a day of their own, which only
+ * spares the database: the support page counts it here, an account that buys a plan does in account-limits.ts, and the bot
+ * with its messages. Counting stops at the first refusal, so a refused request takes nothing from the counters after it. A
+ * request that passed stays counted, even if no invoice comes of it.
  */
 async function rateLimitInvoice(
   way: "site" | "plans" | "bot",
   request: Request,
   { client, account }: { client?: string; account?: string | null } = {},
 ) {
-  const refused = way === "bot" ? null : await refusedToday(`invoice-${way}`, identifierOfDay(request));
+  const refused = way === "site" ? await refusedToday("invoice-site", identifierOfDay(request)) : null;
   if (refused) return refused;
   const perClient = await rateLimitRequest(request, "support", client);
   if (!perClient.configured || !perClient.allowed) return perClient;

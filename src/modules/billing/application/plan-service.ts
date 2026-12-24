@@ -4,8 +4,6 @@ import { isTelegramUserId } from "#src/shared/telegram-identity.ts";
 
 export const PLAN_PAYLOAD_PREFIX = "rufact_plan_v1:";
 export const PLAN_PENDING_USABLE_MS = 15 * 60 * 1000;
-export const PLAN_PENDING_RETENTION_SECONDS = 24 * 60 * 60;
-export const PLAN_RECEIPT_RETENTION_SECONDS = 400 * 24 * 60 * 60;
 
 export type PlanErrorCode = "disabled" | "invalid-input" | "unavailable" | "invalid-payment" | "not-allowed";
 export class PlanError extends Error {
@@ -48,6 +46,8 @@ export interface PlanStore {
   refund(input: { chargeId: string; userId: number; now: number }): Promise<RefundResult>;
   /** Raw record; callers must pass it through activeEntitlement. */
   entitlement(userId: number): Promise<unknown>;
+  /** The same for several people in one question, in their order. */
+  entitlements(userIds: number[]): Promise<unknown[]>;
 }
 
 export interface PlanProvider {
@@ -100,6 +100,8 @@ interface PlanDependencies {
   provider: PlanProvider;
   now: () => number;
   randomReference: () => string;
+  /** Called once for every payment that gave somebody a plan. */
+  granted?: (userId: number) => void;
 }
 
 export function createPlanService(deps: PlanDependencies) {
@@ -168,6 +170,7 @@ export function createPlanService(deps: PlanDependencies) {
       if (result.status === "granted") {
         // The right is already stored; a failed message must not undo or retry the grant.
         try {
+          deps.granted?.(event.userId);
           await deps.provider.notify(event.chatId, planPaymentCopy[result.locale].activated(result.entitlement.plan, formatDate(result.entitlement.expiresAt)));
         } catch { /* ignored on purpose */ }
       }
@@ -191,6 +194,13 @@ export function createPlanService(deps: PlanDependencies) {
       if (!deps.store || !isTelegramUserId(telegramUserId)) return null;
       try { return activeEntitlement(await deps.store.entitlement(telegramUserId), deps.now()); }
       catch { return null; }
+    },
+
+    /** For the admin panel. Throws when the database is silent, because "no plan" would be untrue then. */
+    async entitlementsOf(telegramUserIds: number[]): Promise<(Entitlement | null)[]> {
+      if (!deps.store || !telegramUserIds.length) return telegramUserIds.map(() => null);
+      const found = await deps.store.entitlements(telegramUserIds);
+      return telegramUserIds.map((_, index) => activeEntitlement(found[index], deps.now()));
     },
   };
 }

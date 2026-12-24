@@ -1,0 +1,36 @@
+/* What is known about an account: on the person's own page and in the panel. */
+.account-panel h2:focus { outline: none; }
+.account-panel h3 { margin-top: 8px; font-size: 1rem; font-weight: 600; }
+.record-message:empty { position: absolute; }
+.account-page .record-message { font-weight: 600; color: var(--supported); }
+.account-page .record-message[data-failed], .record-danger { color: var(--contradicted); }
+.account-page .record-main { font-weight: 600; color: var(--ink); }
+
+/* Both answers weigh the same: nobody is nudged towards agreeing. */
+.record-answers { display: flex; flex-wrap: wrap; gap: 10px; }
+.record-answers button { min-height: 44px; padding-inline: 20px; border: 1px solid var(--field); border-radius: 999px; font-weight: 600; color: var(--ink); }
+.record-answers button:hover { border-color: var(--ink); }
+.record-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.record-confirm { display: grid; gap: 10px; justify-items: start; width: 100%; padding: 14px 16px; border: 1px solid var(--field); border-radius: 10px; }
+.record-confirm h3 { margin-top: 0; }
+
+.record-browsers, .record-list { width: 100%; }
+.record-browsers li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; border-top: 1px solid var(--line); border-bottom: 0; }
+.record-browsers p, .record-list p { font-size: .9375rem; line-height: 1.5; }
+/* Where there is no room beside the text, the button stands under it and lines up with it. */
+.record-browsers .account-action { margin-left: -8px; }
+.record-own { margin-left: 10px; font-size: .8125rem; font-weight: 600; color: var(--supported); }
+
+.record-details { width: 100%; border-top: 1px solid var(--line); }
+.record-details summary { display: flex; align-items: center; gap: 10px; min-height: 48px; border-radius: 8px; font-weight: 600; cursor: pointer; list-style: none; }
+.record-details summary::-webkit-details-marker { display: none; }
+.record-details summary::before { content: ""; width: 7px; height: 7px; flex: none; margin: 0 4px; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: -45deg; transition: rotate .18s; }
+.record-details[open] summary::before { rotate: 45deg; }
+.record-details summary span { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.record-list li { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.record-list li:last-child { border-bottom: 0; }
+.record-list li > :last-child { flex: 1 1 16rem; min-width: 0; }
+.record-list time { min-width: 9.5rem; padding-top: 2px; font-variant-numeric: tabular-nums; }
+@media (max-width: 559px) {
+  .record-list time { flex-basis: 100%; }
+}

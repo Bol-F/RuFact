@@ -4,8 +4,9 @@ import { STARS_AMOUNTS, STARS_MIN_AMOUNT, STARS_MAX_AMOUNT, isStarsAmount } from
 import {
   createSupportService, safeSupportContactUrl, supportAvailabilityFromEnvironment,
   supportReference, supportPaymentCopy, SUPPORT_PAYLOAD_PREFIX, SUPPORT_PENDING_USABLE_MS,
-  SUPPORT_PENDING_RETENTION_SECONDS, SUPPORT_RECEIPT_RETENTION_SECONDS, SUPPORT_THANKS_LEASE_MS,
+  SUPPORT_PENDING_RETENTION_SECONDS, SUPPORT_THANKS_LEASE_MS,
 } from "#src/modules/billing/application/support-service.ts";
+import { SUPPORT_RECEIPT_RETENTION_SECONDS } from "#src/modules/billing/domain/retention.ts";
 import { createTelegramSupportProvider } from "#src/modules/billing/infrastructure/telegram-payments.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
 import {

@@ -1,49 +1,68 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { LOGIN_MAX_AGE_SECONDS, SESSION_MAX_AGE_SECONDS, type SessionTicket } from "../domain/session-ticket.ts";
 
 /**
- * Signed session for a Telegram user. The cookie carries only the numeric Telegram id and an expiry,
- * both covered by an HMAC under SESSION_SECRET. It is never a plan: the plan is looked up server-side.
+ * Signed session for a Telegram user. The cookie carries only the numeric Telegram id, an expiry, and the time and number
+ * of this sign-in, all covered by an HMAC under SESSION_SECRET. It is never a plan: the plan is looked up server-side.
+ *
+ * The signature alone does not say that the person is still signed in, because a sign-in can be ended from elsewhere.
+ * Ask `currentSession` in `current-session.ts` for that.
  */
 export const SESSION_COOKIE = "rufact_session";
-/** As long as browsers allow a cookie to live. Each visit to the account page starts the count again. */
-export const SESSION_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
-/** The data is used the moment the bot's button is pressed, so it is accepted only briefly. */
-export const LOGIN_MAX_AGE_SECONDS = 10 * 60;
-
-const VERSION = "v1";
 
 export function sessionSecret(env: Record<string, string | undefined> = process.env): string | null {
   const value = env.SESSION_SECRET?.trim();
   return value && value.length >= 32 ? value : null;
 }
 
+const isUserId = (value: number) => Number.isSafeInteger(value) && value > 0 && value < 2 ** 52;
+
 function mac(secret: string, body: string) {
   return createHmac("sha256", secret).update(body, "utf8").digest("base64url");
 }
 
-export function issueSession(userId: number, now: number, secret: string): string {
-  if (!Number.isSafeInteger(userId) || userId <= 0 || userId >= 2 ** 52) throw new Error("Invalid user id");
-  const body = `${VERSION}.${userId}.${Math.floor(now / 1000) + SESSION_MAX_AGE_SECONDS}`;
+const NUMBER_CHARS = 22;
+export const isSessionNumber = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{22}$/u.test(value);
+
+/** The same signed data from Telegram always gives the same number, so it cannot bring an ended sign-in back. */
+export function telegramSession(userId: number, login: { hash: string; auth_date: unknown }, secret: string): SessionTicket {
+  return { id: userId, started: Number(login.auth_date) * 1000, number: mac(secret, `sign-in:${login.hash}`).slice(0, NUMBER_CHARS) };
+}
+
+export const newSession = (userId: number, now: number): SessionTicket => ({ id: userId, started: now, number: randomBytes(16).toString("base64url") });
+
+export function issueSession({ id, started, number }: SessionTicket, now: number, secret: string): string {
+  if (!isUserId(id) || !isSessionNumber(number) || !(started > 0)) throw new Error("Invalid session");
+  const body = `v2.${id}.${Math.floor(now / 1000) + SESSION_MAX_AGE_SECONDS}.${Math.floor(started / 1000)}.${number}`;
   return `${body}.${mac(secret, body)}`;
 }
 
-/** Returns the Telegram id of a valid, unexpired session, or null. */
-export function readSession(token: unknown, now: number, secret: string | null): number | null {
+/** What a valid, unexpired cookie says, or null. Cookies from before sign-ins had numbers get one that follows from the cookie. */
+export function readTicket(token: unknown, now: number, secret: string | null): SessionTicket | null {
   if (!secret || typeof token !== "string" || token.length > 200) return null;
   const parts = token.split(".");
-  if (parts.length !== 4 || parts[0] !== VERSION || !/^\d{1,16}$/u.test(parts[1]) || !/^\d{1,12}$/u.test(parts[2])) return null;
-  const body = parts.slice(0, 3).join(".");
-  const expected = Buffer.from(mac(secret, body));
-  const given = Buffer.from(parts[3]);
+  const [version, id, expiry, started, number] = parts;
+  const old = version === "v1" && parts.length === 4;
+  if (!old && !(version === "v2" && parts.length === 6 && /^\d{1,12}$/u.test(started) && isSessionNumber(number))) return null;
+  if (!/^\d{1,16}$/u.test(id) || !/^\d{1,12}$/u.test(expiry)) return null;
+  const expected = Buffer.from(mac(secret, parts.slice(0, -1).join(".")));
+  const given = Buffer.from(parts.at(-1)!);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  const userId = Number(parts[1]);
-  if (!Number.isSafeInteger(userId) || userId <= 0 || userId >= 2 ** 52 || Number(parts[2]) * 1000 <= now) return null;
-  return userId;
+  if (!isUserId(Number(id)) || Number(expiry) * 1000 <= now) return null;
+  // An old cookie does not say when Telegram confirmed, only when it was written, so it must never count as just confirmed.
+  return old
+    ? { id: Number(id), started: (Number(expiry) - SESSION_MAX_AGE_SECONDS - LOGIN_MAX_AGE_SECONDS - 1) * 1000, number: createHash("sha256").update(token, "utf8").digest("base64url").slice(0, NUMBER_CHARS) }
+    : { id: Number(id), started: Number(started) * 1000, number };
 }
 
-/** True for a session issued more than a day ago. Call only with a token that readSession accepted. */
+/** Returns the Telegram id of a valid, unexpired session, or null. It does not know whether the sign-in was ended. */
+export function readSession(token: unknown, now: number, secret: string | null): number | null {
+  return readTicket(token, now, secret)?.id ?? null;
+}
+
+/** True for a cookie written more than a day ago or in the old form. Call only with a token that readTicket accepted. */
 export function sessionNeedsRenewal(token: string, now: number) {
-  return Number(token.split(".")[2]) * 1000 - now < (SESSION_MAX_AGE_SECONDS - 24 * 60 * 60) * 1000;
+  return token.startsWith("v1.") || Number(token.split(".")[2]) * 1000 - now < (SESSION_MAX_AGE_SECONDS - 24 * 60 * 60) * 1000;
 }
 
 export function readCookie(header: string | null, name: string): string | null {
@@ -53,6 +72,20 @@ export function readCookie(header: string | null, name: string): string | null {
     if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
   }
   return null;
+}
+
+/**
+ * The same visitor without the sign-in, and without the body when it has been read by then. For code that looks only at
+ * the signature of the cookie and would take somebody whose sign-in was ended for signed in. It is put together from its
+ * parts, because Next.js may hand a route a wrapped request, which cannot be copied.
+ */
+export function withoutSession(request: Request): Request {
+  const headers = new Headers(request.headers);
+  const others = (headers.get("cookie") ?? "").split(";").filter(part => part.split("=", 1)[0].trim() !== SESSION_COOKIE).join(";").trim();
+  if (others) headers.set("cookie", others); else headers.delete("cookie");
+  if (request.bodyUsed) return new Request(request.url, { headers });
+  const { method, body, signal } = request;
+  return new Request(request.url, { method, headers, body, signal, duplex: "half" } as RequestInit);
 }
 
 export function sessionCookieHeader(token: string, secure = true): string {
@@ -89,7 +122,7 @@ export function verifyTelegramLogin(data: unknown, botToken: string, now: number
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   const id = Number(rest.id);
   const authDate = Number(rest.auth_date);
-  if (!Number.isSafeInteger(id) || id <= 0 || id >= 2 ** 52) return null;
+  if (!isUserId(id)) return null;
   if (!Number.isSafeInteger(authDate) || authDate > Math.floor(now / 1000) + 60 || Math.floor(now / 1000) - authDate > LOGIN_MAX_AGE_SECONDS) return null;
   return id;
 }

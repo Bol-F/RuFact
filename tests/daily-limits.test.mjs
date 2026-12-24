@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
-import { issueSession, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
+import { issueSession, newSession, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { PLAN_PAYLOAD_PREFIX } from "#src/modules/billing/application/plan-service.ts";
 import { SUPPORT_PAYLOAD_PREFIX, supportPaymentCopy } from "#src/modules/billing/application/support-service.ts";
 import { PLANS } from "#src/modules/billing/domain/plans.ts";
@@ -86,7 +86,7 @@ function start(t) {
       return POST(new Request(`https://site.example/api/${path}`, { method: "POST", body: body instanceof FormData ? body : JSON.stringify(body), headers: {
         origin: "https://site.example", host: "site.example", "sec-fetch-site": "same-origin", "x-vercel-forwarded-for": address,
         ...(body instanceof FormData ? {} : { "content-type": "application/json" }),
-        ...(account ? { cookie: `${SESSION_COOKIE}=${issueSession(account, Date.now(), sessionKey)}` } : {}), ...headers,
+        ...(account ? { cookie: `${SESSION_COOKIE}=${issueSession(newSession(account, Date.now()), Date.now(), sessionKey)}` } : {}), ...headers,
       } }));
     },
   };
@@ -380,7 +380,7 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   const person = newPerson();
   let answers;
   assert.ok(await cost(async () => { answers = await statuses(times(600, () => post("auth/telegram", address, { body: login(person) }))); }) <= 20 * 5);
-  assert.deepEqual(answers, { 200: 10, 429: 590 });
+  assert.deepEqual(answers, { 200: 5, 429: 595 });
   assert.equal(await cost(async () => assert.equal((await post("auth/telegram", address, { body: login(person) })).status, 429)), 0);
   assert.equal((await post("auth/telegram", address, { body: login(newPerson()) })).status, 200, "somebody else can still sign in there");
 });

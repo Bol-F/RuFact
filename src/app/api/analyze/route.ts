@@ -12,6 +12,9 @@ import { isAppLocale, type AppLocale } from "@/lib/i18n";
 import { resolveAnalysis } from "@/lib/server/analysis-routing";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { isSearchTopic, type SearchTopic } from "@/lib/search-topics";
+import { currentSession } from "#src/modules/account/server/current-session.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
+import { withoutSession } from "#src/modules/account/server/session.ts";
 
 const MAX_TEXT_LENGTH = 5_000;
 const MAX_BODY_BYTES = 24_000;
@@ -248,6 +251,10 @@ export async function POST(request: Request) {
     );
   }
 
+  // The check itself reads only the cookie's signature. When the sign-in was ended, or nobody can tell, the free limits apply.
+  const session = await currentSession(request.headers.get("cookie"));
+  const visitor = session.state === "in" ? request : withoutSession(request);
+  if (session.state === "in") recordAction(session.ticket.id, "check");
   const mlEndpoint = process.env.ML_API_URL?.trim();
 
   return jsonResponse(await resolveAnalysis({
@@ -257,6 +264,6 @@ export async function POST(request: Request) {
     requestMl: text => mlEndpoint ? requestMlPrediction(mlEndpoint, text, request.signal)
       : Promise.resolve({ ok: false as const }),
     getAssessment: (text, outputLocale, inputLanguage, topic = "general") =>
-      checkSources(request, { text, locale: outputLocale, inputLanguage, topic, signal: request.signal }, { deadlineAt, route: "web" }),
+      checkSources(visitor, { text, locale: outputLocale, inputLanguage, topic, signal: request.signal }, { deadlineAt, route: "web" }),
   }));
 }

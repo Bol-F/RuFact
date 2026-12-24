@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { Redis } from "@upstash/redis";
-import { issueSession, readSession } from "#src/modules/account/server/session.ts";
+import { issueSession, newSession, readSession } from "#src/modules/account/server/session.ts";
 import { adminAccess } from "#src/modules/admin/application/admin-access.ts";
 import { ADMIN_SESSION_SECONDS, createAdminSessions } from "#src/modules/admin/application/admin-session.ts";
 import { parseAdminIds } from "#src/modules/admin/domain/admin-ids.ts";
@@ -44,7 +44,7 @@ test("an admin session needs its own signature, runs out after 12 hours, and end
   assert.equal(sessionsAt(clock, store, "another-session-secret-with-32-bytes!!!!").sessions.read(token), null, "signed with another secret");
 
   // The two kinds of cookie are signed with different keys, so neither can stand in for the other.
-  assert.equal(sessions.read(issueSession(ADMIN, clock.now, secret)), null);
+  assert.equal(sessions.read(issueSession(newSession(ADMIN, clock.now), clock.now, secret)), null);
   assert.equal(readSession(token, clock.now, secret), null);
 
   clock.now += (ADMIN_SESSION_SECONDS - 1) * 1000;
@@ -86,19 +86,27 @@ test("only the admin with an open admin session gets in", async () => {
   const { clock, store, sessions } = sessionsAt();
   const token = await sessions.open(ADMIN, "hash");
   const admins = new Set([ADMIN, SECOND_ADMIN]);
-  const state = async input => (await adminAccess({ signedIn: ADMIN, token, admins, sessions, ...input })).state;
+  const signedIn = { state: "in" };
+  const state = async ({ id = ADMIN, ordinary = signedIn, ...input }) => (await adminAccess({
+    ticket: id === null ? null : newSession(id, clock.now), check: async () => ordinary, token, admins, sessions, ...input,
+  })).state;
   assert.equal(await state({}), "open");
 
-  assert.equal(await state({ signedIn: null }), "none", "signed out, even with a valid admin cookie");
-  assert.equal(await state({ signedIn: STRANGER }), "none", "a stranger with the admin's cookie");
-  assert.equal(await state({ signedIn: STRANGER, token: null }), "none");
+  assert.equal(await state({ id: null }), "none", "signed out, even with a valid admin cookie");
+  assert.equal(await state({ id: STRANGER }), "none", "a stranger with the admin's cookie");
+  assert.equal(await state({ id: STRANGER, token: null }), "none");
   assert.equal(await state({ admins: new Set() }), "none", "nobody is an admin while the setting is empty");
   assert.equal(await state({ admins: new Set([SECOND_ADMIN]) }), "none", "removed from the setting");
-  assert.equal(await state({ signedIn: STRANGER, sessions: null }), "none", "a stranger learns nothing from a missing database either");
+  assert.equal(await state({ id: STRANGER, sessions: null }), "none", "a stranger learns nothing from a missing database either");
+  assert.equal(await state({ id: STRANGER, check: () => assert.fail("a stranger's request reached the database") }), "none");
+
+  assert.equal(await state({ ordinary: { state: "out" } }), "none", "the ordinary sign-in was ended, so not even the question is shown");
+  assert.equal(await state({ ordinary: { state: "out" }, token: null }), "none");
+  for (const unsure of ["silent", "busy"]) assert.equal(await state({ ordinary: { state: unsure } }), "unavailable", "nobody gets in while that is unknown");
 
   assert.equal(await state({ token: null }), "confirm", "the ordinary 400-day sign-in is not enough");
   assert.equal(await state({ token: "forged" }), "confirm");
-  assert.equal(await state({ signedIn: SECOND_ADMIN }), "confirm", "another admin's cookie");
+  assert.equal(await state({ id: SECOND_ADMIN }), "confirm", "another admin's cookie");
   assert.equal(await state({ sessions: null }), "unavailable");
   const broken = createAdminSessions({ store: { ...store, sessionOf: async () => { throw new Error("down"); } }, secret, now: () => clock.now });
   assert.equal(await state({ sessions: broken }), "unavailable", "a database that does not answer lets nobody in");
@@ -121,12 +129,16 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
 
   await store.writeLog({ at: clock.now, admin: ADMIN, action: "sign-in" });
   await store.writeLog({ at: clock.now + 1, admin: ADMIN, action: "holiday-add", names });
-  assert.deepEqual((await store.latestLog(20)).map(entry => entry.action), ["holiday-add", "sign-in"]);
-  assert.deepEqual((await store.latestLog(1))[0], { at: clock.now + 1, admin: ADMIN, action: "holiday-add", names });
+  assert.deepEqual((await store.latestLog(20, clock.now)).map(entry => entry.action), ["holiday-add", "sign-in"]);
+  assert.deepEqual((await store.latestLog(1, clock.now))[0], { at: clock.now + 1, admin: ADMIN, action: "holiday-add", names });
   const old = clock.now;
-  clock.now += ADMIN_LOG_SECONDS * 1000 + 500;
-  await store.writeLog({ at: clock.now, admin: ADMIN, action: "sign-in" });
-  assert.ok((await store.latestLog(20)).every(entry => entry.at > old), "a year later the old entries are gone");
+  clock.now += ADMIN_LOG_SECONDS * 1000 - 500;
+  await store.writeLog({ at: clock.now, admin: ADMIN, action: "holiday-on", names });
+  assert.equal((await store.latestLog(20, clock.now)).length, 3);
+  // The new entry gives the whole list another year. The old ones must go all the same, although nobody writes any more.
+  clock.now += 1_000;
+  assert.deepEqual((await store.latestLog(20, clock.now)).map(entry => entry.action), ["holiday-on"], "a year later the old entries are gone");
+  assert.equal(database.data.get("site:admin:log").value[JSON.stringify({ at: old, admin: ADMIN, action: "sign-in" })], undefined, "from the database too");
   assert.ok(database.commands.some(([command, , , last]) => command === "ZREMRANGEBYRANK" && Number(last) === -ADMIN_LOG_MAX - 1));
 
   for (let count = 0; count < 120; count += 1) assert.equal(await store.allow(ADMIN), true);
@@ -136,7 +148,7 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
 
   // Written out on purpose: under other names, open sessions and the log would no longer be found.
   assert.deepEqual([...new Set(database.commands.map(([, key]) => key.replace(/[0-9a-f]{64}/u, "<hash>")))],
-    ["site:admin:login:<hash>", "site:admin:session:777", "site:admin:log", "site:admin:rate:777"]);
+    ["site:admin:login:<hash>", "site:admin:session:777", "site:admin:log", "site:admin:openings", "site:admin:rate:777"]);
 
   clock.now = START;
   await sessions.close(token);

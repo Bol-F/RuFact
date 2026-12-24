@@ -1,13 +1,16 @@
 import { isAppLocale, type AppLocale } from "../../../../lib/i18n.ts";
 import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
+import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/application/session-check.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { PlanError } from "../application/plan-service.ts";
 import { isPlanId, type PlanId } from "../domain/plans.ts";
 
 interface PlanHttpDependencies {
-  /** The Telegram account of a valid session cookie, or null. */
-  signedInUser: (request: Request) => number | null;
+  /** A session cookie with a valid signature. Enough to turn strangers away without the database, not enough to buy. */
+  hasCookie: (request: Request) => boolean;
+  /** Who is signed in. This asks the database whether the sign-in was ended. */
+  session: (request: Request) => Promise<SignedIn>;
   enabled: () => boolean;
   /** Counts one invoice request, both for the address it comes from and for the signed-in account. */
   limit: (request: Request, telegramUserId: number) => Promise<Pick<AnalysisRateLimit, "allowed" | "configured">>;
@@ -24,8 +27,7 @@ const refuse = (error: string, status: number) => Response.json({ error }, { sta
  */
 export async function handlePlanInvoiceRequest(request: Request, deps: PlanHttpDependencies): Promise<Response> {
   if (!isStrictSameOrigin(request)) return refuse("Запрос отклонён.", 403);
-  const telegramUserId = deps.signedInUser(request);
-  if (telegramUserId === null) return refuse("Войдите через Telegram.", 401);
+  if (!deps.hasCookie(request)) return refuse("Войдите через Telegram.", 401);
   if (!deps.enabled()) return refuse("Оплата временно недоступна.", 503);
 
   let body: unknown;
@@ -37,6 +39,13 @@ export async function handlePlanInvoiceRequest(request: Request, deps: PlanHttpD
   }
   const { plan, locale }: Record<string, unknown> = body && typeof body === "object" ? { ...body } : {};
   if (!isPlanId(plan)) return refuse("Неверный тариф.", 400);
+
+  const session = await deps.session(request);
+  if (session.state !== "in") {
+    const error = { out: "Войдите через Telegram.", busy: "Слишком много запросов.", silent: "Оплата временно недоступна." }[session.state];
+    return refuse(error, NOT_SIGNED_IN_STATUS[session.state]);
+  }
+  const telegramUserId = session.ticket.id;
 
   try {
     const limit = await deps.limit(request, telegramUserId);

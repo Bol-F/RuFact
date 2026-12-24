@@ -7,6 +7,9 @@ import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "#src/module
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "../client/history-cloud.ts";
 import type { CloudHistory, HistoryKind } from "../domain/history-payload.ts";
 import { localeTags } from "@/lib/i18n";
+import type { Keeper } from "#src/modules/activity/copy/activity-copy.ts";
+import { AccountRecords } from "./AccountRecords.tsx";
+import { otherAccountNoted, reloadForOtherAccount } from "../client/other-account.ts";
 import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin.tsx";
@@ -22,25 +25,34 @@ function send(path: string, body: unknown) {
   });
 }
 
-export function AccountContent({ botUsername }: { botUsername: string | null }) {
+export function AccountContent({ botUsername, keeper }: { botUsername: string | null; keeper: Keeper | null }) {
   const { locale } = useLanguage();
   const copy = accountCopy[locale];
   const [history, setHistory] = useState<CloudHistory | null>(null);
   const [failed, setFailed] = useState(false);
+  /** The day's requests are used up, so there is no list. What works without it stays on the page. */
+  const [usedUp, setUsedUp] = useState<{ id?: number; available?: boolean } | null>(null);
+  const [historyDeleted, setHistoryDeleted] = useState(false);
+  /** Loading again must not hide that a change was refused. */
+  const [refused, setRefused] = useState(false);
+  const [otherAccount, setOtherAccount] = useState(false);
   const [copied, setCopied] = useState("");
   const [reload, setReload] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const load = useCallback(() => setReload(value => value + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/history", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
       .then(async response => {
+        setUsedUp(response.status === 429 ? await response.json().catch(() => ({})) as { id?: number; available?: boolean } : null);
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json() as CloudHistory;
         setCloudHistoryFlag(next.enabled);
         setSignedInHint(next.signedIn, next.avatar);
         setHistory(next); setFailed(false);
+        if (otherAccountNoted()) setOtherAccount(true);
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
@@ -48,26 +60,53 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
 
   const [returned, forgetReturned] = useTelegramReturn();
 
-  const needsSignIn = Boolean(history?.available && !history.signedIn);
-  // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account is used here.
-  const panelReturn = history?.admin && returned?.data.id === String(history.id) ? returned : null;
+  // Also while the site keeps no history: somebody may want to see and delete what else is stored.
+  const needsSignIn = Boolean(history && !history.signedIn && (history.available || botUsername));
+  // Whoever only wanted to confirm must not end up signed in to another account without a word: then a button asks first.
+  const signInReturn = returned?.purpose === "confirm" && returned.data.id !== String(usedUp?.id) ? { ...returned, own: false } : returned;
+  // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account opens it.
+  const panelReturn = history?.admin && returned?.data.id === String(history.id) && returned.purpose !== "confirm" ? returned : null;
 
   async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
     // Turns written before consent, or just deleted, must not be uploaded by the next message.
+    setRefused(false);
     let currentChat: string | null = null;
     try { currentChat = sessionStorage.getItem(CHAT_ID_KEY); } catch { /* No tab chat. */ }
     if (body.action !== "remove" || body.id === currentChat) forgetTabChat();
     try {
-      const response = await send("/api/history", body);
-      if (!response.ok) setFailed(true);
-    } catch { setFailed(true); }
+      const response = await send("/api/history", { ...body, account: history?.id ?? usedUp?.id });
+      // Somebody else has signed in since this page was opened.
+      if (response.status === 409) { reloadForOtherAccount(); return; }
+      if (!response.ok) setRefused(true);
+      else if (body.action === "remove") {
+        // Loading the whole list again for each deleted item would use up the day's requests.
+        const list = body.kind === "chat" ? "chats" : "checks";
+        setHistory(now => now && { ...now, [list]: now[list].filter(item => item.id !== body.id) });
+        setFailed(false);
+        return;
+      } else if (body.action === "disable") {
+        // The page shows it by itself, also when nothing can be loaded after it.
+        setCloudHistoryFlag(false);
+        if (history) setHistory(now => now && { ...now, enabled: false, checks: [], chats: [] });
+        else setHistoryDeleted(true);
+      }
+    } catch { setRefused(true); }
     setConfirming(false);
     load();
   }
 
-  async function logout() {
-    await signOutHere();
+  /** After signing in or out: nothing of the account before stays on the screen, even when the page cannot load again. */
+  function startOver() {
+    setRefused(false); setConfirming(false); setHistoryDeleted(false); setOtherAccount(false); setUsedUp(null); setFailed(false);
+    setHistory(null);
     load();
+  }
+
+  async function logout() {
+    // Data that Telegram sent for something else must not sign anybody in after this.
+    forgetReturned();
+    await signOutHere(load);
+    startOver();
   }
 
   async function copyText(id: string, text: string) {
@@ -83,6 +122,13 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
       <Trash2 size={16} aria-hidden="true" />{copy.remove}
     </button>
   );
+  const turnOff = confirming ? (
+    <div role="alert">
+      <p>{copy.confirmOff}</p>
+      <button type="button" className="account-action focus-ring" onClick={() => void change({ action: "disable" })}>{copy.confirm}</button>
+      <button type="button" className="account-action focus-ring" onClick={() => setConfirming(false)}>{copy.cancel}</button>
+    </div>
+  ) : <button type="button" className="account-action focus-ring" onClick={() => setConfirming(true)}>{copy.turnOff}</button>;
 
   return (
     <div className="content-gutter account-page">
@@ -93,32 +139,38 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         <h1>{copy.title}</h1>
         <p>{copy.intro}</p>
       </div>
-      {failed ? <p role="alert" className="account-error">{copy.error}</p> : null}
+      {otherAccount ? <p role="status" className="account-panel">{copy.otherAccount}</p> : null}
+      {refused || failed && (history || !usedUp) ? <p role="alert" className="account-error">{copy.error}</p> : null}
+      {deleted ? <p role="status" className="account-panel">{copy.deleted}</p> : null}
       {!history && !failed ? <p role="status">{copy.loading}</p> : null}
       {history && !history.available ? <p role="status" className="account-note">{copy.unavailable}</p> : null}
+
+      {/* Somebody with a copy of this cookie may have used up the day. Signing out ends the copy, and a new sign-in works at once. */}
+      {usedUp && !history ? (
+        <section className="account-panel" aria-labelledby="account-used-up">
+          <h2 id="account-used-up">{copy.usedUp}</h2>
+          <p role="alert">{copy.usedUpText}</p>
+          {historyDeleted ? <p role="status">{copy.historyDeleted}</p> : usedUp.available && usedUp.id !== undefined ? turnOff : null}
+          <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={signInReturn} onUsed={forgetReturned} onSignedIn={startOver} onError={() => setRefused(true)} /> : null}
+        </section>
+      ) : null}
 
       {needsSignIn ? (
         <section className="account-panel" aria-labelledby="account-signin">
           <h2 id="account-signin">{copy.signInTitle}</h2>
-          <p>{copy.signInText}</p>
-          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
+          <p>{history?.available ? copy.signInHistory : copy.signInRecords} {copy.signInText}</p>
+          <a className="account-action focus-ring" href="/privacy">{copy.privacy}</a>
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={signInReturn} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
         </section>
       ) : null}
 
       {history?.signedIn ? (
         <>
           <section className="account-panel" aria-labelledby="account-settings">
-            <h2 id="account-settings">{copy.settings}</h2>
-            <p>{history.enabled ? copy.onText : copy.offText}</p>
-            {history.enabled ? (
-              confirming ? (
-                <div role="alert">
-                  <p>{copy.confirmOff}</p>
-                  <button type="button" className="account-action focus-ring" onClick={() => void change({ action: "disable" })}>{copy.confirm}</button>
-                  <button type="button" className="account-action focus-ring" onClick={() => setConfirming(false)}>{copy.cancel}</button>
-                </div>
-              ) : <button type="button" className="account-action focus-ring" onClick={() => setConfirming(true)}>{copy.turnOff}</button>
-            ) : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
+            <h2 id="account-settings">{history.available ? copy.settings : copy.myAccount}</h2>
+            {history.available ? <p>{history.enabled ? copy.onText : copy.offText}</p> : null}
+            {!history.available ? null : history.enabled ? turnOff : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
             <p>{copy.id} {history.id}</p>
             <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
           </section>
@@ -132,50 +184,56 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
                 : <a className="account-primary focus-ring inline-flex items-center" href="/admin">{copy.adminOpen}</a>}
             </section>
           ) : null}
+        </>
+      ) : null}
 
-          {history.enabled ? (
-            <>
-              <section className="account-panel" aria-labelledby="account-checks">
-                <h2 id="account-checks">{copy.checks}</h2>
-                {history.checks.length ? (
-                  <ol>{history.checks.map(item => (
-                    <li key={item.id}>
-                      <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
-                      <p className="line-clamp-3">{item.text}</p>
-                      <button type="button" className="account-action focus-ring" onClick={() => void copyText(item.id, item.text)}>
-                        {copied === item.id ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                        <span aria-live="polite">{copied === item.id ? copy.copied : copy.copy}</span>
-                      </button>
-                      {remove("check", item.id)}
-                    </li>
-                  ))}</ol>
-                ) : <p>{copy.empty}</p>}
-              </section>
-              <section className="account-panel" aria-labelledby="account-chats">
-                <h2 id="account-chats">{copy.chats}</h2>
-                {history.chats.length ? (
-                  <ol>{history.chats.map(item => (
-                    <li key={item.id}>
-                      <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
-                      <p className="line-clamp-3">{item.turns[0].question}</p>
-                      <button type="button" className="account-action focus-ring" onClick={() => {
-                        try {
-                          sessionStorage.setItem(CHAT_SESSION_KEY, serializeChatSession(item.turns));
-                          sessionStorage.setItem(CHAT_ID_KEY, item.id);
-                        } catch { setFailed(true); return; }
-                        // A full load on purpose: it drops the wider sign-in security policy.
-                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                        window.location.assign("/chat");
-                      }}>
-                        <MessagesSquare size={16} aria-hidden="true" />{copy.open}
-                      </button>
-                      {remove("chat", item.id)}
-                    </li>
-                  ))}</ol>
-                ) : <p>{copy.empty}</p>}
-              </section>
-            </>
-          ) : null}
+      {/* Also while the site keeps no history: whoever is signed in must be able to see, stop and delete the records. */}
+      {history?.signedIn && history.id !== undefined ? (
+        <AccountRecords key={history.id} account={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
+          onSignedOut={gone => { setDeleted(gone); void logout(); }} />
+      ) : null}
+
+      {history?.signedIn && history.enabled ? (
+        <>
+          <section className="account-panel" aria-labelledby="account-checks">
+            <h2 id="account-checks">{copy.checks}</h2>
+            {history.checks.length ? (
+              <ol>{history.checks.map(item => (
+                <li key={item.id}>
+                  <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
+                  <p className="line-clamp-3">{item.text}</p>
+                  <button type="button" className="account-action focus-ring" onClick={() => void copyText(item.id, item.text)}>
+                    {copied === item.id ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                    <span aria-live="polite">{copied === item.id ? copy.copied : copy.copy}</span>
+                  </button>
+                  {remove("check", item.id)}
+                </li>
+              ))}</ol>
+            ) : <p>{copy.empty}</p>}
+          </section>
+          <section className="account-panel" aria-labelledby="account-chats">
+            <h2 id="account-chats">{copy.chats}</h2>
+            {history.chats.length ? (
+              <ol>{history.chats.map(item => (
+                <li key={item.id}>
+                  <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
+                  <p className="line-clamp-3">{item.turns[0].question}</p>
+                  <button type="button" className="account-action focus-ring" onClick={() => {
+                    try {
+                      sessionStorage.setItem(CHAT_SESSION_KEY, serializeChatSession(item.turns));
+                      sessionStorage.setItem(CHAT_ID_KEY, item.id);
+                    } catch { setFailed(true); return; }
+                    // A full load on purpose: it drops the wider sign-in security policy.
+                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                    window.location.assign("/chat");
+                  }}>
+                    <MessagesSquare size={16} aria-hidden="true" />{copy.open}
+                  </button>
+                  {remove("chat", item.id)}
+                </li>
+              ))}</ol>
+            ) : <p>{copy.empty}</p>}
+          </section>
         </>
       ) : null}
     </div>

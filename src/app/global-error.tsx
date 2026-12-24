@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_LOCALE, localeTags } from "@/lib/i18n";
 import { errorCopy } from "#src/modules/site/copy/error-copy.ts";
-import { savedLocale } from "#src/shared/ui/LanguageProvider.tsx";
+import { savedLocale } from "#src/shared/client/saved-locale.ts";
 
 const subscribe = () => () => {};
 const style = `

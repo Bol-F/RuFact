@@ -15,14 +15,14 @@ const REFERENCE = /^[A-Za-z0-9_-]{32}$/u;
 const MAX_KEYS = 6;
 const SHORT_TTL_MS = 180_000;
 
-class DiagnosticError extends Error {
+export class DiagnosticError extends Error {
   constructor(name) {
     super("Support store diagnostic failed");
     this.name = name;
   }
 }
 
-function requireDiagnostic(condition, name = "DiagnosticAssertionError") {
+export function requireDiagnostic(condition, name = "DiagnosticAssertionError") {
   if (!condition) throw new DiagnosticError(name);
 }
 
@@ -103,7 +103,7 @@ export function createDiagnosticRedisBoundary(redis, prefix, exactKeys) {
   };
 }
 
-function credentialsFromEnvironment(env) {
+export function credentialsFromEnvironment(env) {
   const url = (env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL)?.trim();
   const token = (env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN)?.trim();
   requireDiagnostic(Boolean(url && token), "MissingRedisConfiguration");
@@ -120,7 +120,7 @@ async function defaultRedisFactory(configuration) {
   return new Redis(configuration);
 }
 
-function safeErrorClass(error) {
+export function safeErrorClass(error) {
   if (error instanceof DiagnosticError) return error.name;
   if (error?.name === "TimeoutError" || error?.name === "AbortError") return "RedisTimeout";
   return "RedisDiagnosticError";
