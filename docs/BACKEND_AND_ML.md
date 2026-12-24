@@ -89,7 +89,7 @@ Telegram ───────POST /api/telegram/webhook▶
 | Шаг | Где | Ошибка |
 | --- | --- | --- |
 | same-origin: `Sec-Fetch-Site` только `same-origin`/`same-site`; `Origin`, если есть, должен совпасть с `X-Forwarded-Host` или `Host` | `:60-82`, `:186-188` | 403 |
-| день адреса, а у вошедшего — аккаунта: 200 анализов и вопросов чату вместе | `refusedToday` в `lib/server/rate-limit.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) | 503 без ответа базы, 429 + `Retry-After` до полуночи UTC |
+| день адреса, а у вошедшего — аккаунта: 200 анализов и вопросов чату вместе | `limitVisitor` в `src/modules/account/server/visitor-limits.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) | 503 без ответа базы, 429 + `Retry-After` до полуночи UTC |
 | лимит `analyze` на клиента | `:190-210` | 503 без защиты, 429 + `Retry-After` |
 | `Content-Type: application/json` | `:212-220` | 415 |
 | тело не больше 24 000 байт, потоковое чтение | `:222-237` | 413 / 400 |
@@ -655,7 +655,7 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
   `src/modules/admin/server/admin.ts`): не администратор получает пустой 404 на любой метод, администратор без свежего
   входа — 401. Потом origin → тип → размер → лимит 120 в минуту → поля.
 - `POST /api/auth/telegram` (`src/modules/account/server/sign-in-http.ts`) сначала проверяет подпись Telegram и только
-  потом считает вход, отдельно для каждого аккаунта: `rateLimitSignIn`, 10 в минуту и 20 в сутки. Не ставьте туда
+  потом считает вход, отдельно для каждого аккаунта: `takeTurn("sign-in")`, 10 в сутки. Не ставьте туда
   `rateLimitSupportRequest`: у него общий со счетами дневной бюджет, и посторонний мог бы занять все входы на день.
 - `/holidays.json` — публичное расписание. Это файл, а не API: открытие страниц не должно запускать работу сервера.
   Он собирается один раз и отдаётся из CDN (`force-static`, `revalidate = 300`), поэтому открытие страниц не вызывает ни
@@ -674,7 +674,8 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 - Кто вошёл, спрашивайте у `currentSession(cookie)` (`src/modules/account/server/current-session.ts`). Ответов четыре: `in`,
   `out`, `busy` (429), `silent` (503, база молчит); `GET /api/plan` в двух последних случаях отдаёт таблицу без тарифа человека. Он проверяет подпись, а потом список завершённых входов, поэтому он
   асинхронный. Не разбирайте cookie сами: подпись верна и у завершённого входа.
-- Действие записывает `recordAction(id, вид)` или `recordOwnAction(request, вид)` из `src/modules/activity/server/activity.ts`.
+- Действие записывает `recordAction(id, вид)` из `src/modules/activity/server/activity.ts`. В маршрутах, где вход не обязателен, `id` даёт
+  `limitVisitor(request, вид)`: он же считает запрос.
   Запись идёт после ответа (`after`), её сбой не мешает человеку. Передать туда текст нельзя: вид — слово из `ACTION_KINDS`.
 - Записывается только тот, кто согласился: это решает Lua-скрипт в базе, а не вызывающий код. Посещение стоит 7 команд
   Redis, повторное в те же полчаса — 3, действие — 4, человек без согласия — 2.
@@ -690,10 +691,10 @@ JSON, включение (`:34`), тело до 1024 байт и 3 с (`:40-41`)
 | панель администратора: номер Telegram из переменной сервера, свой cookie на 12 часов, 404 для всех остальных | `src/modules/admin/application/admin-access.ts` |
 | same-origin и Fetch Metadata для браузерных маршрутов | `analyze/route.ts:60`, `extract/route.ts:42`, `chat/route.ts:21`, `support-http.ts:26` |
 | лимиты Upstash: sliding window на клиента, fixed window для дневных бюджетов, общих и на аккаунт (`support-account`) | `lib/server/rate-limit.ts:163-194` |
-| дневные лимиты вошедшего аккаунта для тарифа и счетов, истории, записей, посещений и входа; отказ не стоит команды базы | `src/modules/account/server/account-limits.ts`, `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
+| дневные лимиты вошедшего аккаунта для анализов, вопросов и файлов, тарифа и счетов, истории, записей, посещений и входа; отказ не стоит команды базы | `src/modules/account/server/account-limits.ts`, `visitor-limits.ts`, `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | fail-closed в production: нет Redis, нет `RATE_LIMIT_HASH_SECRET` длиной от 32 символов или Redis не ответил вовремя → `configured: false` → 503 | `rate-limit.ts:121-132`, `:196-230` |
 | IP клиента: `x-vercel-forwarded-for` → `x-forwarded-for` → `x-real-ip`; в ключ лимита идёт HMAC-SHA256 IP (вне production без секрета — простой SHA-256) | `rate-limit.ts:111-132` |
-| дневные лимиты бота и адресов: сообщения, анализы, файлы, счета, входы, отказы в оплате | `lib/server/rate-limit.ts` (`REQUESTS_PER_DAY`), `src/modules/telegram/server/daily-messages.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) |
+| дневные лимиты бота и адресов: сообщения, анализы, вопросы, файлы, счета за донат, отказы в оплате | `lib/server/rate-limit.ts` (`REQUESTS_PER_DAY`), `src/modules/telegram/server/daily-messages.ts`, [`SECURITY.md`](SECURITY.md#дневные-лимиты-бота-и-адресов) |
 | потоковое чтение тел с лимитом байт, в том числе ответов провайдеров | `lib/server/bounded-text.ts:23` |
 | отмена запроса браузера доходит до ML, Tavily и Gemini | `lib/server/abort-scope.ts:6` |
 | текст пользователя и выдача поиска помечены как недоверенные в промптах | `gemini-review-core.ts:71`, `ai-chat-core.ts:13` |

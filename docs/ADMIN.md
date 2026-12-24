@@ -63,7 +63,7 @@ every admin route asks it first, and a unit test fails when a new one does not.
 - **One Telegram sign-in opens the panel once.** The signed data that Telegram sends back could be left in an address or
   a log; using it a second time opens nothing.
 - **Nobody can use up the admin's sign-ins.** The site checks Telegram's signature first and counts afterwards, each
-  account by itself: 10 sign-ins a minute, 20 a day. Made-up requests cost no database command.
+  account by itself: 10 sign-ins a day. Made-up requests cost no database command.
 - **Other sites cannot act for the admin**: `SameSite=Strict`, an exact `Origin`, JSON only, no CORS, no framing.
 - The admin is also held to 120 requests a minute.
 
