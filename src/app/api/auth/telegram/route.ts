@@ -1,6 +1,7 @@
 import { endedSessions, endSession } from "#src/modules/account/server/current-session.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { handleTelegramSignIn } from "#src/modules/account/server/sign-in-http.ts";
+import { recordSignIn, recordSignOut } from "#src/modules/activity/server/activity.ts";
 import { adminCookieAfterSignIn } from "#src/modules/admin/server/admin.ts";
 import { rateLimitTelegramRequest } from "@/lib/server/rate-limit";
 
@@ -17,7 +18,8 @@ export function POST(request: Request) {
       if (!sessions) throw new Error("No database");
       return sessions.isEnded(ticket);
     },
-    replaced: async before => { await endSession(before); },
+    replaced: async before => { if (await endSession(before) === "ended") recordSignOut(before); },
+    signedIn: (ticket, person) => recordSignIn(request, ticket, person),
     now: Date.now,
     secure: process.env.NODE_ENV === "production",
   });

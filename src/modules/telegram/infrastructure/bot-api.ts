@@ -7,6 +7,18 @@ export async function sendTyping(botToken: string, chatId: number) {
   });
 }
 
+/** First name and @username of somebody who has used the bot, as Telegram knows them now. Null without an answer. */
+export async function privateChatName(botToken: string, userId: number): Promise<{ first_name?: unknown; username?: unknown } | null> {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${botToken}/getChat`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: userId }),
+      signal: AbortSignal.timeout(3000), cache: "no-store",
+    });
+    const { ok, result } = await response.json() as { ok?: boolean; result?: { id?: unknown; first_name?: unknown; username?: unknown } };
+    return ok === true && result?.id === userId ? result : null;
+  } catch { return null; }
+}
+
 /** Throws unless Telegram confirms the delivery, so the webhook is asked again. */
 export async function sendMessage(botToken: string, body: Record<string, unknown>) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

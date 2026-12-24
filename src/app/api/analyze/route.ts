@@ -13,6 +13,7 @@ import { resolveAnalysis } from "@/lib/server/analysis-routing";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { isSearchTopic, type SearchTopic } from "@/lib/search-topics";
 import { currentSession } from "#src/modules/account/server/current-session.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { withoutSession } from "#src/modules/account/server/session.ts";
 
 const MAX_TEXT_LENGTH = 5_000;
@@ -253,6 +254,7 @@ export async function POST(request: Request) {
   // The check itself reads only the cookie's signature. When the sign-in was ended, or nobody can tell, the free limits apply.
   const session = await currentSession(request.headers.get("cookie"));
   const visitor = session.state === "in" ? request : withoutSession(request);
+  if (session.state === "in") recordAction(session.ticket.id, "check");
   const mlEndpoint = process.env.ML_API_URL?.trim();
 
   return jsonResponse(await resolveAnalysis({

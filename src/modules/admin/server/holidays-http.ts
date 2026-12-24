@@ -1,7 +1,6 @@
-import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import type { HolidayChange, HolidayService } from "#src/modules/holidays/application/holiday-service.ts";
 import { isHolidayId } from "#src/modules/holidays/domain/holiday.ts";
-import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
+import { NO_STORE as headers, ownJson } from "#src/platform/http/json-body.ts";
 import type { AdminAccess } from "../application/admin-access.ts";
 import type { AdminAction, AdminLogEntry } from "../domain/admin-log.ts";
 
@@ -17,7 +16,6 @@ export interface AdminHolidayDependencies {
 }
 
 const MAX_BODY_BYTES = 4_000;
-const headers = { "Cache-Control": "private, no-store" };
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
 
 /** Changes to the holidays. Whoever is not the admin gets the answer of an address that does not exist, for any method. */
@@ -27,19 +25,10 @@ export async function handleAdminHolidays(request: Request, deps: AdminHolidayDe
   if (access.state === "confirm") return json({ error: "confirm" }, 401);
   if (access.state === "unavailable") return json({ error: "unavailable" }, 503);
   if (request.method !== "POST") return json({ error: "method" }, 405);
-  if (!isStrictSameOrigin(request)) return json({ error: "rejected" }, 403);
-  if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") return json({ error: "json" }, 415);
+  const body = await ownJson(request, MAX_BODY_BYTES);
+  if (body instanceof Response) return body;
   const holidays = deps.holidays();
   if (!holidays) return json({ error: "unavailable" }, 503);
-
-  let body: Record<string, unknown>;
-  try {
-    const parsed: unknown = JSON.parse(await readBoundedText(request, { maxBytes: MAX_BODY_BYTES, signal: request.signal }));
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "invalid" }, 400);
-    body = parsed as Record<string, unknown>;
-  } catch (error) {
-    return error instanceof BodyTooLargeError ? json({ error: "large" }, 413) : json({ error: "invalid" }, 400);
-  }
 
   const admin = access.id;
   /** The change is stored by now. Trouble with the log must not look like a failed save, or the admin would save twice. */

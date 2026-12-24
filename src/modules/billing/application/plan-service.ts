@@ -100,6 +100,8 @@ interface PlanDependencies {
   provider: PlanProvider;
   now: () => number;
   randomReference: () => string;
+  /** Called once for every payment that gave somebody a plan. */
+  granted?: (userId: number) => void;
 }
 
 export function createPlanService(deps: PlanDependencies) {
@@ -168,6 +170,7 @@ export function createPlanService(deps: PlanDependencies) {
       if (result.status === "granted") {
         // The right is already stored; a failed message must not undo or retry the grant.
         try {
+          deps.granted?.(event.userId);
           await deps.provider.notify(event.chatId, planPaymentCopy[result.locale].activated(result.entitlement.plan, formatDate(result.entitlement.expiresAt)));
         } catch { /* ignored on purpose */ }
       }

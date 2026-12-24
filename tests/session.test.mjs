@@ -124,7 +124,7 @@ function signIn(body, { headers = {}, ...deps } = {}) {
     method: "POST", headers: { host: "rufact.example", origin: SITE, "sec-fetch-site": "same-origin", ...headers }, duplex: "half",
     body: typeof body === "string" || body instanceof ReadableStream ? body : JSON.stringify(body),
   });
-  return handleTelegramSignIn(request, { botToken, secret, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, now: () => NOW, secure: true, ...deps });
+  return handleTelegramSignIn(request, { botToken, secret, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, signedIn: () => {}, now: () => NOW, secure: true, ...deps });
 }
 
 test("a correct sign-in sets the session cookie, and the admin's second one only when there is one", async () => {
@@ -162,6 +162,21 @@ test("a sign-in that was ended cannot be repeated with the same data, and a new 
   await withCookie("made-up");
   assert.equal(replaced.length, 1, "sending the same data twice does not end the sign-in it has just made");
   assert.equal((await withCookie(issueSession(before, NOW, secret), { replaced: async () => { throw new Error("silent"); } })).status, 200);
+});
+
+test("a sign-in that counts is told with the name that Telegram signed, and a refused one is not", async () => {
+  const told = [];
+  const signedIn = (ticket, person) => { told.push([ticket, person]); };
+  const login = signedLogin({ id: 42, first_name: "Dil\u202Enoza  K", username: "dilnoza", last_name: "Surname", photo_url: "https://t.me/i/x.jpg", auth_date: Math.floor(NOW / 1000) });
+  assert.equal((await signIn(login, { signedIn })).status, 200);
+  assert.deepEqual(told, [[telegramSession(42, login, secret), { id: 42, name: "Dil noza K", username: "dilnoza" }]], "nothing but the ID, the first name and the @username");
+  const bare = signedLogin({ id: 42, auth_date: Math.floor(NOW / 1000) });
+  await signIn(bare, { signedIn });
+  assert.deepEqual(told[1][1], { id: 42 });
+  await signIn({ ...login, id: 43 }, { signedIn });
+  await signIn(login, { signedIn, isEnded: async () => true });
+  await signIn(login, { signedIn, limit: async () => ({ allowed: false, configured: true }) });
+  assert.equal(told.length, 2);
 });
 
 test("a refused sign-in sets no cookie and never asks about the admin", async () => {

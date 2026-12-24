@@ -116,9 +116,15 @@ test("pre-checkout approves only a matching stored invoice and always answers Te
 
 test("successful payment grants first and a failed message never undoes it", async () => {
   const payment = { chatId: 42, userId: 42, currency: "XTR", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "charge-1" };
-  const h = harness();
+  const h = harness(), told = [];
   await h.service.handleSuccessfulPayment(payment);
   assert.deepEqual(h.calls, ["grant", "notify"]);
+  const telling = createPlanService({ enabled: true, store: h.store, provider: h.provider, now: () => NOW, randomReference: () => ref, granted: id => { told.push(id); } });
+  await telling.handleSuccessfulPayment(payment);
+  h.store.grant = async () => ({ status: "done", entitlement: { plan: "plus", expiresAt: NOW + 5 }, locale: "en" });
+  await telling.handleSuccessfulPayment(payment);
+  assert.deepEqual(told, [42], "a payment that Telegram reports twice counts once");
+  h.store.grant = harness().store.grant;
   assert.match(h.provider.note.text, /PLUS/);
   const quiet = harness({ notifyFails: true });
   await quiet.service.handleSuccessfulPayment(payment);

@@ -3,18 +3,21 @@ import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { getGeminiAssessment, getTableAssessment, isGeminiReviewConfigured } from "../../../../lib/server/gemini-review.ts";
 import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequest, rateLimitTelegramSupport } from "../../../../lib/server/rate-limit.ts";
-import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
+import { conversationKeys, handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
 import type { TelegramMessage, TelegramPaymentUpdate } from "../application/updates.ts";
-import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
+import { privateChatName, sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
 import { createTelegramStore } from "../infrastructure/store.ts";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
+import type { Person } from "#src/modules/activity/domain/activity.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "#src/modules/billing/server/support.ts";
 import { handlePlanPayment, handlePlanPreCheckout, handlePlanRefund } from "#src/modules/billing/server/plans.ts";
 import { gateSourceCheck } from "#src/modules/billing/server/plan-gate.ts";
 import { isPlanPayload } from "#src/modules/billing/application/plan-service.ts";
+import { plainName } from "#src/shared/plain-name.ts";
 import { readBooleanFlag } from "../../../../lib/verify/flags.ts";
 import { tashkentDate } from "../../../../lib/verify/temporal.ts";
 
@@ -22,6 +25,23 @@ import { tashkentDate } from "../../../../lib/verify/temporal.ts";
 export function telegramForwardPolicy() {
   return readBooleanFlag(process.env.TELEGRAM_FORWARD_ORIGIN_ENABLED)
     ? { referenceDate: tashkentDate(Date.now()) } : undefined;
+}
+
+/** Names a person in the bot's own records and limits, by a keyed hash. */
+const botUserKey = (id: number) => createHmac("sha256", process.env.RATE_LIMIT_HASH_SECRET?.trim() || "local-telegram-development").update(String(id)).digest("hex");
+
+/** Deletes what the bot remembers about a person: the language, the chat and its mode. The same as /forget in the bot. */
+export async function forgetBotSettings(userId: number) {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (botToken) await createTelegramStore(botToken).removeMany(Object.values(conversationKeys(botUserKey(userId))));
+}
+
+/** The first name and @username from Telegram, or only the ID when Telegram does not answer. */
+export async function telegramPerson(userId: number): Promise<Person> {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const found = botToken ? await privateChatName(botToken, userId) : null;
+  const name = plainName(found?.first_name, 64), username = plainName(found?.username, 32);
+  return { id: userId, ...(name && { name }), ...(username && { username }) };
 }
 
 export async function processTelegramMessage(message: TelegramMessage, botToken: string) {
@@ -37,7 +57,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
   const loginOn = Boolean(sessionSecret() && loginBotUsername());
   return handleTelegramMessage(message, {
     store: createTelegramStore(botToken),
-    userKey: id => createHmac("sha256", secret || "local-telegram-development").update(String(id)).digest("hex"),
+    userKey: botUserKey,
+    answered: kind => recordAction(message.chatId, kind === "chat" ? "bot-chat" : "bot-check"),
     lockToken: randomUUID,
     limit: async (identifier, internet) => {
       if (!internet) return rateLimitTelegramRequest(identifier);

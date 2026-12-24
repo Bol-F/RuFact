@@ -1,4 +1,4 @@
-import { plainName } from "./plain-name.ts";
+import { plainName } from "#src/shared/plain-name.ts";
 
 export const DEVICE_KINDS = ["computer", "phone", "tablet"] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];

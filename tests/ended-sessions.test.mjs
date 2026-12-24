@@ -57,7 +57,7 @@ test("ending the others keeps this browser and lets the person sign in again", a
 test("an ordinary sign-out leaves nothing in the database that points to a person or a time", async () => {
   const calls = [];
   const redis = {
-    mget: async (...keys) => { calls.push(["mget", ...keys]); return [null, null]; },
+    mget: async (...keys) => { calls.push(["mget", ...keys]); return keys.map(() => null); },
     set: async (...call) => { calls.push(["set", ...call]); return "OK"; },
     eval: async (script, keys, args) => { calls.push([script.match(/-- (\S+)/u)[1], keys, args]); return 1; },
   };
@@ -67,20 +67,20 @@ test("an ordinary sign-out leaves nothing in the database that points to a perso
   await sessions.end(sessionKey(ticket.number));
   assert.equal(await sessions.endOthers(ticket), true);
   await sessions.endAll(ticket.id);
-  const [, one, every] = calls[0], year = 400 * 24 * 3600;
+  const [, every, one] = calls[0], year = 400 * 24 * 3600;
   assert.match(one, /^site:ended:[A-Za-z0-9_-]{43}$/u);
   assert.match(every, /^site:ended-all:[A-Za-z0-9_-]{43}$/u);
   assert.deepEqual(calls, [
-    ["mget", one, every],
-    ["set", one, 1, { ex: year }],
+    ["mget", every, one],
+    ["set", one, 1, { ex: year, nx: true }],
     ["rufact-sessions-end-all-v1", [every, one], [clock.now, one.slice("site:ended:".length), ticket.started, year]],
     ["rufact-sessions-end-all-v1", [every], [clock.now, "", 0, year]],
   ]);
   assert.ok(!JSON.stringify(calls).includes("777123456") && !JSON.stringify(calls).includes(ticket.number));
 
   const own = one.slice("site:ended:".length);
-  for (const [answer, ended] of [[[1, null], true], [[null, `${ticket.started}|`], true], [[null, `${ticket.started}|${own}`], false],
-    [[null, `${ticket.started - 1}|`], false], [[null, "nonsense"], false], [[1, `${ticket.started}|${own}`], true]]) {
+  for (const [answer, ended] of [[[null, 1], true], [[`${ticket.started}|`, null], true], [[`${ticket.started}|${own}`, null], false],
+    [[`${ticket.started - 1}|`, null], false], [["nonsense", null], false], [[`${ticket.started}|${own}`, 1], true]]) {
     redis.mget = async () => answer;
     assert.equal(await sessions.isEnded(ticket), ended, JSON.stringify(answer));
   }
@@ -105,10 +105,10 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   allowed = true;
   database = { ...sessions, isEnded: async () => { throw new Error("down"); } };
   assert.deepEqual(await check(ticket), { state: "silent" });
-  assert.equal(await end(ticket), true, "signing out needs no answer about the past");
+  assert.equal(await end(ticket), "ended", "signing out needs no answer about the past");
   database = null;
   const last = signIn();
-  assert.deepEqual([await check(last), await end(last)], [{ state: "silent" }, false], "a sign-out that was not stored says so");
+  assert.deepEqual([await check(last), await end(last)], [{ state: "silent" }, "failed"], "a sign-out that was not stored says so");
 });
 
 test("nobody can keep a person from signing out by using up the requests of a copied cookie", async () => {
@@ -117,8 +117,27 @@ test("nobody can keep a person from signing out by using up the requests of a co
   let stored = 0;
   const { check, end } = createSessionCheck({ ended: () => ({ ...sessions, end: session => { stored += 1; return sessions.end(session); } }), allow: () => false });
   assert.deepEqual(await check(ticket), { state: "busy" });
-  assert.deepEqual([await end(ticket), await end(ticket), await end(ticket)], [true, true, true]);
+  assert.deepEqual([await end(ticket), await end(ticket), await end(ticket)], ["ended", "before", "before"]);
   assert.equal(stored, 1, "repeating it costs no database command");
   assert.equal(await sessions.isEnded(ticket), true);
   assert.deepEqual(await check(ticket), { state: "out" });
+});
+
+test("a list of sign-ins loses the ended ones with one question to the database", async () => {
+  const { clock, sessions, signIn } = sessionsAt();
+  const rows = [signIn(777), signIn(777), signIn(777)].map(({ number, started }) => ({ session: sessionKey(number), started }));
+  assert.deepEqual(await sessions.stillOpen(777, []), []);
+  assert.equal(await sessions.end(rows[1].session), true);
+  assert.equal(await sessions.end(rows[1].session), false, "it had ended before");
+  assert.deepEqual(await sessions.stillOpen(777, rows), [rows[0], rows[2]]);
+  clock.now += 1_000;
+  const kept = signIn(777);
+  await sessions.endOthers(kept);
+  const all = [...rows, { session: sessionKey(kept.number), started: kept.started }];
+  assert.deepEqual(await sessions.stillOpen(777, all), [all[3]]);
+
+  const asked = [];
+  const redis = { mget: async (...keys) => { asked.push(keys); return [null, null, 1, null]; } };
+  assert.deepEqual(await sessionsAt(clock, createRedisEndedSessionStore(redis, "site")).sessions.stillOpen(777, rows), [rows[0], rows[2]]);
+  assert.deepEqual([asked.length, asked[0].length], [1, 4]);
 });

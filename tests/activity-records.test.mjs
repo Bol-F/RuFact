@@ -194,3 +194,33 @@ test("only the site's own addresses are kept", () => {
   assert.equal(visitedPage("/chat"), "/chat");
   for (const value of ["/admin", "/chat?q=text", "https://elsewhere.example", "", null, undefined, 5, ["/"]]) assert.equal(visitedPage(value), "other");
 });
+
+test("the Redis store reads, lists and removes with one request each, and skips what it cannot read", async () => {
+  const calls = [];
+  const batch = name => {
+    const queue = [];
+    const step = command => (...args) => { queue.push([command, ...args]); return chain; };
+    const chain = { hget: step("hget"), hgetall: step("hgetall"), hdel: step("hdel"), del: step("del"), exec: async () => { calls.push([name, ...queue]); return answers.shift(); } };
+    return chain;
+  };
+  const answers = [["1|10|5|20|sealed|with|bars", { "v1": "x", "s2": 12 }], [null, null], []];
+  let rows = null;
+  const redis = { pipeline: () => batch("pipeline"), multi: () => batch("multi"), hgetall: async key => { calls.push(["hgetall", key]); return rows; }, hdel: async (...call) => { calls.push(["hdel", ...call]); } };
+  const store = createRedisActivityStore(redis, "site");
+  const row = { version: "1", agreed: 10, since: 5, lastVisit: 20, person: "sealed|with|bars" };
+  assert.deepEqual(await store.read("me"), { row, log: { v1: "x", s2: "12" } }, "the client turns digits into numbers");
+  assert.deepEqual(await store.read("nobody"), { row: null, log: {} });
+  assert.deepEqual(await store.all(), {});
+  rows = { me: "1|10|5|20|sealed|with|bars", broken: "1|10", number: 5 };
+  assert.deepEqual(await store.all(), { me: row });
+  await store.removeSignIns("me", ["a", "b"]);
+  await store.removeSignIns("me", []);
+  await store.forget("me");
+  assert.deepEqual(calls, [
+    ["pipeline", ["hget", "site:people:accounts", "me"], ["hgetall", "site:people:log:me"]],
+    ["pipeline", ["hget", "site:people:accounts", "nobody"], ["hgetall", "site:people:log:nobody"]],
+    ["hgetall", "site:people:accounts"], ["hgetall", "site:people:accounts"],
+    ["hdel", "site:people:log:me", "sa", "sb"],
+    ["multi", ["hdel", "site:people:accounts", "me"], ["del", "site:people:log:me"]],
+  ]);
+});

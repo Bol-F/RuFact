@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
+import { plainName } from "#src/shared/plain-name.ts";
 import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHeader, telegramSession, verifyTelegramLogin, type SessionTicket } from "./session.ts";
 
 export interface SignInDependencies {
@@ -15,6 +16,8 @@ export interface SignInDependencies {
   isEnded: (ticket: SessionTicket) => Promise<boolean>;
   /** The sign-in that this browser had until now. Its cookie is overwritten, so a copy of it must stop working too. */
   replaced: (before: SessionTicket) => Promise<void>;
+  /** Called once the sign-in counts, with the name that Telegram signed. */
+  signedIn: (ticket: SessionTicket, person: { id: number; name?: string; username?: string }) => void;
   now: () => number;
   /** Cookies only over HTTPS. */
   secure: boolean;
@@ -50,7 +53,7 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   if (!limit.configured) return refuse("Вход временно недоступен.", 503);
   if (!limit.allowed) return refuse("Слишком много попыток.", 429);
 
-  const login = body as { hash: string; auth_date: unknown };
+  const login = body as { hash: string; auth_date: unknown; first_name?: unknown; username?: unknown };
   const ticket = telegramSession(userId, login, secret);
   try {
     if (await deps.isEnded(ticket)) return refuse("Не удалось проверить вход через Telegram.", 401);
@@ -65,5 +68,7 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   const response = Response.json({ ok: true }, { headers });
   response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(ticket, now, secret), deps.secure));
   if (adminCookie) response.headers.append("Set-Cookie", adminCookie);
+  const name = plainName(login.first_name, 64), username = plainName(login.username, 32);
+  deps.signedIn(ticket, { id: userId, ...(name && { name }), ...(username && { username }) });
   return response;
 }

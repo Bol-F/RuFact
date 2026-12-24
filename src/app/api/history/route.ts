@@ -4,6 +4,7 @@ import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { NOT_SIGNED_IN_STATUS } from "#src/modules/account/application/session-check.ts";
 import { currentSession } from "#src/modules/account/server/current-session.ts";
 import { historyService } from "#src/modules/account/server/history.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { isAdmin } from "#src/modules/admin/server/admin.ts";
 import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "#src/modules/account/server/session.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
@@ -58,8 +59,11 @@ export async function POST(request: Request) {
     if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
     if (action === "enable") {
       if (!await service.enable(userId)) return json({ error: "History is full" }, 507);
-    } else if (action === "disable") await service.disable(userId);
-    else if (action === "remove" && isHistoryKind(kind) && isHistoryId(id)) await service.remove(userId, kind, id);
+      recordAction(userId, "history-on");
+    } else if (action === "disable") {
+      await service.disable(userId);
+      recordAction(userId, "history-off");
+    } else if (action === "remove" && isHistoryKind(kind) && isHistoryId(id)) await service.remove(userId, kind, id);
     else if (action === "save" && isHistoryKind(kind)) {
       const result = await service.save(userId, kind, id, data);
       if (result === "invalid") return json({ error: "Invalid item" }, 400);

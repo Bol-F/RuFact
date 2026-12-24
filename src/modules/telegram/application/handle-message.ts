@@ -44,6 +44,8 @@ export interface TelegramDependencies {
   webUrl?: string;
   /** The website has Telegram sign-in switched on. */
   login?: boolean;
+  /** Called once for every answered text, never with the text. A repeated delivery does not count again. */
+  answered?: (kind: "chat" | "check") => void;
 }
 
 function supportContact(locale: AppLocale, contactUrl: string | null | undefined) {
@@ -90,6 +92,9 @@ export async function handleTelegramPaymentUpdate(update: TelegramPaymentUpdate,
   if (update.kind === "successful_payment") await handlers.successfulPayment(update.event);
 }
 
+/** What the bot remembers about one person: the language, the last turns of a chat, and whether the chat is open. */
+export const conversationKeys = (identifier: string) => ({ language: `language:${identifier}`, history: `chat:${identifier}`, mode: `mode:${identifier}` });
+
 // A failed delivery is retried by Telegram; completed updates never consume providers again.
 export async function handleTelegramMessage(message: TelegramMessage, deps: TelegramDependencies): Promise<"done" | "busy" | "duplicate"> {
   const updateKey = `update:${message.updateId}`;
@@ -103,9 +108,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
     if (await deps.store.get(`${updateKey}:done`)) return "duplicate";
     ownsUserLock = await deps.store.claim(userLock, token, 90);
     if (!ownsUserLock) return "busy";
-    const languageKey = `language:${identifier}`;
-    const historyKey = `chat:${identifier}`;
-    const modeKey = `mode:${identifier}`;
+    const { language: languageKey, history: historyKey, mode: modeKey } = conversationKeys(identifier);
     // Read a bounded snapshot only after obtaining the conversation lease.
     const [savedMode, saved, cached, cachedFormat, cachedLocale] = await deps.store.getMany([
       modeKey, languageKey, `${updateKey}:reply`, `${updateKey}:format`, `${updateKey}:locale`,
@@ -211,6 +214,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
                 const result = await deps.assess(text, locale, message.postedOn);
                 reply = formatTelegramAssessment(result, locale, message.forwardedFrom);
               }
+              deps.answered?.(asChat ? "chat" : "check");
             }
           }
         }

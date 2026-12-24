@@ -24,11 +24,11 @@ export function createRedisEndedSessionStore(redis: Redis, namespace: string): E
   const one = (session: string) => `${namespace}:ended:${session}`;
   const every = (account: string) => `${namespace}:ended-all:${account}`;
   return {
-    async state(session, account) {
-      const [ended, all] = await redis.mget<unknown[]>(one(session), every(account));
-      return { ended: ended !== null, all: parseAll(all) };
+    async state(sessions, account) {
+      const [all, ...found] = await redis.mget<unknown[]>(every(account), ...sessions.map(one));
+      return { ended: sessions.filter((_, index) => found[index] !== null), all: parseAll(all) };
     },
-    async end(session) { await redis.set(one(session), 1, { ex: SESSION_MAX_AGE_SECONDS }); },
+    async end(session) { return await redis.set(one(session), 1, { ex: SESSION_MAX_AGE_SECONDS, nx: true }) === "OK"; },
     async endAll(account, now, kept) {
       const keys = kept ? [every(account), one(kept.session)] : [every(account)];
       const argv = [now, kept?.session ?? "", kept?.started ?? 0, SESSION_MAX_AGE_SECONDS];
@@ -42,8 +42,8 @@ export function createMemoryEndedSessionStore(): EndedSessionStore {
   const ended = new Set<string>();
   const accounts = new Map<string, EndedAll>();
   return {
-    async state(session, account) { return { ended: ended.has(session), all: accounts.get(account) ?? null }; },
-    async end(session) { ended.add(session); },
+    async state(sessions, account) { return { ended: sessions.filter(session => ended.has(session)), all: accounts.get(account) ?? null }; },
+    async end(session) { return !ended.has(session) && Boolean(ended.add(session)); },
     async endAll(account, now, kept) {
       const before = accounts.get(account) ?? null;
       if (kept && (ended.has(kept.session) || endedWithAll(before, kept.session, kept.started))) return false;

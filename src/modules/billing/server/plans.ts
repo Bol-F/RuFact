@@ -6,6 +6,7 @@ import type { Entitlement } from "../domain/plans.ts";
 import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
 import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
@@ -38,6 +39,7 @@ function service() {
     enabled: plansEnabled(), now: Date.now,
     store: redis && valid ? createRedisPlanStore(redis, planKeyPrefix()) : null,
     randomReference: () => randomBytes(24).toString("base64url"),
+    granted: userId => recordAction(userId, "plan"),
     provider: {
       createInvoice: input => provider.createInvoice(input),
       answerPreCheckout: (queryId, approved, message) => provider.answerPreCheckout(queryId, approved, message),

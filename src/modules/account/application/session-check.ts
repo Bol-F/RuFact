@@ -39,19 +39,19 @@ export function createSessionCheck({ ended, allow }: { ended: () => EndedSession
     },
     /**
      * Signs out. Not counted: somebody with a copy of the cookie could otherwise use up the requests and keep its owner from
-     * ending it. Repeating it costs nothing. False when the database could not store the ending.
+     * ending it. Repeating it costs nothing. "failed": the database could not store it, so copies of the cookie stay valid.
      */
-    async end(ticket: SessionTicket): Promise<boolean> {
-      if (known.has(ticket.number)) return true;
+    async end(ticket: SessionTicket): Promise<"ended" | "before" | "failed"> {
+      if (known.has(ticket.number)) return "before";
       try {
         const sessions = ended();
-        if (!sessions) return false;
-        await sessions.end(sessionKey(ticket.number));
+        if (!sessions) return "failed";
+        const now = await sessions.end(sessionKey(ticket.number));
+        remember(ticket);
+        return now ? "ended" : "before";
       } catch {
-        return false;
+        return "failed";
       }
-      remember(ticket);
-      return true;
     },
   };
 }
