@@ -9,6 +9,9 @@ import { canBuyPlan } from "../domain/plans.ts";
 import { signOutHere } from "#src/modules/account/client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin } from "#src/modules/account/ui/TelegramLogin.tsx";
+import { agreementReady, askForAgreement } from "#src/modules/privacy/client/agreement.ts";
+import { NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
+import { AgreementTick } from "#src/modules/privacy/ui/AgreementTick.tsx";
 
 type PlanId = "plus" | "pro" | "ultra";
 interface PlanRow { id: PlanId; stars: number; dailyChecks: number; windowChecks: number }
@@ -71,7 +74,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
   }, [reload]);
 
   async function buy(plan: PlanId) {
-    if (busy) return;
+    if (busy || !await agreementReady()) return;
     setBusy(plan); setMessage(null); setInvoiceUrl(null);
     try {
       const response = await fetch("/api/plan", {
@@ -79,6 +82,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ plan, locale }),
       });
+      if (response.status === NOT_AGREED.status) { askForAgreement(); return; }
       if (!response.ok) {
         setMessage(response.status === 401 ? copy.errorSignIn : response.status === 409 ? copy.errorHigher : response.status === 429 ? copy.errorRate : copy.errorGeneric);
         return;
@@ -117,6 +121,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
       {status && (
         <>
           {!status.enabled && <p className="plans-notice" role="status">{copy.notEnabled}</p>}
+          {status.enabled && status.signedIn && <AgreementTick onAgreed={() => document.querySelector<HTMLElement>(".plans-buy")?.focus()} />}
           <ul className="plans-grid" data-testid="plans-grid">
             <li className="plan-card">
               <h2>{copy.free}</h2>

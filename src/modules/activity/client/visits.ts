@@ -1,13 +1,13 @@
 import { savedLocale } from "#src/shared/client/saved-locale.ts";
+import { AGREEMENT_CHANGED } from "#src/modules/privacy/domain/agreement.ts";
 import { NOTICE_VERSION, VISIT_GAP_MS } from "../domain/activity.ts";
 import { VISITS_COOKIE } from "../domain/visits-cookie.ts";
 
 const LAST_PAGE = "rufact.last-page";
 /** Set until the server has the visit. The first page may be left before its request goes out. */
 const DUE = "rufact.visit-due";
-const REFUSED = "rufact.visits-refused";
 
-/** The server sets this cookie when somebody agrees in this browser. Without it no visit is ever sent. */
+/** The server sets this cookie for an account that agreed. Without it no visit is ever sent. */
 export const recordsHere = () => document.cookie.split(";").some(part => part.trim() === `${VISITS_COOKIE}=${NOTICE_VERSION}`);
 
 /** Stops at once, even when the server cannot be reached. */
@@ -19,15 +19,6 @@ export function forgetVisits() {
 /** The next page sends a visit, because a new sign-in has none yet. */
 export function visitDue() {
   try { localStorage.setItem(DUE, "1"); } catch { /* The next visit shows it. */ }
-}
-
-/** "No" is kept in this browser only, so that the question is not asked again. A new notice asks once more. */
-export function refusedHere() {
-  try { return localStorage.getItem(REFUSED) === String(NOTICE_VERSION); } catch { return false; }
-}
-
-export function setRefusedHere(refused: boolean) {
-  try { if (refused) localStorage.setItem(REFUSED, String(NOTICE_VERSION)); else localStorage.removeItem(REFUSED); } catch { /* Asked again next time. */ }
 }
 
 /** What the browser does not send by itself: only Android names the phone, and only when asked. */
@@ -47,7 +38,11 @@ async function sendVisit(page: string) {
       headers: { "Content-Type": "application/json" }, body: JSON.stringify(await visitDetails(page)),
     });
     if (response.ok) localStorage.removeItem(DUE);
-    else if (response.status === 401 || response.status === 409) forgetVisits();
+    else if (response.status === 401 || response.status === 409) {
+      forgetVisits();
+      // The server may have taken this browser's agreement back too, when the account was deleted somewhere else.
+      window.dispatchEvent(new Event(AGREEMENT_CHANGED));
+    }
   } catch { /* Offline: the next page tries again. */ }
   sending = false;
 }

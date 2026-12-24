@@ -19,7 +19,11 @@ export interface CloudHistory {
   admin?: true;
   /** This account's picture, see src/modules/account/domain/avatar.ts. */
   avatar?: string;
-  enabled: boolean;
+  /**
+   * Whether checks and chats are saved. "full": there is no room for the history of one more person. "agree": the account has not
+   * agreed to the current privacy policy, so nothing new is saved.
+   */
+  saving: "on" | "off" | "full" | "agree";
   checks: CloudCheck[];
   chats: CloudChat[];
 }

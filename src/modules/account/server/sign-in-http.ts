@@ -3,9 +3,13 @@ import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bound
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { VISITS_COOKIE, visitsCookieHeader } from "#src/modules/activity/domain/visits-cookie.ts";
+import { agreedCookieHeader, hasAgreed } from "#src/modules/privacy/domain/agreement.ts";
 import { plainName } from "#src/shared/plain-name.ts";
 import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHeader, telegramSession, verifyTelegramLogin } from "./session.ts";
 import type { SessionTicket } from "../domain/session-ticket.ts";
+
+/** "recorded": visits are stored from now on. "ask": the account has not agreed, whatever this browser says. */
+export type SignInAgreement = "recorded" | "unrecorded" | "ask";
 
 export interface SignInDependencies {
   botToken: string | undefined;
@@ -20,8 +24,11 @@ export interface SignInDependencies {
   isEnded: (ticket: SessionTicket) => Promise<boolean>;
   /** The sign-in that this browser had until now. Its cookie is overwritten, so a copy of it must stop working too. */
   replaced: (before: SessionTicket) => Promise<void>;
-  /** Called once the sign-in counts, with the name that Telegram signed. */
-  signedIn: (ticket: SessionTicket, person: { id: number; name?: string; username?: string }) => void;
+  /**
+   * The account agrees to the privacy policy too, with the name that Telegram signed. Only called in a browser that has agreed.
+   * `ticked`: for this very sign-in. If it fails, nobody is signed in, or the account could be used without it.
+   */
+  agree: (ticket: SessionTicket, person: { id: number; name?: string; username?: string }, ticked: boolean) => Promise<SignInAgreement>;
   now: () => number;
   /** Cookies only over HTTPS. */
   secure: boolean;
@@ -50,10 +57,12 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
     return error instanceof BodyTooLargeError ? refuse("Слишком большой запрос.", 413) : refuse("Неверный запрос.", 400);
   }
   const now = deps.now();
-  const userId = verifyTelegramLogin(body, botToken, now);
+  // Our own page adds "ticked" to what Telegram signed.
+  const { ticked, ...data } = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const userId = verifyTelegramLogin(data, botToken, now);
   if (userId === null) return refuse("Не удалось проверить вход через Telegram.", 401);
 
-  const login = body as { hash: string; auth_date: unknown; first_name?: unknown; username?: unknown };
+  const login = data as { hash: string; auth_date: unknown; first_name?: unknown; username?: unknown };
   const ticket = telegramSession(userId, login, secret);
   try {
     if (!await deps.today(ticket)) return refuse("Слишком много попыток.", 429);
@@ -69,18 +78,26 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   } catch {
     return refuse("Вход временно недоступен.", 503);
   }
-  const before = readTicket(readCookie(request.headers.get("cookie"), SESSION_COOKIE), now, secret);
+  const cookies = request.headers.get("cookie");
+  const name = plainName(login.first_name, 64), username = plainName(login.username, 32);
+  // Without the tick somebody can still see and delete what is stored about them. Then nothing new is stored, not even this.
+  let agreement: SignInAgreement | null = null;
+  try {
+    if (hasAgreed(cookies)) agreement = await deps.agree(ticket, { id: userId, ...(name && { name }), ...(username && { username }) }, ticked === true);
+  } catch {
+    return refuse("Вход временно недоступен.", 503);
+  }
+  const before = readTicket(readCookie(cookies, SESSION_COOKIE), now, secret);
   // The new sign-in counts either way, so trouble with the old one is not an error here.
   if (before && before.number !== ticket.number) await deps.replaced(before).catch(() => undefined);
 
   const adminCookie = await deps.adminCookie(userId, login.hash);
-  // Each person agrees to records for themselves. A mark that somebody else left in this browser must not speak for them.
-  const staleMark = readCookie(request.headers.get("cookie"), VISITS_COOKIE) !== null && before?.id !== userId;
   const response = Response.json({ ok: true }, { headers });
   response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(ticket, now, secret), deps.secure));
   if (adminCookie) response.headers.append("Set-Cookie", adminCookie);
-  if (staleMark) response.headers.append("Set-Cookie", visitsCookieHeader(false, deps.secure));
-  const name = plainName(login.first_name, 64), username = plainName(login.username, 32);
-  deps.signedIn(ticket, { id: userId, ...(name && { name }), ...(username && { username }) });
+  // The browser forgets the older tick, so the site asks whoever is signed in now.
+  if (agreement === "ask") response.headers.append("Set-Cookie", agreedCookieHeader(false, deps.secure));
+  const recorded = agreement === "recorded";
+  if (recorded || readCookie(cookies, VISITS_COOKIE) !== null) response.headers.append("Set-Cookie", visitsCookieHeader(recorded, deps.secure));
   return response;
 }

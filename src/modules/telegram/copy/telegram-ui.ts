@@ -7,6 +7,25 @@ export const telegramUi = {
   en: { chatUnavailable: "The helper can’t answer right now. Please try later, or send /check to check a text.", check: "🔎 Check text", chat: "💬 AI chat", language: "🌐 Language", help: "❔ Help", clear: "🧹 New conversation", stop: "⏹ End chat", stopped: "⏹ Chat ended and context cleared. You’re in fact-check mode. /chat — start again.", choose: "🌐 Choose a response language", checkMode: "🔎 Fact-check mode\n\nSend text or forward a message. I’ll find sources and compare its claims.", chatMode: "💬 RuFact AI chat\n\nI help you use RuFact: how to check a text, what a result means, where things are. To find out whether something is true, use /check. Just keep typing follow-ups — no need to repeat /chat.\n\nChat stays active until you select /stop or /check. The last 3 exchanges expire after 30 minutes of inactivity, but chat mode stays on. /new — new conversation. Forwarded messages are checked against sources even in chat. Don’t send personal data.", cleared: "🧹 New conversation started. Send a question — chat is still active.", typing: "Type a question or follow-up…", chatTitle: "RuFact · AI assistant" },
 };
 
+/** The bot answers nothing else before this. `{url}` is the privacy policy on the website. */
+export const telegramAgreementCopy = {
+  uz: {
+    ask: "RuFact — matn va manbalarni tekshirish\n\nBoshlashdan oldin maxfiylik siyosatiga rozi bo‘ling. Qisqacha: matnlaringiz tekshirish uchun Tavily va Google Gemini’ga yuboriladi. Botdagi tekshiruv va chat vaqti Telegram ID, ismingiz va @username bilan saqlanadi, sayt egasi uni ko‘ra oladi.\n\nTo‘liq matn: {url}\n\nPastdagi tugmani bosing yoki /agree yuboring. Ungacha bot matnlarni tekshirmaydi.",
+    button: "✅ Maxfiylik siyosatiga roziman",
+    done: "✅ Rahmat, bot tayyor\n\nMatn yuboring yoki xabarni forward qiling, men uni manbalar bilan solishtiraman. /chat — yordamchi, /help — barcha buyruqlar, /forget — rozilikni qaytarib olish.",
+  },
+  ru: {
+    ask: "RuFact — проверка текста по источникам\n\nПеред началом примите политику конфиденциальности. Коротко: ваши тексты для проверки отправляются в Tavily и Google Gemini. Время проверок и чата в боте хранится вместе с вашим Telegram ID, именем и @username, и его видит владелец сайта.\n\nПолный текст: {url}\n\nНажмите кнопку внизу или отправьте /agree. До этого бот тексты не проверяет.",
+    button: "✅ Принимаю политику конфиденциальности",
+    done: "✅ Спасибо, бот готов\n\nПришлите текст или перешлите сообщение, и я сравню его с источниками. /chat — помощник, /help — все команды, /forget — отозвать согласие.",
+  },
+  en: {
+    ask: "RuFact — check text against sources\n\nBefore you start, please agree to the privacy policy. In short: the texts you check go to Tavily and Google Gemini. The times of your checks and chats in the bot are kept with your Telegram ID, name and @username, and the site’s owner can see them.\n\nFull text: {url}\n\nPress the button below or send /agree. Until then the bot checks no texts.",
+    button: "✅ I agree to the privacy policy",
+    done: "✅ Thank you, the bot is ready\n\nSend a text or forward a message, and I’ll compare it with sources. /chat — helper, /help — all commands, /forget — take the agreement back.",
+  },
+};
+
 export const telegramSupportCopy = {
   uz: {
     button: "❤️ RuFact’ni qo‘llab-quvvatlash",
@@ -78,6 +97,7 @@ export function telegramButtonCommand(text: string) {
   // Old persistent keyboards (50/100/250) remain usable after the preset change.
   if (starsButton && isStarsAmount(Number(starsButton[1]))) return `/donate ${starsButton[1]}`;
   if (Object.values(telegramSupportCopy).some(copy => copy.button === text)) return "/donate";
+  if (Object.values(telegramAgreementCopy).some(copy => copy.button === text)) return "/agree";
   const languages: Record<string, string> = { "🇺🇿 O‘zbekcha": "/uz", "🇷🇺 Русский": "/ru", "🇬🇧 English": "/en" };
   if (languages[text]) return languages[text];
   for (const copy of Object.values(telegramUi)) {
@@ -116,10 +136,22 @@ export function telegramKeyboard(locale: AppLocale, webUrl: string, languages = 
   };
 }
 
+/** For somebody who has not agreed yet: the button for it, and what works without it. */
+export function telegramAgreementKeyboard(locale: AppLocale, languages = false) {
+  return {
+    keyboard: [
+      [{ text: telegramAgreementCopy[locale].button }],
+      languages ? [{ text: "🇺🇿 O‘zbekcha" }, { text: "🇷🇺 Русский" }, { text: "🇬🇧 English" }] : [{ text: telegramUi[locale].language }],
+    ],
+    resize_keyboard: true,
+    is_persistent: true,
+  };
+}
+
 export const telegramLoginCopy = {
-  uz: { text: "Saytga kirish uchun quyidagi tugmani bosing. Telefon raqami va kod kerak emas.\n\nTelegram saytga ID raqamingiz, ismingiz, @username va rasmingiz havolasini beradi. Sayt faqat ID’dan foydalanadi, qolganini roziligingizsiz saqlamaydi.\n\nBu xabarni boshqalarga yubormang.", button: "RuFact saytiga kirish" },
-  ru: { text: "Чтобы войти на сайт, нажмите кнопку ниже. Номер телефона и код не нужны.\n\nTelegram передаст сайту ваш ID, имя, @username и ссылку на фото. Сайт использует только ID и без вашего согласия не хранит остальное.\n\nНе пересылайте это сообщение другим.", button: "Войти на сайт RuFact" },
-  en: { text: "Press the button below to sign in to the website. No phone number or code is needed.\n\nTelegram gives the website your ID, name, @username and a link to your photo. The website uses only the ID and does not store the rest without your agreement.\n\nDo not forward this message.", button: "Sign in to RuFact" },
+  uz: { text: "Saytga kirish uchun quyidagi tugmani bosing. Telefon raqami va kod kerak emas.\n\nTelegram saytga ID raqamingiz, ismingiz, @username va rasmingiz havolasini beradi. Saytda maxfiylik siyosatiga rozi bo‘lgan bo‘lsangiz, u ID, ism va @username’ni saqlaydi va tashriflaringizni yozib boradi. Rasm havolasi saqlanmaydi.\n\nBu xabarni boshqalarga yubormang.", button: "RuFact saytiga kirish" },
+  ru: { text: "Чтобы войти на сайт, нажмите кнопку ниже. Номер телефона и код не нужны.\n\nTelegram передаст сайту ваш ID, имя, @username и ссылку на фото. Если на сайте вы приняли политику конфиденциальности, он сохранит ID, имя и @username и начнёт записывать ваши посещения. Ссылка на фото не хранится.\n\nНе пересылайте это сообщение другим.", button: "Войти на сайт RuFact" },
+  en: { text: "Press the button below to sign in to the website. No phone number or code is needed.\n\nTelegram gives the website your ID, name, @username and a link to your photo. If you agreed to the privacy policy on the website, it stores the ID, name and @username and starts a record of your visits. The photo link is not stored.\n\nDo not forward this message.", button: "Sign in to RuFact" },
 };
 
 const loginRequest = /^\/(?:login(?:@[A-Za-z0-9_]+)?|start(?:@[A-Za-z0-9_]+)?\s+login(?:_([A-Za-z0-9-]{16,40}))?)$/iu;

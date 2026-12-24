@@ -6,10 +6,6 @@
 .account-page .record-message[data-failed], .record-danger { color: var(--contradicted); }
 .account-page .record-main { font-weight: 600; color: var(--ink); }
 
-/* Both answers weigh the same: nobody is nudged towards agreeing. */
-.record-answers { display: flex; flex-wrap: wrap; gap: 10px; }
-.record-answers button { min-height: 44px; padding-inline: 20px; border: 1px solid var(--field); border-radius: 999px; font-weight: 600; color: var(--ink); }
-.record-answers button:hover { border-color: var(--ink); }
 .record-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .record-confirm { display: grid; gap: 10px; justify-items: start; width: 100%; padding: 14px 16px; border: 1px solid var(--field); border-radius: 10px; }
 .record-confirm h3 { margin-top: 0; }

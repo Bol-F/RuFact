@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { parseChatMessages } from "#src/modules/chat/domain/chat.ts";
 import { isAppLocale } from "@/lib/i18n";
 import { recordOwnAction } from "#src/modules/activity/server/activity.ts";
+import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { rateLimitAnalysisRequest, rateLimitChatRequest, rateLimitHeaders } from "@/lib/server/rate-limit";
 import { isGeminiConfigured } from "@/lib/server/gemini-review";
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   const site = request.headers.get("sec-fetch-site");
   if ((site && site !== "same-origin" && site !== "same-site") || (origin && origin !== new URL(request.url).origin)) return json({ error: "Request rejected" }, 403);
+  if (!hasAgreed(request.headers.get("cookie"))) return json(NOT_AGREED.body, NOT_AGREED.status);
   const limit = await rateLimitAnalysisRequest(request);
   if (!limit.configured) return json({ error: "Protection unavailable" }, 503);
   if (!limit.allowed) return json({ status: "unavailable", reason: "limited" }, 429, { ...rateLimitHeaders(limit), "Retry-After": String(Math.max(1, Math.ceil((limit.reset - Date.now()) / 1000))) });

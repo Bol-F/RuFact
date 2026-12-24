@@ -2,6 +2,7 @@
 
 import { LoaderCircle, Paperclip, Trash2 } from "lucide-react";
 import { DOCUMENT_ACCEPT } from "#src/modules/documents/client/document-upload.ts";
+import { AgreementTick } from "#src/modules/privacy/ui/AgreementTick.tsx";
 import { TopicControl } from "./TopicControl";
 import type { SearchTopic } from "@/lib/search-topics";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
@@ -19,6 +20,7 @@ interface TextAnalyzerProps {
   onDocumentSelect: (file: File) => void;
   onClear: () => void;
   onSubmit: () => void;
+  onAgreed: () => void;
 }
 
 const MAX_LENGTH = 5000;
@@ -35,6 +37,7 @@ export function TextAnalyzer({
   onDocumentSelect,
   onClear,
   onSubmit,
+  onAgreed,
 }: TextAnalyzerProps) {
   const isBusy = isLoading || isExtracting;
   const { locale, copy } = useLanguage();
@@ -107,6 +110,7 @@ export function TextAnalyzer({
             </span>
           </p>
         ) : null}
+        <AgreementTick onAgreed={onAgreed} />
         <div className="editor-bottom">
           <label className="attach" title={copy.analyzer.fileTypes}>
             {isExtracting ? (

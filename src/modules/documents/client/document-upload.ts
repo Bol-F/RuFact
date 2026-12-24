@@ -1,3 +1,5 @@
+import { NotAgreedError } from "#src/modules/privacy/client/agreement.ts";
+import { NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { MAX_DOCUMENT_BYTES, type ExtractedDocument } from "../domain/document.ts";
 
 export const DOCUMENT_ACCEPT =
@@ -49,6 +51,7 @@ export async function extractDocumentText(file: File): Promise<ExtractedDocument
       signal: controller.signal,
     });
 
+    if (response.status === NOT_AGREED.status) throw new NotAgreedError();
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const message =

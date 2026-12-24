@@ -241,6 +241,7 @@ html:has(.mascot) .site-footer { padding-bottom: 72px; }
 .api-docs { display: grid; gap: 16px; padding-block: 0 48px; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .api-spec { display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin-top: 12px; }
 .page-band > a.api-spec { color: var(--brass-ink); }
+.page-band > p > a { border-radius: 2px; color: var(--on-navy); text-decoration: underline; text-underline-offset: 3px; }
 .api-endpoint, .model-sheet { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--sheet-shadow); }
 .api-endpoint summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 14px; cursor: pointer; }
 .api-method { padding: 2px 10px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); font-size: .8125rem; font-weight: 700; }

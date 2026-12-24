@@ -1,3 +1,5 @@
+import { AGREED_COOKIE, AGREEMENT_VERSION, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
+
 /** One description of the site's HTTP endpoints; the /api-docs page and /openapi.json both come from it. */
 type Text = { uz: string; ru: string; en: string };
 
@@ -31,6 +33,7 @@ const rejected = { status: 403, note: { uz: "Boshqa saytdan yuborilgan brauzer s
 const wrongType = { status: 415, note: { uz: "Noto‘g‘ri Content-Type", ru: "Неверный Content-Type", en: "Wrong Content-Type" } };
 const tooLarge = { status: 413, note: { uz: "So‘rov juda katta", ru: "Слишком большой запрос", en: "Request too large" } };
 const unprotected = { status: 503, note: { uz: "Xizmat yoki himoya vaqtincha mavjud emas", ru: "Сервис или защита временно недоступны", en: "Service or abuse protection unavailable" } };
+const notAgreed = { status: NOT_AGREED.status, note: { uz: `Maxfiylik siyosatiga rozilik yo‘q: ${AGREED_COOKIE}=${AGREEMENT_VERSION} cookie’sini yuboring`, ru: `Нет согласия с политикой конфиденциальности: отправьте cookie ${AGREED_COOKIE}=${AGREEMENT_VERSION}`, en: `No agreement to the privacy policy: send the cookie ${AGREED_COOKIE}=${AGREEMENT_VERSION}` } };
 const invalid = { status: 400, note: { uz: "So‘rov maydonlari noto‘g‘ri", ru: "Неверные поля запроса", en: "Invalid request fields" } };
 
 export const API_ENDPOINTS: ApiEndpoint[] = [
@@ -48,7 +51,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     example: "{\"text\": \"Toshkent is the capital of Uzbekistan.\", \"locale\": \"en\"}",
     responses: [
       { status: 200, note: { uz: "Tayyor. Manbalar tekshiruvi geminiReview ichida; yuqoridagi label va meta esa matn uslubini tekshirishdan keladi.", ru: "Готово. Проверка по источникам — в geminiReview; label и meta верхнего уровня относятся к проверке стиля текста.", en: "Done. The source check is in geminiReview; the top-level label and meta come from the wording check." } },
-      invalid, rejected, tooLarge, wrongType, limited, unprotected,
+      invalid, rejected, tooLarge, wrongType, notAgreed, limited, unprotected,
     ],
   },
   {
@@ -63,7 +66,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     example: "{\"messages\": [{\"role\": \"user\", \"content\": \"What do the results mean?\"}], \"locale\": \"en\"}",
     responses: [
       { status: 200, note: { uz: "Tayyor. text — yordamchi javobi; pages — tegishli sahifalar; toCheck: true — savolni tekshiruvga yuboring.", ru: "Готово. text — ответ помощника; pages — подходящие страницы; toCheck: true — отправьте вопрос на проверку.", en: "Done. text is the helper’s answer, pages lists useful pages, and toCheck: true means send the question to the check." } },
-      invalid, rejected, tooLarge, wrongType, limited, unprotected,
+      invalid, rejected, tooLarge, wrongType, notAgreed, limited, unprotected,
     ],
   },
   {
@@ -79,15 +82,14 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
       { status: 200, note: { uz: "Tayyor. Ajratilgan text, fileName va format.", ru: "Готово. Извлечённый text, fileName и format.", en: "Done. The extracted text, fileName and format." } },
       invalid, rejected, tooLarge, wrongType,
       { status: 422, note: { uz: "Faylni o‘qib bo‘lmadi yoki unda matn yo‘q", ru: "Файл не читается или в нём нет текста", en: "Unreadable file or no text in it" } },
-      limited, unprotected,
+      notAgreed, limited, unprotected,
     ],
   },
 ];
 
 export function curlExample(endpoint: ApiEndpoint, origin: string) {
-  return endpoint.contentType === "application/json"
-    ? `curl -X POST ${origin}${endpoint.path} -H "Content-Type: application/json" -d '${endpoint.example}'`
-    : `curl -X POST ${origin}${endpoint.path} -F "${endpoint.example}"`;
+  const call = `curl -X POST ${origin}${endpoint.path} -b "${AGREED_COOKIE}=${AGREEMENT_VERSION}"`;
+  return endpoint.contentType === "application/json" ? `${call} -H "Content-Type: application/json" -d '${endpoint.example}'` : `${call} -F "${endpoint.example}"`;
 }
 
 export function openApiDocument() {
@@ -96,13 +98,14 @@ export function openApiDocument() {
     info: {
       title: "RuFact HTTP API",
       version: "1.0.0",
-      description: "The three endpoints the RuFact website uses. No API key, rate limited, and the format may change without notice. Browser calls from other websites are refused. A REAL, FAKE or UNSURE label is not proof of truth; read the sources.",
+      description: "The three endpoints the RuFact website uses. No API key, rate limited, and the format may change without notice. Every call carries the cookie that says you agree to the privacy policy (https://rufact.vercel.app/privacy). Browser calls from other websites are refused. A REAL, FAKE or UNSURE label is not proof of truth; read the sources.",
     },
     servers: [{ url: "https://rufact.vercel.app" }],
     paths: Object.fromEntries(API_ENDPOINTS.map(endpoint => [endpoint.path, {
       [endpoint.method]: {
         summary: endpoint.summary.en,
         description: endpoint.about.en,
+        parameters: [{ name: AGREED_COOKIE, in: "cookie", required: true, description: "Your agreement to the privacy policy: its current version.", schema: { type: "string", const: AGREEMENT_VERSION } }],
         requestBody: {
           required: true,
           content: { [endpoint.contentType]: { schema: {

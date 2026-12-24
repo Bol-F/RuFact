@@ -21,10 +21,13 @@ export function historyAvailable(env: NodeJS.ProcessEnv = process.env) {
 function storedHistory() {
   const redis = sharedRedis();
   const secret = sessionSecret();
-  return redis && secret ? createHistoryService({ store: createRedisHistoryStore(redis, `${keyNamespace()}:history:`), secret, now: Date.now }) : null;
+  return redis && secret ? createHistoryService({ store: createRedisHistoryStore(redis, keyNamespace()), secret, now: Date.now }) : null;
 }
 
 export const historyService = () => historyAvailable() ? storedHistory() : null;
 
-/** Deletes the history, its switch and the avatar of an account, also while the history is switched off for the whole site. */
+/** Deletes the texts and the avatar of an account, also while the history is switched off for the whole site. */
 export async function forgetHistory(userId: number) { await storedHistory()?.forget(userId); }
+
+/** Deletes only the texts. */
+export async function forgetTexts(userId: number) { await storedHistory()?.clear(userId); }

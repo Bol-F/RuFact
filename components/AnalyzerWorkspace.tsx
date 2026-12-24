@@ -5,7 +5,9 @@ import { ShieldCheck } from "lucide-react";
 import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
-import { cloudHistoryOn, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
+import { cloudHistoryOn, saveToAccount, savingMark } from "#src/modules/account/client/history-cloud.ts";
+import { agreementReady, askForAgreement, NotAgreedError } from "#src/modules/privacy/client/agreement.ts";
+import { NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { takeCheckDraft } from "@/lib/check-draft";
@@ -135,6 +137,8 @@ function AnalyzerWorkspaceSession({
   const isBusy = status === "loading" || isExtracting;
   const submissionInFlight = useRef(false);
   const requestController = useRef<AbortController | null>(null);
+  /** Chosen before the box was ticked. It is read as soon as that is done. */
+  const waitingFile = useRef<File | null>(null);
 
   // A text handed over from the chat waits in the box; the person starts the check.
   useEffect(() => {
@@ -178,6 +182,9 @@ function AnalyzerWorkspaceSession({
   };
 
   const handleDocumentSelect = async (file: File) => {
+    waitingFile.current = file;
+    if (!await agreementReady() || waitingFile.current !== file) return;
+    waitingFile.current = null;
     setIsExtracting(true);
     setDocumentMessage(null);
     setValidationMessage(null);
@@ -197,6 +204,11 @@ function AnalyzerWorkspaceSession({
         document.getElementById("analysis-text")?.focus(),
       );
     } catch (error) {
+      if (error instanceof NotAgreedError) {
+        waitingFile.current = file;
+        askForAgreement();
+        return;
+      }
       setDocumentMessage({
         kind: "error",
         text:
@@ -228,6 +240,11 @@ function AnalyzerWorkspaceSession({
     }
 
     submissionInFlight.current = true;
+    if (!await agreementReady()) {
+      submissionInFlight.current = false;
+      return;
+    }
+    const mark = savingMark();
     setValidationMessage(null);
     setError(null);
     setText(normalizedText);
@@ -259,7 +276,7 @@ function AnalyzerWorkspaceSession({
       setStatus("success");
       setOutcomeId(id => id + 1);
 
-      saveToAccount("check", crypto.randomUUID(), normalizedText);
+      saveToAccount(mark, "check", crypto.randomUUID(), normalizedText);
       history.add({
         source: "user",
         status: "success",
@@ -276,6 +293,11 @@ function AnalyzerWorkspaceSession({
         },
       });
     } catch (caught) {
+      if (caught instanceof AnalysisRequestError && caught.status === NOT_AGREED.status) {
+        setStatus(result ? "success" : "initial");
+        askForAgreement();
+        return;
+      }
       setError({
         kind: caught instanceof AnalysisRequestError ? caught.kind : "unavailable",
         retryAfterSeconds: caught instanceof AnalysisRequestError ? caught.retryAfterSeconds : null,
@@ -287,6 +309,12 @@ function AnalyzerWorkspaceSession({
       if (requestController.current === controller) requestController.current = null;
       submissionInFlight.current = false;
     }
+  };
+
+  /** Whatever waited for the tick goes on. A check does not start by itself: the person presses the button again. */
+  const handleAgreed = () => {
+    if (waitingFile.current) void handleDocumentSelect(waitingFile.current);
+    else document.querySelector<HTMLElement>(text.trim() ? ".analyzer-submit" : "#analysis-text")?.focus();
   };
 
   const handleHistoryRestore = useCallback((item: HistoryItem) => {
@@ -371,6 +399,7 @@ function AnalyzerWorkspaceSession({
           onDocumentSelect={handleDocumentSelect}
           onClear={handleClear}
           onSubmit={handleSubmit}
+          onAgreed={handleAgreed}
         />
 
         <div className="source-note">

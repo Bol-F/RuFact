@@ -2,7 +2,8 @@ import { conversationKeys } from "./conversation-keys.ts";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { GeminiAssessment } from "../../../../lib/server/gemini-review-core.ts";
 import { botCopy } from "../copy/bot-copy.ts";
-import { escapeTelegramHtml, isTelegramLoginRequest, telegramButtonCommand, telegramLoginCopy, telegramNotice, telegramSupportCopy, telegramUi } from "../copy/telegram-ui.ts";
+import { escapeTelegramHtml, isTelegramLoginRequest, telegramAgreementCopy, telegramButtonCommand, telegramLoginCopy, telegramNotice, telegramSupportCopy, telegramUi } from "../copy/telegram-ui.ts";
+import { AGREEMENT_SECONDS, AGREEMENT_VERSION } from "#src/modules/privacy/domain/agreement.ts";
 import { parseChatMessages, recentChatMessages, type ChatMessage, type ChatReply } from "#src/modules/chat/domain/chat.ts";
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../../../../lib/arithmetic.ts";
@@ -40,7 +41,11 @@ export interface TelegramDependencies {
     limit: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
     createInvoice: (input: { amount: number; locale: AppLocale; telegramUserId: number }) => Promise<{ url: string }>;
   };
-  send: (message: TelegramMessage, text: string, locale: AppLocale, chatMode?: boolean) => Promise<void>;
+  send: (message: TelegramMessage, text: string, locale: AppLocale, chatMode?: boolean, agreed?: boolean) => Promise<void>;
+  /** The person agreed to the privacy policy, so the account starts here too. If it fails, the message is delivered again. */
+  agreed?: () => Promise<void>;
+  /** The agreement was taken back: nothing new is recorded about the account from then on. Safe to repeat. */
+  forgotten?: () => Promise<void>;
   /** Address of the website, for the pages the helper points to. */
   webUrl?: string;
   /** The website has Telegram sign-in switched on. */
@@ -83,6 +88,9 @@ async function donationReply(message: TelegramMessage, locale: AppLocale, argume
   }
 }
 
+/** What works before somebody agreed: reading, choosing a language, paying, signing in, and deleting. */
+const WITHOUT_AGREEMENT = ["uz", "ru", "en", "language", "privacy", "terms", "paysupport", "donate", "stop", "forget"];
+
 export async function handleTelegramPaymentUpdate(update: TelegramPaymentUpdate, handlers: {
   preCheckout: (event: TelegramPreCheckoutEvent) => Promise<void>;
   successfulPayment: (event: TelegramSuccessfulPaymentEvent) => Promise<void>;
@@ -106,16 +114,19 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
     if (await deps.store.get(`${updateKey}:done`)) return "duplicate";
     ownsUserLock = await deps.store.claim(userLock, token, 90);
     if (!ownsUserLock) return "busy";
-    const { language: languageKey, history: historyKey, mode: modeKey } = conversationKeys(identifier);
+    const { language: languageKey, history: historyKey, mode: modeKey, agreed: agreedKey } = conversationKeys(identifier);
     // Read a bounded snapshot only after obtaining the conversation lease.
-    const [savedMode, saved, cached, cachedFormat, cachedLocale] = await deps.store.getMany([
-      modeKey, languageKey, `${updateKey}:reply`, `${updateKey}:format`, `${updateKey}:locale`,
+    const [savedMode, saved, cached, cachedFormat, cachedLocale, savedAgreement] = await deps.store.getMany([
+      modeKey, languageKey, `${updateKey}:reply`, `${updateKey}:format`, `${updateKey}:locale`, agreedKey,
     ]);
+    // The database gives a number back where a number was stored.
+    let agreed = String(savedAgreement) === AGREEMENT_VERSION;
     let chatMode = savedMode === "chat";
     // A preference is not conversation content. Keep it until an explicit exit.
     // Preserve the migration from earlier, expiring chat-mode preferences.
     if (chatMode) await deps.store.set(modeKey, "chat");
     let locale: AppLocale = saved === "uz" || saved === "ru" || saved === "en" ? saved : message.language;
+    const askToAgree = () => telegramAgreementCopy[locale].ask.replace("{url}", new URL("/privacy", deps.webUrl ?? SITE_URL).href);
     let reply = cached;
     if (!reply) {
       const input = telegramButtonCommand(message.text);
@@ -126,7 +137,13 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
       if (!generalLimit.allowed && !["stop", "forget", "paysupport", "terms", "privacy"].includes(command ?? "")) {
         reply = botCopy[locale].limited;
       } else {
-        if (deps.login && isTelegramLoginRequest(input)) {
+        // Somebody else's words cannot agree for the person who forwards them, nor take their agreement back.
+        if (command === "agree" && !message.forwarded) {
+          await deps.agreed?.();
+          await deps.store.set(agreedKey, AGREEMENT_VERSION, AGREEMENT_SECONDS);
+          agreed = true;
+          reply = telegramAgreementCopy[locale].done;
+        } else if (deps.login && isTelegramLoginRequest(input)) {
           reply = telegramLoginCopy[locale].text;
         } else if (command === "donate") {
           reply = await donationReply(message, locale, commandMatch?.[2], identifier, deps);
@@ -139,9 +156,12 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           await deps.store.set(languageKey, locale, 30 * 86_400);
           reply = chatMode
             ? `${{ uz: "Javob tili: O‘zbekcha.", ru: "Язык ответа: Русский.", en: "Response language: English." }[locale]}\n\n${telegramUi[locale].typing}`
-            : botCopy[locale].selected;
+            : agreed ? botCopy[locale].selected : askToAgree();
         } else if (command === "language") {
           reply = telegramUi[locale].choose;
+        } else if (!agreed && !WITHOUT_AGREEMENT.includes(command ?? "")) {
+          // The text is not looked at any further, and nothing of it is kept.
+          reply = askToAgree();
         } else if (command === "new") {
           await deps.store.remove(historyKey);
           await deps.store.set(modeKey, "chat");
@@ -159,10 +179,11 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           await deps.store.remove(modeKey);
           chatMode = false;
           reply = telegramUi[locale].checkMode;
-        } else if (command === "forget") {
-          await deps.store.removeMany([languageKey, historyKey, modeKey]);
-          chatMode = false;
-          reply = botCopy[locale].forgotten;
+        } else if (command === "forget" && !message.forwarded) {
+          await deps.forgotten?.();
+          await deps.store.removeMany([languageKey, historyKey, modeKey, agreedKey]);
+          chatMode = agreed = false;
+          reply = `${botCopy[locale].forgotten} ${new URL("/account", deps.webUrl ?? SITE_URL).href}`;
         } else if (command === "privacy") {
           reply = `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}\n\n${botCopy[locale].privacyPage} ${new URL("/privacy", deps.webUrl ?? SITE_URL).href}`;
         } else if (command && command !== "check" && command !== "chat") {
@@ -229,7 +250,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
       if (cachedFormat !== "html") reply = telegramNotice(reply);
       if (cachedLocale === "uz" || cachedLocale === "ru" || cachedLocale === "en") locale = cachedLocale;
     }
-    await deps.send(message, reply, locale, chatMode);
+    await deps.send(message, reply, locale, chatMode, agreed);
     // Never delete the retry reply before the completion marker is durable.
     await deps.store.set(`${updateKey}:done`, "1", 2 * 86_400);
     await deps.store.removeMany([`${updateKey}:reply`, `${updateKey}:locale`, `${updateKey}:format`]);

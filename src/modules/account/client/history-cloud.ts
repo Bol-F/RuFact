@@ -33,25 +33,38 @@ export function subscribeSignedIn(onChange: () => void): () => void {
   };
 }
 
-export function cloudHistoryOn() {
-  try { return localStorage.getItem(FLAG) === "1"; } catch { return false; }
+/**
+ * What stands for "on" is new each time saving begins, so that a page can tell whether it is still the same account that it
+ * asked a question for. Null while nothing is saved.
+ */
+export function savingMark(): string | null {
+  try { return localStorage.getItem(FLAG); } catch { return null; }
 }
+
+export const cloudHistoryOn = () => savingMark() !== null;
 
 export function setCloudHistoryFlag(on: boolean) {
   try {
-    if (on) localStorage.setItem(FLAG, "1");
-    else localStorage.removeItem(FLAG);
+    if (!on) localStorage.removeItem(FLAG);
+    else if (!localStorage.getItem(FLAG)) localStorage.setItem(FLAG, crypto.randomUUID());
   } catch { /* Without storage nothing is saved to the account from this browser. */ }
 }
 
-/** Sends one finished check or conversation; a failure must never disturb the check or chat itself. */
-export function saveToAccount(kind: HistoryKind, id: string, data: unknown) {
-  if (!cloudHistoryOn()) return;
+/** The answers after which this browser stops sending: signed out, switched off, not agreed, no room. */
+const STOPS = [401, 409, 428, 507];
+
+/**
+ * Sends one finished check, or the newest question and answer of a conversation. `mark` is what `savingMark` said when the
+ * question went out: whoever signs in while an answer is under way must not find it in their account. A failure must never
+ * disturb the check or chat itself.
+ */
+export function saveToAccount(mark: string | null, kind: HistoryKind, id: string, data: unknown) {
+  if (mark === null || mark !== savingMark()) return;
   void fetch("/api/history", {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "save", kind, id, data }),
   }).then(response => {
-    if (response.status === 401 || response.status === 409) setCloudHistoryFlag(false);
+    if (STOPS.includes(response.status)) setCloudHistoryFlag(false);
   }).catch(() => undefined);
 }

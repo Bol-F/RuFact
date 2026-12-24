@@ -6,6 +6,7 @@ import {
   rateLimitHeaders,
 } from "@/lib/server/rate-limit";
 import { recordOwnAction } from "#src/modules/activity/server/activity.ts";
+import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { extractDocument, ExtractionError } from "#src/modules/documents/server/extract-document.ts";
 
 const MAX_MULTIPART_BYTES = MAX_DOCUMENT_BYTES + 256 * 1024;
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return jsonResponse({ error: "Запрос отклонён." }, 403);
   }
+  if (!hasAgreed(request.headers.get("cookie"))) return jsonResponse(NOT_AGREED.body, NOT_AGREED.status);
 
   const rateLimit = await rateLimitExtractRequest(request);
   if (!rateLimit.configured) {

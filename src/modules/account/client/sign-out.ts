@@ -1,3 +1,4 @@
+import { AGREEMENT_CHANGED } from "#src/modules/privacy/domain/agreement.ts";
 import { forgetVisits } from "#src/modules/activity/client/visits.ts";
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "./history-cloud.ts";
 
@@ -33,4 +34,6 @@ export async function signOutHere(loadAgain?: () => void) {
   forgetVisits();
   // At once, without waiting for a sign-in that is still under way: it may take long, or never be answered.
   await endSignIn();
+  // The server has cleared the agreement of this browser too.
+  window.dispatchEvent(new Event(AGREEMENT_CHANGED));
 }

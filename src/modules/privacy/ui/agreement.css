@@ -1,0 +1,16 @@
+/* The box that has to be ticked first. The page is sent with it, so a browser that has agreed must not see it flash. */
+html[data-agreed] .agreement { display: none; }
+
+.agreement { display: grid; gap: 2px; width: 100%; text-align: left; }
+.agreement label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--ink); cursor: pointer; }
+.agreement input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+.agreement a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; border-radius: 3px; }
+.agreement p { max-width: 78ch; margin: 0; padding-left: 34px; font-size: .8125rem; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+.agreement .agreement-problem { margin-bottom: 4px; font-size: .875rem; font-weight: 600; color: var(--contradicted); }
+.agreement-problem:empty { display: none; }
+.agreement[data-problem] input { outline: 2px solid var(--contradicted); outline-offset: 2px; }
+
+/* In the sheet of the checking page it stands between the text and the button that needs it. */
+.editor > .agreement { padding: 8px var(--panel-pad) 14px; border-top: 1px solid var(--line); }
+.chat-composer > .agreement { margin-bottom: 12px; }
+.plans-page > .agreement { margin-top: 1.25rem; }

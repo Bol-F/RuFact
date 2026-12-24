@@ -2,6 +2,7 @@ import { isAppLocale, type AppLocale } from "../../../../lib/i18n.ts";
 import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/application/session-check.ts";
+import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { PlanError } from "../application/plan-service.ts";
 import { isPlanId, type PlanId } from "../domain/plans.ts";
@@ -27,6 +28,7 @@ const refuse = (error: string, status: number) => Response.json({ error }, { sta
  */
 export async function handlePlanInvoiceRequest(request: Request, deps: PlanHttpDependencies): Promise<Response> {
   if (!isStrictSameOrigin(request)) return refuse("Запрос отклонён.", 403);
+  if (!hasAgreed(request.headers.get("cookie"))) return refuse(NOT_AGREED.body.error, NOT_AGREED.status);
   if (!deps.hasCookie(request)) return refuse("Войдите через Telegram.", 401);
   if (!deps.enabled()) return refuse("Оплата временно недоступна.", 503);
 

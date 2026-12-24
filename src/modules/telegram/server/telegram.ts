@@ -7,10 +7,10 @@ import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../applicati
 import type { TelegramMessage, TelegramPaymentUpdate } from "../application/updates.ts";
 import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
 import { createTelegramStore } from "../infrastructure/store.ts";
-import { botUserKey } from "./bot-account.ts";
-import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
+import { botUserKey, telegramPerson } from "./bot-account.ts";
+import { isTelegramLoginRequest, telegramAgreementKeyboard, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
-import { recordAction } from "#src/modules/activity/server/activity.ts";
+import { agreeInBot, endInBot, recordAction } from "#src/modules/activity/server/activity.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { createStarsInvoice, getSupportAvailability, handleStarsPreCheckout, handleStarsSuccessfulPayment } from "#src/modules/billing/server/support.ts";
@@ -41,6 +41,8 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
     store: createTelegramStore(botToken),
     userKey: botUserKey,
     answered: kind => recordAction(message.chatId, kind === "chat" ? "bot-chat" : "bot-check"),
+    agreed: async () => agreeInBot(await telegramPerson(message.chatId)),
+    forgotten: () => endInBot(message.chatId),
     lockToken: randomUUID,
     limit: async (identifier, internet) => {
       if (!internet) return rateLimitTelegramRequest(identifier);
@@ -68,8 +70,10 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
       typing = setInterval(() => { showTyping().catch(() => {}); }, 4500);
       await showTyping();
     },
-    send: async (incoming, text, locale, chatMode) => {
+    send: async (incoming, text, locale, chatMode, agreed) => {
       stopTyping();
+      const command = telegramButtonCommand(incoming.text), { starsEnabled } = getSupportAvailability();
+      const donating = starsEnabled && /^\/donate(?:@[A-Za-z0-9_]+)?$/iu.test(command);
       const webUrl = process.env.TELEGRAM_WEB_APP_URL?.trim() || "https://rufact.vercel.app";
       const url = new URL(webUrl);
       if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid Telegram website URL");
@@ -80,9 +84,10 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
         // Chat reads as one conversation; assessments retain their quoted input.
         ...(chatMode ? {} : { reply_parameters: { message_id: incoming.messageId, allow_sending_without_reply: true } }),
         link_preview_options: { is_disabled: true },
-        reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href, incoming.text) : telegramKeyboard(locale, url.href, telegramButtonCommand(incoming.text) === "/language", chatMode,
-          /^\/donate(?:@[A-Za-z0-9_]+)?$/i.test(telegramButtonCommand(incoming.text)) && getSupportAvailability().starsEnabled,
-          getSupportAvailability().starsEnabled),
+        reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href, incoming.text)
+          // A donation needs no agreement, so its amounts are offered either way.
+          : !agreed && !donating ? telegramAgreementKeyboard(locale, command === "/language")
+          : telegramKeyboard(locale, url.href, command === "/language", chatMode, donating, starsEnabled),
       });
     },
   }).finally(stopTyping);

@@ -7,8 +7,8 @@ import { Header } from "#src/modules/site/ui/Header.tsx";
 import "./privacy.css";
 
 export const metadata: Metadata = {
-  title: "RuFact · Ma’lumotlaringiz",
-  description: "RuFact nimani saqlaydi, kimga yuboradi, qancha vaqt turadi va uni qanday o‘chirish mumkin.",
+  title: "RuFact · Maxfiylik siyosati",
+  description: "RuFact nimani saqlaydi, uni kim ko‘radi, kimga yuboradi, qancha vaqt turadi va qanday o‘chirish mumkin.",
 };
 export const dynamic = "force-dynamic";
 

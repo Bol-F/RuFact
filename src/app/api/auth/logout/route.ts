@@ -10,6 +10,6 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   if (!isStrictSameOrigin(request)) return refuse("rejected", 403);
   return signOut(request.headers.get("cookie"), {
-    ticket: signedTicket, end: endSession, endAdminSession, ended: recordSignOut, secure: process.env.NODE_ENV === "production",
+    ticket: signedTicket, end: endSession, endAdminSession, ended: ticket => recordSignOut(request, ticket), secure: process.env.NODE_ENV === "production",
   });
 }

@@ -1,6 +1,6 @@
 import type { AccountView } from "../domain/account-view.ts";
 
-export type AccountRequest = { action: "agree"; version: number; page: string; locale: string; model?: string } | { action: "withdraw" | "end-others" | "delete" } | { action: "end-session"; session: string };
+export type AccountRequest = { action: "withdraw" | "end-others" | "delete" } | { action: "end-session"; session: string };
 export type AccountAnswer = { view: AccountView } | { signedOut: true } | { error: string };
 
 /** Without a request it only reads. A change names the account that is on the page. */

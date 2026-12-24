@@ -6,6 +6,7 @@ import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import type { AppLocale } from "@/lib/i18n";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import type { PrivacyText } from "../copy/privacy-texts.ts";
+import { TakeAgreementBack } from "./TakeAgreementBack.tsx";
 
 export function PrivacyContent({ texts }: { texts: Record<AppLocale, PrivacyText> }) {
   const { locale } = useLanguage();
@@ -32,6 +33,7 @@ export function PrivacyContent({ texts }: { texts: Record<AppLocale, PrivacyText
                 ? <a className="focus-ring" href={link.href} target="_blank" rel="noopener noreferrer">{link.text}</a>
                 : <a className="focus-ring" href={link.href}>{link.text}</a>}</li>
             ))}</ul> : null}
+            {id === "delete" ? <TakeAgreementBack /> : null}
           </section>
         ))}
       </div>

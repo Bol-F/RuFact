@@ -12,10 +12,16 @@ import { createTelegramStore } from "../infrastructure/store.ts";
 /** Names a person in the bot's own records and limits, by a keyed hash. */
 export const botUserKey = (id: number) => createHmac("sha256", process.env.RATE_LIMIT_HASH_SECRET?.trim() || "local-telegram-development").update(String(id)).digest("hex");
 
-/** Deletes what the bot remembers about a person: the language, the chat and its mode. The same as /forget in the bot. */
+/** Deletes what the bot remembers about a person: the language, the chat, its mode and the agreement. */
 export async function forgetBotSettings(userId: number) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (botToken) await createTelegramStore(botToken).removeMany(Object.values(conversationKeys(botUserKey(userId))));
+}
+
+/** The bot asks for the agreement again. The language and the chat stay. */
+export async function forgetBotAgreement(userId: number) {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (botToken) await createTelegramStore(botToken).remove(conversationKeys(botUserKey(userId)).agreed);
 }
 
 /** The first name and @username from Telegram, or only the ID when Telegram does not answer. */

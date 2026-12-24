@@ -3,6 +3,7 @@ import { Literata, Onest } from "next/font/google";
 import { VisitRecorder } from "#src/modules/activity/ui/VisitRecorder.tsx";
 import { FeedbackProvider } from "#src/modules/feedback/ui/FeedbackProvider.tsx";
 import { HolidayLayer } from "#src/modules/holidays/ui/HolidayLayer.tsx";
+import { AGREEMENT_BOOT_SCRIPT } from "#src/modules/privacy/domain/agreement.ts";
 import { LanguageProvider } from "#src/shared/ui/LanguageProvider.tsx";
 import { Mascot } from "#src/modules/mascot/ui/Mascot.tsx";
 import { PreferencesProvider } from "#src/shared/ui/PreferencesProvider.tsx";
@@ -79,7 +80,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: PREFERENCES_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${PREFERENCES_BOOT_SCRIPT};${AGREEMENT_BOOT_SCRIPT}` }} />
       </head>
       <body>
         <LanguageProvider>

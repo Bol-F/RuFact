@@ -2,8 +2,8 @@ import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { Device } from "./device.ts";
 import type { Place } from "./place.ts";
 
-/** Goes up when the notice changes in substance. Recording then stops until the person agrees to the new text. */
-export const NOTICE_VERSION = 1;
+/** Goes up when the privacy policy changes in substance. Everybody is then asked again before they can use the site. */
+export const NOTICE_VERSION = 2;
 
 const DAY = 24 * 60 * 60 * 1000;
 export const ENTRY_DAYS = 30;
@@ -41,7 +41,13 @@ export interface Visit {
   page: VisitedPage;
 }
 
-export interface Action {
+/** Where something was done: known for signing in and out, which may happen in a browser that never visits again. */
+export interface Origin {
+  place?: Place;
+  device?: Device;
+}
+
+export interface Action extends Origin {
   at: number;
   kind: ActionKind;
 }
@@ -59,16 +65,32 @@ export interface SignIn {
 
 export interface Account {
   person: Person;
-  /** When the person agreed to the current notice, or to an older one if `current` is false. */
+  /** When the person agreed to the current policy, or to an older one if `current` is false. */
   agreed: number;
   current: boolean;
+  /** Checks and chats are saved in the account. On from the agreement until the person switches it off. */
+  saving: boolean;
   /** The first agreement ever. Nothing from before it is known. */
   since: number;
-  lastVisit: number;
+  /** The last visit, or the last use of the bot. */
+  lastSeen: number;
 }
+
+/** An account that its owner deleted. The rest of it ends 30 days later. */
+export interface DeletedAccount {
+  person: Person;
+  at: number;
+  since: number;
+  lastSeen: number;
+}
+
+/** When everything about a deleted account is gone. */
+export const erasedAt = ({ at }: Pick<DeletedAccount, "at">) => at + ENTRY_MS;
 
 export interface Records {
   account: Account | null;
+  /** Entries from before `account.since` belong to this one. */
+  deleted: DeletedAccount | null;
   visits: Visit[];
   actions: Action[];
   signIns: SignIn[];

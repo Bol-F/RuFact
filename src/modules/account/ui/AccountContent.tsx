@@ -7,8 +7,8 @@ import { CHAT_ID_KEY, CHAT_SESSION_KEY, serializeChatSession } from "#src/module
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "../client/history-cloud.ts";
 import type { CloudHistory, HistoryKind } from "../domain/history-payload.ts";
 import { localeTags } from "@/lib/i18n";
-import type { Keeper } from "#src/modules/activity/copy/activity-copy.ts";
-import { AccountRecords } from "./AccountRecords.tsx";
+import { agreedHere } from "#src/modules/privacy/client/agreement.ts";
+import { AccountRecords, type Deletion } from "./AccountRecords.tsx";
 import { otherAccountNoted, reloadForOtherAccount } from "../client/other-account.ts";
 import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
@@ -25,7 +25,7 @@ function send(path: string, body: unknown) {
   });
 }
 
-export function AccountContent({ botUsername, keeper }: { botUsername: string | null; keeper: Keeper | null }) {
+export function AccountContent({ botUsername }: { botUsername: string | null }) {
   const { locale } = useLanguage();
   const copy = accountCopy[locale];
   const [history, setHistory] = useState<CloudHistory | null>(null);
@@ -39,7 +39,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   const [copied, setCopied] = useState("");
   const [reload, setReload] = useState(0);
   const [confirming, setConfirming] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const [deleted, setDeleted] = useState<Deletion | null>(null);
   const load = useCallback(() => setReload(value => value + 1), []);
 
   useEffect(() => {
@@ -49,7 +49,8 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
         setUsedUp(response.status === 429 ? await response.json().catch(() => ({})) as { id?: number; available?: boolean } : null);
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json() as CloudHistory;
-        setCloudHistoryFlag(next.enabled);
+        // This browser sends nothing without its own agreement, whatever the account says.
+        setCloudHistoryFlag(next.saving === "on" && agreedHere());
         setSignedInHint(next.signedIn, next.avatar);
         setHistory(next); setFailed(false);
         if (otherAccountNoted()) setOtherAccount(true);
@@ -59,6 +60,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   }, [reload]);
 
   const [returned, forgetReturned] = useTelegramReturn();
+  const saved = Boolean(history && (history.checks.length || history.chats.length));
 
   // Also while the site keeps no history: somebody may want to see and delete what else is stored.
   const needsSignIn = Boolean(history && !history.signedIn && (history.available || botUsername));
@@ -68,7 +70,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   const panelReturn = history?.admin && returned?.data.id === String(history.id) && returned.purpose !== "confirm" ? returned : null;
 
   async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
-    // Turns written before consent, or just deleted, must not be uploaded by the next message.
+    // Turns written while saving was off, or just deleted, must not be uploaded by the next message.
     setRefused(false);
     let currentChat: string | null = null;
     try { currentChat = sessionStorage.getItem(CHAT_ID_KEY); } catch { /* No tab chat. */ }
@@ -87,7 +89,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       } else if (body.action === "disable") {
         // The page shows it by itself, also when nothing can be loaded after it.
         setCloudHistoryFlag(false);
-        if (history) setHistory(now => now && { ...now, enabled: false, checks: [], chats: [] });
+        if (history) setHistory(now => now && { ...now, saving: "off", checks: [], chats: [] });
         else setHistoryDeleted(true);
       }
     } catch { setRefused(true); }
@@ -141,7 +143,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       </div>
       {otherAccount ? <p role="status" className="account-panel">{copy.otherAccount}</p> : null}
       {refused || failed && (history || !usedUp) ? <p role="alert" className="account-error">{copy.error}</p> : null}
-      {deleted ? <p role="status" className="account-panel">{copy.deleted}</p> : null}
+      {deleted ? <p role="status" className="account-panel">{copy.deleted[deleted]}</p> : null}
       {!history && !failed ? <p role="status">{copy.loading}</p> : null}
       {history && !history.available ? <p role="status" className="account-note">{copy.unavailable}</p> : null}
 
@@ -168,9 +170,12 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       {history?.signedIn ? (
         <>
           <section className="account-panel" aria-labelledby="account-settings">
-            <h2 id="account-settings">{history.available ? copy.settings : copy.myAccount}</h2>
-            {history.available ? <p>{history.enabled ? copy.onText : copy.offText}</p> : null}
-            {!history.available ? null : history.enabled ? turnOff : <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>}
+            <h2 id="account-settings">{history.available && history.saving !== "agree" ? copy.settings : copy.myAccount}</h2>
+            {/* Whoever has not agreed finds the box below, with the records. Until then nothing new is saved. */}
+            {history.available && history.saving !== "agree" ? <p>{copy[`${history.saving}Text`]}</p> : null}
+            {!history.available ? null
+              : history.saving === "off" ? <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>
+              : history.saving === "on" || saved ? turnOff : null}
             <p>{copy.id} {history.id}</p>
             <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
           </section>
@@ -189,11 +194,11 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
 
       {/* Also while the site keeps no history: whoever is signed in must be able to see, stop and delete the records. */}
       {history?.signedIn && history.id !== undefined ? (
-        <AccountRecords key={history.id} account={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
-          onSignedOut={gone => { setDeleted(gone); void logout(); }} />
+        <AccountRecords key={history.id} account={history.id} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
+          onAgreed={load} onSignedOut={gone => { setDeleted(gone); void logout(); }} />
       ) : null}
 
-      {history?.signedIn && history.enabled ? (
+      {history?.signedIn && (history.saving === "on" || saved) ? (
         <>
           <section className="account-panel" aria-labelledby="account-checks">
             <h2 id="account-checks">{copy.checks}</h2>

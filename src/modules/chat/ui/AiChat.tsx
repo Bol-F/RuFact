@@ -13,8 +13,11 @@ import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safe
 import { chatPageLabel } from "../copy/chat-pages.ts";
 import { saveCheckDraft } from "@/lib/check-draft";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
-import { cloudHistoryOn, forgetTabChat, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
+import { cloudHistoryOn, forgetTabChat, saveToAccount, savingMark } from "#src/modules/account/client/history-cloud.ts";
 import { fitChatTurns } from "#src/modules/account/domain/history-payload.ts";
+import { agreementReady, askForAgreement } from "#src/modules/privacy/client/agreement.ts";
+import { NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
+import { AgreementTick } from "#src/modules/privacy/ui/AgreementTick.tsx";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "../domain/chat-session.ts";
 
 function Answer({ reply }: { reply: Extract<ChatReply, { status: "complete" }> }) {
@@ -124,11 +127,12 @@ export function AiChat() {
 
   async function ask(question: string, retry = false) {
     if (!ready || controller.current || !question.trim() || question.trim().length > CHAT_MESSAGE_LIMIT) return;
+    if (!await agreementReady() || controller.current) return;
     const completed = retry ? turns.slice(0, -1) : turns;
     // Answers from before the chat became a helper have sources; they are not context for it.
     const history: ChatMessage[] = completed.flatMap(turn => turn.reply && !turn.reply.sources.length ? [{ role: "user", content: turn.question }, { role: "assistant", content: turn.reply.text }] : []);
     const messages = recentChatMessages([...history, { role: "user", content: question.trim() }]);
-    const abort = new AbortController();
+    const abort = new AbortController(), mark = savingMark();
     controller.current = abort;
     setBusy(true); setError(""); setDraft(""); setRestored(false);
     setTurns([...completed.filter(turn => turn.reply), { question: question.trim() }].slice(-VISIBLE_TURN_LIMIT));
@@ -136,6 +140,12 @@ export function AiChat() {
       const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, locale }), signal: AbortSignal.any([abort.signal, AbortSignal.timeout(35_000)]) });
       const reply = await response.json() as ChatReply;
       if (controller.current !== abort) return;
+      if (response.status === NOT_AGREED.status) {
+        // The question goes back into its box and can be sent again after the tick.
+        setTurns(completed); setDraft(question);
+        askForAgreement();
+        return;
+      }
       if (!response.ok || reply.status !== "complete") {
         setError(reply.status === "unavailable" && reply.reason === "limited" ? copy.limited : reply.status === "unavailable" && reply.reason === "not-configured" ? copy.notConfigured : copy.unavailable);
       } else if (typeof reply.text === "string" && Array.isArray(reply.sources)) {
@@ -145,7 +155,7 @@ export function AiChat() {
           ...(pages.length ? { pages } : {}), ...(reply.toCheck === true ? { toCheck: true as const } : {}),
         };
         setTurns(current => current.map((turn, index) => index === current.length - 1 ? { ...turn, reply: answered } : turn));
-        saveToAccount("chat", conversationId(), fitChatTurns([...completed.filter(turn => turn.reply), { question: question.trim(), reply: answered }]));
+        saveToAccount(mark, "chat", conversationId(), fitChatTurns([{ question: question.trim(), reply: answered }]));
       } else setError(copy.unavailable);
     } catch {
       if (controller.current !== abort) return;
@@ -296,6 +306,7 @@ export function AiChat() {
               ))}
             </div>
           ) : null}
+          <AgreementTick onAgreed={() => input.current?.focus()} />
           <div className="composer-box">
             <textarea ref={input} disabled={!ready} aria-label={copy.input} aria-describedby="chat-keys" placeholder={copy.placeholder} value={draft}
               maxLength={CHAT_MESSAGE_LIMIT} rows={1} onChange={event => setDraft(event.target.value)}

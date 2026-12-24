@@ -33,7 +33,13 @@ export function VisitList({ visits, locale, format }: { visits: Visit[]; locale:
 export function ActionList({ actions, locale, format }: { actions: Action[]; locale: AppLocale; format: (at: number) => string }) {
   return (
     <ol className="record-list">{actions.map((action, index) => (
-      <li key={`${action.at}-${index}`}><Time at={action.at} format={format} /><p className="record-main">{recordWords[locale].actions[action.kind]}</p></li>
+      <li key={`${action.at}-${index}`}>
+        <Time at={action.at} format={format} />
+        <div>
+          <p className="record-main">{recordWords[locale].actions[action.kind]}</p>
+          {action.place && action.device ? <p>{placeName(action.place, locale)}. {deviceName(action.device, locale)}</p> : null}
+        </div>
+      </li>
     ))}</ol>
   );
 }

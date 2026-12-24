@@ -15,6 +15,7 @@ import { isSearchTopic, type SearchTopic } from "@/lib/search-topics";
 import { currentSession } from "#src/modules/account/server/current-session.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { withoutSession } from "#src/modules/account/server/session.ts";
+import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 
 const MAX_TEXT_LENGTH = 5_000;
 const MAX_BODY_BYTES = 24_000;
@@ -161,6 +162,7 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return jsonResponse({ error: "Запрос отклонён." }, 403);
   }
+  if (!hasAgreed(request.headers.get("cookie"))) return jsonResponse(NOT_AGREED.body, NOT_AGREED.status);
 
   const rateLimit = await rateLimitAnalysisRequest(request);
   if (!rateLimit.configured) {

@@ -13,6 +13,12 @@
 .privacy-text dt { font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; }
 .privacy-text section > ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .privacy-text section > ul a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.take-back { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
+.take-back h3 { font-size: 1.0625rem; font-weight: 700; }
+.take-back h3:focus { outline: none; }
+.take-back [role="alert"] p { font-weight: 600; color: var(--ink); }
+.take-back .account-action { margin-left: -8px; }
+.take-back [role="status"]:empty { position: absolute; }
 @media (min-width: 640px) { .privacy-text dl > div { grid-template-columns: 11rem minmax(0, 1fr); } }
 @media (min-width: 1024px) {
   /* The second column takes the rest, because the band across both is centred on the whole page. */
