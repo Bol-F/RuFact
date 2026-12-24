@@ -86,6 +86,6 @@ export function createRedisHistoryStore(redis: Redis, prefix: string): HistorySt
       const code = await redis.eval(AVATAR_SCRIPT, [`${prefix}avatars`, `${prefix}avatars-used`], [key, ...candidates]);
       return typeof code === "string" ? code : null;
     },
-    allow: (key, kind) => underLimit[kind](redis, `${prefix}rate:${kind}:${key}`),
+    allow: async (key, kind) => await underLimit[kind](`${prefix}rate:${kind}:${key}`)?.count(redis) ?? false,
   };
 }

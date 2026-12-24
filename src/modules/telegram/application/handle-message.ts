@@ -20,15 +20,18 @@ export interface TelegramStore {
   release(key: string, token: string): Promise<void>;
 }
 
+/** "told": the day of the sender is used up, and the bot has said so less than a minute ago. */
+export type DayOfMessages = "open" | "used-up" | "told";
+
 export interface TelegramDependencies {
   store: TelegramStore;
   userKey: (chatId: number) => string;
   lockToken: () => string;
   /**
-   * Counts a message in the day of its sender. False: the day is used up, and nothing else may ask the database for this
-   * message. `deletes` marks one that only deletes what the bot remembers about the sender.
+   * Counts a message in the day of its sender. Unless it is "open", nothing else may ask the database for this message.
+   * `deletes` marks one that only deletes what the bot remembers about the sender.
    */
-  today?: (identifier: string, deletes: boolean) => Promise<boolean>;
+  today?: (identifier: string, deletes: boolean) => Promise<DayOfMessages>;
   limit: (identifier: string, internet: boolean) => Promise<{ allowed: boolean; configured: boolean }>;
   /** The chat makes no web search, so it has limits of its own. Without them it counts as a check. */
   chatLimit?: (identifier: string) => Promise<{ allowed: boolean; configured: boolean }>;
@@ -113,11 +116,12 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
   const input = telegramButtonCommand(message.text);
   const commandMatch = /^\/(\w+)(?:@[A-Za-z0-9_]+)?(?:\s+([\s\S]*))?$/.exec(input);
   const command = commandMatch?.[1]?.toLowerCase();
-  if (deps.today && !await deps.today(identifier, command === "stop" || command === "forget")) {
+  const day = await deps.today?.(identifier, command === "stop" || command === "forget") ?? "open";
+  if (day !== "open") {
     // The language chosen in the bot is in the database, so this is the language of the Telegram app.
-    const reply = fixedReply(input, command, message.language, deps) ?? botCopy[message.language].limitedToday;
+    const reply = fixedReply(input, command, message.language, deps) ?? (day === "used-up" ? botCopy[message.language].limitedToday : null);
     // Whoever has blocked the bot cannot get it. Telegram must not deliver the message again and again for that.
-    await deps.send(message, asHtml(reply), message.language).catch(() => {});
+    if (reply) await deps.send(message, asHtml(reply), message.language).catch(() => {});
     return "done";
   }
   const updateKey = `update:${message.updateId}`;

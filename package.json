@@ -43,7 +43,7 @@
     "evaluate:verify": "node --experimental-strip-types scripts/evaluate-verification.mjs",
     "review:registry": "node --experimental-strip-types scripts/registry-review.mjs",
     "telegram:setup": "node --env-file=.env.local scripts/setup-telegram.mjs",
-    "test:plans": "node --test --experimental-strip-types tests/plans.test.mjs tests/session.test.mjs tests/mascot.test.mjs tests/history.test.mjs tests/account-limits.test.mjs",
+    "test:plans": "node --test --experimental-strip-types tests/plans.test.mjs tests/session.test.mjs tests/mascot.test.mjs tests/history.test.mjs tests/account-limits.test.mjs tests/daily-limits.test.mjs",
     "test:admin": "node --test --experimental-strip-types tests/admin.test.mjs tests/holidays.test.mjs",
     "test:unit": "npm run test:plans && npm run test:admin && npm run test:gemini && npm run test:tavily && npm run test:report && npm run test:api && npm run test:verdict && npm run test:routing && npm run test:body && npm run test:artwork && npm run test:claims && npm run test:arithmetic && npm run test:history && npm run test:preferences && npm run test:security && npm run test:telegram && npm run test:support && npm run test:support-store && npm run test:chat && npm run test:proof && npm run test:analysis-search && npm run test:language && npm run test:verify",
     "test:e2e": "playwright test",

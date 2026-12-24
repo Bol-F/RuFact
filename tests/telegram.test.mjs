@@ -697,21 +697,24 @@ test("on a used-up day the bot answers without its database, and only deleting s
     assert.equal(await handleTelegramMessage({ ...message, text }, found.deps), "done");
     return found;
   };
-  const usedUp = async (_, deletes) => deletes;
+  const usedUp = async (_, deletes) => deletes ? "open" : "used-up";
   for (const text of ["Toshkent poytaxt", "2 + 2 = 5", "/start", "/donate 100", "/chat", "/uz"]) {
     const { sent, operations, limits, assessed } = await say(text, usedUp);
     assert.deepEqual([sent[0].text, sent[0].locale, sent[0].chatMode], [telegramNotice(botCopy.uz.limitedToday), "uz", undefined], text);
     assert.deepEqual([sent.length, operations.length, limits.length, assessed.length], [1, 0, 0, 0], text);
   }
   for (const text of ["/paysupport", "/terms", "/privacy", "/login"]) {
-    const closed = await say(text, usedUp), open = await say(text, async () => true);
+    const closed = await say(text, async () => "told"), open = await say(text, async () => "open");
     assert.equal(closed.sent[0].text, open.sent[0].text, text);
     assert.equal(closed.operations.length, 0, text);
   }
   for (const text of ["/stop", "/forget"]) assert.ok((await say(text, usedUp)).operations.some(({ method }) => method === "removeMany"), text);
 
+  const again = await say("Toshkent poytaxt", async () => "told");
+  assert.deepEqual([again.sent.length, again.operations.length], [0, 0], "said once, then the bot keeps quiet");
+
   const blocked = harness();
-  Object.assign(blocked.deps, { today: async () => false, send: async () => { throw new Error("blocked by the user"); } });
+  Object.assign(blocked.deps, { today: async () => "used-up", send: async () => { throw new Error("blocked by the user"); } });
   assert.equal(await handleTelegramMessage(message, blocked.deps), "done", "Telegram must not deliver it again");
   const broken = harness();
   broken.deps.today = async () => { throw new Error("no database"); };

@@ -1,5 +1,6 @@
 // A stand-in for Upstash's REST interface, so that tests run the real client and the real storage code without a network.
-// It knows only the commands the admin panel, the holidays and the accounts use; anything else is an error on purpose.
+// It knows only the commands the admin panel, the holidays, the accounts, the bot and the limits use; anything else is an error on purpose.
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 
 const encode = value => typeof value === "string" ? (value === "OK" ? value : Buffer.from(value).toString("base64"))
@@ -43,10 +44,43 @@ const SCRIPTS = {
     call("ZADD", users, now, account);
     return 1;
   },
+  "rufact-support-approve-v1": (call, [invoice], given) => approve(call, invoice, given, () => true),
+  "rufact-plan-approve-v1": (call, [invoice, entitlement], given) => approve(call, invoice, given, (tx, now) => {
+    const active = JSON.parse(call("GET", entitlement) ?? "null");
+    return !(active?.expiresAt > now && active.rank > tx.rank);
+  }),
 };
+
+function approve(call, invoice, [id, amount, user, query, now, seconds], allowed) {
+  const tx = JSON.parse(call("GET", invoice) ?? "null");
+  const answer = approved => JSON.stringify({ approved, locale: tx?.locale });
+  if (!tx || tx.id !== id || tx.amount !== Number(amount) || now >= tx.expiresAt || (tx.userId && tx.userId !== user)) return answer(false);
+  if (tx.status !== "pending") return answer(tx.status === "approved" && tx.userId === user && tx.queryId === query);
+  if (!allowed(tx, Number(now))) return answer(false);
+  call("SET", invoice, JSON.stringify({ ...tx, status: "approved", userId: user, queryId: query, approvedAt: Number(now) }), "EX", seconds);
+  return answer(true);
+}
+
+// Scripts without a name: two of the library that limits requests, and the one that ends the bot's lock. Found by a part of their text.
+const UNNAMED = [
+  ["return {effectiveLimit - ( newValue + requestsInPreviousWindow ), effectiveLimit}", "sliding-window", (call, [current, previous], [tokens, now, window, by]) => {
+    const used = Number(call("GET", current) ?? 0), before = Math.floor((1 - (now % window) / window) * Number(call("GET", previous) ?? 0));
+    if (used + before >= tokens) return [-1, Number(tokens)];
+    if (call("INCRBY", current, by) === Number(by)) call("PEXPIRE", current, window * 2 + 1000);
+    return [tokens - used - by - before, Number(tokens)];
+  }],
+  ["return {r, effectiveLimit}", "fixed-window", (call, [counter], [tokens, window, by]) => {
+    const used = call("INCRBY", counter, by);
+    if (used === Number(by)) call("PEXPIRE", counter, window);
+    return [used, Number(tokens)];
+  }],
+  ['if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end', "end-lock", (call, [lock], [token]) => call("GET", lock) === token ? call("DEL", lock) : 0],
+];
 
 export function createFakeUpstash({ now = Date.now } = {}) {
   const data = new Map();
+  /** Like the real database, it knows a script by its hash once somebody has sent the whole text. */
+  const loaded = new Map();
   /** What Upstash bills: a script counts as one command, and every command it runs counts as one more. */
   const commands = [];
   const live = key => {
@@ -60,12 +94,19 @@ export function createFakeUpstash({ now = Date.now } = {}) {
 
   function run([name, key, ...args]) {
     const command = name.toUpperCase();
+    if (command === "EVALSHA") {
+      if (loaded.has(key)) return run(["EVAL", loaded.get(key), ...args]);
+      commands.push([command, "unknown"]);
+      throw new Error("NOSCRIPT No matching script. Please use EVAL.");
+    }
     if (command === "EVAL") {
-      const script = /^-- (\S+)/u.exec(key)?.[1];
-      if (!Object.hasOwn(SCRIPTS, script)) throw new Error(`The fake database does not know the script ${script}`);
+      const name = /^-- (\S+)/u.exec(key)?.[1];
+      const [, script, unnamed] = UNNAMED.find(([part]) => key.includes(part)) ?? [null, name];
+      if (!unnamed && !Object.hasOwn(SCRIPTS, script)) throw new Error(`The fake database does not know the script ${script}`);
+      loaded.set(createHash("sha1").update(key).digest("hex"), key);
       commands.push([command, script]);
       const keys = args.slice(1, 1 + Number(args[0]));
-      return SCRIPTS[script]((...inner) => run(inner), keys, args.slice(1 + keys.length).map(String));
+      return (unnamed ?? SCRIPTS[script])((...inner) => run(inner), keys, args.slice(1 + keys.length).map(String));
     }
     commands.push([command, key, ...args]);
     const options = args.map(argument => String(argument).toUpperCase());
@@ -77,14 +118,15 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         data.set(key, { value: String(args[0]), until: now() + seconds * 1000 });
         return "OK";
       }
-      case "DEL": return Number(data.delete(key));
-      case "INCR": return Number(keep(key, String(Number(live(key)?.value ?? 0) + 1)));
-      case "EXPIRE": {
+      case "DEL": return [key, ...args].filter(one => data.delete(one)).length;
+      case "INCR": case "INCRBY": return Number(keep(key, String(Number(live(key)?.value ?? 0) + Number(args[0] ?? 1))));
+      case "EXPIRE": case "PEXPIRE": {
         const item = live(key);
         if (!item || (options.includes("NX") && item.until !== Infinity)) return 0;
-        item.until = now() + Number(args[0]) * 1000;
+        item.until = now() + Number(args[0]) * (command === "EXPIRE" ? 1000 : 1);
         return 1;
       }
+      case "MGET": return [key, ...args].map(one => live(one)?.value ?? null);
       case "HGET": return live(key)?.value[args[0]] ?? null;
       case "HEXISTS": return Number(Object.hasOwn(live(key)?.value ?? {}, args[0]));
       case "HGETALL": return Object.entries(live(key)?.value ?? {}).flat();
@@ -131,7 +173,15 @@ export function createFakeUpstash({ now = Date.now } = {}) {
 
   /** Same answers as the service: one command at "/", several at "/pipeline" and "/multi-exec". */
   function answer(path, body, base64) {
-    const result = command => ({ result: base64 ? encode(run(command)) : run(command) });
+    const result = command => {
+      try {
+        const found = run(command);
+        return { result: base64 ? encode(found) : found };
+      } catch (error) {
+        if (!error.message.startsWith("NOSCRIPT")) throw error;
+        return { error: error.message };
+      }
+    };
     return path.endsWith("/pipeline") || path.endsWith("/multi-exec") ? body.map(result) : result(body);
   }
 

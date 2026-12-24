@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { DayOfMessages } from "../application/handle-message.ts";
 import { PLAN_IDS, PLANS, type PlanId } from "#src/modules/billing/domain/plans.ts";
 import { planEntitlementOf, plansEnabled } from "#src/modules/billing/server/plans.ts";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
@@ -13,12 +14,14 @@ const MESSAGES_PER_DAY = 100;
 /** /stop and /forget delete what the bot remembers about a person, so they still work on a day that is used up. */
 const DELETIONS_PER_DAY = 10;
 const PLAN_MEMORY_MS = 5 * 60 * 1000;
+const NOTICE_MS = 60 * 1000;
 
 const messages = createDailyLimit(MESSAGES_PER_DAY);
 const deletions = createDailyLimit(DELETIONS_PER_DAY);
 /** Whoever has a plan gets its checks on top, or the bot would refuse what was paid for. */
 const planMessages = new Map(PLAN_IDS.map(plan => [plan, createDailyLimit(PLANS[plan].dailyChecks)]));
 const plans = new Map<number, { plan: Promise<PlanId | null>; until: number }>();
+const told = new Map<number, number>();
 
 /** Asked only for somebody who has used up the rest, and remembered, so that a flood of messages does not ask each time. */
 function planOf(userId: number) {
@@ -30,16 +33,19 @@ function planOf(userId: number) {
 }
 
 /**
- * Counts one message in the day of its sender. False: the day is used up. `account` names the sender by a keyed hash,
- * `deletes` marks a message that only deletes. Trouble with the database is an error, and Telegram delivers again.
+ * Counts one message in the day of its sender. `account` names the sender by a keyed hash, `deletes` marks a message that
+ * only deletes. Trouble with the database is an error, and Telegram delivers again.
  */
-export async function countMessage(botToken: string, userId: number, account: string, deletes: boolean): Promise<boolean> {
+export async function countMessage(botToken: string, userId: number, account: string, deletes: boolean): Promise<DayOfMessages> {
   const redis = sharedRedis();
   // Only local development runs without a database, and there is nothing to protect there.
-  if (!redis) return true;
+  if (!redis) return "open";
   const day = `${identityKeyPrefix("telegram", botToken)}day:${account}`;
-  if (await messages(redis, day)) return true;
-  if (deletes && await deletions(redis, `${day}:deletions`)) return true;
+  if (await messages(day)?.count(redis)) return "open";
+  if (deletes && await deletions(`${day}:deletions`)?.count(redis)) return "open";
   const plan = plansEnabled() ? await planOf(userId) : null;
-  return plan !== null && planMessages.get(plan)!(redis, `${day}:plan`);
+  if (plan && await planMessages.get(plan)!(`${day}:plan`)?.count(redis)) return "open";
+  if ((told.get(userId) ?? 0) > Date.now() - NOTICE_MS) return "told";
+  told.set(userId, Date.now());
+  return "used-up";
 }

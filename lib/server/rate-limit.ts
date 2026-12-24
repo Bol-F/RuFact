@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { isIPv6 } from "node:net";
 
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -31,7 +32,9 @@ const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
  * address use up the month in three days, or in three hours with a thousand requests at the same moment, because each
  * of those asks the database. What a request costs, and how much a busy shared address needs: docs/SECURITY.md.
  */
-const REQUESTS_PER_DAY = { analyze: 200, extract: 100, "verify-result": 200, "invoice-site": 20, "invoice-plans": 20, "sign-in": 20 } as const;
+const REQUESTS_PER_DAY = {
+  analyze: 200, extract: 150, "verify-result": 200, "invoice-site": 20, "invoice-plans": 20, "refused-payment": 20, "sign-in": 20,
+} as const;
 type DailyScope = keyof typeof REQUESTS_PER_DAY;
 const REDIS_REQUEST_TIMEOUT_MS = 2_500;
 const RATE_LIMIT_TIMEOUT_MS = 3_000;
@@ -163,7 +166,16 @@ export function clientAddress(request: Request) {
   return forwarded || request.headers.get("x-real-ip")?.trim() || "local";
 }
 
-function identifierFor(request: Request, client = clientAddress(request)) {
+/** With IPv6 one connection has 2^64 addresses or more to choose from, so its first half names the visitor. */
+function networkOf(address: string) {
+  if (!isIPv6(address)) return address;
+  const [left, right = []] = address.split("::").map(half => half.split(":").filter(Boolean).map(group => Number.parseInt(group, 16).toString(16)));
+  const network = [...left, ...Array(8 - left.length - right.length).fill("0"), ...right].slice(0, 4).join(":");
+  // Only an IPv4 address that is written as IPv6 begins like this.
+  return network === "0:0:0:0" ? address : network;
+}
+
+function identifierFor(request: Request, client = networkOf(clientAddress(request))) {
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
 
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) {
@@ -290,6 +302,9 @@ async function rateLimitRequest(
   );
 }
 
+const turnOfToday = (scope: DailyScope, identifier: string) =>
+  dailyLimits.get(scope)!(`${safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact"}:day:${scope}:${identifier}`);
+
 /**
  * Counts one request of the day. Null when it may go on; otherwise the refusal. Ask this before any other limit: each
  * server remembers whose day is used up, so a refusal here costs no command, while every other one does.
@@ -301,12 +316,28 @@ async function refusedToday(scope: DailyScope, identifier: string | null): Promi
   const limit = REQUESTS_PER_DAY[scope];
   const today = new Date().toISOString().slice(0, 10);
   try {
-    const key = `${safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact"}:day:${scope}:${identifier}`;
-    if (await dailyLimits.get(scope)!(redisForCounters(credentials), key)) return null;
+    if (await turnOfToday(scope, identifier)?.count(redisForCounters(credentials))) return null;
     return { allowed: false, configured: true, limit, remaining: 0, reset: Date.parse(today) + 86_400_000 };
   } catch {
     return { allowed: false, configured: false, limit, remaining: 0, reset: 0 };
   }
+}
+
+/**
+ * Asks whether a payment may go on. Payments never meet a limit, so somebody could press "Pay" on an expired invoice all
+ * day, and each time costs the database something. Only such refusals count here: after 20 in a day the payer is refused
+ * without a question. An approval gives its turn back, and trouble with the counter changes no answer.
+ */
+export async function limitRefusedPayments<Answer extends { approved: boolean }>(telegramUserId: number, approve: () => Promise<Answer>) {
+  const credentials = redisCredentials();
+  const payer = identifierFor(new Request("https://telegram.invalid"), `telegram:${telegramUserId}`);
+  if (!credentials || !payer) return approve();
+  const turn = turnOfToday("refused-payment", payer);
+  if (!turn) return { approved: false };
+  const answer = await approve();
+  if (answer.approved) turn.giveBack();
+  else await turn.count(redisForCounters(credentials)).catch(() => undefined);
+  return answer;
 }
 
 /** Whoever is signed in has a day of their own: a mobile operator or a school puts many people behind one address. */
@@ -408,17 +439,17 @@ export async function rateLimitTelegramInternet(identifier: string) {
 /**
  * Invoices have budgets of their own; payments never consume the AI/search allowance. Every way to ask for one has a
  * separate day, so that visitors without a sign-in cannot use up the day of signed-in buyers or of the bot. Where the
- * Telegram account is known, it gets only a part of that day. On the website an address has a day of its own as well,
- * which only spares the database; in the bot the day of its messages does that. Counting stops at the first refusal, so
- * a refused request takes nothing from the counters after it. A request that passed stays counted, even if no invoice
- * comes of it.
+ * Telegram account is known, it gets only a part of that day. On the website an address or account has a day of its own
+ * as well, which only spares the database; in the bot the day of its messages does that. Counting stops at the first
+ * refusal, so a refused request takes nothing from the counters after it. A request that passed stays counted, even if
+ * no invoice comes of it.
  */
 async function rateLimitInvoice(
   way: "site" | "plans" | "bot",
   request: Request,
   { client, account }: { client?: string; account?: string | null } = {},
 ) {
-  const refused = way === "bot" ? null : await refusedToday(`invoice-${way}`, identifierFor(request));
+  const refused = way === "bot" ? null : await refusedToday(`invoice-${way}`, identifierOfDay(request));
   if (refused) return refused;
   const perClient = await rateLimitRequest(request, "support", client);
   if (!perClient.configured || !perClient.allowed) return perClient;

@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { Entitlement } from "../domain/plans.ts";
-import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { limitRefusedPayments, redisCredentials } from "../../../../lib/server/rate-limit.ts";
 import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
@@ -35,9 +35,10 @@ function service() {
   const valid = botToken && telegramBotId(botToken) ? botToken : null;
   const redis = sharedRedis();
   const provider = createTelegramSupportProvider(valid);
+  const store = redis && valid ? createRedisPlanStore(redis, planKeyPrefix()) : null;
   return createPlanService({
     enabled: plansEnabled(), now: Date.now,
-    store: redis && valid ? createRedisPlanStore(redis, planKeyPrefix()) : null,
+    store: store && { ...store, approve: input => limitRefusedPayments(input.userId, () => store.approve(input)) },
     randomReference: () => randomBytes(24).toString("base64url"),
     provider: {
       createInvoice: input => provider.createInvoice(input),
@@ -71,7 +72,7 @@ export async function planToShow(telegramUserId: number): Promise<Entitlement | 
   if (!redis || !secret) return null;
   const account = createHmac("sha256", secret).update(`plan-read:${telegramUserId}`, "utf8").digest("hex");
   try {
-    if (!await underPlanLimit(redis, `${planKeyPrefix()}reads:${account}`)) return "limited";
+    if (!await underPlanLimit(`${planKeyPrefix()}reads:${account}`)?.count(redis)) return "limited";
   } catch {
     // The database does not answer. Asking it for the plan as well would only make the page wait twice as long.
     return null;
