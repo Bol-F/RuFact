@@ -14,7 +14,7 @@ export type SecondSearchLanguage = Lang;
 
 /**
  * Which language to try next. For Uzbek text English found more than Russian or as much on every topic measured
- * (docs/MODEL_IMPROVEMENT_PLAN.md, section 4). A Russian or English text about Uzbekistan goes to the Uzbek pages, and
+ * (docs/EVALUATION.md). A Russian or English text about Uzbekistan goes to the Uzbek pages, and
  * one about the wider world to the other world language.
  */
 export function nextLanguage(from: Lang, scope: SubjectScope): SecondSearchLanguage {

@@ -17,14 +17,13 @@
 //                                                                   offline: every saved development claim through
 //                                                                   today's code, one table row per language
 //
-// Without --judge, --second-live or --fresh-reference a replay is offline: any network call stops the run.
+// Without --judge, --second-live or --again-live a replay is offline: any network call stops the run.
 // Beside every <out.jsonl> stands <out>.meta.json: commit, model, options and fingerprints of the claims and the tape.
 // A recording holds only {id, outcome, certainty, claims, ms, reason}: no claim text, no sources, no keys.
 // A tape holds what the providers answered (other sites' text, raw model answers), never a request, so never a
 // key. Keep tapes in data/eval/tapes/, which git ignores: they are not ours to publish.
 // `record` is resumable (ids already in <out.jsonl> are skipped) and refuses to run without --limit.
-// The live path is the Uzbek production path (search, then Gemini). Russian and English checks in production
-// also pass through the ML classifier, which this script does not call.
+// The live path is the site's own source check, the same in all three languages. See docs/EVALUATION.md.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -318,7 +317,7 @@ export function writeMeta(outPath, settings, { commit = commitNow() } = {}) {
 
 function commitNow() {
   const git = (...args) => { try { return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
-  return `${git("rev-parse", "--short", "HEAD") || "unknown"}${git("status", "--porcelain", "--", "lib", "scripts", "app") ? " with uncommitted changes" : ""}`;
+  return `${git("rev-parse", "--short", "HEAD") || "unknown"}${git("status", "--porcelain", "--", "src", "scripts") ? " with uncommitted changes" : ""}`;
 }
 
 /** The exam is spent once it has been looked at, so its facts are only asked for when the run says so. */
@@ -547,9 +546,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (language !== undefined && !["uz", "ru", "en", "auto"].includes(language)) { console.error("--again is uz, ru, en or auto."); process.exit(1); }
     const again = language ? { language, hand: rest.includes("--hand"), live: rest.includes("--again-live") } : null;
     if (again?.live && !hasLimit) { console.error("--again-live needs --limit N (each claim may cost a Tavily credit)."); process.exit(1); }
-    if (judge || again?.live) refuseExam(claims, rest.includes("--exam"));
+    const secondLive = rest.includes("--second") && rest.includes("--second-live");
+    if (secondLive && !hasLimit) { console.error("--second-live needs --limit N (each \"false\" answer costs one call of the scoring model)."); process.exit(1); }
+    if (judge || again?.live || secondLive) refuseExam(claims, rest.includes("--exam"));
     const run = () => replay(path, rest[0], { judge, limit: hasLimit ? limit : Infinity, claims, saveTape: option("--tape") ?? null, reference: rest.includes("--reference"), freshReference: rest.includes("--fresh-reference"), backup: rest.includes("--backup"), second: rest.includes("--second"), secondLive: rest.includes("--second-live"), again, every });
-    await (judge || again?.live || (rest.includes("--second") && rest.includes("--second-live")) ? run() : withoutNetwork(run));
+    await (judge || again?.live || secondLive ? run() : withoutNetwork(run));
   } else {
     console.error("usage: evaluate-claims.mjs score <recording.jsonl> [--claims F] [--by-topic]\n"
       + "     | compare <before.jsonl> <after.jsonl> [--claims F]\n"

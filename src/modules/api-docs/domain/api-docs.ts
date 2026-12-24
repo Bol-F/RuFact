@@ -1,3 +1,4 @@
+import { SEARCH_TOPICS } from "#src/shared/search-topics.ts";
 import { AGREED_COOKIE, AGREEMENT_VERSION, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 
 /** One description of the site's HTTP endpoints; the /api-docs page and /openapi.json both come from it. */
@@ -23,9 +24,9 @@ const locale = {
   schema: { type: "string", enum: ["uz", "ru", "en"] },
 };
 const topic = {
-  name: "topic", type: "string", required: false,
+  name: "topic", type: SEARCH_TOPICS.map(name => `"${name}"`).join(" | "), required: false,
   note: { uz: "Qidiruv mavzusi, standart: general", ru: "Тема поиска, по умолчанию general", en: "Search topic, default general" },
-  schema: { type: "string", default: "general" },
+  schema: { type: "string", enum: [...SEARCH_TOPICS], default: "general" },
 };
 
 const limited = { status: 429, note: { uz: "Juda ko‘p so‘rov: Retry-After sarlavhasida ko‘rsatilgan soniya kuting", ru: "Слишком много запросов: подождите число секунд из заголовка Retry-After", en: "Too many requests: wait the number of seconds in the Retry-After header" } };
@@ -41,7 +42,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     path: "/api/analyze", method: "post", contentType: "application/json",
     summary: { uz: "Matnni tekshirish", ru: "Проверка текста", en: "Check a text" },
     about: { uz: "Matn yuboring: javobda manbalar bo‘yicha tekshiruv qaytadi — topilgan da’volar, manbalarda nima deyilgani va xulosa. Tekshiruv 25 soniyagacha davom etishi mumkin.", ru: "Отправьте текст: в ответ придёт проверка по источникам — найденные утверждения, что о них пишут источники и вывод. Проверка может занять до 25 секунд.", en: "Send a text and get back a source check: the claims found, what the sources say about them, and a verdict. A check can take up to about 25 seconds." },
-    answer: "{\n  \"label\": \"UNSURE\",\n  \"meta\": { \"inputLanguage\": \"en\", \"externalSourcesChecked\": true },\n  \"geminiReview\": {\n    \"status\": \"complete\",\n    \"label\": \"REAL\",\n    \"certainty\": \"medium\",\n    \"explanation\": \"The sources confirm the claim.\",\n    \"claims\": [{ \"quote\": \"Toshkent is the capital of Uzbekistan.\", \"assessment\": \"SUPPORTED\", \"explanation\": \"…\", \"evidence\": [{ \"sourceId\": \"s1\", \"quote\": \"…\" }] }],\n    \"sources\": [{ \"id\": \"s1\", \"title\": \"…\", \"url\": \"https://…\" }]\n  }\n}",
+    answer: "{\n  \"label\": \"UNSURE\",\n  \"meta\": { \"inputLanguage\": \"en\", \"externalSourcesChecked\": true },\n  \"geminiReview\": {\n    \"status\": \"complete\",\n    \"label\": \"REAL\",\n    \"certainty\": \"medium\",\n    \"explanation\": \"The sources confirm the claim.\",\n    \"claims\": [{ \"quote\": \"Toshkent is the capital of Uzbekistan.\", \"assessment\": \"SUPPORTED\", \"explanation\": \"…\", \"evidence\": [{ \"sourceId\": \"source-1\", \"quote\": \"…\" }] }],\n    \"sources\": [{ \"id\": \"source-1\", \"title\": \"…\", \"url\": \"https://…\" }]\n  }\n}",
     fields: [
       { name: "text", type: "string", required: true, note: { uz: "1–5000 belgi", ru: "1–5000 символов", en: "1–5000 characters" }, schema: { type: "string", minLength: 1, maxLength: 5000 } },
       { ...locale, required: false },
@@ -73,7 +74,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     path: "/api/extract", method: "post", contentType: "multipart/form-data",
     summary: { uz: "Fayldan matn ajratish", ru: "Извлечение текста из файла", en: "Extract text from a file" },
     about: { uz: "Hujjatni yuklang va undan matnni oling, so‘ng uni /api/analyze’ga yuborishingiz mumkin. Fayl serverda saqlanmaydi.", ru: "Загрузите документ и получите из него текст, который затем можно отправить в /api/analyze. Файл на сервере не сохраняется.", en: "Upload a document and get its text back, which you can then send to /api/analyze. The file is not stored on the server." },
-    answer: "{ \"text\": \"…the text of the file…\", \"fileName\": \"article.pdf\", \"format\": \"pdf\", \"originalCharacters\": 5231 }",
+    answer: "{ \"text\": \"…the text of the file…\", \"fileName\": \"article.pdf\", \"format\": \"pdf\", \"originalCharacters\": 5231, \"truncated\": true }",
     fields: [
       { name: "file", type: "file", required: true, note: { uz: "TXT, MD, CSV, JSON, PDF yoki DOCX, 3 MB gacha", ru: "TXT, MD, CSV, JSON, PDF или DOCX, до 3 МБ", en: "TXT, MD, CSV, JSON, PDF or DOCX, up to 3 MB" }, schema: { type: "string", format: "binary" } },
     ],

@@ -55,7 +55,7 @@ export interface JudgeRequest {
   officialIds?: readonly string[];
   /** Which sources are provisions of legal acts that two people checked. */
   actIds?: readonly string[];
-  /** Why the wording looks like a rumour or scam: fixed phrases from uzbek-style-core. */
+  /** Why the wording looks like a rumour or scam: fixed phrases from the ML service. */
   wordingWarnings?: readonly string[];
   /** The language of the text. Its pack reads the text's numbers and negations when a confirmation is checked by code. */
   language?: Lang;

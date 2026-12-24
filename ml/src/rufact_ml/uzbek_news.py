@@ -4,7 +4,7 @@ These are texts as news sites published them, not checked facts: they show the m
 written. Whatever would let the model recognise the site instead of the writing is removed.
 
     python -m rufact_ml.uzbek_news --zip data/raw/uzbek_news/Uzbek_News_Dataset.zip \
-        --out data/raw/uzbek_news/news-examples.jsonl
+        --out data/raw/uzbek_built/news-examples.jsonl
 """
 
 import argparse

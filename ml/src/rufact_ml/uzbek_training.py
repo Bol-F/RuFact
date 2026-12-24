@@ -2,7 +2,7 @@
 
 It judges how a text is written, never whether it is true. The rumour-like examples are invented
 (data/synthetic/uzbek_examples*.txt) and the spam messages are machine-written, so nothing here has
-been tested on real fact-checked rumours, and the model is not connected to the site.
+been tested on real fact-checked rumours. The site can ask the model, but that is switched off.
 
 Reads from data/raw (git-ignored): uzbek_built/news-examples.jsonl (see uzbek_news.py),
 uzbek_spam/{train,test}.jsonl (Hugging Face sukhrobnurali/uzbek_spam_dataset, MIT) and

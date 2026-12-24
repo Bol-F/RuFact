@@ -1,4 +1,5 @@
-// Reads the server's answer. Anything that is not exactly in the agreed format is refused, never repaired.
+// Reads the server's answer. A source result that is not exactly in the agreed format is refused, never repaired.
+// For the style rating, signals that do not fit are left out.
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { ArithmeticClaimResult } from "../domain/arithmetic.ts";
 import { ARITHMETIC_ENGINE_VERSION, getCalculationAnalysis, type AnalysisLabel, type AnalysisMeta, type AnalysisResponse, type SignalSeverity, type SignalTone } from "../domain/analysis.ts";

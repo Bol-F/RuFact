@@ -23,11 +23,10 @@ const onest = Onest({
   display: "swap",
 });
 
-// Literata sets headings and, in the "serif" reading style, body text. It is
-// not preloaded, so it never competes with the interface font for the first
-// paint. Two static weights instead of the variable font: headings use only
-// 600, which keeps a Russian page under 120 KB of fonts on a phone; heavier
-// weights map to 600. It has no ҳ/Ҳ; those fall back to the system serif.
+// Literata is the font of the "serif" reading style. It is not preloaded, so
+// it never competes with the interface font for the first paint. Two static
+// weights instead of the variable font keep a Russian page under 120 KB of
+// fonts on a phone; heavier weights map to 600. It has no ҳ/Ҳ; those fall back to the system serif.
 const literata = Literata({
   variable: "--font-literata",
   subsets: ["latin", "cyrillic", "latin-ext", "cyrillic-ext"],

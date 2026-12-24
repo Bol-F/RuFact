@@ -53,7 +53,8 @@ export function reviewedFactsProvider(histories: readonly FactHistory[], entries
     find(question) {
       const history = historyFor(question.text, histories, today(question));
       if (!history) return null;
-      // Checked again when it is used: a record whose publisher's own review has run out is a failure, not an answer.
+      // Checked again when it is used: a record whose publisher was not reviewed for the day it was checked is a
+      // failure, not an answer.
       validateHistory(history, entries);
       const pages = versionsFor(question.text, history, dayOf(question)).map(row => pageOf(row, history, question.language));
       return Promise.resolve(pages.length ? { status: "found", pages } : { status: "nothing" });

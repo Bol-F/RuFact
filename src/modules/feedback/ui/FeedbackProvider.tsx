@@ -17,7 +17,7 @@ import { copyText } from "#src/shared/client/copy-text.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { useCloseBeside } from "#src/shared/ui/useCloseBeside.ts";
 
-const GITHUB_ISSUE_URL = "https://github.com/Bol-F/True-or-False/issues/new";
+const GITHUB_ISSUE_URL = "https://github.com/Bol-F/RuFact/issues/new";
 const MIN_MESSAGE_LENGTH = 10;
 const MAX_MESSAGE_LENGTH = 600;
 

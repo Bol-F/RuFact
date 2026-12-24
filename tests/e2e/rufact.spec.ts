@@ -165,7 +165,7 @@ test("result actions and feedback dialog work", async ({ page, context }, testIn
   await dialog.getByLabel("Сообщение").fill(
     "Кнопка работает, но я хочу предложить улучшение интерфейса.",
   );
-  await expect(githubLink).toHaveAttribute("href", /github\.com\/Bol-F\/True-or-False\/issues\/new/u);
+  await expect(githubLink).toHaveAttribute("href", /github\.com\/Bol-F\/RuFact\/issues\/new/u);
   await dialog.getByRole("button", { name: "Скопировать" }).click();
   await expect(dialog.getByRole("status")).toContainText("Сообщение скопировано");
 

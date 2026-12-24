@@ -7,6 +7,8 @@ ml/src/
 ml/tests/
 ml/artifacts/artifact-manifest.json
 ml/artifacts/model.joblib
+ml/artifacts/en/artifact-manifest.json
+ml/artifacts/en/model.joblib
 
 # Development, test, and provider-local files are not needed at runtime.
 .agents/
