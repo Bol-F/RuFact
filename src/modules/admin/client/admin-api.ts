@@ -5,11 +5,13 @@ import type { AdminLogEntry } from "../domain/admin-log.ts";
 export type HolidayRequest =
   | { action: "save"; id?: string; holiday: HolidayDraft }
   | { action: "switch"; id: string; on: boolean }
+  /** Other days for a holiday of the calendar, or its usual ones again. */
+  | { action: "dates"; id: string; dates: { from: string; to: string } | null }
   | { action: "remove"; id: string };
 export interface HolidayAnswer { holidays?: Holiday[]; log?: AdminLogEntry[]; error?: string; problems?: HolidayProblems }
 
 export type SignInRequest = { action: "end-session"; account: string; session: string } | { action: "end-all"; account: string };
-export interface SignInAnswer { signIns?: SignIn[]; error?: string }
+export interface AccountAnswer { signIns?: SignIn[]; erased?: true; error?: string }
 
 async function ask<T>(path: string, change: unknown): Promise<T | { error: string }> {
   try {
@@ -24,4 +26,5 @@ async function ask<T>(path: string, change: unknown): Promise<T | { error: strin
 }
 
 export const changeHolidays = (change: HolidayRequest): Promise<HolidayAnswer> => ask("/api/admin/holidays", change);
-export const endSignIns = (request: SignInRequest): Promise<SignInAnswer> => ask("/api/admin/accounts", request);
+export const endSignIns = (request: SignInRequest): Promise<AccountAnswer> => ask("/api/admin/accounts", request);
+export const eraseAccount = (account: string): Promise<AccountAnswer> => ask("/api/admin/accounts", { action: "erase", account });

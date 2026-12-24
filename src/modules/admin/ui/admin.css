@@ -3,10 +3,16 @@
 .admin-sheets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (min-width: 960px) {
   .admin-sheets { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .admin-editor { grid-area: 1 / 2 / span 2; }
 }
 .admin-sheets h2 { font-size: 1.1875rem; letter-spacing: -.02em; }
 .admin-sheets h2:focus { outline: none; }
+.admin-aside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* Folded until it is needed. The summary is as wide as the sheet, so that the whole line opens it. */
+.admin-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: -10px -8px; padding: 0 8px; border-radius: 6px; cursor: pointer; list-style: none; }
+.admin-fold > summary::-webkit-details-marker { display: none; }
+.admin-fold > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; }
+.admin-fold[open] > summary::after { rotate: -135deg; translate: 0 3px; }
+.admin-fold[open] > summary { margin-bottom: 14px; }
 /* Takes no room while empty, but stays known to screen readers, which then read out what appears in it. */
 .admin-message:empty { position: absolute; }
 .account-page .admin-message { font-weight: 600; color: var(--supported); }
@@ -14,6 +20,7 @@
 
 .admin-list > ul { width: 100%; }
 .admin-list > ul > li { padding-block: 16px 8px; border-top: 1px solid var(--line); border-bottom: 0; overflow-wrap: anywhere; }
+.admin-list > ul > li:first-child { padding-top: 0; border-top: 0; }
 .admin-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
 .admin-row h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
 .admin-list li p { font-size: .9375rem; line-height: 1.5; }
@@ -63,7 +70,8 @@
 
 .admin-people > ul { width: 100%; }
 .admin-people > ul > li { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-block: 12px; border-top: 1px solid var(--line); border-bottom: 0; }
-.admin-people > ul > li > * { flex: 1 1 15rem; min-width: 0; }
+.admin-people > ul > li > * { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.account-page .admin-note { flex-basis: 100%; font-weight: 600; color: var(--ink); }
 .admin-people li p { font-size: .9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .admin-people li a { display: inline-flex; align-items: center; min-height: 32px; border-radius: 6px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .admin-search { width: 100%; max-width: 26rem; }
@@ -77,7 +85,9 @@
 .admin-facts dt { flex: 0 0 9.5rem; color: var(--muted); }
 .admin-facts dd { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 @media (max-width: 559px) { .admin-facts dt { flex-basis: 100%; } }
-.admin-counts > div { justify-content: space-between; }
-.admin-counts :is(dt, dd) { flex: none; }
-.admin-counts dd { font-weight: 600; }
+/* A saved text: its time and first line, and all of it when opened. */
+.admin-text summary > span { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.admin-text time { flex: none; }
+.admin-text p { padding: 0 4px 14px 25px; font-size: .9375rem; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.admin-text .record-main { padding-bottom: 4px; }
 .admin-log a { border-radius: 4px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }

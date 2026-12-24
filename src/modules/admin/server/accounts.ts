@@ -11,5 +11,5 @@ import { adminStore } from "./admin.ts";
 export function accountPanel() {
   const records = activityService(), sessions = endedSessions(), openings = adminStore();
   return records && sessions && openings
-    ? createAccountPanel({ records, sessions, openings, plans: planEntitlementsOf, historyOn: id => historyService()?.isOn(id) ?? null, now: Date.now }) : null;
+    ? createAccountPanel({ records, sessions, openings, plans: planEntitlementsOf, texts: (id, agreed) => historyService()?.readable(id, agreed) ?? null, now: Date.now }) : null;
 }

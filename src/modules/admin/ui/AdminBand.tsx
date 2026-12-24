@@ -14,8 +14,8 @@ export function AdminBand({ back, title, intro, section }: { back: { href: strin
       <h1>{title}</h1>
       {intro ? <p>{intro}</p> : null}
       <nav className="admin-nav" aria-label={copy.sections}>
-        {(["holidays", "accounts"] as const).map(name => (
-          <a key={name} className="focus-ring" href={name === "holidays" ? "/admin" : "/admin/accounts"} aria-current={name === section ? "true" : undefined}>{copy[name]}</a>
+        {(["accounts", "holidays"] as const).map(name => (
+          <a key={name} className="focus-ring" href={name === "holidays" ? "/admin/holidays" : "/admin"} aria-current={name === section ? "true" : undefined}>{copy[name]}</a>
         ))}
       </nav>
     </div>

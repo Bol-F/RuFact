@@ -44,6 +44,11 @@ export async function handleAdminHolidays(request: Request, deps: AdminHolidayDe
       return await done(saved.created ? "holiday-add" : "holiday-change", saved);
     }
     if (id === undefined) return json({ error: "invalid" }, 400);
+    if (action === "dates") {
+      const saved = await holidays.setDates(id, body.dates);
+      if (saved.status === "invalid") return json({ error: "invalid", problems: saved.problems }, 400);
+      return saved.status === "saved" ? await done("holiday-change", saved) : json({ error: "missing" }, 410);
+    }
     if (action === "switch" && typeof body.on === "boolean") {
       const change = await holidays.setOn(id, body.on);
       return change ? await done(body.on ? "holiday-on" : "holiday-off", change) : json({ error: "missing" }, 410);

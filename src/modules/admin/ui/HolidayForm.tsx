@@ -53,10 +53,18 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (holiday?.auto) return changeDates({ from, to });
     const read = readHoliday({ decoration, names, from, to, on });
     if ("problems" in read) return show(read.problems);
     setProblems({});
     const answer = await onSave({ action: "save", id: holiday?.id, holiday: read.holiday });
+    if (answer.problems) show(answer.problems);
+  }
+
+  async function changeDates(dates: { from: string; to: string } | null) {
+    if (!holiday) return;
+    setProblems({});
+    const answer = await onSave({ action: "dates", id: holiday.id, dates });
     if (answer.problems) show(answer.problems);
   }
 
@@ -67,7 +75,7 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
 
   return (
     <form ref={form} className="admin-form" noValidate onSubmit={event => void submit(event)}>
-      <fieldset>
+      {holiday?.auto ? null : <><fieldset>
         <legend>{copy.decoration}</legend>
         <div className="admin-choices">
           {DECORATIONS.map(value => (
@@ -94,7 +102,7 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
             {problem(value)}
           </div>
         ))}
-      </fieldset>
+      </fieldset></>}
 
       <div className="admin-days">
         <div className="admin-field">
@@ -110,13 +118,14 @@ export function HolidayForm({ holiday, busy, onSave, onCancel, onPreview }: {
         <p id={`${id}-days`}>{copy.daysNote}</p>
       </div>
 
-      <label className="admin-switch">
+      {holiday?.auto ? null : <label className="admin-switch">
         {copy.show}
         <input type="checkbox" role="switch" checked={on} onChange={event => fill({ on: event.target.checked })} />
-      </label>
+      </label>}
 
       <div className="admin-actions">
         <button type="submit" className="account-primary focus-ring" disabled={busy}>{copy.save}</button>
+        {holiday?.auto === "changed" ? <button type="button" className="account-action focus-ring" disabled={busy} onClick={() => void changeDates(null)}>{copy.usualDates}</button> : null}
         {holiday ? <button type="button" className="account-action focus-ring" onClick={onCancel}>{copy.cancel}</button> : null}
       </div>
     </form>
