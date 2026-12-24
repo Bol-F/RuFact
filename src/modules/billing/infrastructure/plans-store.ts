@@ -119,7 +119,7 @@ function resultObject(value: unknown): Record<string, unknown> {
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 const LOCALES = ["uz", "ru", "en"];
 
-export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "eval">, prefix: string): PlanStore {
+export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "mget" | "eval">, prefix: string): PlanStore {
   const transactionKey = (id: string) => `${prefix}transaction:${id}`;
   const entitlementKey = (userId: number | string) => `${prefix}entitlement:${userId}`;
   const chargeKey = (chargeId: string) => `${prefix}charge:${sha(chargeId)}`;
@@ -154,5 +154,6 @@ export function createRedisPlanStore(redis: Pick<Redis, "set" | "get" | "eval">,
       const raw = await redis.get(entitlementKey(userId));
       return typeof raw === "string" ? JSON.parse(raw) : raw;
     },
+    entitlements: async userIds => (await redis.mget<unknown[]>(userIds.map(entitlementKey))).map(raw => typeof raw === "string" ? JSON.parse(raw) : raw),
   };
 }

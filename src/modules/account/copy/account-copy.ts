@@ -7,7 +7,7 @@ export const accountCopy = {
     settings: "Tarixni saqlash", onText: "Tarix yoqilgan. Har bir yozuv 30 kun saqlanadi; 30 kun foydalanilmasa, tarix o‘chadi. Matnlar Google Gemini va Tavily’ga yuborilishidan tashqari, shifrlangan holda RuFact serverida ham turadi.", offText: "Tarix o‘chirilgan: matn va suhbatlar saqlanmaydi. Yoqsangiz, keyingi tekshiruv va suhbatlar 30 kun saqlanadi.",
     turnOn: "Tarixni yoqish", turnOff: "O‘chirish va tarixni yo‘q qilish", confirmOff: "Barcha saqlangan yozuvlar o‘chiriladi. Davom etilsinmi?", confirm: "Ha, o‘chirilsin", cancel: "Bekor qilish", logout: "Chiqish", privacy: "Ma’lumotlaringiz haqida batafsil",
     checks: "Tekshirilgan matnlar", chats: "Suhbatlar", empty: "Hozircha yozuv yo‘q.", copy: "Nusxalash", copied: "Nusxalandi", deleted: "Hisob o‘chirildi, hamma joyda hisobdan chiqildi.", open: "Suhbatni davom ettirish", remove: "O‘chirish",
-    id: "Telegram identifikatoringiz:", admin: "Boshqaruv paneli", adminText: "Bayram bezaklari shu yerda boshqariladi.", adminOpen: "Panelni ochish",
+    id: "Telegram identifikatoringiz:", admin: "Boshqaruv paneli", adminText: "Bayram bezaklari va hisoblar shu yerda.", adminOpen: "Panelni ochish",
   },
   ru: {
     link: "Аккаунт и история", signIn: "Войти", signInLong: "Войти через Telegram", myAccount: "Аккаунт",
@@ -17,7 +17,7 @@ export const accountCopy = {
     settings: "Сохранение истории", onText: "История включена. Каждая запись хранится 30 дней; если 30 дней ничего не сохранять, история выключится. Тексты не только отправляются в Google Gemini и Tavily, но и лежат в зашифрованном виде на сервере RuFact.", offText: "История выключена, тексты и чаты не сохраняются. Если включить, следующие проверки и разговоры будут храниться 30 дней.",
     turnOn: "Включить историю", turnOff: "Выключить и удалить историю", confirmOff: "Все сохранённые записи будут удалены. Продолжить?", confirm: "Да, удалить", cancel: "Отмена", logout: "Выйти", privacy: "Подробно о ваших данных",
     checks: "Проверенные тексты", chats: "Разговоры", empty: "Пока записей нет.", copy: "Копировать", copied: "Скопировано", deleted: "Аккаунт удалён, вход завершён во всех браузерах.", open: "Продолжить разговор", remove: "Удалить",
-    id: "Ваш идентификатор Telegram:", admin: "Панель управления", adminText: "Здесь настраивается праздничное оформление сайта.", adminOpen: "Открыть панель",
+    id: "Ваш идентификатор Telegram:", admin: "Панель управления", adminText: "Здесь праздничное оформление сайта и аккаунты.", adminOpen: "Открыть панель",
   },
   en: {
     link: "Account and history", signIn: "Sign in", signInLong: "Sign in with Telegram", myAccount: "Account",
@@ -27,6 +27,6 @@ export const accountCopy = {
     settings: "Saving history", onText: "History is on. Each item is kept for 30 days; after 30 days without a save, history switches off. Texts are not only sent to Google Gemini and Tavily but also stored encrypted on the RuFact server.", offText: "History is off and no texts or chats are saved. Switch it on to keep your next checks and chats for 30 days.",
     turnOn: "Switch history on", turnOff: "Switch off and delete history", confirmOff: "Every saved item will be deleted. Continue?", confirm: "Yes, delete", cancel: "Cancel", logout: "Sign out", privacy: "More about your data",
     checks: "Checked texts", chats: "Conversations", empty: "Nothing saved yet.", copy: "Copy", copied: "Copied", deleted: "Your account is deleted and you are signed out everywhere.", open: "Continue conversation", remove: "Delete",
-    id: "Your Telegram id:", admin: "Admin panel", adminText: "Holiday decorations are managed here.", adminOpen: "Open the panel",
+    id: "Your Telegram id:", admin: "Admin panel", adminText: "Holiday decorations and accounts are managed here.", adminOpen: "Open the panel",
   },
 };

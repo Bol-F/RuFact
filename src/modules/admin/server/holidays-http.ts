@@ -1,12 +1,10 @@
 import type { HolidayChange, HolidayService } from "#src/modules/holidays/application/holiday-service.ts";
 import { isHolidayId } from "#src/modules/holidays/domain/holiday.ts";
-import { NO_STORE as headers, ownJson } from "#src/platform/http/json-body.ts";
-import type { AdminAccess } from "../application/admin-access.ts";
+import { NO_STORE as headers } from "#src/platform/http/json-body.ts";
 import type { AdminAction, AdminLogEntry } from "../domain/admin-log.ts";
+import { adminRequest, type AdminRequestDependencies } from "./admin-request.ts";
 
-export interface AdminHolidayDependencies {
-  access: (cookieHeader: string | null) => Promise<AdminAccess>;
-  allow: (admin: number) => Promise<boolean>;
+export interface AdminHolidayDependencies extends AdminRequestDependencies {
   holidays: () => HolidayService | null;
   log: (entry: AdminLogEntry) => Promise<void>;
   latest: () => Promise<AdminLogEntry[]>;
@@ -15,22 +13,16 @@ export interface AdminHolidayDependencies {
   now: () => number;
 }
 
-const MAX_BODY_BYTES = 4_000;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
 
-/** Changes to the holidays. Whoever is not the admin gets the answer of an address that does not exist, for any method. */
+/** Changes to the holidays. */
 export async function handleAdminHolidays(request: Request, deps: AdminHolidayDependencies): Promise<Response> {
-  const access = await deps.access(request.headers.get("cookie"));
-  if (access.state === "none") return new Response(null, { status: 404, headers });
-  if (access.state === "confirm") return json({ error: "confirm" }, 401);
-  if (access.state === "unavailable") return json({ error: "unavailable" }, 503);
-  if (request.method !== "POST") return json({ error: "method" }, 405);
-  const body = await ownJson(request, MAX_BODY_BYTES);
-  if (body instanceof Response) return body;
+  const asked = await adminRequest(request, deps);
+  if (asked instanceof Response) return asked;
+  const { admin, body } = asked;
   const holidays = deps.holidays();
   if (!holidays) return json({ error: "unavailable" }, 503);
 
-  const admin = access.id;
   /** The change is stored by now. Trouble with the log must not look like a failed save, or the admin would save twice. */
   async function done(action: AdminAction, { holiday, holidays: list }: HolidayChange) {
     deps.changed();
@@ -42,7 +34,6 @@ export async function handleAdminHolidays(request: Request, deps: AdminHolidayDe
   }
 
   try {
-    if (!await deps.allow(admin)) return json({ error: "limited" }, 429);
     const { action, id } = body;
     if (id !== undefined && !isHolidayId(id)) return json({ error: "invalid" }, 400);
     if (action === "save") {

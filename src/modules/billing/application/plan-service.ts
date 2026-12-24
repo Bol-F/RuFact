@@ -48,6 +48,8 @@ export interface PlanStore {
   refund(input: { chargeId: string; userId: number; now: number }): Promise<RefundResult>;
   /** Raw record; callers must pass it through activeEntitlement. */
   entitlement(userId: number): Promise<unknown>;
+  /** The same for several people in one question, in their order. */
+  entitlements(userIds: number[]): Promise<unknown[]>;
 }
 
 export interface PlanProvider {
@@ -188,6 +190,13 @@ export function createPlanService(deps: PlanDependencies) {
       if (!deps.store || !isTelegramUserId(telegramUserId)) return null;
       try { return activeEntitlement(await deps.store.entitlement(telegramUserId), deps.now()); }
       catch { return null; }
+    },
+
+    /** For the admin panel. Throws when the database is silent, because "no plan" would be untrue then. */
+    async entitlementsOf(telegramUserIds: number[]): Promise<(Entitlement | null)[]> {
+      if (!deps.store || !telegramUserIds.length) return telegramUserIds.map(() => null);
+      const found = await deps.store.entitlements(telegramUserIds);
+      return telegramUserIds.map((_, index) => activeEntitlement(found[index], deps.now()));
     },
   };
 }

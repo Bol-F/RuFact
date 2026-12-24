@@ -12,7 +12,7 @@ interface AdminCopy {
   saved: string; removed: string;
   problems: Record<HolidayProblem, string>;
   errors: Record<"confirm" | "signedOut" | "unavailable" | "limited" | "full" | "missing" | "other", string>;
-  log: string; actions: Record<AdminAction, string>;
+  log: string; actions: Record<AdminAction, string>; account: string;
 }
 
 export const adminCopy: Record<AppLocale, AdminCopy> = {
@@ -31,7 +31,7 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
       confirm: "Panel yopildi: 12 soat tugadi yoki u boshqa brauzerda ochildi. Sahifani yangilang va Telegram orqali qayta tasdiqlang.", signedOut: "Siz hisobdan chiqqansiz. Hisob sahifasida qayta kiring.", unavailable: "Ma’lumotlar bazasi javob bermayapti. Birozdan keyin qayta urinib ko‘ring.", limited: "Amallar juda ko‘p. Bir daqiqadan keyin qayta urinib ko‘ring.", full: "40 ta bayram bor. Yangisi uchun eskisini o‘chiring.",
       missing: "Bu bayram allaqachon o‘chirilgan. Sahifani yangilang.", other: "Saqlanmadi. Internetni tekshirib, qayta urinib ko‘ring.",
     },
-    log: "Oxirgi amallar", actions: { "sign-in": "Panelga kirildi", "holiday-add": "Qo‘shildi", "holiday-change": "O‘zgartirildi", "holiday-on": "Yoqildi", "holiday-off": "To‘xtatib qo‘yildi", "holiday-remove": "O‘chirildi" },
+    log: "Oxirgi amallar", actions: { "sign-in": "Panelga kirildi", "holiday-add": "Qo‘shildi", "holiday-change": "O‘zgartirildi", "holiday-on": "Yoqildi", "holiday-off": "To‘xtatib qo‘yildi", "holiday-remove": "O‘chirildi", "session-end": "Bitta brauzerda hisobdan chiqarildi", "sessions-end": "Hamma joyda hisobdan chiqarildi" }, account: "hisob",
   },
   ru: {
     title: "Панель управления", intro: "Добавьте праздник: выберите оформление и дни. Сайт сам покажет его и сам уберёт, по ташкентскому времени.", back: "В аккаунт",
@@ -48,7 +48,7 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
       confirm: "Панель закрылась: прошло 12 часов или её открыли в другом браузере. Обновите страницу и снова подтвердите вход через Telegram.", signedOut: "Вы вышли из аккаунта. Войдите снова на странице аккаунта.", unavailable: "База данных не отвечает. Попробуйте ещё раз чуть позже.", limited: "Слишком много действий. Попробуйте через минуту.", full: "Уже 40 праздников. Удалите старый, чтобы добавить новый.",
       missing: "Этот праздник уже удалён. Обновите страницу.", other: "Не сохранено. Проверьте интернет и попробуйте снова.",
     },
-    log: "Последние действия", actions: { "sign-in": "Вход в панель", "holiday-add": "Добавлен", "holiday-change": "Изменён", "holiday-on": "Включён", "holiday-off": "Выключен", "holiday-remove": "Удалён" },
+    log: "Последние действия", actions: { "sign-in": "Вход в панель", "holiday-add": "Добавлен", "holiday-change": "Изменён", "holiday-on": "Включён", "holiday-off": "Выключен", "holiday-remove": "Удалён", "session-end": "Завершён вход в одном браузере", "sessions-end": "Завершён вход везде" }, account: "аккаунт",
   },
   en: {
     title: "Admin panel", intro: "Add a holiday: choose its decoration and its days. The site puts it up and takes it down by itself, on Tashkent time.", back: "Back to account",
@@ -65,6 +65,6 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
       confirm: "The panel has closed: the 12 hours are over, or it was opened in another browser. Reload the page and confirm with Telegram again.", signedOut: "You have signed out. Sign in again on the account page.", unavailable: "The database isn’t answering. Try again in a little while.", limited: "Too many actions. Try again in a minute.", full: "There are already 40 holidays. Delete an old one to add another.",
       missing: "This holiday was already deleted. Reload the page.", other: "That wasn’t saved. Check your connection and try again.",
     },
-    log: "Latest actions", actions: { "sign-in": "Signed in to the panel", "holiday-add": "Added", "holiday-change": "Changed", "holiday-on": "Switched on", "holiday-off": "Switched off", "holiday-remove": "Deleted" },
+    log: "Latest actions", actions: { "sign-in": "Signed in to the panel", "holiday-add": "Added", "holiday-change": "Changed", "holiday-on": "Switched on", "holiday-off": "Switched off", "holiday-remove": "Deleted", "session-end": "Signed out in one browser", "sessions-end": "Signed out everywhere" }, account: "account",
   },
 };

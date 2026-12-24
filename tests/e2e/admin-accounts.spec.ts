@@ -1,0 +1,201 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";
+import { accountsCopy } from "#src/modules/admin/copy/accounts-copy.ts";
+import { signedInAs, signInWithTelegram, TEST_ADMIN_ID, TEST_VISITOR_ID } from "./helpers/admin";
+
+const copy = accountsCopy.uz;
+const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
+const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+const NO_KEY = "A".repeat(43);
+const fromSite = (baseURL: string) => ({ origin: baseURL, "sec-fetch-site": "same-origin" });
+
+// A new confirmation closes the panel that was open before, so these tests must not overlap.
+test.describe.configure({ mode: "serial" });
+
+/** The test server keeps its memory between tests, so each test brings people of its own. */
+const somebody = () => 500_000_000 + Math.floor(Math.random() * 90_000_000);
+
+/** Somebody signs in on a phone, agrees to records and opens the chat page. */
+async function visitor(browser: Browser, name: string, baseURL: string) {
+  const id = somebody();
+  const context = await browser.newContext({ baseURL, userAgent: ANDROID });
+  await signInWithTelegram(context, id, name, baseURL);
+  const answer = await context.request.post("/api/account", {
+    headers: fromSite(baseURL), data: { action: "agree", version: NOTICE_VERSION, page: "/chat", locale: "ru", model: "Galaxy A54" },
+  });
+  expect(answer.status()).toBe(200);
+  // The name comes from Telegram, and only after the agreement is it kept.
+  await signInWithTelegram(context, id, name, baseURL);
+  return { id, name, context };
+}
+const stillSignedIn = async (context: BrowserContext) => (await (await context.request.get("/api/account")).json() as { signedIn: boolean }).signedIn;
+
+test("strangers, ordinary accounts and the admin’s old sign-in see nobody’s records", async ({ page, context, browser, baseURL }) => {
+  const person = await visitor(browser, "Zulfiya Sinova", baseURL!);
+  for (const [who, id, page404, api] of [["signed out", null, 404, 404], ["signed in", TEST_VISITOR_ID, 404, 404], ["admin, not confirmed", TEST_ADMIN_ID, 200, 401]] as const) {
+    if (id) await signedInAs(context, id, baseURL!);
+    for (const path of ["/admin/accounts", `/admin/accounts/${NO_KEY}`, "/admin/accounts/x"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), `${who}, ${path}`).toBe(page404);
+      const text = await response!.text();
+      expect(text, `${who}, ${path}`).not.toMatch(/Zulfiya|admin-people|admin-facts/u);
+      if (page404 === 404) expect(text, `${who}, ${path}`).not.toMatch(/Panel bo‘limlari|Boshqaruv paneli|Telegram orqali tasdiqlang/u);
+    }
+    for (const method of METHODS) {
+      const answer = await context.request.fetch("/api/admin/accounts", {
+        method, headers: { ...fromSite(baseURL!), "content-type": "application/json" }, data: method === "GET" || method === "HEAD" ? undefined : { action: "end-all", account: NO_KEY },
+      });
+      expect(answer.status(), `${who}, ${method}`).toBe(api);
+      if (api === 404) expect(await answer.text(), `${who}, ${method}`).toBe("");
+    }
+  }
+  expect(await stillSignedIn(person.context)).toBe(true);
+  await person.context.close();
+});
+
+test("the admin finds a person, sees the visits and signs them out in one browser and then everywhere", async ({ page, context, browser, baseURL }) => {
+  const person = await visitor(browser, `Dilnoza ${somebody()}`, baseURL!);
+  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await page.goto("/admin");
+  await page.getByRole("navigation", { name: copy.sections }).getByRole("link", { name: copy.accounts }).click();
+  await expect(page.getByRole("heading", { level: 1, name: copy.accounts })).toBeVisible();
+
+  const people = page.locator(".admin-people li"), search = page.getByRole("searchbox", { name: copy.find });
+  await search.fill("nobody at all");
+  await expect(page.getByText(copy.noMatch)).toBeVisible();
+  await expect(people).toHaveCount(0);
+  await search.fill(String(person.id));
+  await expect(people).toHaveCount(1);
+  await expect(people).toContainText([`ID ${person.id}`]);
+  await expect(people).toContainText([copy.free]);
+  await people.getByRole("link", { name: person.name }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${copy.visits}: 1` })).toBeVisible();
+  const visits = page.locator("section", { has: page.locator("#admin-visits") });
+  await expect(visits.locator("li")).toContainText("Galaxy A54, Android, Chrome 143. AI chat, RU");
+  await expect(page.locator("section", { has: page.locator("#admin-actions") })).toContainText("Kirish");
+  const cookies = page.locator("section", { has: page.locator("#admin-cookies") });
+  await expect(cookies).toContainText("rufact_session");
+  await expect(cookies).not.toContainText("rufact_admin");
+
+  // The sign-in before the agreement was replaced by the one after it, so one browser is left.
+  const browsers = page.locator("section", { has: page.locator("#admin-browsers") });
+  await expect(browsers.locator("li")).toHaveCount(1);
+  expect(await stillSignedIn(person.context)).toBe(true);
+  await browsers.locator("li").getByRole("button").click();
+  await expect(browsers.getByRole("status")).toContainText(copy.endedOne);
+  await expect(page.locator("#admin-browsers")).toBeFocused();
+  await expect(browsers).toContainText(copy.noBrowsers);
+  expect(await stillSignedIn(person.context)).toBe(false);
+
+  // A sign-in that is in no list ends as well, but only after the question.
+  await signedInAs(person.context, person.id, baseURL!);
+  expect(await stillSignedIn(person.context)).toBe(true);
+  await browsers.getByRole("button", { name: copy.endAll }).click();
+  await expect(browsers.getByRole("button", { name: copy.cancel })).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect(await stillSignedIn(person.context)).toBe(true);
+  await browsers.getByRole("button", { name: copy.endAll }).click();
+  await browsers.getByRole("button", { name: copy.endAllYes }).click();
+  await expect(browsers.getByRole("status")).toContainText(copy.endedAll);
+  expect(await stillSignedIn(person.context)).toBe(false);
+
+  await page.getByRole("link", { name: copy.all }).click();
+  await expect(page.locator(".admin-log li").first(), "the opening is written down").toContainText(person.name);
+  await page.getByRole("navigation", { name: copy.sections }).getByRole("link", { name: copy.holidays }).click();
+  await expect(page.locator(".admin-log li").first()).toContainText("Hamma joyda hisobdan chiqarildi");
+  await expect(page.locator(".admin-log"), "the log names nobody").not.toContainText(person.name);
+  await person.context.close();
+});
+
+test("the admin’s own account has no buttons, and an account that is gone says so", async ({ page, context, browser, baseURL }) => {
+  const person = await visitor(browser, `Otabek ${somebody()}`, baseURL!);
+  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "agree", version: NOTICE_VERSION, page: "/account", locale: "uz" } });
+  await page.goto("/admin/accounts");
+  const search = page.getByRole("searchbox", { name: copy.find });
+  await search.fill(String(TEST_ADMIN_ID));
+  await page.locator(".admin-people li a").click();
+  await expect(page.getByText(copy.own)).toBeVisible();
+  await expect(page.locator(".admin-account button")).toHaveCount(0);
+  await expect(page.locator("section", { has: page.locator("#admin-cookies") })).toContainText("rufact_admin");
+
+  await page.goto("/admin/accounts");
+  await search.fill(String(person.id));
+  const address = await page.locator(".admin-people li a").getAttribute("href");
+  await page.goto(address!);
+  await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
+  expect((await person.context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "withdraw" } })).status()).toBe(200);
+  await page.getByRole("button", { name: copy.endAll }).click();
+  await page.getByRole("button", { name: copy.endAllYes }).click();
+  await expect(page.locator("#admin-browsers ~ [role=alert]")).toContainText(copy.gone);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: copy.missing })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(person.name);
+  await page.goto("/admin/accounts");
+  await expect(page.locator(".admin-log li").first(), "the line stays, without a name").toContainText(copy.deleted);
+  await person.context.close();
+});
+
+test("a failure is shown and nothing changes on the page", async ({ page, context, browser, baseURL }) => {
+  const person = await visitor(browser, `Kamola ${somebody()}`, baseURL!);
+  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await page.goto("/admin/accounts");
+  await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
+  await page.locator(".admin-people li a").click();
+  const browsers = page.locator("section", { has: page.locator("#admin-browsers") });
+  for (const [answer, words] of [
+    [{ status: 503, json: { error: "unavailable" } }, "Ma’lumotlar bazasi javob bermayapti"],
+    [{ status: 401, json: { error: "confirm" } }, "Telegram orqali qayta tasdiqlang"],
+    [{ status: 404, body: "" }, "Hisob sahifasida qayta kiring"],
+    [null, copy.failed],
+  ] as const) {
+    await page.route("**/api/admin/accounts", route => answer ? route.fulfill(answer) : route.abort());
+    await browsers.locator("li").getByRole("button").click();
+    await expect(browsers.getByRole("alert")).toContainText(words);
+    await expect(browsers.locator("li")).toHaveCount(1);
+  }
+  expect(await stillSignedIn(person.context)).toBe(true);
+  await person.context.close();
+});
+
+test("both pages pass automated accessibility checks in every language and both themes", async ({ page, context, browser, baseURL }) => {
+  const person = await visitor(browser, `Abdurahmon ${"uzun".repeat(12)}`, baseURL!);
+  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/admin/accounts");
+  await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
+  const address = await page.locator(".admin-people li a").getAttribute("href");
+  for (const [locale, theme] of [["uz", "light"], ["ru", "dark"], ["en", "light"]] as const) {
+    await page.addInitScript(([language, colours]) => {
+      localStorage.setItem("rufact.locale.v1", language);
+      localStorage.setItem("rufact.preferences.v1", JSON.stringify({ version: 1, font: "original", textSize: "normal", theme: colours, topic: "general" }));
+    }, [locale, theme] as const);
+    for (const [path, heading] of [["/admin/accounts", accountsCopy[locale].accounts], [address!, accountsCopy[locale].cookies]] as const) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].target.join(" ")}`), `${path}, ${locale}, ${theme}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${path}, ${locale}`).toBe(true);
+    }
+  }
+  await person.context.close();
+});
+
+test("after signing out, going back shows nobody’s records", async ({ page, context, browser, baseURL }) => {
+  const person = await visitor(browser, `Malika ${somebody()}`, baseURL!);
+  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await page.goto("/admin/accounts");
+  await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
+  await page.locator(".admin-people li a").click();
+  await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
+  await page.goto("/account");
+  expect((await context.request.post("/api/auth/logout", { headers: fromSite(baseURL!) })).ok()).toBe(true);
+  await page.goBack();
+  await expect(page.locator("body")).not.toContainText(person.name);
+  await expect(page.locator(".admin-facts")).toHaveCount(0);
+  await person.context.close();
+});

@@ -28,3 +28,11 @@ export async function mockAccount(page: Page, id: number, admin: boolean) {
     json: { available: true, signedIn: true, id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
   }));
 }
+
+/** A fresh sign-in, straight from Telegram. For the admin it opens the panel too, and closes it in every other browser. */
+export async function signInWithTelegram(context: BrowserContext, id: number, name: string, baseURL: string) {
+  const answer = await context.request.post("/api/auth/telegram", {
+    headers: { origin: baseURL, "sec-fetch-site": "same-origin" }, data: Object.fromEntries(telegramReturn(id, name)),
+  });
+  if (!answer.ok()) throw new Error(`Signing in failed: ${answer.status()}`);
+}

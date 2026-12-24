@@ -57,4 +57,5 @@ export const createPlanInvoice = (input: { plan: unknown; locale: AppLocale; tel
 export const handlePlanPreCheckout = (event: PlanPreCheckout) => wrap(() => service().handlePreCheckout(event));
 export const handlePlanPayment = (event: PlanPayment) => wrap(() => service().handleSuccessfulPayment(event));
 export const handlePlanRefund = (chargeId: unknown, userId: number): Promise<RefundResult> => wrap(() => service().handleRefund(chargeId, userId));
+export const planEntitlementsOf = (telegramUserIds: number[]) => service().entitlementsOf(telegramUserIds);
 export const planEntitlementOf = (telegramUserId: number): Promise<Entitlement | null> => service().entitlementOf(telegramUserId);

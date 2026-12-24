@@ -29,4 +29,8 @@
 .record-list li:last-child { border-bottom: 0; }
 .record-list li > :last-child { flex: 1 1 16rem; min-width: 0; }
 .record-list time { min-width: 9.5rem; padding-top: 2px; font-variant-numeric: tabular-nums; }
-@media (max-width: 559px) { .record-list time { flex-basis: 100%; } }
+@media (max-width: 559px) {
+  .record-list time { flex-basis: 100%; }
+  /* The button stands under the text there and lines up with it. */
+  .record-browsers .account-action { margin-left: -8px; }
+}

@@ -261,9 +261,11 @@ test("signing out closes the panel on the server too, even for a copy of the coo
   await expect.poll(async () => (await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
   expect((await context.request.get("/admin")).status()).toBe(404);
 
-  await context.addCookies(adminCookies);
-  const answer = await context.request.post("/api/admin/holidays", {
+  const ask = async () => (await context.request.post("/api/admin/holidays", {
     headers: { origin: baseURL!, "sec-fetch-site": "same-origin" }, data: { action: "remove", id: "holiday-1" },
-  });
-  expect(answer.status()).toBe(401);
+  })).status();
+  await context.addCookies(adminCookies);
+  expect(await ask(), "the ordinary sign-in has ended too, so the copy is a stranger’s").toBe(404);
+  await signedInAs(context, TEST_ADMIN_ID, baseURL!);
+  expect(await ask(), "next to a new ordinary sign-in, the panel’s old cookie opens nothing").toBe(401);
 });
