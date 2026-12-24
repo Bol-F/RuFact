@@ -1,0 +1,15 @@
+/* Ribbons: see holiday.css for the rules that every decoration keeps. */
+.ribbons { --cloth: min(var(--room, 1), .8); position: absolute; top: calc(var(--top, 76px) + max(0px, var(--space, 216px) - 230px) / 3); right: min(0px, 100% - 1280px); width: 620px; height: 268px; scale: var(--cloth); transform-origin: 100% 0; }
+.ribbons svg { position: absolute; display: block; }
+.ribbons-cloth { position: absolute; left: 0; top: 0; transform-origin: 700px 84px; }
+.ribbons-sky { position: absolute; left: 128px; top: 60px; width: 0; height: 0; }
+.ribbons-sky > svg { left: -32px; top: -32px; }
+.ribbons-sky > i { position: absolute; }
+/* Where the whole first wave is seen, the crescent stands in its hollow; on narrower screens it is over the loose ends. */
+@media (min-width: 1280px) {
+  .ribbons { right: calc(clamp(0px, (100% - 1320px) / 2.5, 320px) * var(--cloth)); }
+  .ribbons-sky { left: 424px; top: 70px; }
+}
+/* Here an introduction may reach the right edge, so the ribbons stay above its first line and to the right of a short one. */
+@media (max-width: 1109px) { .ribbons { --cloth: .5; top: var(--top, 76px); right: min(100% - 865px, (100% - 865px) * .4); } }
+@media (max-width: 767px) { .ribbons { --cloth: .3; top: calc(var(--top, 66px) + 2px); right: -64px; } }

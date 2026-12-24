@@ -1,0 +1,35 @@
+/* Leaves: see holiday.css for the rules that every decoration keeps. */
+/* The book lies on the upper edge of the first sheet, or on the lower edge of the band where no sheet rests on it. */
+[data-decoration="leaves"] { --stand: calc(var(--band, 320px) - 27px); --aside: 206px; --side: calc((100% - var(--column)) / 2 + var(--aside)); --grow: var(--room, 1); }
+.leaves-book { position: absolute; top: var(--stand); right: var(--side); width: 0; height: 0; scale: var(--grow); }
+.leaves-book > svg { position: absolute; left: -190px; top: -170px; }
+/* The leaves come out from under the header and are gone where the band ends. */
+[data-decoration="leaves"] .leaves-fall { --deep: calc(var(--space, 212px) + 36px); position: absolute; inset: var(--top, 76px) 0 auto; height: calc(var(--band, 320px) - var(--top, 76px)); overflow: hidden; }
+[data-decoration="leaves"] .leaves-fall > i { --size: calc(var(--wide) * 1px); rotate: var(--lean); }
+
+@media (min-width: 1240px) {
+  html:has(.page-band) [data-decoration="leaves"] { --stand: var(--band); --aside: 130px; --grow: min(var(--room, 1), .8); }
+  html:has(.page-band + :is(.account-panel, .support-methods, .admin-sheets, .admin-account)) [data-decoration="leaves"] { --stand: calc(var(--band) - 39px); --aside: 206px; }
+  html:has(.page-band + .api-endpoint) [data-decoration="leaves"] { --stand: calc(var(--band) - 23px); --aside: 206px; --grow: .62; }
+}
+/* On narrower screens the text of the inner pages is as wide as the band, so only the corner above it is free. */
+@media (max-width: 1239px) {
+  [data-decoration="leaves"] { --aside: 160px; --grow: min(var(--room, 1), .62); }
+  html:has(.page-band) [data-decoration="leaves"] { --stand: calc(var(--top, 76px) + 114px); --side: 112px; --grow: .5; }
+  html:has(.page-band) [data-decoration="leaves"] .leaves-fall { --deep: 110px; height: 118px; }
+  [data-decoration="leaves"] .leaves-fall > i { --size: calc(var(--wide) * .7px); }
+}
+@media (max-width: 959px) {
+  [data-decoration="leaves"] { --stand: calc(var(--band, 306px) - 51px); --side: 118px; --grow: .52; }
+}
+/* The sheet of the settings page is narrower and rests on a low band. */
+@media (min-width: 768px) { html:has(.page-band + .settings-frame) [data-decoration="leaves"] { --stand: calc(var(--band) - 39px); --side: calc(max(5%, 50% - 366px) + 106px); --grow: .4; } }
+/* On phones the free place is above the introduction, beside the title. */
+@media (max-width: 767px) {
+  [data-decoration="leaves"], html:has(.page-band) [data-decoration="leaves"] { --stand: calc(var(--top, 66px) + 73px); --side: 64px; --grow: .33; }
+  [data-decoration="leaves"] .leaves-fall, html:has(.page-band) [data-decoration="leaves"] .leaves-fall { --deep: 74px; --wind: .2; height: 73px; }
+  [data-decoration="leaves"] .leaves-fall > i { --size: calc(var(--wide) * .42px); }
+  [data-decoration="leaves"] .leaves-fall > i:not(:empty) { --strength: .9 !important; }
+  [data-decoration="leaves"] .leaves-fall > i:nth-child(n + 8) { display: none; }
+}
+@media (max-width: 379px) { [data-decoration="leaves"], html:has(.page-band) [data-decoration="leaves"] { --side: 54px; --grow: .3; } }

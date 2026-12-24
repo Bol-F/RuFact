@@ -1,0 +1,32 @@
+/* Pumpkins: see holiday.css for the rules that every decoration keeps. */
+/* They stand on the upper edge of the first sheet, or on the lower edge of the band where no sheet rests on it. */
+[data-decoration="pumpkins"] { --stand: calc(var(--band, 320px) - 27px); --aside: 206px; --side: calc((100% - var(--column)) / 2 + var(--aside)); --grow: var(--room, 1); }
+.pumpkins { position: absolute; top: var(--stand); right: var(--side); width: 0; height: 0; scale: var(--grow); }
+.pumpkins > svg { position: absolute; left: -260px; top: -260px; }
+.pumpkins-bat { position: absolute; left: var(--x); top: var(--y); }
+.pumpkins-bat > i { display: block; }
+.pumpkins-bat svg { display: block; margin: -24px 0 0 -54px; rotate: var(--lean); scale: var(--size); }
+.pumpkins-flame { position: absolute; left: -.5px; top: -91px; width: 20px; height: 32px; transform-origin: 50% 100%; }
+.pumpkins-flame svg { display: block; }
+
+@media (min-width: 1240px) {
+  html:has(.page-band) [data-decoration="pumpkins"] { --stand: var(--band); --aside: 130px; --grow: min(var(--room, 1), .85); }
+  html:has(.page-band + :is(.account-panel, .support-methods, .admin-sheets, .admin-account)) [data-decoration="pumpkins"] { --stand: calc(var(--band) - 39px); --aside: 206px; }
+  html:has(.page-band + .api-endpoint) [data-decoration="pumpkins"] { --stand: calc(var(--band) - 23px); --aside: 206px; --grow: .62; }
+}
+/* On narrower screens the text of the inner pages is as wide as the band, so only the corner above it is free. */
+@media (max-width: 1239px) {
+  [data-decoration="pumpkins"] { --aside: 160px; --grow: min(var(--room, 1), .62); }
+  html:has(.page-band) [data-decoration="pumpkins"] { --stand: calc(var(--top, 76px) + 114px); --side: 114px; --grow: .46; }
+}
+@media (max-width: 959px) {
+  [data-decoration="pumpkins"] { --stand: calc(var(--band, 306px) - 51px); --side: 100px; --grow: .5; }
+}
+/* The sheet of the settings page is narrower and rests on a low band. */
+@media (min-width: 768px) { html:has(.page-band + .settings-frame) [data-decoration="pumpkins"] { --stand: calc(var(--band) - 39px); --side: calc(max(5%, 50% - 366px) + 106px); --grow: .4; } }
+/* On phones the free place is above the introduction, beside the title. */
+@media (max-width: 767px) {
+  [data-decoration="pumpkins"], html:has(.page-band) [data-decoration="pumpkins"] { --stand: calc(var(--top, 66px) + 73px); --side: 62px; --grow: .31; }
+  .pumpkins-bat:nth-child(n + 2) { display: none; }
+}
+@media (max-width: 379px) { [data-decoration="pumpkins"], html:has(.page-band) [data-decoration="pumpkins"] { --side: 38px; --grow: .31; } }

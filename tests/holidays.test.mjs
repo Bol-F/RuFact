@@ -5,8 +5,10 @@ import { Redis } from "@upstash/redis";
 import { createHolidayService } from "#src/modules/holidays/application/holiday-service.ts";
 import { createPublicSchedule, READS_PER_MINUTE } from "#src/modules/holidays/application/public-schedule.ts";
 import {
-  holidayOn, holidayStatus, isDay, MAX_HOLIDAYS, msUntilNextTashkentDay, parseHoliday, parseSchedule, publicSchedule, readHoliday, tashkentDay,
+  holidayOn, holidayStatus, isDay, isHolidayId, MAX_HOLIDAYS, msUntilNextTashkentDay, parseHoliday, parseSchedule, publicSchedule, readHoliday, tashkentDay,
 } from "#src/modules/holidays/domain/holiday.ts";
+import { calendarHoliday, parseCalendarChange, readCalendarDates } from "#src/modules/holidays/domain/calendar.ts";
+import { HOLIDAY_CALENDAR } from "#src/modules/holidays/domain/calendar-days.ts";
 import { createMemoryHolidayStore, createRedisHolidayStore } from "#src/modules/holidays/infrastructure/holiday-store.ts";
 import { createFakeUpstash } from "./helpers/fake-upstash.mjs";
 
@@ -196,4 +198,97 @@ test("a page left open follows the calendar, with or without an answer at midnig
   await pass(0);
   assert.equal(holidayNow()?.decoration, "snow");
   assert.deepEqual(shown.filter((value, index) => value !== shown[index - 1]), [null, "fireworks", null, "snow"]);
+});
+
+const calendarOn = (today, id, change = null) => calendarHoliday(HOLIDAY_CALENDAR.find(holiday => holiday.id === id), change, today);
+const span = holiday => holiday && `${holiday.from} ${holiday.to}`;
+
+test("the calendar holds the ten Uzbek holidays and the four others, each with a drawing and three names", () => {
+  assert.deepEqual(HOLIDAY_CALENDAR.map(({ id }) => id.slice(5)).sort(), [
+    "chinese-new-year", "constitution", "defenders", "diwali", "halloween", "independence", "memory", "navruz", "new-year",
+    "qurbon-hayit", "ramazon-hayit", "teachers", "valentine", "women",
+  ]);
+  for (const today of ["2026-12-24", "2028-02-29", "2031-06-15"]) for (const holiday of HOLIDAY_CALENDAR) {
+    const { id, ...next } = calendarHoliday(holiday, null, today);
+    delete next.auto;
+    assert.deepEqual(readHoliday(next), { holiday: next }, `${id} obeys the same rules as one that the admin adds`);
+    assert.ok(isHolidayId(id) && next.on && next.to >= today);
+  }
+});
+
+test("moving feasts stand on the days that were looked up", () => {
+  // Hong Kong Observatory; India's list of holidays and drikpanchang.com; the president's resolutions and the calendars of Diyanet and Umm al-Qura.
+  assert.deepEqual(["2026-12-24", "2027-02-13", "2028-06-01"].map(today => span(calendarOn(today, "auto-chinese-new-year"))),
+    ["2027-02-05 2027-02-12", "2028-01-25 2028-02-01", "2029-02-12 2029-02-19"]);
+  assert.equal(span(calendarOn("2026-12-24", "auto-ramazon-hayit")), "2027-03-09 2027-03-11");
+  assert.equal(span(calendarOn("2026-12-24", "auto-qurbon-hayit")), "2027-05-16 2027-05-18");
+  assert.equal(span(calendarOn("2026-12-24", "auto-diwali")), "2027-10-28 2027-10-30");
+  assert.equal(calendarOn("2026-12-24", "auto-ramazon-hayit").auto, "expected", "the exact day is announced shortly before");
+  assert.equal(calendarOn("2026-12-24", "auto-navruz").auto, "usual");
+  assert.equal(calendarOn("2032-06-01", "auto-ramazon-hayit"), null, "no day is made up when the list ends");
+});
+
+test("New Year begins in December, and a holiday gives way to next year's once it is over", () => {
+  for (const today of ["2026-02-01", "2026-12-24", "2026-12-31", "2027-01-05"]) assert.equal(span(calendarOn(today, "auto-new-year")), "2026-12-25 2027-01-05", today);
+  assert.equal(span(calendarOn("2027-01-06", "auto-new-year")), "2027-12-25 2028-01-05");
+  assert.equal(span(calendarOn("2027-03-23", "auto-navruz")), "2027-03-20 2027-03-23");
+  assert.equal(span(calendarOn("2027-03-24", "auto-navruz")), "2028-03-20 2028-03-23");
+});
+
+test("the admin's dates count for one year only, also when they lie after the usual ones", () => {
+  const change = { on: true, dates: { year: 2027, from: "2027-03-10", to: "2027-03-12" } };
+  assert.deepEqual([span(calendarOn("2027-03-12", "auto-ramazon-hayit", change)), calendarOn("2027-03-12", "auto-ramazon-hayit", change).auto], ["2027-03-10 2027-03-12", "changed"]);
+  assert.equal(span(calendarOn("2027-03-13", "auto-ramazon-hayit", change)), "2028-02-26 2028-02-28");
+  const usual = { year: 2027, from: "2027-03-09", to: "2027-03-11" };
+  assert.deepEqual(readCalendarDates({ from: "2027-03-10", to: "2027-03-12", extra: 1 }, usual), { dates: change.dates });
+  assert.deepEqual(readCalendarDates({ from: "2028-03-10", to: "2027-03-12" }, usual), { problems: { from: "far", to: "order" } });
+  assert.deepEqual(readCalendarDates({ from: "2027-03-10", to: "2028-03-12" }, usual), { problems: { to: "far" } });
+  assert.deepEqual(readCalendarDates(null, usual), { problems: { from: "date", to: "date" } });
+  for (const bad of [null, "on", {}, { on: "yes" }]) assert.equal(parseCalendarChange(bad), null);
+  assert.deepEqual(parseCalendarChange({ on: false, dates: { year: "2027", from: "2027-03-10", to: "2027-03-12" } }), { on: false });
+});
+
+test("calendar holidays come by themselves, can be switched off and moved, and never count as the admin's own", async () => {
+  const store = createMemoryHolidayStore();
+  let today = "2026-12-24";
+  const service = createHolidayService({ store, newId: randomUUID, calendar: HOLIDAY_CALENDAR, today: () => today });
+  const all = await service.list();
+  assert.equal(all.length, 14);
+  assert.deepEqual(await store.all(), {}, "nothing is stored until the admin changes something");
+  assert.deepEqual(publicSchedule(all, today).map(({ decoration }) => decoration), ["snow"]);
+
+  const off = await service.setOn("auto-new-year", false);
+  assert.equal(off.holiday.on, false);
+  assert.deepEqual(publicSchedule(await service.list(), today), []);
+  assert.deepEqual(await store.all(), { "auto-new-year": { on: false } });
+  today = "2027-12-26";
+  assert.deepEqual(publicSchedule(await service.list(), today), [], "it stays off in the years after");
+  await service.setOn("auto-new-year", true);
+
+  today = "2027-03-01";
+  const moved = await service.setDates("auto-ramazon-hayit", { from: "2027-03-10", to: "2027-03-12" });
+  assert.deepEqual([moved.status, span(moved.holiday), moved.holiday.auto], ["saved", "2027-03-10 2027-03-12", "changed"]);
+  await service.setOn("auto-ramazon-hayit", false);
+  assert.equal(span((await service.list()).find(({ id }) => id === "auto-ramazon-hayit")), "2027-03-10 2027-03-12", "a switch keeps the dates");
+  const back = await service.setDates("auto-ramazon-hayit", { from: "2027-03-09", to: "2027-03-11" });
+  assert.deepEqual([back.holiday.on, back.holiday.auto], [false, "expected"]);
+  assert.deepEqual((await store.all())["auto-ramazon-hayit"], { on: false });
+
+  assert.deepEqual(await service.setDates("auto-ramazon-hayit", { from: "2027-08-09", to: "2027-08-11" }), { status: "invalid", problems: { from: "far" } });
+  assert.deepEqual(await service.setDates("auto-nothing", {}), { status: "missing" });
+  assert.equal(await service.setOn("auto-nothing", true), null);
+  assert.deepEqual(await service.save(winter, "auto-new-year"), { status: "missing" }, "its name and drawing are fixed");
+  assert.equal(await service.remove("auto-new-year"), null);
+
+  for (let index = 0; index < MAX_HOLIDAYS; index += 1) assert.equal((await service.save(winter)).status, "saved");
+  assert.equal((await service.save(winter)).status, "full");
+  assert.equal((await service.list()).length, 14 + MAX_HOLIDAYS);
+});
+
+test("a build without a database still gets the calendar, and a live site never swaps the admin's list for it", async () => {
+  const now = Date.parse("2026-12-26T12:00:00Z");
+  const silent = async () => { throw new Error("no answer"); };
+  const usual = day => HOLIDAY_CALENDAR.flatMap(holiday => calendarHoliday(holiday, null, day) ?? []);
+  assert.deepEqual((await createPublicSchedule(silent, { noCopy: true, usual })(now)).map(({ decoration }) => decoration), ["snow"]);
+  await assert.rejects(createPublicSchedule(silent, { usual })(now));
 });

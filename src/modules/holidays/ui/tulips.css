@@ -1,0 +1,24 @@
+/* Tulips: see holiday.css for the rules that every decoration keeps. */
+/* The ground is the lower edge of the band; it cuts the stems and leaves off cleanly there. */
+.tulips-ground { position: absolute; top: var(--top, 76px); left: 0; right: 0; height: calc(var(--band, 320px) - var(--top, 76px)); overflow: hidden; }
+.tulips-clump { position: absolute; bottom: 0; right: calc((100% - var(--column)) / 2 + 150px); width: 0; height: 0; scale: var(--room, 1); }
+.tulips-plant, .tulips-plant > i { position: absolute; top: 0; width: 0; height: 0; }
+.tulips-clump svg { position: absolute; width: 1px; height: 1px; overflow: visible; }
+/* The text reaches further across here, so the flower on the left and the mountains stay away. */
+@media (max-width: 1239px) {
+  .tulips-clump { right: calc((100% - var(--column)) / 2 + 96px); }
+  .tulips-plant:nth-of-type(4), .tulips-ridge { display: none; }
+}
+@media (max-width: 959px) { .tulips-clump { right: 122px; scale: .66; } }
+/* No room below the title on phones, nor under the long introductions of the other pages on tablets. There three flowers
+   lean in from the edge beside the title, without the leaves that would reach the words. */
+@media (max-width: 767px) {
+  .tulips-clump { bottom: auto; top: 71px; right: -6px; scale: .305; rotate: -56deg; }
+  .tulips-plant:is(:nth-of-type(3), :nth-of-type(5)),
+  .tulips-plant:nth-of-type(2) use, .tulips-plant:last-child use:first-of-type { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  html:has(.page-band) .tulips-clump { bottom: auto; top: 112px; right: -8px; scale: .48; rotate: -56deg; }
+  html:has(.page-band) :is(.tulips-plant:is(:nth-of-type(3), :nth-of-type(5)),
+  .tulips-plant:nth-of-type(2) use, .tulips-plant:last-child use:first-of-type) { display: none; }
+}

@@ -1,0 +1,24 @@
+/* Storks: see holiday.css for the rules that every decoration keeps. */
+.storks-near { position: absolute; left: 4px; top: 73px; rotate: 4deg; scale: 1.14; }
+.storks-near > i, .storks-flock > i { position: absolute; width: 0; height: 0; }
+.storks-near svg, .storks-flock svg { position: absolute; display: block; }
+/* Each wing turns around the shoulder, so its box is a point there. */
+.storks-near > [data-wing="far"] { left: -2px; top: -7px; }
+.storks-near > [data-wing="far"] svg { left: -140px; top: -160px; }
+.storks-near > [data-wing="near"] { left: -4px; top: -4px; }
+.storks-near > [data-wing="near"] svg { left: -30px; top: -160px; }
+.storks-near > [data-wing="body"] svg { left: -150px; top: -30px; }
+/* The far ones fly only where no words are: ahead of the near one on wide screens and tablets, behind it in between. */
+@media (max-width: 1239px) { .storks-flock > i:not(:last-child) { display: none; } }
+@media (max-width: 1109px) {
+  /* Here an introduction may reach the right edge, so the near stork stays above its first line. */
+  [data-decoration="storks"] .holiday-pearl { top: calc(var(--top, 76px) + 74px); right: 112px; scale: .6; }
+  .storks-near { top: 40px; scale: .96; }
+  .storks-flock > i:first-child { display: block; }
+  .storks-flock > i:last-child { display: none; }
+}
+@media (max-width: 767px) {
+  [data-decoration="storks"] .holiday-pearl { top: calc(var(--top, 66px) + 38px); right: 64px; scale: .36; }
+  .storks-near { left: 14px; top: 72px; scale: 1; }
+  .storks-flock { display: none; }
+}

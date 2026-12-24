@@ -1,0 +1,17 @@
+/* Hearts: see holiday.css for the rules that every decoration keeps. */
+.hearts-hanging { position: absolute; top: var(--top, 76px); right: calc((100% - var(--column)) / 2 + 138px); width: 0; height: 0; scale: var(--room, 1); }
+.hearts-thread { position: absolute; left: var(--x); top: 0; width: 1px; height: var(--long); background: #8d7a50; transform-origin: 50% 0; }
+.hearts-thread::after { content: ""; position: absolute; left: -2px; bottom: -3px; width: 5px; height: 5px; border-radius: 50%; background: #dcc083; }
+.hearts-thread > i { position: absolute; left: 50%; top: var(--y); width: var(--size); height: var(--size); margin: calc(var(--size) / -2); }
+.hearts-thread svg, .hearts-large svg { display: block; }
+.hearts-large { position: absolute; left: -116.5px; top: 0; transform-origin: 50% 0; }
+.hearts-window { fill: var(--navy); }
+/* The text reaches further across here. */
+@media (max-width: 1239px) {
+  .hearts-hanging { right: calc((100% - var(--column)) / 2 + 96px); }
+  .hearts-thread:is(:nth-of-type(-n + 2), :last-of-type) { display: none; }
+}
+@media (max-width: 959px) { .hearts-hanging { right: 104px; scale: .58; } }
+/* Every page but the main one has a long introduction, so the heart stays above it, beside the title. */
+@media (min-width: 768px) and (max-width: 1023px) { html:has(.page-band) .hearts-hanging { right: 84px; scale: .44; } }
+@media (max-width: 767px) { .hearts-hanging { right: 44px; scale: .285; } .hearts-thread:nth-of-type(n + 4) { display: none; } }

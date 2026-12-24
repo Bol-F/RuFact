@@ -1,7 +1,9 @@
 import type { AppLocale } from "../../../../lib/i18n.ts";
 
 /** Every decoration is drawn by code that ships with the site. The panel only picks one: no files, addresses or scripts. */
-export const DECORATIONS = ["snow", "dragon", "blossom", "fireworks", "crescent"] as const;
+export const DECORATIONS = [
+  "snow", "ribbons", "dragon", "hearts", "tulips", "blossom", "crescent", "storks", "fireworks", "leaves", "pumpkins", "lamps",
+] as const;
 export type Decoration = (typeof DECORATIONS)[number];
 export const isDecoration = (value: unknown): value is Decoration => DECORATIONS.includes(value as Decoration);
 
@@ -16,9 +18,15 @@ export interface PublicHoliday {
   to: string;
 }
 export interface HolidayDraft extends PublicHoliday { on: boolean }
-export interface Holiday extends HolidayDraft { id: string }
+export interface Holiday extends HolidayDraft {
+  id: string;
+  /** Only for a holiday that comes by itself every year: where its dates come from. "expected" may still move by a day. */
+  auto?: "usual" | "expected" | "changed";
+}
 
+/** The admin's own ones. Those of the calendar come on top. */
 export const MAX_HOLIDAYS = 40;
+const MAX_PUBLIC = 60;
 export const MAX_NAME_LENGTH = 60;
 /** Long enough for a whole winter, short enough to catch a mistyped year. */
 export const MAX_HOLIDAY_DAYS = 120;
@@ -31,7 +39,7 @@ const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
 export const tashkentDay = (now: number) => new Date(now + TASHKENT_OFFSET_MS).toISOString().slice(0, 10);
 export const msUntilNextTashkentDay = (now: number) => DAY_MS - ((now + TASHKENT_OFFSET_MS) % DAY_MS);
-const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+export const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 
 /** A real calendar day of this century: "2027-02-30" is not one. */
 export function isDay(value: unknown): value is string {
@@ -46,7 +54,7 @@ function cleanName(value: unknown): string {
 }
 
 export type HolidayField = "decoration" | AppLocale | "from" | "to";
-export type HolidayProblem = "choose" | "empty" | "long" | "date" | "order" | "length";
+export type HolidayProblem = "choose" | "empty" | "long" | "date" | "order" | "length" | "far";
 export type HolidayProblems = Partial<Record<HolidayField, HolidayProblem>>;
 
 /** Checks what the panel sent. The server runs it on every save; the form runs the same rules to answer at once. */
@@ -84,7 +92,7 @@ export function parseHoliday(id: string, value: unknown): Holiday | null {
 export function parseSchedule(value: unknown): PublicHoliday[] {
   const list = value && typeof value === "object" ? (value as { holidays?: unknown }).holidays : null;
   if (!Array.isArray(list)) return [];
-  return list.slice(0, MAX_HOLIDAYS).flatMap(item => {
+  return list.slice(0, MAX_PUBLIC).flatMap(item => {
     const read = readHoliday(item);
     if (!("holiday" in read)) return [];
     const { names, decoration, from, to } = read.holiday;

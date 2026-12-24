@@ -16,6 +16,13 @@ const scenes = {
   blossom: dynamic(() => import("./BlossomScene.tsx").then(module => module.BlossomScene), { ssr: false }),
   fireworks: dynamic(() => import("./FireworksScene.tsx").then(module => module.FireworksScene), { ssr: false }),
   crescent: dynamic(() => import("./CrescentScene.tsx").then(module => module.CrescentScene), { ssr: false }),
+  ribbons: dynamic(() => import("./RibbonsScene.tsx").then(module => module.RibbonsScene), { ssr: false }),
+  hearts: dynamic(() => import("./HeartsScene.tsx").then(module => module.HeartsScene), { ssr: false }),
+  tulips: dynamic(() => import("./TulipsScene.tsx").then(module => module.TulipsScene), { ssr: false }),
+  storks: dynamic(() => import("./StorksScene.tsx").then(module => module.StorksScene), { ssr: false }),
+  leaves: dynamic(() => import("./LeavesScene.tsx").then(module => module.LeavesScene), { ssr: false }),
+  pumpkins: dynamic(() => import("./PumpkinsScene.tsx").then(module => module.PumpkinsScene), { ssr: false }),
+  lamps: dynamic(() => import("./LampsScene.tsx").then(module => module.LampsScene), { ssr: false }),
 } satisfies Record<Decoration, ComponentType>;
 const PreviewBar = dynamic(() => import("./PreviewBar.tsx").then(module => module.PreviewBar), { ssr: false });
 
@@ -27,7 +34,7 @@ export function HolidayLayer() {
   const preview = useSyncExternalStore(subscribePreview, previewed, nothingPreviewed);
   // The panel stays plain until the admin asks for a preview, so it is always clear which decoration is being tried.
   // The chat is a work screen without the navy band.
-  const decoration = preview ?? (wanted && pathname !== "/admin" ? holiday?.decoration : null);
+  const decoration = preview ?? (wanted && !pathname.startsWith("/admin") ? holiday?.decoration : null);
   const Scene = decoration && pathname !== "/chat" ? scenes[decoration] : null;
   return (
     <>

@@ -11,11 +11,11 @@ import type { Decoration } from "../domain/holiday.ts";
 export function PreviewBar({ decoration }: { decoration: Decoration }) {
   const { locale } = useLanguage();
   const copy = holidayCopy[locale];
-  const onPanel = usePathname() === "/admin";
+  const onPanel = usePathname() === "/admin/holidays";
   return (
     <div className="holiday-preview" role="region" aria-label={copy.preview(decorationNames[locale][decoration])}>
       <p>{copy.preview(decorationNames[locale][decoration])}</p>
-      <Link className="focus-ring" href={onPanel ? "/" : "/admin"} prefetch={false}>{onPanel ? copy.home : copy.panel}</Link>
+      <Link className="focus-ring" href={onPanel ? "/" : "/admin/holidays"} prefetch={false}>{onPanel ? copy.home : copy.panel}</Link>
       <button type="button" className="focus-ring" onClick={() => setPreview(null)}>{copy.stop}</button>
     </div>
   );

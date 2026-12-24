@@ -1,0 +1,32 @@
+/* Lamps: see holiday.css for the rules that every decoration keeps. */
+/* They stand on the upper edge of the first sheet, or on the lower edge of the band where no sheet rests on it. */
+[data-decoration="lamps"] { --stand: calc(var(--band, 320px) - 27px); --aside: 206px; --side: calc((100% - var(--column)) / 2 + var(--aside)); --grow: var(--room, 1); }
+.lamps { position: absolute; top: var(--stand); right: var(--side); width: 0; height: 0; scale: var(--grow); }
+.lamps-rangoli { position: absolute; left: -190px; top: -222px; }
+.lamps-lamp { position: absolute; left: var(--x); top: 0; scale: var(--size); }
+.lamps-lamp > svg { position: absolute; left: -60px; top: -50px; }
+.lamps-flame { position: absolute; left: calc(var(--spout) - 14px); top: calc(var(--lip) - 46px); width: 28px; height: 48px; transform-origin: 50% 96%; }
+.lamps-flame svg { position: absolute; inset: 0; }
+.lamps-flame > i { position: absolute; inset: 0; transform-origin: 50% 96%; }
+
+@media (min-width: 1240px) {
+  html:has(.page-band) [data-decoration="lamps"] { --stand: var(--band); --aside: 130px; --grow: min(var(--room, 1), .8); }
+  html:has(.page-band + :is(.account-panel, .support-methods, .admin-sheets, .admin-account)) [data-decoration="lamps"] { --stand: calc(var(--band) - 39px); --aside: 206px; }
+  html:has(.page-band + .api-endpoint) [data-decoration="lamps"] { --stand: calc(var(--band) - 23px); --aside: 206px; --grow: .62; }
+}
+/* On narrower screens the text of the inner pages is as wide as the band, so only the corner above it is free. */
+@media (max-width: 1239px) {
+  [data-decoration="lamps"] { --aside: 160px; --grow: min(var(--room, 1), .62); }
+  html:has(.page-band) [data-decoration="lamps"] { --stand: calc(var(--top, 76px) + 114px); --side: 124px; --grow: .48; }
+}
+@media (max-width: 959px) {
+  [data-decoration="lamps"] { --stand: calc(var(--band, 306px) - 51px); --side: 104px; --grow: .5; }
+  .lamps-lamp:is(:nth-child(2), :nth-child(6)) { display: none; }
+}
+/* The sheet of the settings page is narrower and rests on a low band. */
+@media (min-width: 768px) { html:has(.page-band + .settings-frame) [data-decoration="lamps"] { --stand: calc(var(--band) - 39px); --side: calc(max(5%, 50% - 366px) + 106px); --grow: .4; } }
+/* On phones the free place is above the introduction, beside the title. */
+@media (max-width: 767px) {
+  [data-decoration="lamps"], html:has(.page-band) [data-decoration="lamps"] { --stand: calc(var(--top, 66px) + 73px); --side: 62px; --grow: .31; }
+}
+@media (max-width: 379px) { [data-decoration="lamps"], html:has(.page-band) [data-decoration="lamps"] { --side: 54px; --grow: .29; } }
