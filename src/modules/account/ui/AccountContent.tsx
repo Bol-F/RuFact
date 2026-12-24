@@ -106,6 +106,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
         <section className="account-panel" aria-labelledby="account-signin">
           <h2 id="account-signin">{copy.signInTitle}</h2>
           <p>{copy.signInText}</p>
+          <a className="account-action focus-ring" href="/privacy">{copy.privacy}</a>
           {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
         </section>
       ) : null}

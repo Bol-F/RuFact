@@ -24,7 +24,7 @@ export const telegramSupportCopy = {
     noContact: "To‘lov yordami hali sozlanmagan, shuning uchun yangi to‘lovlar qabul qilinmaydi. Telegram’dagi kvitansiyani saqlang va RuFact saytining fikr bildirish bo‘limidan egasiga murojaat qiling; ochiq xabarda to‘lov identifikatorlarini ko‘rsatmang.",
     terms: "📄 Ixtiyoriy yordam shartlari",
     termsBody: "Bu bir martalik ixtiyoriy yordam, obuna yoki pullik xizmat emas. Tekshirish bepul qoladi; yordam javob aniqligiga yoki limitlarga ta’sir qilmaydi. Faqat Telegram va hududingizdagi to‘lov, yosh va boshqa talablariga mos bo‘lsangiz to‘lang. Telegram Stars TON yoki kriptovalyuta emas. Xatolik yoki qaytarish masalasi: /paysupport.",
-    retention: "To‘lov kvitansiyasi ma’lumotlari tekshirish va qaytarish uchun 90 kungacha alohida saqlanadi. /forget sozlamalar va AI kontekstini o‘chiradi, lekin tasdiqlangan to‘lov yozuvlarini o‘chirmaydi. Telegram o‘z qoidalariga ko‘ra kvitansiyalarni saqlaydi.",
+    retention: "To‘lov ma’lumotlari tekshirish va qaytarish uchun alohida saqlanadi: ixtiyoriy yordam 90 kun, saytdagi tarif 400 kun. /forget sozlamalar va AI kontekstini o‘chiradi, lekin tasdiqlangan to‘lov yozuvlarini o‘chirmaydi. Telegram o‘z qoidalariga ko‘ra kvitansiyalarni saqlaydi.",
   },
   ru: {
     button: "❤️ Поддержать RuFact",
@@ -42,7 +42,7 @@ export const telegramSupportCopy = {
     noContact: "Поддержка по оплате ещё не настроена, поэтому новые платежи не принимаются. Сохраните квитанцию Telegram и обратитесь к владельцу через обратную связь на сайте RuFact; не публикуйте платёжные идентификаторы в открытом сообщении.",
     terms: "📄 Условия добровольной поддержки",
     termsBody: "Это разовая добровольная поддержка, а не подписка или платная услуга. Проверка остаётся бесплатной; поддержка не влияет на точность ответов и лимиты. Платите только при соблюдении требований Telegram, возрастных и региональных правил. Telegram Stars — не TON и не криптовалюта. Ошибка или возврат: /paysupport.",
-    retention: "Данные подтверждённой оплаты хранятся отдельно до 90 дней для сверки и возврата. /forget удаляет настройки и AI-контекст, но не подтверждённые платёжные записи. Telegram хранит квитанции по своим правилам.",
+    retention: "Данные об оплате хранятся отдельно для сверки и возврата: добровольная поддержка 90 дней, тариф на сайте 400 дней. /forget удаляет настройки и AI-контекст, но не подтверждённые платёжные записи. Telegram хранит квитанции по своим правилам.",
   },
   en: {
     button: "❤️ Support RuFact",
@@ -60,7 +60,7 @@ export const telegramSupportCopy = {
     noContact: "Payment support is not configured yet, so new payments are not accepted. Keep your Telegram receipt and contact the owner through feedback on the RuFact website; never post payment identifiers publicly.",
     terms: "📄 Voluntary support terms",
     termsBody: "This is one-off voluntary support, not a subscription or a paid service. Checking remains free; support does not change answer accuracy or limits. Pay only if you meet Telegram, age and regional requirements. Telegram Stars are not TON or cryptocurrency. Payment issues or refunds: /paysupport.",
-    retention: "Confirmed payment records are stored separately for up to 90 days for reconciliation and refunds. /forget clears preferences and AI context, not confirmed payment records. Telegram retains receipts under its own policies.",
+    retention: "Payment records are stored separately for reconciliation and refunds: voluntary support for 90 days, a plan bought on the website for 400 days. /forget clears preferences and AI context, not confirmed payment records. Telegram retains receipts under its own policies.",
   },
 };
 
@@ -117,9 +117,9 @@ export function telegramKeyboard(locale: AppLocale, webUrl: string, languages = 
 }
 
 export const telegramLoginCopy = {
-  uz: { text: "Saytga kirish uchun quyidagi tugmani bosing. Telefon raqami va kod kerak emas.\n\nBu xabarni boshqalarga yubormang.", button: "RuFact saytiga kirish" },
-  ru: { text: "Чтобы войти на сайт, нажмите кнопку ниже. Номер телефона и код не нужны.\n\nНе пересылайте это сообщение другим.", button: "Войти на сайт RuFact" },
-  en: { text: "Press the button below to sign in to the website. No phone number or code is needed.\n\nDo not forward this message.", button: "Sign in to RuFact" },
+  uz: { text: "Saytga kirish uchun quyidagi tugmani bosing. Telefon raqami va kod kerak emas.\n\nTelegram saytga ID raqamingiz, ismingiz, @username va rasmingiz havolasini beradi. Sayt faqat ID’dan foydalanadi, qolganini roziligingizsiz saqlamaydi.\n\nBu xabarni boshqalarga yubormang.", button: "RuFact saytiga kirish" },
+  ru: { text: "Чтобы войти на сайт, нажмите кнопку ниже. Номер телефона и код не нужны.\n\nTelegram передаст сайту ваш ID, имя, @username и ссылку на фото. Сайт использует только ID и без вашего согласия не хранит остальное.\n\nНе пересылайте это сообщение другим.", button: "Войти на сайт RuFact" },
+  en: { text: "Press the button below to sign in to the website. No phone number or code is needed.\n\nTelegram gives the website your ID, name, @username and a link to your photo. The website uses only the ID and does not store the rest without your agreement.\n\nDo not forward this message.", button: "Sign in to RuFact" },
 };
 
 const loginRequest = /^\/(?:login(?:@[A-Za-z0-9_]+)?|start(?:@[A-Za-z0-9_]+)?\s+login(?:_([A-Za-z0-9-]{16,40}))?)$/iu;

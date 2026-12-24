@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import { privacyTexts } from "#src/modules/privacy/copy/privacy-texts.ts";
+import { countryNames, privacyOperator } from "#src/modules/privacy/server/operator.ts";
+import { PrivacyContent } from "#src/modules/privacy/ui/PrivacyContent.tsx";
+import { Footer } from "#src/modules/site/ui/Footer.tsx";
+import { Header } from "#src/modules/site/ui/Header.tsx";
+import "./privacy.css";
+
+export const metadata: Metadata = {
+  title: "RuFact · Ma’lumotlaringiz",
+  description: "RuFact nimani saqlaydi, kimga yuboradi, qancha vaqt turadi va uni qanday o‘chirish mumkin.",
+};
+export const dynamic = "force-dynamic";
+
+export default function PrivacyPage() {
+  const operator = privacyOperator();
+  const texts = privacyTexts({
+    operator: operator && { name: operator.name, contact: operator.contact, country: countryNames(operator.databaseCountry) },
+    ownModel: Boolean(process.env.ML_API_URL?.trim()),
+  });
+  return (
+    <div className="paper-shell">
+      <Header />
+      <main><PrivacyContent texts={texts} /></main>
+      <Footer />
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { parseChatMessages, recentChatMessages, type ChatMessage, type ChatReply
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 import { arithmeticCopy, evaluateArithmeticClaim } from "../../../../lib/arithmetic.ts";
 import { isStarsAmount } from "#src/modules/billing/domain/support.ts";
-import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat } from "./format.ts";
+import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat, SITE_URL } from "./format.ts";
 import type { TelegramMessage, TelegramPaymentUpdate, TelegramPreCheckoutEvent, TelegramRefundedPaymentEvent, TelegramSuccessfulPaymentEvent } from "./updates.ts";
 
 export interface TelegramStore {
@@ -166,7 +166,7 @@ export async function handleTelegramMessage(message: TelegramMessage, deps: Tele
           chatMode = false;
           reply = botCopy[locale].forgotten;
         } else if (command === "privacy") {
-          reply = `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}`;
+          reply = `${botCopy[locale].privacy}\n\n${arithmeticCopy[locale].title}: ${arithmeticCopy[locale].note}\n\n${telegramSupportCopy[locale].retention}\n\n${botCopy[locale].privacyPage} ${new URL("/privacy", deps.webUrl ?? SITE_URL).href}`;
         } else if (command && command !== "check" && command !== "chat") {
           const donate = deps.support?.starsEnabled ? `\n/donate — ${telegramSupportCopy[locale].button}\n/paysupport — ${telegramSupportCopy[locale].paySupport}` : "";
           reply = `${botCopy[locale].welcome}\n\n💬 /chat — AI chat\n🔎 /check — ${telegramUi[locale].check}\n🧹 /new — ${telegramUi[locale].clear}\n⏹ /stop — ${telegramUi[locale].stop}${deps.login ? `\n🔑 /login — ${telegramLoginCopy[locale].button}` : ""}${donate}`;

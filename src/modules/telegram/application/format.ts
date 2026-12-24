@@ -101,7 +101,9 @@ export function formatTelegramCalculation(result: ArithmeticClaimResult, locale:
   ].join("\n\n");
 }
 
-export function formatTelegramChat(reply: ChatReply, locale: AppLocale, webUrl = "https://rufact.vercel.app") {
+export const SITE_URL = "https://rufact.vercel.app";
+
+export function formatTelegramChat(reply: ChatReply, locale: AppLocale, webUrl = SITE_URL) {
   if (reply.status !== "complete") return telegramUi[locale].chatUnavailable;
   const body = escapeTelegramHtml(shorten(reply.text, 1500));
   const sources = safeChatSources(reply.sources).map((source, index) => `<a href="${escapeTelegramHtml(source.url)}">[${index + 1}] ${escapeTelegramHtml(shorten(source.title, 60))}</a>`);

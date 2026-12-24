@@ -1,0 +1,22 @@
+/* A page to read: one column of text, with its contents beside it where there is room. */
+.privacy-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-content: start; padding-bottom: 64px; }
+.privacy-page nav ul { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.privacy-page nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; font-size: .9375rem; line-height: 1.4; color: var(--brand); }
+.privacy-page nav a:hover { text-decoration: underline; }
+.privacy-text { display: grid; gap: 48px; max-width: 46rem; }
+.privacy-text section { display: grid; gap: 12px; scroll-margin-top: 24px; }
+.privacy-text h2 { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; text-wrap: balance; }
+.privacy-text :is(p, dd) { line-height: 1.65; text-wrap: pretty; overflow-wrap: anywhere; }
+.privacy-text :is(p, dd) { color: var(--muted); }
+.privacy-text dl > div { display: grid; gap: 2px 24px; padding-block: 14px; border-top: 1px solid var(--line); }
+.privacy-text dl > div:last-child { border-bottom: 1px solid var(--line); }
+.privacy-text dt { font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; }
+.privacy-text section > ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.privacy-text section > ul a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+@media (min-width: 640px) { .privacy-text dl > div { grid-template-columns: 11rem minmax(0, 1fr); } }
+@media (min-width: 1024px) {
+  .privacy-page { grid-template-columns: 14rem minmax(0, 46rem); column-gap: 64px; }
+  .privacy-page .page-band { grid-column: 1 / -1; }
+  .privacy-page nav { position: sticky; top: 24px; align-self: start; }
+  .privacy-page nav ul { display: grid; }
+}
