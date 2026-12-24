@@ -357,6 +357,8 @@ test("while only the count of the day fails, nobody gets in uncounted and a paye
   assert.equal(await pay(newPerson(), invoice("D".repeat(32), NOON - 1)), false);
   assert.equal(sent.at(-1).error_message, supportPaymentCopy.ru.checkoutError);
   assert.equal(await pay(newPerson(), invoice("E".repeat(32), NOON + 900_000)), true);
+  // The count comes after the answer. When it fails, nobody is there to notice, so it must not end as an error.
+  await afterAnswers();
 
   // On a server that cannot name the payer, nobody can be counted. That is no reason to refuse a payment.
   const { limitRefusedPayments } = await loadFile("src/platform/rate-limit.ts");

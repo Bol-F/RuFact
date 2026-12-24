@@ -344,7 +344,7 @@ export async function limitRefusedPayments<Answer extends { approved: boolean }>
   if (!turn) return { approved: false };
   const answer = await approve().catch(error => { turn.giveBack(); throw error; });
   if (answer.approved) turn.giveBack();
-  else later("Counting a refused payment", () => turn.count(redisForCounters(credentials)));
+  else later("Counting a refused payment", () => turn.count(redisForCounters(credentials)).catch(() => undefined));
   return answer;
 }
 
