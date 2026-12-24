@@ -1,8 +1,19 @@
 import type { Redis } from "@upstash/redis";
 import { HISTORY_RETENTION_SECONDS } from "../domain/history-payload.ts";
-import type { HistoryStore } from "../application/history-service.ts";
+import type { HistoryRequest, HistoryStore } from "../application/history-service.ts";
+import { createDailyLimit } from "#src/platform/daily-limit.ts";
 
-const REQUESTS_PER_MINUTE = 60;
+/**
+ * Far above what a person does. The highest plan has 150 checks a day and each one is saved once; deleting all 25 kept
+ * items one by one also loads the list 25 times. One read can carry about 1 MB, and the free plan ends at 10 GB a month.
+ */
+export const HISTORY_REQUESTS_PER_DAY = { read: 100, save: 300, delete: 100 } as const satisfies Record<HistoryRequest, number>;
+// Outside the store, which is made anew for every request: this is the server's memory.
+const underLimit = {
+  read: createDailyLimit(HISTORY_REQUESTS_PER_DAY.read),
+  save: createDailyLimit(HISTORY_REQUESTS_PER_DAY.save),
+  delete: createDailyLimit(HISTORY_REQUESTS_PER_DAY.delete),
+};
 /** The database is a free plan shared with the rate limiter and payments, so history must stay bounded. */
 export const MAX_HISTORY_USERS = 200;
 
@@ -52,12 +63,6 @@ end
 return false
 `;
 
-export const HISTORY_RATE_SCRIPT = `-- rufact-history-rate-v1
-local count = redis.call('INCR', KEYS[1])
-if count == 1 then redis.call('EXPIRE', KEYS[1], 60) end
-return count
-`;
-
 export function createRedisHistoryStore(redis: Redis, prefix: string): HistoryStore {
   const name = (key: string) => `${prefix}${key}`;
   const users = `${prefix}users`;
@@ -81,8 +86,6 @@ export function createRedisHistoryStore(redis: Redis, prefix: string): HistorySt
       const code = await redis.eval(AVATAR_SCRIPT, [`${prefix}avatars`, `${prefix}avatars-used`], [key, ...candidates]);
       return typeof code === "string" ? code : null;
     },
-    async allow(key) {
-      return Number(await redis.eval(HISTORY_RATE_SCRIPT, [`${prefix}rate:${key}`], [])) <= REQUESTS_PER_MINUTE;
-    },
+    allow: (key, kind) => underLimit[kind](redis, `${prefix}rate:${kind}:${key}`),
   };
 }

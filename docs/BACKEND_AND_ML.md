@@ -666,6 +666,7 @@ JSON, включение (`:34`), лимит (`:37-45`), тело до 1024 ба
 | панель администратора: номер Telegram из переменной сервера, свой cookie на 12 часов, 404 для всех остальных | `src/modules/admin/application/admin-access.ts` |
 | same-origin и Fetch Metadata для браузерных маршрутов | `analyze/route.ts:60`, `extract/route.ts:42`, `chat/route.ts:21`, `support-http.ts:26` |
 | лимиты Upstash: sliding window на клиента, fixed window для общих дневных бюджетов | `lib/server/rate-limit.ts:163-194` |
+| дневные лимиты вошедшего аккаунта для `/api/plan` и `/api/history`; отказ не стоит команды базы | `src/platform/daily-limit.ts`, [`SECURITY.md`](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | fail-closed в production: нет Redis, нет `RATE_LIMIT_HASH_SECRET` длиной от 32 символов или Redis не ответил вовремя → `configured: false` → 503 | `rate-limit.ts:121-132`, `:196-230` |
 | IP клиента: `x-vercel-forwarded-for` → `x-forwarded-for` → `x-real-ip`; в ключ лимита идёт HMAC-SHA256 IP (вне production без секрета — простой SHA-256) | `rate-limit.ts:111-132` |
 | потоковое чтение тел с лимитом байт, в том числе ответов провайдеров | `lib/server/bounded-text.ts:23` |
