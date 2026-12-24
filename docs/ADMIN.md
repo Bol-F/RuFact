@@ -98,11 +98,11 @@ CDN like a file, so opening a page costs no server work and no database command.
 Somebody can deliberately ask past that copy, and each such request reaches the server. So one server reads the list at
 most ten times a minute and answers everything above that from its last read (`application/public-schedule.ts`). All servers
 together read it at most 1,000 times in a UTC day (`server/holidays.ts`); the site itself needs up to 288 and one after each
-change. When somebody has used that up on purpose, visitors keep the list they have, and a change in the panel reaches them
-only after 05:00 in Tashkent.
+change. When somebody has used that up on purpose, visitors keep the list they have until 05:00 in Tashkent.
 
 When the database does not answer, `createPublicSchedule` throws on purpose: Next.js then keeps the last good copy and asks
-again later. Only a build and the development server get an empty list instead: they have no earlier copy to keep. In
+again later. In both cases that holds only as long as nobody changes anything. A change in the panel removes the copy, so after
+it there is no decoration at all until the list can be read again: what was switched off never comes back. Only a build and the development server get an empty list instead: they have no earlier copy to keep. In
 the browser, a page left open starts and ends a holiday from the list it already has. No list at all, a broken answer or a
 drawing that cannot be loaded means an ordinary page without a decoration, never an error.
 
