@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import test from "node:test";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
+import { createSealer } from "#src/modules/account/application/sealing.ts";
 import { issueSession, newSession, readTicket, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { conversationKeys } from "#src/modules/telegram/application/conversation-keys.ts";
 import { createFakeUpstash } from "./helpers/fake-upstash.mjs";
@@ -46,7 +47,8 @@ function start(t) {
     counted: () => database.commands.filter(([command]) => command === "INCR").map(([, key]) => key),
     async send(address, body, { cookie = "", server, wrapped = false } = {}) {
       const { POST } = await loadRoute(address, server);
-      const request = new Request(`https://site.example/api/${address}`, { method: "POST", headers: { ...SITE, ...(cookie && { cookie }) }, body: JSON.stringify(body) });
+      const upload = body instanceof FormData, { origin, host } = SITE;
+      const request = new Request(`https://site.example/api/${address}`, { method: "POST", headers: { ...(upload ? { origin, host } : SITE), ...(cookie && { cookie }) }, body: upload ? body : JSON.stringify(body) });
       // Next.js hands most routes the request inside a wrapping like this one.
       return POST(wrapped ? new Proxy(request, { get: (target, name) => { const value = Reflect.get(target, name, target); return typeof value === "function" ? value.bind(target) : value; } }) : request);
     },
@@ -151,6 +153,38 @@ test("deleting the account leaves nothing of it in the database but the sign-out
   // What stays is the sign-out, and today's counters, which name the account by a keyed hash and end by themselves.
   assert.deepEqual(names().filter(name => !/^site:(?:requests:|ended-all:)/u.test(name)), []);
   assert.equal((await (await read("history", cookieOf(newSession(account, NOON - 1)), "second")).json()).signedIn, false, "signed out everywhere");
+});
+
+test("a check, a question and an upload are recorded for the account that they count for, and after the sign-out for nobody", async t => {
+  const settings = { PRIVACY_OPERATOR: "Example Person", PRIVACY_CONTACT: "privacy@rufact.example", PRIVACY_DATABASE_COUNTRY: "DE" };
+  Object.assign(process.env, settings);
+  t.after(() => { for (const name of Object.keys(settings)) delete process.env[name]; });
+  globalThis.afterAnswers = [];
+  const { account, send } = start(t), { open } = createSealer(secret, "rufact-activity-v1");
+  const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+  const mine = activityService().keyOf(account), cookie = cookieOf(newSession(account, NOON - 3_600_000));
+  const file = new FormData();
+  file.append("file", new File(["Toshkent"], "matn.txt", { type: "text/plain" }));
+  const useAll = async () => {
+    for (const [address, body] of [
+      ["analyze", { text: "Samarqand shahri O\u2018zbekistonda joylashgan.", locale: "uz" }],
+      ["chat", { messages: [{ role: "user", content: "Is there a limit on checks?" }], locale: "en" }],
+      ["extract", file],
+    ]) assert.equal((await send(address, body, { cookie })).status, 200, address);
+  };
+  /** Whom and what the database was asked to record since the last look. */
+  const recorded = async () => {
+    await Promise.all(globalThis.afterAnswers.splice(0));
+    const sent = globalThis.fetch.mock.calls.flatMap(({ arguments: [, init] }) => String(init?.body).includes("rufact-activity-record-v1") ? JSON.parse(init.body) : []);
+    globalThis.fetch.mock.resetCalls();
+    return sent.map(([, , , , , whom, , , field, value]) => [whom, JSON.parse(open(value, `${whom}:${field}`)).kind]);
+  };
+  await useAll();
+  assert.deepEqual(await recorded(), [[mine, "check"], [mine, "chat"], [mine, "upload"]]);
+  await send("auth/logout", {}, { cookie });
+  assert.deepEqual(await recorded(), [[mine, "sign-out"]]);
+  await useAll();
+  assert.deepEqual(await recorded(), []);
 });
 
 test("work after the answer that fails is written down without any data", async t => {
