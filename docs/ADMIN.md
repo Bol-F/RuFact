@@ -292,9 +292,24 @@ the database sees times and hashes. **A new `SESSION_SECRET`** signs everybody o
 The log records sign-ins to the panel, changes to holidays and ended sign-ins; the panel shows the last 20. Server logs get
 no names, IDs, addresses or texts.
 
-Measured with a counting stand-in for the database: opening the panel takes 3 commands. A change takes 14: 10 for the
-change itself, 3 for the panel's own refresh and 1 for building the public file again. A visitor who opens a page, and a
-stranger at the panel, take 0.
+Measured on the production build with a stand-in database that runs the site's own scripts:
+
+| What happens | Commands |
+| --- | --- |
+| The panel opens | 4 |
+| A holiday is changed | 16: 11 for the change, 4 for the panel's refresh, 1 for building the public file again |
+| The list of accounts opens | 5, and 1 for the plans |
+| One person's page opens | 11 |
+| The admin ends a sign-in | 15 |
+| Somebody signs in | 9 the first time in a minute, then 8; 11 if they agreed |
+| Somebody agrees | 15 |
+| A visit begins | 8; the next pages within half an hour: 0 |
+| A check, chat or upload of somebody who is signed in | 5 more if they agreed, 3 more if not |
+| `/account` asks for the records | 4 |
+| Somebody deletes the account | 11 |
+| A visitor opens a page; a stranger tries the panel | 0 |
+
+The free plan has 500,000 commands a month. A thousand visits a day by people who agreed take about 240,000 of them.
 
 ## Tests
 
