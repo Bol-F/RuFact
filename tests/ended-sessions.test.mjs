@@ -213,6 +213,11 @@ test("many sign-outs of the same moment are one question, one of them has ended 
   assert.ok(stored <= 2, `${stored} questions`);
   await found;
   assert.deepEqual(await check(next), { state: "out" });
+
+  // Only copies of one cookie share the question. Two devices of an account that sign out at the same moment both end.
+  const devices = [signIn(), signIn()];
+  assert.deepEqual(await Promise.all(devices.map(end)), ["ended", "ended"]);
+  assert.deepEqual(await Promise.all(devices.map(sessions.isEnded)), [true, true]);
 });
 
 test("a list of sign-ins loses the ended ones with one question to the database", async () => {
