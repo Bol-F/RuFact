@@ -34,15 +34,7 @@ export async function handleSupportStarsRequest(request: Request, deps: SupportH
   if (!deps.enabled()) return json({ error: "disabled" }, 503);
 
   try {
-    const limit = await deps.limit(request);
-    if (!limit.configured) return json({ error: "unavailable" }, 503);
-    if (!limit.allowed) {
-      return json({ error: "limited" }, 429, {
-        "Retry-After": String(Math.max(1, Math.ceil((limit.reset - Date.now()) / 1000))),
-        "RateLimit-Limit": String(limit.limit),
-        "RateLimit-Remaining": "0",
-      });
-    }
+    // Validate first, count second: a request that cannot become an invoice must not take from anybody's limits.
     let body: unknown;
     try {
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(3000)]);
@@ -56,6 +48,15 @@ export async function handleSupportStarsRequest(request: Request, deps: SupportH
     if (Object.keys(payload).length !== 2 || !isStarsAmount(payload.amount) ||
         (payload.locale !== "uz" && payload.locale !== "ru" && payload.locale !== "en")) {
       return json({ error: "invalid-input" }, 400);
+    }
+    const limit = await deps.limit(request);
+    if (!limit.configured) return json({ error: "unavailable" }, 503);
+    if (!limit.allowed) {
+      return json({ error: "limited" }, 429, {
+        "Retry-After": String(Math.max(1, Math.ceil((limit.reset - Date.now()) / 1000))),
+        "RateLimit-Limit": String(limit.limit),
+        "RateLimit-Remaining": "0",
+      });
     }
     const invoice = await deps.createInvoice({ amount: payload.amount, locale: payload.locale });
     // A defensive boundary check keeps non-Telegram URLs and unexpected provider fields off the wire.

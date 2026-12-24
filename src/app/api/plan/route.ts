@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { isAppLocale } from "@/lib/i18n";
 import { FREE_LIMITS, PLANS, PLAN_DURATION_DAYS, PLAN_IDS, limitsFor } from "#src/modules/billing/domain/plans.ts";
+import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
 import { createPlanInvoice, planToShow, plansEnabled } from "#src/modules/billing/server/plans.ts";
-import { PlanError } from "#src/modules/billing/application/plan-service.ts";
-import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
+import { rateLimitPlanRequest } from "@/lib/server/rate-limit";
 import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
-import { isFromOtherSite, isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
+import { isFromOtherSite } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
@@ -32,26 +31,12 @@ export async function GET(request: Request) {
   }, { headers });
 }
 
-/** Creates an invoice link for the signed-in Telegram user. The amount is chosen by the server from the plan id. */
-export async function POST(request: Request) {
-  if (!isStrictSameOrigin(request)) return NextResponse.json({ error: "Запрос отклонён." }, { status: 403, headers });
-  const userId = currentUser(request);
-  if (userId === null) return NextResponse.json({ error: "Войдите через Telegram." }, { status: 401, headers });
-  if (Number(request.headers.get("content-length")) > 1_000) return NextResponse.json({ error: "Слишком большой запрос." }, { status: 413, headers });
-  let body: unknown;
-  try { body = JSON.parse(await request.text()); } catch { return NextResponse.json({ error: "Неверный запрос." }, { status: 400, headers }); }
-  const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
-  const locale = isAppLocale(record.locale) ? record.locale : "ru";
-  const limit = await rateLimitSupportRequest(request);
-  if (!limit.configured) return NextResponse.json({ error: "Оплата временно недоступна." }, { status: 503, headers });
-  if (!limit.allowed) return NextResponse.json({ error: "Слишком много запросов." }, { status: 429, headers });
-  try {
-    const { url } = await createPlanInvoice({ plan: record.plan, locale, telegramUserId: userId });
-    return NextResponse.json({ url }, { headers });
-  } catch (error) {
-    const code = error instanceof PlanError ? error.code : "unavailable";
-    const status = code === "invalid-input" ? 400 : code === "not-allowed" ? 409 : 503;
-    const message = code === "not-allowed" ? "У вас уже действует более высокий тариф." : code === "invalid-input" ? "Неверный тариф." : "Оплата временно недоступна.";
-    return NextResponse.json({ error: message }, { status, headers });
-  }
+/** Buying a plan. The order of the checks is in the handler, where tests can reach it. */
+export function POST(request: Request) {
+  return handlePlanInvoiceRequest(request, {
+    signedInUser: currentUser,
+    enabled: plansEnabled,
+    limit: rateLimitPlanRequest,
+    createInvoice: createPlanInvoice,
+  });
 }

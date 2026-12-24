@@ -81,7 +81,7 @@ them in exception output, or paste them into chats.
 | `SUPPORT_CONTACT_URL` | A real, monitored HTTPS payment-help contact; required before enabling Stars |
 | `SUPPORT_RATE_LIMIT_MAX` | `5` invoice attempts per client/window |
 | `SUPPORT_RATE_LIMIT_WINDOW_SECONDS` | `600` seconds |
-| `SUPPORT_DAILY_LIMIT` | `100` invoice attempts/day shared by web and bot, not a limit on Stars donated |
+| `SUPPORT_DAILY_LIMIT` | `100` invoice attempts/day for each of the support page, the plans and the bot (300 in all), not a limit on Stars donated. One Telegram account gets a tenth of it, rounded up, from the plans and from the bot |
 | `TELEGRAM_BOT_TOKEN` | Existing bot token; no second bot or payment-provider token needed |
 | `TELEGRAM_WEBHOOK_SECRET` | Existing independent random 32–256-character secret matching the setup script |
 | `TELEGRAM_WEB_APP_URL` | Existing public HTTPS website origin, e.g. `https://rufact.vercel.app` |
@@ -136,7 +136,12 @@ substitute for a reviewed financial backup/reconciliation procedure.
   validation, no additional keys, 1024-byte streamed body cap and three-second
   body-read deadline.
 - HMAC IP identity for web and verified Telegram identity for bot. Separate
-  sliding invoice limits and shared fixed-window daily budget; no AI quota use.
+  sliding invoice limits, and a fixed-window daily budget each for the support
+  page, the plans and the bot, so that visitors without a sign-in cannot use up
+  the other two; no AI quota use. One Telegram account gets a tenth of the plans'
+  day and a tenth of the bot's: at the default of 100 it takes ten accounts to use
+  one up. An attempt counts even if Telegram fails to create the invoice.
+  A request is validated before it is counted, so a malformed one costs nothing.
   Production rate-limit timeouts/Redis errors fail closed.
 - Existing constant-time webhook secret check occurs before body parsing.
   Payment updates are dispatched before ordinary message/AI budgets. Malformed
