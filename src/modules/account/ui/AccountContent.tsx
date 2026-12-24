@@ -84,9 +84,11 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
         setHistory(now => now && { ...now, [list]: now[list].filter(item => item.id !== body.id) });
         setFailed(false);
         return;
-      } else if (!history) {
-        // The day is used up, so the list cannot say it.
-        setCloudHistoryFlag(false); setHistoryDeleted(true);
+      } else if (body.action === "disable") {
+        // The page shows it by itself, also when nothing can be loaded after it.
+        setCloudHistoryFlag(false);
+        if (history) setHistory(now => now && { ...now, enabled: false, checks: [], chats: [] });
+        else setHistoryDeleted(true);
       }
     } catch { setRefused(true); }
     setConfirming(false);

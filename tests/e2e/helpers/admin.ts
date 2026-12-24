@@ -1,11 +1,13 @@
 import { createHash, createHmac } from "node:crypto";
-import type { BrowserContext, Page } from "@playwright/test";
+import { expect, type BrowserContext, type Page, type Request, type Response } from "@playwright/test";
 import { issueSession, newSession, readTicket, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
 
 // Made-up values that playwright.config.ts gives to the test server. None of them exists anywhere else.
 export const TEST_BOT_TOKEN = "playwright-bot-token-not-for-live-traffic";
 export const TEST_SESSION_SECRET = "playwright-only-session-secret-with-at-least-32-bytes";
 export const TEST_ADMIN_ID = 777000111;
+/** One account may sign in ten times a minute, so the many sign-ins of the accounts tests belong to an admin of each project's own. */
+export const ACCOUNTS_ADMIN_IDS = { desktop: 777000112, mobile: 777000113 };
 export const TEST_VISITOR_ID = 777000222;
 
 /** What the bot's button brings back to the site, signed the way Telegram signs it. */
@@ -14,6 +16,23 @@ export function telegramReturn(id: number, name: string) {
   const signed = Object.keys(fields).sort().map(key => `${key}=${fields[key]}`).join("\n");
   const key = createHash("sha256").update(TEST_BOT_TOKEN).digest();
   return new URLSearchParams({ ...fields, hash: createHmac("sha256", key).update(signed).digest("hex") });
+}
+
+/**
+ * Does something and waits until no request of the page to the site is on its way. In development React sends a sign-in,
+ * and the reads after it, twice, and the second answer must not arrive in the next step of a test.
+ */
+export async function untilQuiet(page: Page, step: () => unknown) {
+  const open = new Set<Request>();
+  let last = Date.now();
+  const starts = (request: Request) => { if (new URL(request.url()).pathname.startsWith("/api/")) { open.add(request); last = Date.now(); } };
+  const ends = (request: Request) => { if (open.delete(request)) last = Date.now(); };
+  // An answer counts from its first line: the page does not read every body, and then "requestfinished" never comes.
+  const answered = (response: Response) => ends(response.request());
+  page.on("request", starts).on("response", answered).on("requestfailed", ends);
+  await step();
+  await expect.poll(() => open.size === 0 && Date.now() - last > 400).toBe(true);
+  page.off("request", starts).off("response", answered).off("requestfailed", ends);
 }
 
 /** The ordinary 400-day sign-in, without the panel's own. Telegram confirmed it `minutesAgo`. */

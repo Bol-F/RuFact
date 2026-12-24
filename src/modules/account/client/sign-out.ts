@@ -1,20 +1,28 @@
 import { forgetVisits } from "#src/modules/activity/client/visits.ts";
 import { forgetTabChat, setCloudHistoryFlag, setSignedInHint } from "./history-cloud.ts";
 
-let signingIn: Promise<unknown> = Promise.resolve();
+let signOuts = 0;
+const endSignIn = () => fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
 
-/** A sign-in that is under way. Its cookie could otherwise arrive after somebody has signed out. */
-export function signInUnderWay<T>(request: Promise<T>): Promise<T> {
-  signingIn = request.catch(() => undefined);
-  return request;
+/**
+ * The answer to a sign-in, or null when somebody has signed out on this page since it was sent. Its cookie arrives after
+ * the sign-out then, so that sign-in is ended too, and the page must not act on it.
+ */
+export async function unlessSignedOut(signIn: Promise<Response>): Promise<Response | null> {
+  const before = signOuts;
+  const response = await signIn.catch((error: unknown) => { if (signOuts === before) throw error; return null; });
+  if (signOuts === before) return response;
+  await endSignIn();
+  return null;
 }
 
 /** Signs out in this browser and leaves nothing behind for the next person at the same tab. */
 export async function signOutHere() {
+  signOuts += 1;
   setCloudHistoryFlag(false);
   setSignedInHint(false);
   forgetTabChat();
   forgetVisits();
-  await signingIn;
-  await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => undefined);
+  // At once, without waiting for a sign-in that is still under way: it may take long, or never be answered.
+  await endSignIn();
 }

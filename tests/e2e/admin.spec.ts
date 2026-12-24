@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Cookie } from "@playwright/test";
-import { mockAccount, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID } from "./helpers/admin";
+import { mockAccount, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
 import { day } from "./helpers/holidays";
 
 // The panel says these things and nothing else on the site does.
@@ -268,4 +268,24 @@ test("signing out closes the panel on the server too, even for a copy of the coo
   expect(await ask(), "the ordinary sign-in has ended too, so the copy is a stranger’s").toBe(404);
   await signedInAs(context, TEST_ADMIN_ID, baseURL!);
   expect(await ask(), "next to a new ordinary sign-in, the panel’s old cookie opens nothing").toBe(401);
+});
+
+test("signing out while the sign-in for the panel is under way does not open the panel", async ({ page, context, baseURL }) => {
+  await signedInAs(context, TEST_ADMIN_ID, baseURL!);
+  await mockAccount(page, TEST_ADMIN_ID, true);
+  await page.goto("/account");
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|`));
+  let answer = () => {};
+  const held = new Promise<void>(resolve => { answer = resolve; });
+  await page.route("**/api/auth/telegram", async route => { await held; await route.fallback(); });
+  const asked = page.waitForRequest("**/api/auth/telegram");
+  await page.goto(`/account?${telegramReturn(TEST_ADMIN_ID, "Sinovchi")}&n=one-time-code`);
+  await asked;
+  await page.getByRole("button", { name: "Chiqish", exact: true }).click();
+  const opened = page.waitForResponse(response => response.url().endsWith("/api/auth/telegram"));
+  await untilQuiet(page, answer);
+  expect((await (await opened).headerValue("set-cookie")) ?? "", "the server did open the panel").toContain("rufact_admin=");
+  await expect(page).toHaveURL(/\/account$/u);
+  expect((await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
+  expect((await context.request.get("/admin")).status()).toBe(404);
 });

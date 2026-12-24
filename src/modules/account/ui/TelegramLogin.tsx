@@ -3,7 +3,7 @@
 import { Send } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { forgetTabChat } from "../client/history-cloud.ts";
-import { signInUnderWay } from "../client/sign-out.ts";
+import { unlessSignedOut } from "../client/sign-out.ts";
 import { markSignInStarted, signInPurpose, takeSignInStarted, type SignInPurpose } from "../client/sign-in-start.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
@@ -56,10 +56,11 @@ export function TelegramLogin({ botUsername, purpose, returned = null, onUsed, o
 
   async function signIn() {
     try {
-      const response = await signInUnderWay(fetch("/api/auth/telegram", {
+      const response = await unlessSignedOut(fetch("/api/auth/telegram", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify(returned?.data),
       }));
+      if (!response) return;
       onUsed?.();
       // Turns of a tab chat written before signing in are not this account's to keep.
       if (response.ok) { forgetTabChat(); onSignedIn(); } else onError();

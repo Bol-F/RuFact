@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import { NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";
 import { accountsCopy } from "#src/modules/admin/copy/accounts-copy.ts";
-import { signedInAs, signInWithTelegram, TEST_ADMIN_ID, TEST_VISITOR_ID } from "./helpers/admin";
+import { ACCOUNTS_ADMIN_IDS, signedInAs, signInWithTelegram, TEST_VISITOR_ID } from "./helpers/admin";
 
 const copy = accountsCopy.uz;
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -12,6 +12,8 @@ const fromSite = (baseURL: string) => ({ origin: baseURL, "sec-fetch-site": "sam
 
 // A new confirmation closes the panel that was open before, so these tests must not overlap.
 test.describe.configure({ mode: "serial" });
+
+const adminId = () => ACCOUNTS_ADMIN_IDS[test.info().project.name.startsWith("mobile") ? "mobile" : "desktop"];
 
 /** The test server keeps its memory between tests, so each test brings people of its own. */
 const somebody = () => 500_000_000 + Math.floor(Math.random() * 90_000_000);
@@ -33,7 +35,7 @@ const stillSignedIn = async (context: BrowserContext) => (await (await context.r
 
 test("strangers, ordinary accounts and the admin’s old sign-in see nobody’s records", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, "Zulfiya Sinova", baseURL!);
-  for (const [who, id, page404, api] of [["signed out", null, 404, 404], ["signed in", TEST_VISITOR_ID, 404, 404], ["admin, not confirmed", TEST_ADMIN_ID, 200, 401]] as const) {
+  for (const [who, id, page404, api] of [["signed out", null, 404, 404], ["signed in", TEST_VISITOR_ID, 404, 404], ["admin, not confirmed", adminId(), 200, 401]] as const) {
     if (id) await signedInAs(context, id, baseURL!);
     for (const path of ["/admin/accounts", `/admin/accounts/${NO_KEY}`, "/admin/accounts/x"]) {
       const response = await page.goto(path);
@@ -56,7 +58,7 @@ test("strangers, ordinary accounts and the admin’s old sign-in see nobody’s 
 
 test("the admin finds a person, sees the visits and signs them out in one browser and then everywhere", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, `Dilnoza ${somebody()}`, baseURL!);
-  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
   await page.goto("/admin");
   await page.getByRole("navigation", { name: copy.sections }).getByRole("link", { name: copy.accounts }).click();
   await expect(page.getByRole("heading", { level: 1, name: copy.accounts })).toBeVisible();
@@ -112,11 +114,11 @@ test("the admin finds a person, sees the visits and signs them out in one browse
 
 test("the admin’s own account has no buttons, and an account that is gone says so", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, `Otabek ${somebody()}`, baseURL!);
-  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
-  await context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "agree", id: TEST_ADMIN_ID, version: NOTICE_VERSION, page: "/account", locale: "uz" } });
+  await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
+  await context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "agree", id: adminId(), version: NOTICE_VERSION, page: "/account", locale: "uz" } });
   await page.goto("/admin/accounts");
   const search = page.getByRole("searchbox", { name: copy.find });
-  await search.fill(String(TEST_ADMIN_ID));
+  await search.fill(String(adminId()));
   await page.locator(".admin-people li a").click();
   await expect(page.getByText(copy.own)).toBeVisible();
   await expect(page.locator(".admin-account button")).toHaveCount(0);
@@ -141,7 +143,7 @@ test("the admin’s own account has no buttons, and an account that is gone says
 
 test("a failure is shown and nothing changes on the page", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, `Kamola ${somebody()}`, baseURL!);
-  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
   await page.goto("/admin/accounts");
   await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
   await page.locator(".admin-people li a").click();
@@ -163,7 +165,7 @@ test("a failure is shown and nothing changes on the page", async ({ page, contex
 
 test("both pages pass automated accessibility checks in every language and both themes", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, `Abdurahmon ${"uzun".repeat(12)}`, baseURL!);
-  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+  await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/admin/accounts");
   await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
@@ -188,7 +190,7 @@ test("both pages pass automated accessibility checks in every language and both 
 for (const way of ["through a link of the site", "by typing an address", "without leaving the page"] as const) {
   test(`after signing out, going back shows nobody’s records: left ${way}`, async ({ page, context, browser, baseURL }) => {
     const person = await visitor(browser, `Malika ${somebody()}`, baseURL!);
-    await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+    await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
     await page.goto("/admin/accounts");
     await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
     await page.locator(".admin-people li a").click();

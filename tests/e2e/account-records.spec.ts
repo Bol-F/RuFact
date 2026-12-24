@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { activityCopy } from "#src/modules/activity/copy/activity-copy.ts";
-import { mockAccount, signedInAs, signedInHere, telegramReturn } from "./helpers/admin";
+import { mockAccount, signedInAs, signedInHere, telegramReturn, untilQuiet } from "./helpers/admin";
 import { changeLanguage } from "./helpers/language";
 
 const copy = activityCopy.uz;
@@ -274,17 +274,60 @@ test("when only the account's own requests are used up, a confirmation still ope
   await expect(page.locator("#account-security")).toBeFocused();
 });
 
-test("signing out waits for a sign-in that is still under way", async ({ page, baseURL }) => {
+test("signing out works at once while a sign-in is under way, and ends that one too", async ({ page, baseURL }) => {
   const id = somebody();
   await openAccount(page, id, baseURL!, 60);
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
-  await page.route("**/api/auth/telegram", async route => { await new Promise(resolve => setTimeout(resolve, 1_500)); await route.continue(); });
-  const asked = page.waitForRequest("**/api/auth/telegram"), out = page.waitForResponse("**/api/auth/logout");
+  let answer = () => {};
+  const held = new Promise<void>(resolve => { answer = resolve; });
+  await page.route("**/api/auth/telegram", async route => { await held; await route.fallback(); });
+  const asked = page.waitForRequest("**/api/auth/telegram");
   await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
   await asked;
   await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
-  await out;
+  await expect.poll(() => signedInHere(page.context()), "the sign-in has no answer yet").toBeNull();
+
+  const answers: string[] = [];
+  page.on("response", response => { if (response.url().includes("/api/auth/")) answers.push(`${new URL(response.url()).pathname} ${response.status()}`); });
+  await untilQuiet(page, answer);
+  expect(answers).toContain("/api/auth/telegram 200");
+  expect(answers.at(-1)).toBe("/api/auth/logout 200");
+  expect(await signedInHere(page.context())).toBeNull();
+});
+
+test("an account that was deleted leaves no older error beside the good news", async ({ page, baseURL }) => {
+  const id = somebody();
+  await openAccount(page, id, baseURL!, 60);
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
+  // The account cannot be read right after the confirmation.
+  let silent = false;
+  page.on("response", response => { if (response.url().endsWith("/api/auth/telegram") && response.ok()) silent = true; });
+  await page.route("**/api/account", route => silent ? route.fulfill({ status: 503, json: { error: "silent" } }) : route.fallback());
+  let signOut = () => {};
+  const held = new Promise<void>(resolve => { signOut = resolve; });
+  await page.route("**/api/auth/logout", async route => { await held; await route.fallback(); });
+  await untilQuiet(page, () => page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`));
+  expect(silent).toBe(true);
+  silent = false;
+  await page.getByRole("button", { name: copy.deleteButton }).click();
+  await page.getByRole("button", { name: copy.deleteYes }).click();
+  await expect(page.getByText(accountCopy.uz.deleted)).toBeVisible();
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  signOut();
   await expect.poll(() => signedInHere(page.context())).toBeNull();
+});
+
+test("signing out on a used-up day says so when the page cannot load again", async ({ page, baseURL }) => {
+  const id = somebody();
+  await signedInAs(page.context(), id, baseURL!);
+  await page.route("**/api/history", route => route.fulfill({ status: 429, json: { error: "Too many requests", available: true, id } }));
+  await page.goto("/account");
+  await expect(page.locator("#account-used-up")).toBeVisible();
+  await page.route("**/api/history", route => route.abort());
+  await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
+  await expect(page.locator(".account-error")).toHaveText(accountCopy.uz.error);
+  await expect(page.locator("#account-used-up")).toHaveCount(0);
+  expect(await signedInHere(page.context())).toBeNull();
 });
 
 test("data that came back for a confirmation signs nobody in by itself after signing out", async ({ page, baseURL }) => {
@@ -388,6 +431,7 @@ test("a deleted item leaves the list without loading the whole list again", asyn
   await page.route("**/api/history", route => {
     if (route.request().method() === "POST") { changes.push(route.request().postDataJSON()); return route.fulfill({ status: works ? 200 : 503, json: {} }); }
     reads += 1;
+    if (!works) return route.fulfill({ status: 503, json: {} });
     return route.fulfill({ json: { available: true, signedIn: true, id, enabled: true, checks: ["Birinchi matn", "Ikkinchi matn"].map((text, index) => ({ id: `check-${index}`, at, text })),
       chats: [{ id: "chat-0", at, turns: [{ question: "Savolim bor", answer: "Javob" }] }] } });
   });
@@ -417,6 +461,25 @@ test("a deleted item leaves the list without loading the whole list again", asyn
   await items(texts.checks).filter({ hasText: "Ikkinchi matn" }).getByRole("button", { name: texts.remove }).click();
   await expect(items(texts.checks).filter({ hasText: "Ikkinchi matn" })).toHaveCount(0);
   await expect(page.locator(".account-error")).toHaveCount(0);
+});
+
+test("a history that was switched off is gone from the page, also when nothing can be loaded after it", async ({ page, baseURL }) => {
+  const id = somebody(), texts = accountCopy.uz;
+  await signedInAs(page.context(), id, baseURL!);
+  let off = false;
+  await page.route("**/api/history", route => {
+    if (route.request().method() === "POST") { off = true; return route.fulfill({ json: {} }); }
+    if (off) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: { available: true, signedIn: true, id, enabled: true, checks: [{ id: "check-0", at: Date.now(), text: "Birinchi matn" }], chats: [] } });
+  });
+  await page.goto("/account");
+  await expect(page.getByText("Birinchi matn")).toBeVisible();
+  await page.getByRole("button", { name: texts.turnOff }).click();
+  await page.getByRole("button", { name: texts.confirm }).click();
+  await expect(page.locator(".account-error")).toHaveText(texts.error);
+  await expect(page.getByText("Birinchi matn")).toHaveCount(0);
+  await expect(page.getByText(texts.offText)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("rufact.cloud-history"))).toBeNull();
 });
 
 test("a confirmation from another Telegram account is explained", async ({ page, baseURL }) => {
@@ -489,7 +552,7 @@ test("when the ten minutes run out on the open page, it asks for a new confirmat
 
   // Also when the account cannot be read again: the question never closes without a word. An older "confirmed" is gone too.
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
-  await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
+  await untilQuiet(page, () => page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`));
   await expect(page.getByText(copy.confirmed)).toBeVisible();
   await signedInAs(page.context(), id, baseURL!, 60);
   await page.route("**/api/account", route => route.request().method() === "GET" ? route.fulfill({ status: 429, json: { error: "busy" } }) : route.fallback());
