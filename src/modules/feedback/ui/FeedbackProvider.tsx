@@ -15,6 +15,7 @@ import {
 import { checkResultCopy } from "@/lib/check-result-copy";
 import { copyText } from "#src/shared/client/copy-text.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
+import { useCloseBeside } from "#src/shared/ui/useCloseBeside.ts";
 
 const GITHUB_ISSUE_URL = "https://github.com/Bol-F/True-or-False/issues/new";
 const MIN_MESSAGE_LENGTH = 10;
@@ -62,6 +63,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [copySucceeded, setCopySucceeded] = useState(false);
 
   const closeFeedback = useCallback(() => setIsOpen(false), []);
+  const closeBeside = useCloseBeside(closeFeedback);
   const openFeedback = useCallback((info: FeedbackContextInfo = {}) => {
     returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -131,9 +133,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           closeFeedback();
         }}
         onClose={handleNativeClose}
-        onPointerDown={(event) => {
-          if (event.target === event.currentTarget) closeFeedback();
-        }}
+        {...closeBeside}
         className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-3 text-ink open:flex backdrop:backdrop-blur-sm"
       >
         <section className="max-h-full w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-surface shadow-[var(--shadow-raised)]">
