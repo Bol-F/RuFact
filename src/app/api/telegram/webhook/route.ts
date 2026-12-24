@@ -4,8 +4,18 @@ import { processTelegramMessage, processTelegramPayment, telegramForwardPolicy }
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-const MAX_BODY_BYTES = 24_000;
+/**
+ * Telegram writes every letter outside ASCII as \uXXXX, so a long Cyrillic post takes six bytes a letter. Its server keeps no
+ * update over 524,288 bytes, so no real message is refused here. The numbers and their sources: docs/TELEGRAM.md.
+ */
+const MAX_BODY_BYTES = 600_000;
 const headers = { "Cache-Control": "private, no-store" };
+
+/** Status 200 on purpose: after any other one Telegram repeats the update for a day and holds back what the person writes next. */
+function skipTooLarge() {
+  console.error("A Telegram update was too large and was skipped.");
+  return NextResponse.json({ error: "Update too large" }, { headers });
+}
 
 export async function POST(request: Request) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -18,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Expected JSON" }, { status: 415, headers });
   }
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "Update too large" }, { status: 413, headers });
+    return skipTooLarge();
   }
   let update: unknown;
   try {
@@ -32,7 +42,7 @@ export async function POST(request: Request) {
       length += value.byteLength;
       if (length > MAX_BODY_BYTES) {
         await reader.cancel();
-        return NextResponse.json({ error: "Update too large" }, { status: 413, headers });
+        return skipTooLarge();
       }
       chunks.push(value);
     }
