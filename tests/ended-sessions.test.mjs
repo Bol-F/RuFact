@@ -220,6 +220,21 @@ test("many sign-outs of the same moment are one question, one of them has ended 
   assert.deepEqual(await Promise.all(devices.map(sessions.isEnded)), [true, true]);
 });
 
+test("an ended sign-in costs one question, also when somebody has thousands of them", async () => {
+  const { sessions, signIn } = sessionsAt();
+  let asked = 0;
+  const { check, end } = createSessionCheck({ allow: () => true, ended: () => ({
+    ...sessions, openNumbers: (...about) => { asked += 1; return sessions.openNumbers(...about); }, end: session => { asked += 1; return sessions.end(session); },
+  }) });
+  // An admin signs in up to 40 times a day, and a cookie lives for 400 days.
+  const many = Array.from({ length: 40 * 400 }, () => signIn());
+  for (const { number } of many) await sessions.end(sessionKey(number));
+  for (const ticket of many) await check(ticket);
+  assert.equal(asked, many.length);
+  for (const ticket of many) assert.deepEqual([(await check(ticket)).state, await end(ticket)], ["out", "before"]);
+  assert.equal(asked, many.length, "nothing more after that");
+});
+
 test("a list of sign-ins loses the ended ones with one question to the database", async () => {
   const { clock, sessions, signIn } = sessionsAt();
   const rows = [signIn(777), signIn(777), signIn(777)].map(({ number, started }) => ({ session: sessionKey(number), started }));

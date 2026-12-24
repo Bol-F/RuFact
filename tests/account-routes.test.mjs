@@ -63,7 +63,7 @@ for (const [name, address, body] of [
   ["the website's check", "analyze", { text: "Samarqand shahri O\u2018zbekistonda joylashgan.", locale: "uz" }],
   ["the check of the second API", "v2/check", { text: "Samarqand shahri O\u2018zbekistonda joylashgan.", clientRequestId: "3f0d1c5e-6b1a-4c55-9d2e-0123456789ab" }],
 ]) {
-  test(`${name} draws on a paid plan only while the sign-in counts`, async t => {
+  test(`${name} draws on a paid plan only while the sign-in counts and its day is not used up`, async t => {
     const { account, database, counted, send } = start(t);
     database.data.set(`${PLANS_KEY}entitlement:${account}`, { value: JSON.stringify({ plan: "pro", expiresAt: NOON + DAY }), until: Infinity });
     const ticket = newSession(account, NOON - 3_600_000), cookie = cookieOf(ticket);
@@ -75,10 +75,20 @@ for (const [name, address, body] of [
     await first.text();
     assert.deepEqual([paid(), free()], [true, false]);
 
+    const again = number => ({ ...body, ...(body.clientRequestId && { clientRequestId: `3f0d1c5e-6b1a-4c55-9d2e-ba987654321${number}` }) });
+    const day = [...database.data.keys()].find(key => key.startsWith("site:requests:analyze:")), before = database.data.get(day);
+    database.data.set(day, { ...before, value: "200" });
+    database.commands.length = 0;
+    const usedUp = await send(address, again(1), { cookie, wrapped: true, server: "third" });
+    assert.equal(usedUp.status, 200, "it goes on with what everybody at this address has");
+    await usedUp.text();
+    assert.deepEqual([paid(), free()], [false, true]);
+    database.data.set(day, before);
+
     assert.equal((await send("auth/logout", {}, { cookie })).status, 200);
     database.commands.length = 0;
     // Another server, which has not heard of the sign-out.
-    const next = await send(address, { ...body, ...(body.clientRequestId && { clientRequestId: "3f0d1c5e-6b1a-4c55-9d2e-ba9876543210" }) }, { cookie, wrapped: true, server: "second" });
+    const next = await send(address, again(2), { cookie, wrapped: true, server: "second" });
     assert.equal(next.status, 200, "a visitor without an account can still check");
     await next.text();
     assert.deepEqual([paid(), free()], [false, true]);

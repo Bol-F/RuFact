@@ -14,7 +14,12 @@ export interface AccountTurn { count(): Promise<boolean>; giveBack(): void }
 /** What a route answers when nobody is known to be signed in. */
 export const NOT_SIGNED_IN_STATUS = { out: 401, busy: 429, silent: 503 } as const;
 
-const REMEMBERED = 1_000;
+/**
+ * How many endings a server remembers. It must be more than anybody can collect, because a full list is emptied: whoever sends
+ * one cookie more than that in turn would pay for each of them again and again. An account signs in 10 times a day and an
+ * admin 40, and a cookie lives for 400 days.
+ */
+const REMEMBERED = 20_000;
 
 /**
  * Asks whether a correctly signed sign-in still counts. An ending is final, so this server remembers it: a cookie that was

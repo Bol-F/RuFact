@@ -29,7 +29,8 @@ const readOfToday = createDailyLimit(1_000);
 /**
  * A request can be made to pass the stored copy, and each server has its own limit per minute, so strangers could use up the
  * database's month here. When the day is used up this is an error, not an earlier list: Next.js then keeps its last copy,
- * while this server's own may be from before the admin's latest change.
+ * while this server's own may be from before the admin's latest change. After such a change there is no copy to keep, so the
+ * decoration is gone until the next day. What the admin has switched off never comes back.
  */
 async function countRead() {
   const redis = sharedRedis();
