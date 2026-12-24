@@ -32,7 +32,7 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     retryIn: seconds => `Try again in ${seconds} s`,
     dayUsedUp: {
       title: "Today’s limit is used up",
-      body: time => `Everyone on the same network shares this limit. Checks work again at ${time}. Our Telegram bot has a limit of its own.`,
+      body: time => `Without signing in, everyone on the same network shares this limit. Checks work again at ${time}. Our Telegram bot has a limit of its own.`,
     },
     textKept: "Your text is still in the field.",
     checkAgain: "Check again",
@@ -55,7 +55,7 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     retryIn: seconds => `Повторить через ${seconds} с`,
     dayUsedUp: {
       title: "Лимит на сегодня исчерпан",
-      body: time => `Этот лимит общий для всех в одной сети. Проверки снова заработают в ${time}. У нашего Telegram-бота свой лимит.`,
+      body: time => `Без входа в аккаунт этот лимит общий для всех в одной сети. Проверки снова заработают в ${time}. У нашего Telegram-бота свой лимит.`,
     },
     textKept: "Ваш текст остался в поле.",
     checkAgain: "Проверить снова",
@@ -78,7 +78,7 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     retryIn: seconds => `${seconds} soniyadan keyin qayta urining`,
     dayUsedUp: {
       title: "Bugungi limit tugadi",
-      body: time => `Bu limit bitta tarmoqdagi hamma uchun umumiy. Tekshiruvlar soat ${time} dan yana ishlaydi. Telegram botimizning limiti alohida.`,
+      body: time => `Hisobga kirmasangiz, bu limit bitta tarmoqdagi hamma uchun umumiy. Tekshiruvlar soat ${time} dan yana ishlaydi. Telegram botimizning limiti alohida.`,
     },
     textKept: "Matningiz maydonda saqlanib qoldi.",
     checkAgain: "Qayta tekshirish",

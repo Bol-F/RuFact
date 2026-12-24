@@ -3,6 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+import { readCookie, readSession, SESSION_COOKIE, sessionSecret } from "#src/modules/account/server/session.ts";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { RESERVE_CREDITS } from "./budget.ts";
 
@@ -25,7 +26,7 @@ const DEFAULT_SUPPORT_LIMIT = 5;
 const DEFAULT_SUPPORT_WINDOW_SECONDS = 600;
 const DEFAULT_SUPPORT_DAILY_LIMIT = 100;
 /**
- * How often one address may ask in a UTC day, and one account for "sign-in". The database is a free plan with 500,000
+ * How often one address or one signed-in account may ask in a UTC day. The database is a free plan with 500,000
  * commands a month for the whole site, and a window of a minute starts again 1,440 times a day. On its own it lets one
  * address use up the month in three days, or in three hours with a thousand requests at the same moment, because each
  * of those asks the database. What a request costs, and how much a busy shared address needs: docs/SECURITY.md.
@@ -308,8 +309,14 @@ async function refusedToday(scope: DailyScope, identifier: string | null): Promi
   }
 }
 
+/** Whoever is signed in has a day of their own: a mobile operator or a school puts many people behind one address. */
+function identifierOfDay(request: Request) {
+  const userId = readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret());
+  return userId === null ? identifierFor(request) : identifierFor(request, `account:${userId}`);
+}
+
 const rateLimitAddress = async (request: Request, scope: "analyze" | "extract" | "verify-result") =>
-  await refusedToday(scope, identifierFor(request)) ?? rateLimitRequest(request, scope);
+  await refusedToday(scope, identifierOfDay(request)) ?? rateLimitRequest(request, scope);
 
 /** A check or a question to the chat. */
 export const rateLimitAnalysisRequest = (request: Request) => rateLimitAddress(request, "analyze");

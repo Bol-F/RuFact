@@ -4,14 +4,14 @@ import type { AppLocale } from "../../../../lib/i18n.ts";
 export const tooManyUploads: Record<AppLocale, { soon: string; until: (time: string) => string }> = {
   uz: {
     soon: "Qisqa vaqtda juda ko‘p fayl yuklandi. Bir daqiqadan keyin qayta urinib ko‘ring.",
-    until: time => `Fayllar uchun bugungi limit tugadi, u bitta tarmoqdagi hamma uchun umumiy. Fayllarni soat ${time} dan yana yuklash mumkin. Hozircha matnni maydonga joylashtiring.`,
+    until: time => `Fayllar uchun bugungi limit tugadi. Hisobga kirmasangiz, u bitta tarmoqdagi hamma uchun umumiy. Fayllarni soat ${time} dan yana yuklash mumkin. Hozircha matnni maydonga joylashtiring.`,
   },
   ru: {
     soon: "Слишком много файлов подряд. Повторите через минуту.",
-    until: time => `Лимит файлов на сегодня исчерпан, он общий для всех в одной сети. Загружать файлы снова можно будет в ${time}. Пока вставьте текст в поле.`,
+    until: time => `Лимит файлов на сегодня исчерпан. Без входа в аккаунт он общий для всех в одной сети. Загружать файлы снова можно будет в ${time}. Пока вставьте текст в поле.`,
   },
   en: {
     soon: "Too many files in a short time. Try again in a minute.",
-    until: time => `Today’s limit for files is used up. Everyone on the same network shares it. You can upload files again at ${time}. Until then, paste the text into the field.`,
+    until: time => `Today’s limit for files is used up. Without signing in, everyone on the same network shares it. You can upload files again at ${time}. Until then, paste the text into the field.`,
   },
 };
