@@ -7,7 +7,11 @@ import { useEffect } from "react";
  */
 export function useFreshPage() {
   const { refresh } = useRouter();
-  useEffect(() => () => refresh(), [refresh]);
+  useEffect(() => {
+    const here = window.location.pathname;
+    // Not when the page stays: in development React runs every effect twice.
+    return () => { if (window.location.pathname !== here) refresh(); };
+  }, [refresh]);
   useEffect(() => {
     const shown = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
     window.addEventListener("pageshow", shown);

@@ -22,7 +22,7 @@ async function visitor(browser: Browser, name: string, baseURL: string) {
   const context = await browser.newContext({ baseURL, userAgent: ANDROID });
   await signInWithTelegram(context, id, name, baseURL);
   const answer = await context.request.post("/api/account", {
-    headers: fromSite(baseURL), data: { action: "agree", version: NOTICE_VERSION, page: "/chat", locale: "ru", model: "Galaxy A54" },
+    headers: fromSite(baseURL), data: { action: "agree", id, version: NOTICE_VERSION, page: "/chat", locale: "ru", model: "Galaxy A54" },
   });
   expect(answer.status()).toBe(200);
   // The name comes from Telegram, and only after the agreement is it kept.
@@ -113,7 +113,7 @@ test("the admin finds a person, sees the visits and signs them out in one browse
 test("the admin’s own account has no buttons, and an account that is gone says so", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, `Otabek ${somebody()}`, baseURL!);
   await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
-  await context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "agree", version: NOTICE_VERSION, page: "/account", locale: "uz" } });
+  await context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "agree", id: TEST_ADMIN_ID, version: NOTICE_VERSION, page: "/account", locale: "uz" } });
   await page.goto("/admin/accounts");
   const search = page.getByRole("searchbox", { name: copy.find });
   await search.fill(String(TEST_ADMIN_ID));
@@ -127,7 +127,7 @@ test("the admin’s own account has no buttons, and an account that is gone says
   const address = await page.locator(".admin-people li a").getAttribute("href");
   await page.goto(address!);
   await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
-  expect((await person.context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "withdraw" } })).status()).toBe(200);
+  expect((await person.context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "withdraw", id: person.id } })).status()).toBe(200);
   await page.getByRole("button", { name: copy.endAll }).click();
   await page.getByRole("button", { name: copy.endAllYes }).click();
   await expect(page.locator("#admin-browsers ~ [role=alert]")).toContainText(copy.gone);
@@ -185,17 +185,32 @@ test("both pages pass automated accessibility checks in every language and both 
   await person.context.close();
 });
 
-test("after signing out, going back shows nobody’s records", async ({ page, context, browser, baseURL }) => {
-  const person = await visitor(browser, `Malika ${somebody()}`, baseURL!);
-  await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
-  await page.goto("/admin/accounts");
-  await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
-  await page.locator(".admin-people li a").click();
-  await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
-  await page.goto("/account");
-  expect((await context.request.post("/api/auth/logout", { headers: fromSite(baseURL!) })).ok()).toBe(true);
-  await page.goBack();
-  await expect(page.locator("body")).not.toContainText(person.name);
-  await expect(page.locator(".admin-facts")).toHaveCount(0);
-  await person.context.close();
-});
+for (const way of ["through a link of the site", "by typing an address", "without leaving the page"] as const) {
+  test(`after signing out, going back shows nobody’s records: left ${way}`, async ({ page, context, browser, baseURL }) => {
+    const person = await visitor(browser, `Malika ${somebody()}`, baseURL!);
+    await signInWithTelegram(context, TEST_ADMIN_ID, "Sinovchi", baseURL!);
+    await page.goto("/admin/accounts");
+    await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
+    await page.locator(".admin-people li a").click();
+    await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
+    if (way === "by typing an address") await page.goto("/model");
+    if (way === "through a link of the site") {
+      // The same document stays open, so Next still has the person's page in its memory.
+      await page.evaluate(() => { document.documentElement.dataset.sameDocument = "yes"; });
+      await page.locator("footer").getByRole("link", { name: "API", exact: true }).click();
+      await expect(page).toHaveURL(/\/api-docs$/u);
+      await expect(page.locator("html")).toHaveAttribute("data-same-document", "yes");
+    }
+    expect((await context.request.post("/api/auth/logout", { headers: fromSite(baseURL!) })).ok()).toBe(true);
+    // Playwright switches off the browser's memory of whole pages, so its event has to be made here.
+    if (way === "without leaving the page") await expect(async () => {
+      await page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+      await expect(page.locator("body")).not.toContainText(person.name, { timeout: 1_000 });
+    }).toPass();
+    else await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/accounts\//u);
+    await expect(page.locator(".admin-facts")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(person.name);
+    await person.context.close();
+  });
+}

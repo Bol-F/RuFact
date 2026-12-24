@@ -5,7 +5,7 @@ import { localeTags } from "@/lib/i18n";
 import { TelegramLogin, type TelegramReturn } from "#src/modules/account/ui/TelegramLogin.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { accountRequest, type AccountRequest } from "../client/account-api.ts";
-import { forgetLastPage, forgetVisits, refusedHere, setRefusedHere, visitDetails } from "../client/visits.ts";
+import { forgetVisits, refusedHere, setRefusedHere, visitDetails, visitDue } from "../client/visits.ts";
 import { activityCopy, type Keeper } from "../copy/activity-copy.ts";
 import type { AccountView } from "../domain/account-view.ts";
 import { NOTICE_VERSION } from "../domain/activity.ts";
@@ -22,7 +22,7 @@ const focusOnArrival = (button: HTMLButtonElement | null) => button?.focus();
 export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, onSignedOut }: {
   keeper: Keeper | null;
   botUsername: string | null;
-  /** The person has just come back from Telegram, already signed in to this same account. */
+  /** The person has just come back from Telegram, already signed in here. */
   returned: TelegramReturn;
   onReturnUsed: () => void;
   onSignedOut: (deleted: boolean) => void;
@@ -50,6 +50,11 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
     return () => { current = false; };
   }, [confirmations]);
 
+  const confirming = returned && view && returned.data.id === String(view.id) ? returned : null;
+  // Telegram may be open in another account than this page. Only for a way back that began here: the data is not checked yet.
+  const stranger = returned?.purpose === "confirm" && view && !confirming ? returned.data : null;
+  useEffect(() => { if (stranger) safety.current?.focus(); }, [stranger]);
+
   // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
   const language = locale === "uz" ? "en-GB" : localeTags[locale];
   const style = locale === "uz" ? "short" as const : "medium" as const;
@@ -58,15 +63,18 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
 
   /** Says what happened next to the button that was pressed, which may be gone by then. */
   async function change(request: AccountRequest, done: string, where: "records" | "safety") {
-    if (busy) return;
+    if (busy || !view) return;
     setBusy(true);
-    const answer = await accountRequest(request);
+    const answer = await accountRequest({ ...request, id: view.id });
     setBusy(false);
     const say = where === "records" ? setMessage : setSafetyMessage;
     if ("signedOut" in answer) { onSignedOut(request.action === "delete"); return; }
     if ("view" in answer) {
       setView(answer.view);
       say({ text: done });
+    } else if (answer.error === "account") {
+      window.location.reload();
+      return;
     } else if (answer.error === "confirm") {
       // The ten minutes ran out on the open page. Loaded again, it also shows shortened addresses.
       say(null);
@@ -186,12 +194,13 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
       <section className="account-panel" aria-labelledby="account-security">
         <h2 id="account-security" ref={safety} tabIndex={-1}>{copy.security}</h2>
         {note(safetyMessage)}
-        {(asking || returned) && !confirmed && botUsername ? (
+        {stranger ? <p role="alert" className="record-message" data-failed>{copy.otherAccount(stranger.first_name || stranger.id, view.id)}</p> : null}
+        {(asking || confirming || stranger) && !confirmed && botUsername ? (
           <div className="record-confirm">
             <h3>{copy.confirmTitle}</h3>
             <p>{copy.confirmText}</p>
-            <TelegramLogin botUsername={botUsername} purpose="confirm" returned={returned} onUsed={onReturnUsed}
-              onSignedIn={() => { forgetLastPage(); setAsking(false); setSafetyMessage({ text: copy.confirmed }); setConfirmations(count => count + 1); safety.current?.focus(); }}
+            <TelegramLogin botUsername={botUsername} purpose="confirm" returned={confirming} onUsed={onReturnUsed}
+              onSignedIn={() => { visitDue(); setAsking(false); setSafetyMessage({ text: copy.confirmed }); setConfirmations(count => count + 1); safety.current?.focus(); }}
               onError={() => setSafetyMessage({ text: copy.errors.other, failed: true })} />
           </div>
         ) : null}

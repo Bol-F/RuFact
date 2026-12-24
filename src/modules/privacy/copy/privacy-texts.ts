@@ -75,7 +75,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
             ["Chiqishlar", `Hisobdan chiqsangiz, o‘sha kirishning kodi ${SIGN_IN} kun saqlanadi, shunda cookie’ning nusxasi ham ishlamaydi. Kod tasodifiy sondan tuzilgan. Hamma joyda birdan chiqsangiz, uning vaqti hisobingizning kodi ostida shuncha muddat turadi.`],
           ],
         },
-        operator !== null && {
+        operator !== null ? {
           id: "records", title: "Tashriflarni yozib borishga rozi bo‘lsangiz",
           text: ["Bu faqat kirgan va “Yozilishiga roziman” tugmasini bosgan odamlarga tegishli. Rozi bo‘lmasangiz, bu bo‘limdagi hech narsa saqlanmaydi va sayt xuddi shunday ishlaydi."],
           rows: [
@@ -88,6 +88,9 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
             `Yozuvlarni siz hisob sahifasida, sayt egasi (${operator.name}) esa boshqaruv panelida ko‘radi. Ular saytdan qanday foydalanilayotganini bilish va muammo chiqqanda yordam berish uchun kerak. Matnlar, suhbatlar va cookie qiymatlari hech kimga ko‘rsatilmaydi. Sayt egasi joriy tarifingizni va tarix yoqilgan-yoqilmaganini ham ko‘radi, lekin tarixning ichini ko‘rmaydi. U sizni istalgan brauzerda hisobdan chiqarishi ham mumkin.`,
             `Sayt egasi yozuvlaringizni ochsa yoki sizni hisobdan chiqarsa, bu ham qayd etiladi va ${LOG} kun saqlanadi. Yozib borishni hisob sahifasida bitta tugma bilan to‘xtatasiz, shunda yozuvlar darhol o‘chiriladi. Shartlar o‘zgarsa, yozib borish to‘xtaydi va sizdan qaytadan so‘raladi.`,
           ],
+        } : {
+          id: "records", title: "Tashriflarni yozib borishga rozi bo‘lgan bo‘lsangiz",
+          text: [`Yozib borish hozir o‘chirilgan. Ilgari yozilganlari muddati tugaguncha turadi: tashriflar va amallar ${ENTRY_DAYS} kun, Telegram ID, ism, @username va brauzerlar oxirgi tashrifdan keyin ${ACCOUNT_DAYS} kun. Ularni sayt egasi ham ko‘ra oladi. Siz ularni hisob sahifasida ko‘rasiz va darhol o‘chira olasiz.`],
         },
         {
           id: "payments", title: "To‘lov qilsangiz",
@@ -173,7 +176,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
             ["Выходы", `Когда вы выходите, код этого входа хранится ${SIGN_IN} дней, чтобы не сработала и копия cookie. Код составлен из случайного числа. Если вы выходите сразу везде, время этого действия столько же лежит под кодом вашего аккаунта.`],
           ],
         },
-        operator !== null && {
+        operator !== null ? {
           id: "records", title: "Если вы разрешили записывать посещения",
           text: ["Это касается только тех, кто вошёл и нажал «Разрешить запись». Без вашего согласия ничего из этого раздела не хранится, а сайт работает точно так же."],
           rows: [
@@ -186,6 +189,9 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
             `Записи видите вы на странице аккаунта и владелец сайта (${operator.name}) в панели управления. Они нужны, чтобы понимать, как пользуются сайтом, и помогать при неполадках. Тексты, разговоры и значения cookie не показываются никому. Владелец видит также ваш текущий тариф и включена ли история, но не то, что в ней лежит. Он может завершить ваш сеанс в любом браузере.`,
             `Если владелец сайта открывает ваши записи или завершает ваш сеанс, это тоже отмечается и хранится ${LOG} дней. Остановить запись можно одной кнопкой на странице аккаунта, тогда всё записанное сразу удаляется. Если условия изменятся, запись остановится и мы спросим вас заново.`,
           ],
+        } : {
+          id: "records", title: "Если вы раньше разрешили записывать посещения",
+          text: [`Сейчас запись выключена. То, что было записано раньше, хранится до конца своего срока: посещения и действия ${ENTRY_DAYS} дней, Telegram ID, имя, @username и браузеры ${ACCOUNT_DAYS} дней после последнего посещения. Их может видеть и владелец сайта. На странице аккаунта вы можете посмотреть их и сразу удалить.`],
         },
         {
           id: "payments", title: "Если вы платили",
@@ -271,7 +277,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
             ["Signing out", `When you sign out, a code for that sign-in is kept for ${SIGN_IN} days, so that a copy of the cookie stops working too. The code is made from a random number. If you sign out everywhere at once, the time of that is kept equally long under a code for your account.`],
           ],
         },
-        operator !== null && {
+        operator !== null ? {
           id: "records", title: "If you allowed a record of your visits",
           text: ["This is only about people who signed in and pressed “Allow recording”. Without your agreement nothing in this section is stored, and the site works the same."],
           rows: [
@@ -284,6 +290,9 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
             `You see the records on your account page, and the site’s owner (${operator.name}) sees them in the admin panel. They show how the site is used and help when something goes wrong. Texts, conversations and the values of cookies are shown to nobody. The owner also sees your current plan and whether your history is on, but not what is in it, and can sign you out of any browser.`,
             `If the owner opens your records or signs you out, that is written down too and kept for ${LOG} days. One button on the account page stops the recording and deletes everything recorded at once. If the terms change, recording stops and you are asked again.`,
           ],
+        } : {
+          id: "records", title: "If you allowed a record of your visits before",
+          text: [`Recording is switched off now. What was recorded earlier stays until its time is up: visits and actions for ${ENTRY_DAYS} days, your Telegram ID, name, @username and browsers for ${ACCOUNT_DAYS} days after your last visit. The site’s owner can see it too. On the account page you can see it and delete it at once.`],
         },
         {
           id: "payments", title: "If you paid",

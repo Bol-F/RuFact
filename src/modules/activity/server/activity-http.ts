@@ -83,6 +83,8 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
   if (session.state === "out" && !body) return answer({ signedIn: false });
   if (session.state !== "in") return refuse(session.state, NOT_SIGNED_IN_STATUS[session.state]);
   const { ticket } = session;
+  // The page may show an account that was signed out in another tab. Its buttons must not act on whoever is signed in now.
+  if (body && body.id !== ticket.id) return refuse("account", 409);
   const records = deps.records(), sessions = deps.sessions();
   if (!records || !sessions) return refuse("unavailable", 503);
 
@@ -91,7 +93,7 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
   async function view(service: ActivityService, ended: EndedSessions, here = readCookie(cookies, VISITS_COOKIE) === String(NOTICE_VERSION)): Promise<AccountView> {
     const { account, visits, actions, signIns } = await service.records(ticket.id);
     return {
-      signedIn: true, offered: deps.offered(), here: here && account?.current === true, confirmed, account, actions,
+      signedIn: true, id: ticket.id, offered: deps.offered(), here: here && account?.current === true, confirmed, account, actions,
       visits: confirmed ? visits : visits.map(visit => visit.place.ip ? { ...visit, place: { ...visit.place, ip: partOfAddress(visit.place.ip) } } : visit),
       signIns: (await ended.stillOpen(ticket.id, signIns)).map(signIn => ({ ...signIn, own: signIn.session === own })),
     };

@@ -28,6 +28,11 @@ const SCRIPTS = {
     call("EXPIRE", history, seconds);
     return 1;
   },
+  /** Only for somebody who did not agree: the script then reads one line and stops. */
+  "rufact-activity-record-v1"(call, [people], [account]) {
+    if (call("HGET", people, account) !== null) throw new Error("Not copied here; `npm run check:records` tries the script itself");
+    return 0;
+  },
   "rufact-history-save-v2"(call, [history, users], [field, value, most, now, seconds, account]) {
     if (call("HEXISTS", history, "on") === 0) return 0;
     call("HSET", history, field, value);

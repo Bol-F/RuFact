@@ -92,16 +92,26 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   await sessions.end(sessionKey(ended.number));
   let asked = 0, allowed = true, database = { ...sessions, isEnded: found => { asked += 1; return sessions.isEnded(found); } };
   const limited = [];
-  const { check, end } = createSessionCheck({ ended: () => database, allow: key => { limited.push(key); return allowed; } });
+  const { check, end } = createSessionCheck({ ended: () => database, allow: found => { limited.push(found.number); return allowed; } });
   assert.deepEqual(await check(null), { state: "out" });
   assert.equal(asked, 0);
   assert.deepEqual(await check(ticket), { state: "in", ticket });
   assert.deepEqual([await check(ended), await check(ended), await check(ended)], [{ state: "out" }, { state: "out" }, { state: "out" }]);
   assert.equal(asked, 2, "an ended cookie costs one question, not one for every request");
-  assert.deepEqual(limited, [ticket.number, ended.number], "counted for the sign-in, so nobody uses up another one's requests");
+  assert.deepEqual(limited, [ticket.number, ended.number], "each question is counted");
   allowed = false;
   assert.deepEqual(await check(ticket), { state: "busy" });
   assert.equal(asked, 2);
+  allowed = true;
+
+  const turns = [], take = (counts = true) => () => ({ count: async () => { turns.push("counted"); return counts; }, giveBack: () => turns.push("given back") });
+  assert.deepEqual([await check(ticket, take()), await check(ticket, take(false)), await check(ticket, () => null)], [{ state: "in", ticket }, { state: "busy" }, { state: "busy" }]);
+  assert.deepEqual([turns, asked], [["counted", "counted"], 4], "without a turn nothing is asked");
+  const gone = signIn();
+  await sessions.end(sessionKey(gone.number));
+  assert.deepEqual([await check(gone, take()), turns.at(-1)], [{ state: "out" }, "given back"], "an ended sign-in uses up nobody's day");
+  allowed = false;
+  assert.deepEqual([await check(ticket, take()), turns.at(-1)], [{ state: "busy" }, "given back"]);
   allowed = true;
   database = { ...sessions, isEnded: async () => { throw new Error("down"); } };
   assert.deepEqual(await check(ticket), { state: "silent" });

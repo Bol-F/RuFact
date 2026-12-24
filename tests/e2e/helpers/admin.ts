@@ -23,9 +23,9 @@ export async function signedInAs(context: BrowserContext, id: number, baseURL: s
 }
 
 /** The test server runs without a database, so the account page needs its answer from here. */
-export async function mockAccount(page: Page, id: number, admin: boolean) {
+export async function mockAccount(page: Page, id: number, admin: boolean, available = true) {
   await page.route("**/api/history", route => route.fulfill({
-    json: { available: true, signedIn: true, id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
+    json: !available ? { available: false, signedIn: false, enabled: false, checks: [], chats: [] } : { available: true, signedIn: true, id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
   }));
 }
 

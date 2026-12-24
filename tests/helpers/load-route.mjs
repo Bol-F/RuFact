@@ -6,6 +6,8 @@ const root = new URL("../../", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
+    // Next.js starts this work after the answer. Here it starts at once, and a test can wait for `globalThis.afterAnswers`.
+    if (specifier.endsWith("/after-response.ts")) return { url: "data:text/javascript,export const afterResponse = (_, work) => { (globalThis.afterAnswers ??= []).push(work()); };", shortCircuit: true };
     const name = specifier === "next/server" ? "next/server.js"
       : specifier.startsWith("@/") ? `${root}${specifier.slice(2)}.ts` : specifier;
     const found = next(name, context);

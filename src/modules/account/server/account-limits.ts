@@ -19,10 +19,10 @@ export const REQUESTS_PER_DAY = {
   "history-save": [300, 300],
   "history-delete": [100, 80],
   "account-read": [60, 40],
-  "account-agree": [20, 15],
-  "account-protect": [40, 25],
+  "account-agree": [10, 8],
+  "account-protect": [30, 20],
   "visit": [50, 50],
-  "sign-in": [50, 5],
+  "sign-in": [20, 5],
 } as const satisfies Record<string, readonly [account: number, signIn: number]>;
 export type AccountRequestKind = keyof typeof REQUESTS_PER_DAY;
 

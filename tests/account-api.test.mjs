@@ -54,8 +54,8 @@ function siteAt(overrides = {}) {
     return {
       ticket, jar, session: sessionKey(ticket.number),
       see: () => call(handleAccount, "GET"),
-      act: (action, more, headers) => call(handleAccount, "POST", { action, ...more }, headers),
-      agree: more => call(handleAccount, "POST", { action: "agree", version: NOTICE_VERSION, page: "/account", locale: "ru", ...more }),
+      act: (action, more, headers) => call(handleAccount, "POST", { action, id, ...more }, headers),
+      agree: more => call(handleAccount, "POST", { action: "agree", id, version: NOTICE_VERSION, page: "/account", locale: "ru", ...more }),
       visit: (body = { page: "/", locale: "ru", model: "Pixel 9" }, headers) => call(handleVisit, "POST", body, headers),
       raw: (handler, method, body, headers) => call(handler, method, body, headers),
     };
@@ -66,7 +66,7 @@ function siteAt(overrides = {}) {
 test("nothing is recorded before somebody agrees, and agreeing shows at once what is stored", async () => {
   const site = siteAt();
   const phone = site.browser();
-  assert.deepEqual((await phone.see()).body, { signedIn: true, offered: true, here: false, confirmed: true, account: null, visits: [], actions: [], signIns: [] });
+  assert.deepEqual((await phone.see()).body, { signedIn: true, id: 777, offered: true, here: false, confirmed: true, account: null, visits: [], actions: [], signIns: [] });
   const early = await phone.visit();
   assert.deepEqual([early.status, early.body], [409, { error: "off" }]);
   assert.deepEqual((await site.records.accounts()), []);
@@ -76,7 +76,7 @@ test("nothing is recorded before somebody agrees, and agreeing shows at once wha
   assert.deepEqual(agreed.cookies, [`rufact_visits=${NOTICE_VERSION}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`], "the page has to read this one, so it is not HttpOnly");
   const device = { kind: "phone", browser: "Chrome 143", system: "Android", model: "Pixel 9" };
   assert.deepEqual(agreed.body, {
-    signedIn: true, offered: true, here: true, confirmed: true,
+    signedIn: true, id: 777, offered: true, here: true, confirmed: true,
     account: { person: { id: 777, name: "Dilnoza", username: "dilnoza" }, agreed: START, current: true, since: START, lastVisit: START },
     visits: [{ at: START, locale: "ru", page: "/account", device, place: { ip: "203.0.113.7", country: "UZ", city: "Tashkent" } }],
     actions: [], signIns: [{ session: phone.session, started: START, lastVisit: START, device, own: true }],
@@ -115,6 +115,22 @@ test("recording stops everywhere when it is withdrawn or when the site stops off
   offered = true;
   assert.equal((await phone.visit()).status, 409);
   assert.equal((await phone.see()).body.signedIn, true, "it does not sign anybody out");
+});
+
+test("a page that was left open does nothing to somebody else who has signed in since then", async () => {
+  const site = siteAt();
+  const other = site.browser(888), phone = site.browser(888);
+  await phone.agree();
+  // The page still shows the account 777, the cookie already belongs to 888.
+  for (const [action, more] of [["agree", { version: NOTICE_VERSION, page: "/account", locale: "ru" }], ["withdraw"], ["end-session", { session: phone.session }], ["end-others"], ["delete"]]) {
+    for (const id of [777, "888", undefined]) {
+      const answer = await other.act(action, { ...more, id });
+      assert.deepEqual([action, answer.status, answer.body, answer.cookies], [action, 409, { error: "account" }, []]);
+    }
+  }
+  assert.deepEqual(site.forgotten, []);
+  const { visits, signIns } = (await phone.see()).body;
+  assert.deepEqual([visits.length, signIns.length], [1, 1]);
 });
 
 test("a copied cookie shows no full address and can end nothing", async () => {
@@ -193,7 +209,7 @@ test("both routes take only small JSON from the site itself, and only from someb
     assert.equal((await phone.raw(handler, "POST", JSON.stringify({ page: "x".repeat(1_001) }))).status, 413);
     for (const body of ["", "{", "[]", "null", "5"]) assert.equal((await phone.raw(handler, "POST", body)).status, 400, body);
   }
-  assert.equal((await phone.raw(handleAccount, "POST", { action: "toString" })).status, 400);
+  assert.equal((await phone.raw(handleAccount, "POST", { action: "toString", id: 777 })).status, 400);
   assert.equal((await phone.raw(handleAccount, "PUT", "", { origin: "" })).status, 403);
   assert.equal((await phone.see()).body.visits.length, 1, "none of these did anything");
   const nobody = site.browser();

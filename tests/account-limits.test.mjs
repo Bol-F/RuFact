@@ -3,6 +3,7 @@ import test from "node:test";
 import { REQUESTS_PER_DAY } from "#src/modules/account/server/account-limits.ts";
 import { issueSession, newSession, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
+import { MAX_ACTIONS } from "#src/modules/activity/domain/activity.ts";
 import { PLANS } from "#src/modules/billing/domain/plans.ts";
 import { createFakeUpstash } from "./helpers/fake-upstash.mjs";
 import { loadRoute } from "./helpers/load-route.mjs";
@@ -236,8 +237,8 @@ test("the counters name the account only by a keyed hash, one for each address, 
 });
 
 test("one stolen cookie cannot use up what the owner needs to throw it out", async t => {
-  const { cost, open, change, cookies: [owner, stolen] } = start(t);
-  const protect = (cookie, action = "withdraw") => change({ action }, { address: "account", cookie });
+  const { account, cost, open, change, cookies: [owner, stolen] } = start(t);
+  const protect = (cookie, action = "withdraw") => change({ action, id: account }, { address: "account", cookie });
   const share = REQUESTS_PER_DAY["account-protect"][1];
   assert.deepEqual(await statuses(times(500, () => protect(stolen))), { 200: share, 429: 500 - share });
   assert.equal(await cost(() => protect(stolen, "end-others")), 0);
@@ -246,6 +247,15 @@ test("one stolen cookie cannot use up what the owner needs to throw it out", asy
   assert.equal((await open("history", { cookie: owner })).status, 200);
   assert.equal((await protect(owner)).status, 200);
   for (const [account, signIn] of [REQUESTS_PER_DAY.plan, REQUESTS_PER_DAY["history-read"], REQUESTS_PER_DAY["history-delete"], REQUESTS_PER_DAY["account-read"], REQUESTS_PER_DAY["account-protect"]]) assert.ok(signIn < account);
+});
+
+test("the buttons of an account page do nothing to somebody else who has signed in since then", async t => {
+  const { account, change, open } = start(t);
+  await change({ action: "enable", account });
+  await change(save(1));
+  for (const action of ["disable", "enable", "remove"]) assert.equal((await change({ action, account: account + 1, kind: "check", id: save(1).id })).status, 409);
+  assert.equal((await (await open("history")).json()).checks.length, 1);
+  assert.equal((await change({ action: "remove", account, kind: "check", id: save(1).id })).status, 200);
 });
 
 test("a sign-in that was ended uses up nothing of the account's day", async t => {
@@ -260,10 +270,36 @@ test("a sign-in that was ended uses up nothing of the account's day", async t =>
   assert.equal(read, REQUESTS_PER_DAY["history-read"][1]);
 });
 
+/** Records of visits can be switched on, but this person has not agreed. */
+function offerRecords(t) {
+  const settings = { PRIVACY_OPERATOR: "Example Person", PRIVACY_CONTACT: "privacy@rufact.example", PRIVACY_DATABASE_COUNTRY: "DE" };
+  Object.assign(process.env, settings);
+  t.after(() => { for (const name of Object.keys(settings)) delete process.env[name]; });
+}
+
 test("visits stop at the daily limit too", async t => {
+  offerRecords(t);
   const { cost, change } = start(t);
   const [limit] = REQUESTS_PER_DAY.visit;
   const visit = () => change({ page: "/", locale: "uz" }, { address: "visit" });
-  // Nobody agreed here, so each visit is refused after the sign-in was checked and counted.
-  assert.ok(await cost(async () => assert.deepEqual(await statuses(times(1_000, visit)), { 409: limit, 429: 1_000 - limit })) <= 3 * limit + 1);
+  assert.ok(await cost(async () => assert.deepEqual(await statuses(times(1_000, visit)), { 409: limit, 429: 1_000 - limit })) <= 5 * limit + 1);
+});
+
+test("what somebody does is recorded no more often in a day than the list has places", async t => {
+  offerRecords(t);
+  const { database, change } = start(t);
+  for (let count = 0; count < SAVES; count += 1) await change({ action: "enable" });
+  await Promise.all(globalThis.afterAnswers);
+  assert.equal(database.commands.filter(([command, script]) => command === "EVAL" && script === "rufact-activity-record-v1").length, MAX_ACTIONS);
+});
+
+test("many sign-ins of one account share one limit of questions about sign-ins", async t => {
+  const { account, database } = start(t);
+  const cookies = times(8, () => `${SESSION_COOKIE}=${issueSession(newSession(account, NOON), NOON, secret)}`);
+  // The invoice address has no daily limit of its own. Without a plan in the request it goes no further than the sign-in.
+  const { POST } = await loadRoute("plan");
+  for (const cookie of cookies) await Promise.all(times(1_100, () => POST(new Request("https://site.example/api/plan", {
+    method: "POST", headers: { cookie, origin: "https://site.example", host: "site.example", "content-type": "application/json" }, body: "{}",
+  }))));
+  assert.equal(database.commands.filter(([command]) => command === "MGET").length, 3_000);
 });

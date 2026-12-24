@@ -23,6 +23,7 @@ const days = seconds => String(seconds / 86_400);
 
 test("the page says the same in every language", () => {
   const shape = text => text.sections.map(({ id, text: paragraphs, rows, after, links }) => [id, paragraphs.length, rows?.length, after?.length, links?.map(({ href }) => href)]);
+  assert.deepEqual(full.en.sections.map(({ id }) => id), bare.en.sections.map(({ id }) => id));
   for (const texts of [full, bare]) for (const locale of LOCALES) {
     assert.deepEqual(shape(texts[locale]), shape(texts.en), locale);
     assert.doesNotMatch(wordsOf(texts[locale]), /undefined|NaN|null|\$\{/u);
@@ -38,7 +39,10 @@ test("records of visits are described only when they can be switched on, togethe
   for (const locale of LOCALES) {
     const words = wordsOf(full[locale]);
     for (const part of [operator.name, operator.contact.href, operator.country[locale], "rufact_visits", "IP", activityCopy[locale].agree]) assert.ok(words.includes(part), `${locale}: ${part}`);
-    assert.equal(bare[locale].sections.some(({ id }) => id === "records"), false);
+    // Recording may have been switched off again. What was stored before is still there, and the page must say so.
+    const { text, rows } = bare[locale].sections.find(({ id }) => id === "records");
+    for (const part of [String(ENTRY_DAYS), String(ACCOUNT_DAYS), "Telegram ID", "@username"]) assert.ok(text.join(" ").includes(part), `${locale}: ${part}`);
+    assert.equal(rows, undefined);
     assert.doesNotMatch(wordsOf(bare[locale]), /rufact_visits|Example Person|Render/u);
   }
 });

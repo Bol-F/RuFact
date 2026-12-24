@@ -55,6 +55,8 @@ export async function POST(request: Request) {
   const session = await currentSession(request.headers.get("cookie"), action === "remove" || action === "disable" ? "history-delete" : "history-save");
   if (session.state !== "in") return json({ error: "Sign in first" }, NOT_SIGNED_IN_STATUS[session.state]);
   const userId = session.ticket.id;
+  // The account page names the account it shows. Its buttons must not act on somebody who signed in since then.
+  if (body.account !== undefined && body.account !== userId) return json({ error: "Another account" }, 409);
   try {
     if (action === "enable") {
       if (!await service.enable(userId)) return json({ error: "History is full" }, 507);

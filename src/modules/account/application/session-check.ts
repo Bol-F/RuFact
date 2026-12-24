@@ -19,7 +19,7 @@ const REMEMBERED = 1_000;
  * Asks whether a correctly signed sign-in still counts. An ending is final, so this server remembers it: a cookie that was
  * ended could otherwise cost a database command with every request for as long as its signature is valid.
  */
-export function createSessionCheck({ ended, allow }: { ended: () => EndedSessions | null; allow: (key: string) => boolean }) {
+export function createSessionCheck({ ended, allow }: { ended: () => EndedSessions | null; allow: (ticket: SessionTicket) => boolean }) {
   const known = new Set<string>();
   function remember({ number }: SessionTicket) {
     if (known.size >= REMEMBERED) known.clear();
@@ -32,8 +32,7 @@ export function createSessionCheck({ ended, allow }: { ended: () => EndedSession
       // Before any question to the database, so that a flood costs nothing.
       const turn = take?.(ticket);
       if (turn === null) return { state: "busy" };
-      // Counted for the sign-in, not for the account: a stolen cookie must not use up the requests of its owner.
-      if (!allow(ticket.number)) return { state: "busy" };
+      if (!allow(ticket)) { turn?.giveBack(); return { state: "busy" }; }
       const sessions = ended();
       if (!sessions) return { state: "silent" };
       try {

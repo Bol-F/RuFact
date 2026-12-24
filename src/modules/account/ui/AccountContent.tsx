@@ -52,9 +52,8 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   const [returned, forgetReturned] = useTelegramReturn();
 
   const needsSignIn = Boolean(history?.available && !history.signedIn);
-  // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account is used here.
-  const sameAccount = history?.signedIn && returned?.data.id === String(history.id) ? returned : null;
-  const panelReturn = history?.admin && sameAccount?.purpose !== "confirm" ? sameAccount : null;
+  // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account opens it.
+  const panelReturn = history?.admin && returned?.data.id === String(history.id) && returned.purpose !== "confirm" ? returned : null;
 
   async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
     // Turns written before consent, or just deleted, must not be uploaded by the next message.
@@ -62,7 +61,9 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
     try { currentChat = sessionStorage.getItem(CHAT_ID_KEY); } catch { /* No tab chat. */ }
     if (body.action !== "remove" || body.id === currentChat) forgetTabChat();
     try {
-      const response = await send("/api/history", body);
+      const response = await send("/api/history", { ...body, account: history?.id });
+      // Somebody else has signed in since this page was opened.
+      if (response.status === 409) { window.location.reload(); return; }
       if (!response.ok) setFailed(true);
     } catch { setFailed(true); }
     setConfirming(false);
@@ -138,53 +139,56 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
                 : <a className="account-primary focus-ring inline-flex items-center" href="/admin">{copy.adminOpen}</a>}
             </section>
           ) : null}
+        </>
+      ) : null}
 
-          <AccountRecords key={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : sameAccount} onReturnUsed={forgetReturned}
-            onSignedOut={gone => { setDeleted(gone); void logout(); }} />
+      {/* Also while the site keeps no history: whoever is signed in must be able to see, stop and delete the records. */}
+      {history && !needsSignIn ? (
+        <AccountRecords key={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
+          onSignedOut={gone => { setDeleted(gone); void logout(); }} />
+      ) : null}
 
-          {history.enabled ? (
-            <>
-              <section className="account-panel" aria-labelledby="account-checks">
-                <h2 id="account-checks">{copy.checks}</h2>
-                {history.checks.length ? (
-                  <ol>{history.checks.map(item => (
-                    <li key={item.id}>
-                      <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
-                      <p className="line-clamp-3">{item.text}</p>
-                      <button type="button" className="account-action focus-ring" onClick={() => void copyText(item.id, item.text)}>
-                        {copied === item.id ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-                        <span aria-live="polite">{copied === item.id ? copy.copied : copy.copy}</span>
-                      </button>
-                      {remove("check", item.id)}
-                    </li>
-                  ))}</ol>
-                ) : <p>{copy.empty}</p>}
-              </section>
-              <section className="account-panel" aria-labelledby="account-chats">
-                <h2 id="account-chats">{copy.chats}</h2>
-                {history.chats.length ? (
-                  <ol>{history.chats.map(item => (
-                    <li key={item.id}>
-                      <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
-                      <p className="line-clamp-3">{item.turns[0].question}</p>
-                      <button type="button" className="account-action focus-ring" onClick={() => {
-                        try {
-                          sessionStorage.setItem(CHAT_SESSION_KEY, serializeChatSession(item.turns));
-                          sessionStorage.setItem(CHAT_ID_KEY, item.id);
-                        } catch { setFailed(true); return; }
-                        // A full load on purpose: it drops the wider sign-in security policy.
-                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-                        window.location.assign("/chat");
-                      }}>
-                        <MessagesSquare size={16} aria-hidden="true" />{copy.open}
-                      </button>
-                      {remove("chat", item.id)}
-                    </li>
-                  ))}</ol>
-                ) : <p>{copy.empty}</p>}
-              </section>
-            </>
-          ) : null}
+      {history?.signedIn && history.enabled ? (
+        <>
+          <section className="account-panel" aria-labelledby="account-checks">
+            <h2 id="account-checks">{copy.checks}</h2>
+            {history.checks.length ? (
+              <ol>{history.checks.map(item => (
+                <li key={item.id}>
+                  <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
+                  <p className="line-clamp-3">{item.text}</p>
+                  <button type="button" className="account-action focus-ring" onClick={() => void copyText(item.id, item.text)}>
+                    {copied === item.id ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                    <span aria-live="polite">{copied === item.id ? copy.copied : copy.copy}</span>
+                  </button>
+                  {remove("check", item.id)}
+                </li>
+              ))}</ol>
+            ) : <p>{copy.empty}</p>}
+          </section>
+          <section className="account-panel" aria-labelledby="account-chats">
+            <h2 id="account-chats">{copy.chats}</h2>
+            {history.chats.length ? (
+              <ol>{history.chats.map(item => (
+                <li key={item.id}>
+                  <time dateTime={new Date(item.at).toISOString()}>{dates.format(item.at)}</time>
+                  <p className="line-clamp-3">{item.turns[0].question}</p>
+                  <button type="button" className="account-action focus-ring" onClick={() => {
+                    try {
+                      sessionStorage.setItem(CHAT_SESSION_KEY, serializeChatSession(item.turns));
+                      sessionStorage.setItem(CHAT_ID_KEY, item.id);
+                    } catch { setFailed(true); return; }
+                    // A full load on purpose: it drops the wider sign-in security policy.
+                    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                    window.location.assign("/chat");
+                  }}>
+                    <MessagesSquare size={16} aria-hidden="true" />{copy.open}
+                  </button>
+                  {remove("chat", item.id)}
+                </li>
+              ))}</ol>
+            ) : <p>{copy.empty}</p>}
+          </section>
         </>
       ) : null}
     </div>
