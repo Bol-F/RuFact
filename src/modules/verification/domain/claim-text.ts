@@ -119,36 +119,44 @@ const TOPIC_TAGS = new Set(fillerWords("topicTags"));
 const ENDINGS = anyOf(fillerWords("endings"));
 const INFLECTED = new RegExp(`^(?:${ENDINGS}){0,3}$`, "u");
 const LAST_ENDING = new RegExp(`(?:${ENDINGS})$`, "u");
-const DENIAL = new RegExp(`(?<![\\p{L}\\p{N}'])(?:${fillerWords("denials").map(denial => denial.source).join("|")})(?![\\p{L}\\p{N}'])`, "u");
+const PLACES = new Set(fillerWords("places"));
 const TAG_MARK = /^[^\p{L}\p{N}_]?#\p{L}$/u;
-/** Capital first and small letters after it, so a sentence in capitals is no row of names. */
 const NAME = /^\p{Lu}[\p{Ll}']+$/u;
+/** Inside a sentence, where only a name has a capital letter. */
+const INSIDE = /[\p{L}\p{N}',-]\s+$/u;
 
 /**
- * Does a tag say nothing that the claims do not say? It names a topic, or it repeats a word of theirs ("#metro") or a
- * name ("#AmirTemur"). Two other words together are a statement ("#narx_oshdi"), and so is anything with a number.
- * When the claims deny something or call it a rumour, the word may be that very thing: "The minister was not arrested
- * #arrested". Then only a topic is ordinary.
+ * Does a tag say nothing that the claims do not say? It names a topic, or it repeats a name of theirs ("#Toshkent",
+ * "#AmirTemur"). An ordinary word is not forgiven even when the claims hold it: "was not arrested #arrested", or
+ * "prices fell, wages rose #prices #rose". No list of denials would find every such pair.
  */
 function ordinaryTag(claims: readonly string[]): (tag: string) => boolean {
-  const said = claims.map(claim => folded(claim.normalize("NFC")));
-  const denied = said.some(claim => DENIAL.test(claim.toLowerCase()));
-  const words = denied ? [] : said.flatMap(claim => {
-    const list = claim.match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
-    return list.flatMap((word, at) => {
-      const forms = [word];
-      for (let next = at + 1; next < at + 3 && NAME.test(list[next - 1]) && NAME.test(list[next] ?? ""); next += 1) forms.push(forms[next - at - 1] + list[next]);
-      return forms.map(form => form.toLowerCase());
+  const words: string[] = [], names: string[] = [];
+  for (const claim of claims.map(quote => folded(quote.normalize("NFC")))) {
+    const found = [...claim.matchAll(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu)];
+    words.push(...found.map(([word]) => word.toLowerCase()));
+    // In "Claim That Prices Rose Is False" a capital letter shows no name.
+    if (!found.some(([word]) => /^\p{Ll}[\p{L}']{3,}$/u.test(word))) continue;
+    const named = found.map(({ 0: word, index }) => NAME.test(word) && INSIDE.test(claim.slice(Math.max(0, index - 8), index)));
+    found.forEach(([word], at) => {
+      if (named[at]) names.push(word.toLowerCase());
+      // "Amir Temur": the first of two or three words may open the sentence.
+      if (!NAME.test(word)) return;
+      let name = word;
+      for (let next = at + 1; next < at + 3 && named[next]; next += 1) names.push((name += found[next][0]).toLowerCase());
     });
-  });
-  const inflected = (stem: string, shortest: number) => stem.length >= shortest && words.some(word => word.startsWith(stem) && INFLECTED.test(word.slice(stem.length)));
+  }
+  const inflected = (list: readonly string[], stem: string, shortest: number) =>
+    stem.length >= shortest && list.some(word => word.startsWith(stem) && INFLECTED.test(word.slice(stem.length)));
+  // "Москва" and "в Москве" differ in the last letter of both.
+  const repeats = (list: readonly string[], tag: string) =>
+    list.includes(tag) || inflected(list, tag, 3) || inflected(list, tag.replace(LAST_ENDING, ""), 4);
   const known = new Map<string, boolean>();
   return tag => {
     const plain = folded(tag.normalize("NFC")).toLowerCase().replace(/[_-]/gu, "");
     let ordinary = known.get(plain);
     if (ordinary === undefined) {
-      // "Москва" and "в Москве" differ in the last letter of both.
-      ordinary = !DIGIT.test(plain) && (TOPIC_TAGS.has(plain) || words.includes(plain) || inflected(plain, 3) || inflected(plain.replace(LAST_ENDING, ""), 4));
+      ordinary = !DIGIT.test(plain) && (TOPIC_TAGS.has(plain) || repeats(names, plain) || (PLACES.has(plain) && repeats(words, plain)));
       known.set(plain, ordinary);
     }
     return ordinary;

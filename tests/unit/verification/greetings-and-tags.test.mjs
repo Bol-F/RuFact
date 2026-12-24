@@ -65,16 +65,16 @@ test("a greeting that says more than a greeting still counts, in every language"
   ], "partial");
 });
 
-test("a hashtag that names a topic or repeats the claim leaves nothing unchecked, in every language", () => {
+test("a hashtag that names a topic or repeats a name of the claim leaves nothing unchecked, in every language", () => {
   each([
     { uz: "$ #jamiyat", "uz-cyrl": "$ #жамият", ru: "$ #общество", en: "$ #society" },
     { uz: "$. #iqtisodiyot #yangiliklar", "uz-cyrl": "$. #иқтисодиёт #янгиликлар", ru: "$. #экономика #новости", en: "$. #economy #news" },
     { uz: "#Sport\n$.", "uz-cyrl": "#Спорт\n$.", ru: "#Спорт\n$.", en: "#Sport\n$." },
     { uz: "#ta’lim: $", "uz-cyrl": "#таълим: $", ru: "#образование: $", en: "#education: $" },
-    // A name or a word that the claim holds, whatever its ending there.
+    // A name that the claim holds, whatever its ending there.
     { uz: "$. #Toshkent", "uz-cyrl": "$. #Тошкент", ru: "$. #Ташкент", en: "$. #Tashkent" },
-    { uz: "$ #metro #bekat #toshkent", "uz-cyrl": "$ #метро #бекат #тошкент", ru: "$ #метро #станция #ташкент", en: "$ #metro #station #tashkent" },
-    { uz: "Salom! $. #metro, #jamiyat 👉 https://t.me/kanal/1 @kanal", "uz-cyrl": "Салом! $. #метро, #жамият 👉 https://t.me/kanal/1 @kanal", ru: "Привет! $. #метро, #общество 👉 https://t.me/kanal/1 @kanal", en: "Hello! $. #metro, #society 👉 https://t.me/kanal/1 @kanal" },
+    { uz: "$ #toshkent #jamiyat", "uz-cyrl": "$ #тошкент #жамият", ru: "$ #ташкент #общество", en: "$ #tashkent #society" },
+    { uz: "Salom! $. #Toshkent, #jamiyat 👉 https://t.me/kanal/1 @kanal", "uz-cyrl": "Салом! $. #Тошкент, #жамият 👉 https://t.me/kanal/1 @kanal", ru: "Привет! $. #Ташкент, #общество 👉 https://t.me/kanal/1 @kanal", en: "Hello! $. #Tashkent, #society 👉 https://t.me/kanal/1 @kanal" },
     // The mark itself, in front of a word of the claim.
     { uz: "#$.", "uz-cyrl": "#$.", ru: "#$.", en: "#$." },
   ], "filler");
@@ -102,6 +102,9 @@ test("a hashtag that carries a claim still counts, in every language", () => {
     // A place, a person or a thing that the claim does not name.
     { uz: "$. #Samarqand", "uz-cyrl": "$. #Самарқанд", ru: "$. #Самарканд", en: "$. #Samarkand" },
     { uz: "$. #zilzila", "uz-cyrl": "$. #зилзила", ru: "$. #землетрясение", en: "$. #earthquake" },
+    // An ordinary word, although the claim holds it: nothing shows what the tag says with it.
+    { uz: "$. #ochildi", "uz-cyrl": "$. #очилди", ru: "$. #открылась", en: "$. #opened" },
+    { uz: "$. #metro", "uz-cyrl": "$. #метро", ru: "$. #метро", en: "$. #metro" },
     // More words than the tag, glued to it.
     { uz: "$. #metro-yopildi", "uz-cyrl": "$. #метро-ёпилди", ru: "$. #метро-закрыто", en: "$. #metro-closed" },
     { uz: "$. #sport\u2800Prezident\u2800ketdi", "uz-cyrl": "$. #спорт\u2800Президент\u2800кетди", ru: "$. #спорт\u2800Президент\u2800ушёл", en: "$. #sport\u2800President\u2800left" },
@@ -127,7 +130,7 @@ test("a topic tag inside a sentence is a word of the claim, in every language", 
   ]) assert.equal(claimReach([quote], text), "partial", text);
 });
 
-test("when the claims deny something or report a rumour, a tag that repeats their word may state it, in every language", () => {
+test("a tag may state the very thing that the claims deny, in every language", () => {
   for (const [quote, tag, topic] of [
     ["Vazir hibsga olingan emas", "olingan", "jamiyat"],
     ["Vazir hibsga olinmadi, uning o'rinbosari olingan", "olingan", "jamiyat"],
@@ -142,13 +145,31 @@ test("when the claims deny something or report a rumour, a tag that repeats thei
     ["Вазир ҳибсга олинган деган миш-миш тарқалди", "олинган", "жамият"],
     ["Распространились слухи, что министр арестован", "арестован", "общество"],
     ["Rumours that the minister was arrested spread", "arrested", "society"],
+    // Denials that no short list would hold.
+    ["Vazir hibsga olingani haqidagi xabarni inkor etdi", "olingani", "jamiyat"],
+    ["Вазир ҳибсга олингани ҳақидаги хабарни инкор этди", "олингани", "жамият"],
+    ["Министр остался на свободе, хотя должен был быть арестован", "арестован", "общество"],
+    ["The minister dismissed talk that he was arrested", "arrested", "society"],
+    ["Claim That Prices Rose Is Wrong", "PricesRose", "society"],
+    ["Claim That Prices Rose Is Wrong", "Rose", "society"],
   ]) {
     assert.equal(claimReach([quote], `${quote}. #${tag}`), "partial", `${quote} #${tag}`);
     // A topic states nothing, whatever the claims say.
     assert.equal(claimReach([quote], `${quote}. #${topic}`), "filler", `${quote} #${topic}`);
   }
-  // Words that only begin alike are not the same word.
-  for (const [quote, tag] of [["Narxlar oshdi", "Osh"], ["Нархлар ошди", "Ош"], ["Цены падают", "Пад"], ["Prices rose", "Pri"], ["Narxlar oshmadi", "oshdi"]]) {
+  // Two tags may put the words of two statements together.
+  for (const [quote, tags] of [
+    ["Narx tushdi, maosh oshdi", "#narx #oshdi"], ["Нарх тушди, маош ошди", "#нарх #ошди"],
+    ["Цены упали, зарплаты выросли", "#цены #выросли"], ["Prices fell, wages rose", "#prices #rose"],
+    ["Samarqand qadimiy shahar, Toshkent esa poytaxt", "#Samarqand #poytaxt"], ["Самарқанд қадимий шаҳар, Тошкент эса пойтахт", "#Самарқанд #пойтахт"],
+    ["Самарканд древний город, а Ташкент столица", "#Самарканд #столица"], ["Samarkand is an ancient city and Tashkent is the capital", "#Samarkand #capital"],
+  ]) assert.equal(claimReach([quote], `${quote}. ${tags}`), "partial", `${quote} ${tags}`);
+  // A name states nothing, also beside a denial.
+  for (const [quote, tag] of [["Vazir Karimov hibsga olingan emas", "Karimov"], ["Вазир Каримов ҳибсга олинган эмас", "Каримов"], ["Министра Каримова не арестовали", "Каримов"], ["The minister Karimov was not arrested", "Karimov"]]) {
+    assert.equal(claimReach([quote], `${quote}. #${tag}`), "filler", `${quote} #${tag}`);
+  }
+  // A name that only begins like another one.
+  for (const [quote, tag] of [["Kecha Oshkor nashri yopildi", "Osh"], ["Кеча Ошкор нашри ёпилди", "Ош"], ["Вчера закрылся Омскбанк", "Омск"], ["Yesterday the Parisian closed", "Paris"]]) {
     assert.equal(claimReach([quote], `${quote}. #${tag}`), "partial", `${quote} #${tag}`);
   }
 });
@@ -159,7 +180,7 @@ test("many greetings and tags are read in one pass", () => {
     [`Narxlar oshdi. ${"salom ".repeat(20_000)}x`, "partial"],
     [`Narxlar oshdi. ${"#sport ".repeat(20_000)}`, "filler"],
     [`Narxlar oshdi. ${"#sport ".repeat(20_000)}x`, "partial"],
-    [`Narxlar oshdi. ${"#narx".repeat(20_000)}`, "filler"],
+    [`Narxlar oshdi. ${"#narx".repeat(20_000)}`, "partial"],
     [`Narxlar oshdi. ${"#".repeat(100_000)}`, "partial"],
     [`Narxlar oshdi. ${"on #x ".repeat(20_000)}`, "partial"],
     [`Narxlar oshdi. #sport${" ".repeat(100_000)}#sport`, "filler"],
@@ -188,8 +209,6 @@ test("each language names its own words, Uzbek in both scripts", () => {
   assert.deepEqual(Object.keys(FILLER_WORDS).sort(), ["en", "ru", "uz"]);
   for (const [language, words] of Object.entries(FILLER_WORDS)) {
     for (const [kind, list] of Object.entries(words)) {
-      // Patterns, tried out in the test about denials.
-      if (kind === "denials") continue;
       const scripts = language === "uz" ? [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u] : language === "ru" ? [/\p{Script=Cyrillic}/u] : [/\p{Script=Latin}/u];
       for (const script of scripts) assert.ok(list.some(word => script.test(word)), `${language} ${kind} ${script}`);
       assert.equal(new Set(list).size, list.length, `${language} ${kind} names a word twice`);

@@ -42,10 +42,10 @@ export const AGREEING_DETAIL_RULE =
  */
 export const FILLER_RULE =
   "A call to share or forward, an urgency label (SHOSHILINCH, TEZKOR, СРОЧНО, BREAKING), a greeting (Assalomu alaykum, Салом, Здравствуйте, Hello), a link, an @name, an emoji, " +
-  "or a hashtag that only names a topic (#iqtisodiyot, #жамият, #спорт, #news) or repeats a name or a word of the claim is not a claim when it stands outside the sentence of a claim: " +
+  "or a hashtag that only names a topic (#iqtisodiyot, #жамият, #спорт, #news) or repeats the name of a place, person or organisation in the claim is not a claim when it stands outside the sentence of a claim: " +
   "leave it out of the quotation. It never makes coverage partial. " +
   "A greeting or a hashtag that says something itself is another matter: a hashtag with a number, a statement or a denial (#narx_oshdi, #нарх_20_фоиз, #фейк, #prices_rose), " +
-  "or with a person, place or event that no claim names, must be quoted too, or coverage is partial. " +
+  "or with any other word that is neither a topic nor a name in the claim, must be quoted too, or coverage is partial. " +
   "A single statement under 320 characters is still quoted whole, with such words and hashtags in it.";
 
 /** The model called a sentence with one wrong number MIXED, and one with a changed year SUPPORTED. */

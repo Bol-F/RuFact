@@ -21,8 +21,11 @@ export interface FillerWords {
   readonly linking: readonly string[];
   /** Endings of a noun: the tag #Toshkent repeats "Toshkentda". An ending that changes the meaning ("-siz") is not one. */
   readonly endings: readonly string[];
-  /** How a claim denies something or calls it a rumour. Lower case, with a straight apostrophe. */
-  readonly denials: readonly RegExp[];
+  /**
+   * The country and its regions. At the start of a sentence every word has a capital letter, so only a listed place is
+   * known to be a name there: "Toshkentda metro ochildi #Toshkent".
+   */
+  readonly places: readonly string[];
 }
 
 const UZBEK: FillerWords = {
@@ -61,12 +64,11 @@ const UZBEK: FillerWords = {
     "lar", "i", "si", "ni", "ning", "ga", "ka", "qa", "da", "dan", "dagi",
     "лар", "и", "си", "ни", "нинг", "га", "ка", "қа", "да", "дан", "даги",
   ],
-  denials: [
-    /emas\p{L}*|yo'q\p{L}*|yolg'on\p{L}*|soxta\p{L}*|uydirma\p{L}*|noto'g'ri\p{L}*|asossiz\p{L}*|rad et\p{L}*|mish-mish\p{L}*/u,
-    /эмас\p{L}*|йўқ\p{L}*|ёлғон\p{L}*|сохта\p{L}*|уйдирма\p{L}*|нотўғри\p{L}*|асоссиз\p{L}*|рад эт\p{L}*|миш-миш\p{L}*/u,
-    // "olinmadi", "olinmagan", "olinmaydi", "olinmayapti", "olinmas".
-    /\p{L}{2,}ma(?:di|gan\p{L}*|ydi|yapti|s)(?:lar)?/u,
-    /\p{L}{2,}ма(?:ди|ган\p{L}*|йди|япти|с)(?:лар)?/u,
+  places: [
+    "o'zbekiston", "toshkent", "samarqand", "buxoro", "andijon", "farg'ona", "namangan", "navoiy", "qashqadaryo", "surxondaryo",
+    "sirdaryo", "jizzax", "xorazm", "qoraqalpog'iston",
+    "ўзбекистон", "тошкент", "самарқанд", "бухоро", "андижон", "фарғона", "наманган", "навоий", "қашқадарё", "сурхондарё",
+    "сирдарё", "жиззах", "хоразм", "қорақалпоғистон",
   ],
 };
 
@@ -89,7 +91,10 @@ const RUSSIAN: FillerWords = {
     "для", "про", "под", "над", "при", "через", "между", "без", "это", "новый", "новая", "новое", "новые",
   ],
   endings: ["а", "я", "ы", "и", "о", "е", "у", "ю", "ь", "й", "ой", "ей", "ом", "ем", "ам", "ям", "ами", "ями", "ах", "ях", "ов", "ев"],
-  denials: [/не|нет|ни|нельзя|без|якобы|ложь|ложн\p{L}*|фейк\p{L}*|неправд\p{L}*|недостоверн\p{L}*|опров\p{L}*|отрица\p{L}*|слух(?:и|ов|ам|ах|ами)?/u],
+  places: [
+    "узбекистан", "ташкент", "самарканд", "бухара", "андижан", "фергана", "наманган", "навои", "кашкадарья", "сурхандарья",
+    "сырдарья", "джизак", "хорезм", "каракалпакстан",
+  ],
 };
 
 const ENGLISH: FillerWords = {
@@ -111,7 +116,10 @@ const ENGLISH: FillerWords = {
     "into", "over", "under", "between", "is", "are", "was", "were", "new",
   ],
   endings: ["s", "es", "'s"],
-  denials: [/not?|never|nor|none|without|cannot|\p{L}+n't|false\p{L}*|fake\p{L}*|untrue|hoax\p{L}*|den(?:y|ies|ied|ying)|debunk\p{L}*|refut\p{L}*|rumou?r\p{L}*/u],
+  places: [
+    "uzbekistan", "tashkent", "samarkand", "bukhara", "andijan", "fergana", "namangan", "navoi", "kashkadarya", "surkhandarya",
+    "syrdarya", "jizzakh", "khorezm", "karakalpakstan",
+  ],
 };
 
 export const FILLER_WORDS: Readonly<Record<Lang, FillerWords>> = { uz: UZBEK, ru: RUSSIAN, en: ENGLISH };

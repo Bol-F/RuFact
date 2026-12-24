@@ -350,7 +350,7 @@ text, because a post in one language often carries tags of another.
 | Greeting | It stands apart, also with a listed word for the readers: "Assalomu alaykum, aziz do‘stlar!" | Anything said behind it ("Hello, winners!"), a greeting in quotation marks or before a dash, one without a mark after it |
 | Hashtag for news | One of the list, anywhere: `#yangiliklar` | |
 | Hashtag for a topic | One of the list, after a sentence or on its own: `#iqtisodiyot`, `#спорт` | It is a word of the sentence: "#Sport minister resigned", "spending on #education" |
-| Hashtag that repeats the claims | One word of theirs in any case (`#Toshkent` for "Toshkentda"), or a name of two or three words (`#AmirTemur`) | The claims deny something or report a rumour: "was not arrested #arrested" |
+| Hashtag that repeats a name of the claims | A word with a capital letter inside a sentence, whatever its ending, a name of two or three words (`#AmirTemur`), or a region of Uzbekistan (`#Toshkent` for "Toshkentda") | An ordinary word, although the claims hold it: "was not arrested #arrested", "prices fell, wages rose #prices #rose" |
 | Any other hashtag | Never | A number (`#2027`), a statement (`#narx_oshdi`), a denial (`#фейк`), or a place, person or event that the claims do not name |
 | Link, `@name` | Up to the end of the address; a name of one or two words | Text attached with an invisible character, a longer `@name` |
 | Emoji | Decoration | A meaning: an arrow, a cross, a number |
@@ -532,7 +532,7 @@ node --env-file=.env.local scripts/read-telemetry.mjs 7
   supported as a whole.
 - **Unknown filler.** A post cannot be called supported when words outside the claims are not on the forgiven lists, such
   as "thank you" or a greeting without a mark after it. The same holds for a hashtag with a place that the claims do not
-  name, such as `#Uzbekistan`, and for one that repeats their word in another script or language.
+  name, such as `#Uzbekistan`, for one with an ordinary word such as `#metro`, and for a name in another script or language.
 - **Year on the page.** A wrong year can pass when the source names it elsewhere: 1 of 34 on 22 December 2026.
 - **Not measured yet.** The rule for statements, event comparison, choosing sites by subject, and the second search for
   Russian and English. The effect of the language and preferred-site options inside Tavily is not confirmed.
