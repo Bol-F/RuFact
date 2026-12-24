@@ -49,7 +49,7 @@ local entRaw = redis.call('GET', KEYS[3])
 local ent = nil
 if entRaw then
   local eok, decoded = pcall(cjson.decode, entRaw)
-  if eok and type(decoded) == 'table' then ent = decoded end
+  if eok and type(decoded) == 'table' and type(decoded.rank) == 'number' then ent = decoded end
 end
 if tx.status == 'paid' then
   if tx.chargeId ~= ARGV[4] then return cjson.encode({status='invalid'}) end
@@ -58,7 +58,6 @@ if tx.status == 'paid' then
   return cjson.encode({status='done', plan=ent and ent.plan, expiresAt=ent and ent.expiresAt, locale=tx.locale})
 end
 if tx.status ~= 'approved' or previous then return cjson.encode({status='invalid'}) end
-redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
 tx.status, tx.paidAt, tx.chargeId, tx.queryId = 'paid', now, ARGV[4], nil
 local active = ent and type(ent.expiresAt) == 'number' and ent.expiresAt > now
 local plan, startsAt, rank, stars, periods = tx.plan, now, tx.rank, tx.amount, {}
@@ -70,12 +69,15 @@ if active and ent.rank >= tx.rank then
   end
   plan, startsAt, rank, stars = ent.plan, ent.expiresAt, ent.rank, ent.stars or tx.amount
   for _, period in ipairs(type(ent.periods) == 'table' and ent.periods or {}) do
-    if period.endsAt > now then periods[#periods + 1] = period end
+    if type(period) == 'table' and type(period.ms) == 'number' and type(period.endsAt) == 'number' and
+      period.endsAt > now then periods[#periods + 1] = period end
   end
 end
 local expiresAt = startsAt + duration
 -- The paid periods in their order, so that a refund finds what is left of its own one. An upgrade begins a new list.
 periods[#periods + 1] = {id=tx.id, ms=duration, endsAt=expiresAt}
+-- Redis does not undo a script that fails half-way, so everything is computed before the first write.
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[7])
 redis.call('SET', KEYS[1], cjson.encode(tx), 'EX', ARGV[7])
 redis.call('SET', KEYS[3], cjson.encode({plan=plan, rank=rank, stars=stars, expiresAt=expiresAt, chargeId=ARGV[4], periods=periods}), 'EX', math.ceil((expiresAt - now) / 1000) + 86400)
 return cjson.encode({status='granted', plan=plan, expiresAt=expiresAt, locale=tx.locale})
@@ -92,28 +94,32 @@ if tx.userId ~= ARGV[3] then return 'unknown' end
 if tx.refundedAt then return 'already' end
 local now = tonumber(ARGV[1])
 tx.refundedAt = now
-redis.call('SET', ARGV[2] .. 'transaction:' .. id, cjson.encode(tx), 'KEEPTTL')
 local entKey = ARGV[2] .. 'entitlement:' .. tx.userId
 local entRaw = redis.call('GET', entKey)
+local unused, periods, ent = 0, {}, nil
 if entRaw then
-  local eok, ent = pcall(cjson.decode, entRaw)
-  if eok and type(ent) == 'table' and type(ent.expiresAt) == 'number' and type(ent.periods) == 'table' then
+  local eok, decoded = pcall(cjson.decode, entRaw)
+  if eok and type(decoded) == 'table' and type(decoded.expiresAt) == 'number' and type(decoded.periods) == 'table' then
+    ent = decoded
     -- Only the unused part of this payment's own period is taken back; the periods after it begin that much earlier.
     -- A period that is over, or that an upgrade discarded, has nothing left, so a refund never cuts what others paid for.
-    local unused, periods = 0, {}
     for _, period in ipairs(ent.periods) do
-      if period.id == id then unused = math.max(0, math.min(period.ms, period.endsAt - now))
-      else
-        period.endsAt = period.endsAt - unused
-        periods[#periods + 1] = period
+      if type(period) == 'table' and type(period.ms) == 'number' and type(period.endsAt) == 'number' then
+        if period.id == id then unused = math.max(0, math.min(period.ms, period.endsAt - now))
+        else
+          period.endsAt = period.endsAt - unused
+          periods[#periods + 1] = period
+        end
       end
     end
-    if unused > 0 then
-      ent.expiresAt, ent.periods = ent.expiresAt - unused, periods
-      if ent.expiresAt <= now then redis.call('DEL', entKey)
-      else redis.call('SET', entKey, cjson.encode(ent), 'EX', math.ceil((ent.expiresAt - now) / 1000) + 86400) end
-    end
   end
+end
+-- As in the grant, nothing is written before everything is computed.
+redis.call('SET', ARGV[2] .. 'transaction:' .. id, cjson.encode(tx), 'KEEPTTL')
+if unused > 0 then
+  ent.expiresAt, ent.periods = ent.expiresAt - unused, periods
+  if ent.expiresAt <= now then redis.call('DEL', entKey)
+  else redis.call('SET', entKey, cjson.encode(ent), 'EX', math.ceil((ent.expiresAt - now) / 1000) + 86400) end
 end
 return 'refunded'
 `;

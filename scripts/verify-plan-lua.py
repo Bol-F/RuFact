@@ -120,4 +120,15 @@ r.delete(P+'entitlement:123')
 check('a repeated confirmation after the plan record is gone is done', again(2000)=='done' and ent(r,'123') is None)
 refund(r,'c1',3000)
 check('a repeated confirmation after a refund is done and gives nothing back', again(4000)=='done' and ent(r,'123') is None)
+
+# Redis does not undo a script that fails half-way, so a damaged plan record must not stop one after it has begun to write.
+def attempt(run):
+    try: return run()
+    except Exception as error: return {'status': 'failed: ' + type(error).__name__}
+for name, record in [('without a rank', dict(plan='plus', expiresAt=9*DAY)), ('with a broken period', dict(plan='plus', rank=1, stars=150, expiresAt=9*DAY, periods=[dict(id='x')]))]:
+    r = fresh(); r.set(P+'entitlement:123', json.dumps(record))
+    check('a payment on a plan record '+name+' is granted', attempt(lambda: buy(r,'a'*32,0,'c1'))['status']=='granted' and left(r,0)>=30)
+    check('and its refund works', refund(r,'c1',1000)=='refunded')
+r = fresh(); buy(r,'a'*32,0,'c1'); e = ent(r,'123'); e['periods'].append(dict(id='x')); r.set(P+'entitlement:123', json.dumps(e))
+check('a refund with a broken period in the record still takes its own back', attempt(lambda: refund(r,'c1',10*DAY))=='refunded' and ent(r,'123') is None)
 print('ALL', ok, 'passed')

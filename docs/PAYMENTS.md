@@ -191,7 +191,7 @@ timeouts; the real delay of a checkout has not been measured.
 | The person has blocked the bot | the payment is complete without a message |
 | A valid confirmation has no matching transaction, or another amount or payer | 503 each time, for up to 24 hours; an operator reconciles it, see below |
 | A malformed payment event | acknowledged without credit |
-| `refunded_payment` for a plan | the plan or its extension is taken back, also while sales are off |
+| `refunded_payment` for a plan | the unused part of its period is taken back, also while sales are off |
 | `refunded_payment` for support, or for an unknown charge | nothing changes |
 
 An unmatched confirmation blocks later messages of that chat for up to 24 hours. Never mark it as paid by hand, never
@@ -208,7 +208,7 @@ clear the queue or Redis, and never change the namespace to make the error go aw
 | Forged session | HMAC signature with `SESSION_SECRET`; a sign-in can be ended on the server |
 | Shared or stolen session | limits per Telegram account; "sign out everywhere" |
 | Request from another website | the `Origin` header must match exactly; only JSON with a small body is accepted |
-| Refund after use | `refunded_payment` takes the plan back |
+| Refund after use | `refunded_payment` takes back the unused part of the period |
 | Redis failure | no invoice, no approval; plan holders fall back to the free level |
 | Paid use exhausts the free service | separate pools and a common monthly ceiling |
 | Leak of payment data | few fields, limited retention, no payment data in logs, no public endpoint for receipts or refunds |
@@ -282,7 +282,7 @@ script or page that issues refunds.
 4. Check the answer of Telegram before telling the person that the refund was made, and keep a private record of the
    decision.
 
-After a refund for a plan Telegram sends `refunded_payment`, and the plan is taken back by itself. A refund of voluntary
+After a refund for a plan Telegram sends `refunded_payment`, and the unused days are taken back by themselves. A refund of voluntary
 support leaves the receipt in Redis unchanged, so the operator's own record is the only one.
 
 ## Monitoring
