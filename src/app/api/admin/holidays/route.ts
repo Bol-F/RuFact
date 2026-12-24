@@ -12,7 +12,7 @@ function guarded(request: Request) {
     allow: async admin => await adminStore()?.allow(admin) ?? false,
     holidays: holidayService,
     log: async entry => { await adminStore()?.writeLog(entry); },
-    latest: async () => await adminStore()?.latestLog(ADMIN_LOG_SHOWN) ?? [],
+    latest: async () => await adminStore()?.latestLog(ADMIN_LOG_SHOWN, Date.now()) ?? [],
     changed: () => revalidatePath("/holidays.json"),
     now: Date.now,
   });

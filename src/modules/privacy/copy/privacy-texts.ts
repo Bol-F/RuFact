@@ -61,14 +61,14 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: [],
           rows: [
             ["Hosting", "Sayt Vercel (AQSH) serverlarida ishlaydi. Har bir so‘rov, jumladan IP manzilingiz va brauzeringiz nomi u orqali o‘tadi. Sayt egasi ko‘ra oladigan jurnal ko‘pi bilan 1 soat turadi."],
-            ["Limitlar", "Bepul tekshiruvlar hammaga yetishi uchun ular sanaladi. Hisob IP manzildan maxfiy kalit bilan tuzilgan kod ostida ko‘pi bilan 2 kun turadi, koddan manzilni o‘qib bo‘lmaydi. Tarif olgan bo‘lsangiz yoki botdan foydalansangiz, IP manzil o‘rniga Telegram hisobingiz bo‘yicha sanaladi."],
+            ["Limitlar", "Bepul tekshiruvlar hammaga yetishi uchun ular sanaladi. Sanoq IP manzildan maxfiy kalit bilan tuzilgan kod ostida ko‘pi bilan 2 kun turadi, koddan manzilni o‘qib bo‘lmaydi. Tarif olgan bo‘lsangiz yoki botdan foydalansangiz, IP manzil o‘rniga Telegram hisobingiz bo‘yicha sanaladi. Hisob sahifasiga bir kundagi so‘rovlaringiz ham shunday kod ostida sanaladi."],
             ["Statistika", "Bir kunda nechta tekshiruv bo‘lgani va qancha vaqt olgani 35 kun saqlanadi. Unda odamlar va matnlar haqida hech narsa yo‘q."],
           ],
           links: [{ text: "Vercel maxfiylik xabari", href: VERCEL }],
         },
         {
           id: "sign-in", title: "Telegram orqali kirsangiz",
-          text: ["Telegram saytga ID raqamingiz, ismingiz, @username va rasmingiz havolasini beradi. Sayt faqat ID’dan foydalanadi. Bu ma’lumot qaytish paytida bir lahza sahifa manzilida turadi, shuning uchun hosting jurnalida 1 soatgacha qolishi mumkin."],
+          text: ["Telegram saytga ID raqamingiz, ismingiz, @username va rasmingiz havolasini beradi. Sayt faqat ID’dan foydalanadi, ism va @username o‘zingiz rozi bo‘lsangizgina saqlanadi. Bu ma’lumot qaytish paytida bir lahza sahifa manzilida turadi, shuning uchun hosting jurnalida 1 soatgacha qolishi mumkin."],
           rows: [
             ["Hisob rasmi", "Tasodifiy tanlangan rasm hisobni o‘chirguningizcha saqlanadi."],
             ["Tarix", `O‘zingiz yoqmaguningizcha o‘chirilgan. Yoqsangiz, oxirgi ${CHECKS} ta tekshirilgan matn va ${CHATS} ta suhbat serverda shifrlangan holda saqlanadi, har biri ${HISTORY} kun.`],
@@ -80,13 +80,13 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: ["Bu faqat kirgan va “Yozilishiga roziman” tugmasini bosgan odamlarga tegishli. Rozi bo‘lmasangiz, bu bo‘limdagi hech narsa saqlanmaydi va sayt xuddi shunday ishlaydi."],
           rows: [
             ["Kimligingiz", `Telegram ID, ism, @username, birinchi va oxirgi tashrif: oxirgi tashrifdan keyin ${ACCOUNT_DAYS} kun.`],
-            ["Tashriflar", `Vaqt, IP manzil, taxminiy mamlakat va shahar, brauzer, qurilma, til va birinchi ochilgan sahifa: ${ENTRY_DAYS} kun, ko‘pi bilan oxirgi ${MAX_VISITS} ta.`],
+            ["Tashriflar", `Vaqt, IP manzil, taxminiy mamlakat va shahar, brauzer, tizim, qurilma, til va birinchi ochilgan sahifa: ${ENTRY_DAYS} kun, ko‘pi bilan oxirgi ${MAX_VISITS} ta.`],
             ["Amallar", `Kirish, chiqish, tekshiruv, chat, fayl yuklash, tarif olish, tarixni yoqish va o‘chirish, shuningdek botdagi tekshiruv va chat vaqti: ${ENTRY_DAYS} kun, ko‘pi bilan oxirgi ${MAX_ACTIONS} ta.`],
             ["Brauzerlar", `Hisobingizga kirilgan oxirgi ${MAX_SIGN_INS} tagacha brauzer: oxirgi tashrifdan keyin ${ACCOUNT_DAYS} kun.`],
           ],
           after: [
-            `Yozuvlarni siz hisob sahifasida, sayt egasi (${operator.name}) esa boshqaruv panelida ko‘radi. Ular saytdan qanday foydalanilayotganini bilish va muammo chiqqanda yordam berish uchun kerak. Matnlar, suhbatlar va cookie qiymatlari hech kimga ko‘rsatilmaydi.`,
-            `Sayt egasi yozuvlaringizni ochsa, bu ham qayd etiladi va ${LOG} kun saqlanadi. Yozib borishni hisob sahifasida bitta tugma bilan to‘xtatasiz, shunda yozuvlar darhol o‘chiriladi. Shartlar o‘zgarsa, yozib borish to‘xtaydi va sizdan qaytadan so‘raladi.`,
+            `Yozuvlarni siz hisob sahifasida, sayt egasi (${operator.name}) esa boshqaruv panelida ko‘radi. Ular saytdan qanday foydalanilayotganini bilish va muammo chiqqanda yordam berish uchun kerak. Matnlar, suhbatlar va cookie qiymatlari hech kimga ko‘rsatilmaydi. Sayt egasi joriy tarifingizni va tarix yoqilgan-yoqilmaganini ham ko‘radi, lekin tarixning ichini ko‘rmaydi. U sizni istalgan brauzerda hisobdan chiqarishi ham mumkin.`,
+            `Sayt egasi yozuvlaringizni ochsa yoki sizni hisobdan chiqarsa, bu ham qayd etiladi va ${LOG} kun saqlanadi. Yozib borishni hisob sahifasida bitta tugma bilan to‘xtatasiz, shunda yozuvlar darhol o‘chiriladi. Shartlar o‘zgarsa, yozib borish to‘xtaydi va sizdan qaytadan so‘raladi.`,
           ],
         },
         {
@@ -95,7 +95,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           rows: [
             ["Tarif", `${PLAN} kun. Amaldagi tarifning o‘zi tugaganidan keyin yana 1 kun.`],
             ["Ixtiyoriy yordam", `${SUPPORT} kun.`],
-            ["To‘lanmagan hisob", `${UNPAID} kun. Telegram’da tasdiqlangan, lekin to‘lanmay qolgani to‘langani kabi saqlanadi.`],
+            ["To‘lanmagan to‘lov so‘rovi", `${UNPAID} kun. Telegram’da tasdiqlangan, lekin to‘lanmay qolgani to‘langani kabi saqlanadi.`],
           ],
         },
         {
@@ -114,7 +114,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: ["Bu ma’lumotlar qurilmangizda turadi, ularni brauzer sozlamalaridan ham o‘chirishingiz mumkin."],
           rows: rows([
             ["rufact_session", `Hisobga kirganingizni eslab turadigan cookie: ${SIGN_IN} kun yoki chiqquningizcha. Brauzer shu vaqtgacha hisob rasmingiz kodini, kirish paytida esa 10 daqiqa ishlaydigan bir martalik kodni ham saqlaydi.`],
-            operator !== null && ["rufact_visits", `Shu brauzerdagi tashriflarni yozishga rozi bo‘lganingizni bildiradigan cookie: ${ACCOUNT_DAYS} kun yoki to‘xtatguningizcha. Uning yonida oxirgi sahifani qachon ochganingiz turadi.`],
+            operator !== null && ["rufact_visits", `Shu brauzerdagi tashriflarni yozishga rozi bo‘lganingizni bildiradigan cookie: ${ACCOUNT_DAYS} kun yoki hisobdan chiqquningizcha, yoxud yozib borishni to‘xtatguningizcha. Uning yonida oxirgi sahifani qachon ochganingiz turadi.`],
             ["Sozlamalar", "Til, ko‘rinish, matn o‘lchami, panda, bayram bezaklari va savollarga javobingiz: o‘zingiz tozalamaguningizcha."],
             ["Tekshiruvlar tarixi", "Faqat o‘zingiz yoqsangiz: oxirgi 20 ta matn, 30 kun."],
             ["Ochiq suhbat va qoralama", "Shu oynani yopguningizcha."],
@@ -124,7 +124,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           id: "delete", title: "Nimalar qila olasiz",
           text: [
             "Hisob sahifasida o‘zingiz haqingizdagi yozuvlarni ko‘rasiz, tarixni o‘chirasiz, boshqa brauzerlarda hisobdan chiqasiz va butun hisobni o‘chirasiz.",
-            "Hisob o‘chirilgandan keyin quyidagilar o‘z muddati tugaguncha qoladi: to‘lov yozuvlari va amaldagi tarif, limit hisoblari, tugatilgan kirishlarning kodlari va sayt egasining jurnali. Tavily va Google olgan matnlarni hamda Telegram’dagi xabarlarni RuFact o‘chira olmaydi.",
+            "Hisob o‘chirilgandan keyin quyidagilar o‘z muddati tugaguncha qoladi: to‘lov yozuvlari va amaldagi tarif, limit sanoqlari, tugatilgan kirishlarning kodlari va sayt egasining jurnali. Tavily va Google olgan matnlarni hamda Telegram’dagi xabarlarni RuFact o‘chira olmaydi.",
           ],
           links: [{ text: "Hisob sahifasini ochish", href: "/account" }],
         },
@@ -159,14 +159,14 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: [],
           rows: [
             ["Хостинг", "Сайт работает на серверах Vercel (США). Через них проходит каждый запрос вместе с вашим IP-адресом и названием браузера. Журнал, который может открыть владелец сайта, хранится не дольше 1 часа."],
-            ["Лимиты", "Проверки считаются, чтобы бесплатных хватало всем. Счётчик хранится до 2 дней под кодом, который составлен из IP-адреса с помощью секретного ключа: прочитать адрес по коду нельзя. Если у вас есть тариф или вы пишете боту, проверки считаются не по IP-адресу, а по аккаунту Telegram."],
+            ["Лимиты", "Проверки считаются, чтобы бесплатных хватало всем. Счётчик хранится до 2 дней под кодом, который составлен из IP-адреса с помощью секретного ключа: прочитать адрес по коду нельзя. Если у вас есть тариф или вы пишете боту, проверки считаются не по IP-адресу, а по аккаунту Telegram. Под таким же кодом считаются и ваши запросы к страницам аккаунта за день."],
             ["Статистика", "Сколько проверок было за день и сколько они длились: 35 дней. О людях и текстах там ничего нет."],
           ],
           links: [{ text: "Уведомление Vercel о конфиденциальности", href: VERCEL }],
         },
         {
           id: "sign-in", title: "Если вы вошли через Telegram",
-          text: ["Telegram передаёт сайту ваш ID, имя, @username и ссылку на фото. Сайт использует только ID. При возвращении из Telegram эти данные на мгновение оказываются в адресе страницы, поэтому могут остаться в журнале хостинга до 1 часа."],
+          text: ["Telegram передаёт сайту ваш ID, имя, @username и ссылку на фото. Сайт использует только ID, а имя и @username сохраняет, только если вы сами согласитесь. При возвращении из Telegram эти данные на мгновение оказываются в адресе страницы, поэтому могут остаться в журнале хостинга до 1 часа."],
           rows: [
             ["Аватар", "Случайная картинка хранится, пока вы не удалите аккаунт."],
             ["История", `Выключена, пока вы сами её не включите. Тогда последние проверенные тексты (${CHECKS}) и разговоры (${CHATS}) лежат на сервере в зашифрованном виде, каждая запись ${HISTORY} дней.`],
@@ -178,13 +178,13 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: ["Это касается только тех, кто вошёл и нажал «Разрешить запись». Без вашего согласия ничего из этого раздела не хранится, а сайт работает точно так же."],
           rows: [
             ["Кто вы", `Telegram ID, имя, @username, первое и последнее посещение: ${ACCOUNT_DAYS} дней после последнего посещения.`],
-            ["Посещения", `Время, IP-адрес, примерные страна и город, браузер, устройство, язык и первая открытая страница: ${ENTRY_DAYS} дней, не больше ${MAX_VISITS} последних.`],
+            ["Посещения", `Время, IP-адрес, примерные страна и город, браузер, система, устройство, язык и первая открытая страница: ${ENTRY_DAYS} дней, не больше ${MAX_VISITS} последних.`],
             ["Действия", `Время входа, выхода, проверки, чата, загрузки файла, покупки тарифа, включения и выключения истории, а также проверок и чата в боте: ${ENTRY_DAYS} дней, не больше ${MAX_ACTIONS} последних.`],
             ["Браузеры", `До ${MAX_SIGN_INS} последних браузеров, в которых открыт ваш аккаунт: ${ACCOUNT_DAYS} дней после последнего посещения.`],
           ],
           after: [
-            `Записи видите вы на странице аккаунта и владелец сайта (${operator.name}) в панели управления. Они нужны, чтобы понимать, как пользуются сайтом, и помогать при неполадках. Тексты, разговоры и значения cookie не показываются никому.`,
-            `Если владелец сайта открывает ваши записи, это тоже отмечается и хранится ${LOG} дней. Остановить запись можно одной кнопкой на странице аккаунта, тогда всё записанное сразу удаляется. Если условия изменятся, запись остановится и мы спросим вас заново.`,
+            `Записи видите вы на странице аккаунта и владелец сайта (${operator.name}) в панели управления. Они нужны, чтобы понимать, как пользуются сайтом, и помогать при неполадках. Тексты, разговоры и значения cookie не показываются никому. Владелец видит также ваш текущий тариф и включена ли история, но не то, что в ней лежит. Он может завершить ваш сеанс в любом браузере.`,
+            `Если владелец сайта открывает ваши записи или завершает ваш сеанс, это тоже отмечается и хранится ${LOG} дней. Остановить запись можно одной кнопкой на странице аккаунта, тогда всё записанное сразу удаляется. Если условия изменятся, запись остановится и мы спросим вас заново.`,
           ],
         },
         {
@@ -212,7 +212,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: ["Эти данные лежат на вашем устройстве, их можно удалить и в настройках браузера."],
           rows: rows([
             ["rufact_session", `Cookie, по которому сайт помнит, что вы вошли: ${SIGN_IN} дней или до выхода. До тех пор браузер хранит и код вашего аватара, а во время входа — одноразовый код, который действует 10 минут.`],
-            operator !== null && ["rufact_visits", `Cookie с отметкой, что вы разрешили записывать посещения в этом браузере: ${ACCOUNT_DAYS} дней или пока вы не остановите запись. Рядом с ней браузер помнит, когда вы последний раз открывали страницу.`],
+            operator !== null && ["rufact_visits", `Cookie с отметкой, что вы разрешили записывать посещения в этом браузере: ${ACCOUNT_DAYS} дней или пока вы не выйдете либо не остановите запись. Рядом с ней браузер помнит, когда вы последний раз открывали страницу.`],
             ["Настройки", "Язык, оформление, размер текста, панда, праздничные украшения и ваши ответы на вопросы сайта: пока вы их не очистите."],
             ["История проверок", "Только если вы её включили: последние 20 текстов, 30 дней."],
             ["Открытый разговор и черновик", "Пока вы не закроете вкладку."],
@@ -222,7 +222,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           id: "delete", title: "Что вы можете сделать",
           text: [
             "На странице аккаунта можно посмотреть записи о себе, удалить историю, выйти в других браузерах и удалить весь аккаунт.",
-            "После удаления аккаунта до конца своего срока остаются записи об оплате и действующий тариф, счётчики лимитов, коды завершённых входов и журнал владельца сайта. Тексты, которые уже получили Tavily и Google, и сообщения в Telegram RuFact удалить не может.",
+            "После удаления аккаунта до конца своего срока остаются записи об оплате и действующий тариф, счётчики лимитов, коды завершённых сеансов и журнал владельца сайта. Тексты, которые уже получили Tavily и Google, и сообщения в Telegram RuFact удалить не может.",
           ],
           links: [{ text: "Открыть страницу аккаунта", href: "/account" }],
         },
@@ -257,14 +257,14 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: [],
           rows: [
             ["Hosting", "The site runs on servers of Vercel (USA). Every request passes through them with your IP address and the name of your browser. The log that the site’s owner can open is kept for 1 hour at most."],
-            ["Limits", "Checks are counted, so that the free ones are enough for everybody. The count is kept for up to 2 days under a code made from your IP address with a secret key; the address can’t be read from the code. If you have a plan or write to the bot, checks are counted by your Telegram account instead of your IP address."],
+            ["Limits", "Checks are counted, so that the free ones are enough for everybody. The count is kept for up to 2 days under a code made from your IP address with a secret key; the address can’t be read from the code. If you have a plan or write to the bot, checks are counted by your Telegram account instead of your IP address. Your requests to the account pages in a day are counted under such a code too."],
             ["Statistics", "How many checks there were in a day and how long they took: 35 days. Nothing in them is about people or texts."],
           ],
           links: [{ text: "Vercel’s privacy notice", href: VERCEL }],
         },
         {
           id: "sign-in", title: "If you sign in with Telegram",
-          text: ["Telegram gives the site your ID, name, @username and a link to your photo. The site uses only the ID. When you come back from Telegram, this data is in the page’s address for a moment, so it can stay in the hosting log for up to 1 hour."],
+          text: ["Telegram gives the site your ID, name, @username and a link to your photo. The site uses only the ID and stores your name and @username only if you agree to it. When you come back from Telegram, this data is in the page’s address for a moment, so it can stay in the hosting log for up to 1 hour."],
           rows: [
             ["Account picture", "A random picture is kept until you delete the account."],
             ["History", `Off until you switch it on yourself. Then your last ${CHECKS} checked texts and ${CHATS} conversations are kept encrypted on the server, each for ${HISTORY} days.`],
@@ -276,13 +276,13 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: ["This is only about people who signed in and pressed “Allow recording”. Without your agreement nothing in this section is stored, and the site works the same."],
           rows: [
             ["Who you are", `Telegram ID, first name, @username, first and last visit: ${ACCOUNT_DAYS} days after your last visit.`],
-            ["Visits", `Time, IP address, approximate country and city, browser, device, language and the first page you opened: ${ENTRY_DAYS} days, the last ${MAX_VISITS} at most.`],
+            ["Visits", `Time, IP address, approximate country and city, browser, system, device, language and the first page you opened: ${ENTRY_DAYS} days, the last ${MAX_VISITS} at most.`],
             ["Actions", `The time you signed in or out, checked a text, chatted, uploaded a file, bought a plan, switched history on or off, or checked or chatted in the bot: ${ENTRY_DAYS} days, the last ${MAX_ACTIONS} at most.`],
             ["Browsers", `Up to ${MAX_SIGN_INS} browsers in which your account was opened last: ${ACCOUNT_DAYS} days after your last visit.`],
           ],
           after: [
-            `You see the records on your account page, and the site’s owner (${operator.name}) sees them in the admin panel. They show how the site is used and help when something goes wrong. Texts, conversations and the values of cookies are shown to nobody.`,
-            `If the owner opens your records, that is written down too and kept for ${LOG} days. One button on the account page stops the recording and deletes everything recorded at once. If the terms change, recording stops and you are asked again.`,
+            `You see the records on your account page, and the site’s owner (${operator.name}) sees them in the admin panel. They show how the site is used and help when something goes wrong. Texts, conversations and the values of cookies are shown to nobody. The owner also sees your current plan and whether your history is on, but not what is in it, and can sign you out of any browser.`,
+            `If the owner opens your records or signs you out, that is written down too and kept for ${LOG} days. One button on the account page stops the recording and deletes everything recorded at once. If the terms change, recording stops and you are asked again.`,
           ],
         },
         {
@@ -310,7 +310,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: ["This is on your own device, and you can also delete it in the browser’s settings."],
           rows: rows([
             ["rufact_session", `The cookie that remembers you are signed in: ${SIGN_IN} days, or until you sign out. Until then the browser also keeps the code of your account picture and, while you sign in, a one-time code that works for 10 minutes.`],
-            operator !== null && ["rufact_visits", `The cookie that says you allowed a record of visits in this browser: ${ACCOUNT_DAYS} days, or until you stop it. Next to it the browser remembers when you last opened a page.`],
+            operator !== null && ["rufact_visits", `The cookie that says you allowed a record of visits in this browser: ${ACCOUNT_DAYS} days, or until you sign out or stop the recording. Next to it the browser remembers when you last opened a page.`],
             ["Settings", "Language, look, text size, the panda, holiday decorations and your answers to the site’s questions: until you clear them."],
             ["Check history", "Only if you switched it on: the last 20 texts, 30 days."],
             ["Open conversation and draft", "Until you close the tab."],

@@ -111,6 +111,27 @@ test("lists stay bounded, the least used browsers go first, and actions never pu
   assert.ok(visits.length <= MAX_VISITS);
 });
 
+test("a browser that has just signed in is not taken for the least used one", async () => {
+  const { clock, service } = serviceAt();
+  await service.agree(person);
+  const visited = [];
+  for (let count = 0; count < MAX_SIGN_INS; count += 1) {
+    clock.now += VISIT_GAP_MS;
+    visited.push(newSession(person.id, clock.now));
+    await service.visit(visited.at(-1), visit(computer));
+  }
+  // Nobody has allowed visits to be recorded in these two, so they never have a last visit.
+  const fresh = [];
+  for (let count = 0; count < 2; count += 1) {
+    clock.now += VISIT_GAP_MS;
+    fresh.push(newSession(person.id, clock.now));
+    await service.signIn(fresh.at(-1), person, phone);
+  }
+  const listed = (await service.records(person.id)).signIns.map(({ session }) => session);
+  assert.equal(listed.length, MAX_SIGN_INS);
+  for (const ticket of [...fresh, ...visited.slice(2)]) assert.ok(listed.includes(sessionKey(ticket.number)));
+});
+
 test("when all places are taken a new person is refused, and nobody who agreed is removed", async () => {
   const { clock, service } = serviceAt();
   for (let id = 1; id <= MAX_ACCOUNTS; id += 1) assert.equal(await service.agree({ id }), true);

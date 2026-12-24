@@ -43,6 +43,18 @@ test("records of visits are described only when they can be switched on, togethe
   }
 });
 
+test("the question names everything that is recorded, and so does the page", () => {
+  const recorded = { uz: ["mamlakat", "shahar", "brauzer", "tizim", "qurilma"], ru: ["стран", "город", "браузер", "систем", "устройство"], en: ["country", "city", "browser", "system", "device"] };
+  for (const locale of LOCALES) {
+    const page = full[locale].sections.find(({ id }) => id === "records").rows.map(([, detail]) => detail).join(" ");
+    for (const part of ["Telegram ID", "@username", "IP", ...recorded[locale]]) {
+      assert.ok(activityCopy[locale].what.includes(part), `question, ${locale}: ${part}`);
+      assert.ok(page.includes(part), `page, ${locale}: ${part}`);
+    }
+    assert.ok(activityCopy[locale].wholeAccount.includes(activityCopy[locale].stop), "the button is named as it is written");
+  }
+});
+
 test("every period in the texts is the one in the code", () => {
   const [plan, support] = [days(PLAN_RECEIPT_RETENTION_SECONDS), days(SUPPORT_RECEIPT_RETENTION_SECONDS)];
   for (const locale of LOCALES) {
@@ -66,7 +78,9 @@ test("every period in the texts is the one in the code", () => {
 
 test("no text still says that only the Telegram ID is known", () => {
   for (const locale of LOCALES) {
-    for (const text of [accountCopy[locale].signInText, plansCopy[locale].signInText]) {
+    const [page] = full[locale].sections.find(({ id }) => id === "sign-in").text;
+    assert.equal(page.split("@username").length, 3, "the page also says when the name is stored");
+    for (const text of [accountCopy[locale].signInText, plansCopy[locale].signInText, page]) {
       assert.doesNotMatch(text, /only your (?:numeric )?Telegram id|только (?:числовой|ваш идентификатор)|Faqat Telegram identifikatori|faqat raqamli/iu);
     }
     assert.match(accountCopy[locale].signInText, /@username/u);

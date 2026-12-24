@@ -5,7 +5,7 @@ import { localeTags } from "@/lib/i18n";
 import { TelegramLogin, type TelegramReturn } from "#src/modules/account/ui/TelegramLogin.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { accountRequest, type AccountRequest } from "../client/account-api.ts";
-import { forgetVisits, refusedHere, setRefusedHere, visitDetails } from "../client/visits.ts";
+import { forgetLastPage, forgetVisits, refusedHere, setRefusedHere, visitDetails } from "../client/visits.ts";
 import { activityCopy, type Keeper } from "../copy/activity-copy.ts";
 import type { AccountView } from "../domain/account-view.ts";
 import { NOTICE_VERSION } from "../domain/activity.ts";
@@ -68,16 +68,22 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
       setView(answer.view);
       say({ text: done });
     } else if (answer.error === "confirm") {
+      // The ten minutes ran out on the open page. Loaded again, it also shows shortened addresses.
       say(null);
-      setAsking(true);
       setDeleting(false);
-      safety.current?.focus();
+      setConfirmations(count => count + 1);
+      askToConfirm();
       return;
     } else {
       const texts: Partial<Record<string, string>> = copy.errors;
       say({ text: texts[answer.error] ?? copy.errors.other, failed: true });
     }
     (where === "records" ? title : safety).current?.focus();
+  }
+
+  function askToConfirm() {
+    setAsking(true);
+    safety.current?.focus();
   }
 
   async function agree() {
@@ -94,8 +100,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
     title.current?.focus();
   }
 
-  if (failed) return <p role="alert" className="account-error">{copy.errors.other}</p>;
-  if (!view) return null;
+  if (!view) return failed ? <p role="alert" className="account-error">{copy.errors.other}</p> : null;
 
   const { account, offered, here, confirmed } = view;
   const canAsk = offered && keeper !== null;
@@ -113,9 +118,9 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
         <section className="account-panel" aria-labelledby="account-records">
           <h2 id="account-records" ref={title} tabIndex={-1}>{canAsk && !account && !refused ? copy.question : copy.title}</h2>
           {note(message)}
-          {/* Three states ask: never agreed, agreed to an older notice, agreed only in another browser. */}
+          {/* Three states ask: never agreed, agreed to an older notice, agreed, but this browser has no mark (another one, or signed out since). */}
           {canAsk && !here && !refused ? account?.current ? (
-            <><p>{copy.otherBrowser}</p>{answers}</>
+            <><p>{copy.otherBrowser}</p><p>{copy.wholeAccount}</p>{answers}</>
           ) : (
             <>
               {account ? <p>{copy.newNotice}</p> : null}
@@ -127,10 +132,13 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
             </>
           ) : null}
           {canAsk && !here && refused ? (
-            <div className="record-line">
-              <p>{account ? copy.notHere : copy.refused}</p>
-              <button type="button" className="account-action focus-ring" onClick={() => refuse(false)}>{copy.askAgain}</button>
-            </div>
+            <>
+              <div className="record-line">
+                <p>{copy.refused}</p>
+                <button type="button" className="account-action focus-ring" onClick={() => refuse(false)}>{copy.askAgain}</button>
+              </div>
+              {account?.current ? <p>{copy.wholeAccount}</p> : null}
+            </>
           ) : null}
           {here && account ? <p>{copy.on(day.format(account.agreed))}</p> : null}
           {account && !offered ? <p>{copy.stopped}</p> : null}
@@ -144,7 +152,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
                   <li key={signIn.session}>
                     <div>
                       <p className="record-main">{deviceName(signIn.device, locale)}{signIn.own ? <span className="record-own">{copy.thisBrowser}</span> : null}</p>
-                      <p>{copy.signedIn} {moment.format(signIn.started)}. {signIn.lastVisit ? `${copy.lastVisit} ${moment.format(signIn.lastVisit)}` : copy.noVisitYet}</p>
+                      <p>{copy.signedIn} {moment.format(signIn.started)}. {signIn.lastVisit ? `${copy.lastVisit} ${moment.format(signIn.lastVisit)}` : signIn.own ? null : copy.noVisitYet}</p>
                     </div>
                     {signIn.own ? null : (
                       <button type="button" className="account-action focus-ring" disabled={busy} aria-label={copy.endFor(deviceName(signIn.device, locale))}
@@ -155,7 +163,12 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
               ) : <p>{copy.none}</p>}
               <details className="record-details">
                 <summary className="focus-ring">{copy.visits} <span>{view.visits.length}</span></summary>
-                {!confirmed && view.visits.some(({ place }) => place.ip) ? <p>{copy.shortened}</p> : null}
+                {!confirmed && botUsername && view.visits.some(({ place }) => place.ip) ? (
+                  <div className="record-line">
+                    <p>{copy.shortened}</p>
+                    <button type="button" className="account-action focus-ring" onClick={askToConfirm}>{copy.showFull}</button>
+                  </div>
+                ) : null}
                 {view.visits.length ? <VisitList visits={view.visits} locale={locale} format={at => moment.format(at)} /> : <p>{copy.none}</p>}
               </details>
               <details className="record-details">
@@ -178,7 +191,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
             <h3>{copy.confirmTitle}</h3>
             <p>{copy.confirmText}</p>
             <TelegramLogin botUsername={botUsername} purpose="confirm" returned={returned} onUsed={onReturnUsed}
-              onSignedIn={() => { setAsking(false); setSafetyMessage({ text: copy.confirmed }); setConfirmations(count => count + 1); safety.current?.focus(); }}
+              onSignedIn={() => { forgetLastPage(); setAsking(false); setSafetyMessage({ text: copy.confirmed }); setConfirmations(count => count + 1); safety.current?.focus(); }}
               onError={() => setSafetyMessage({ text: copy.errors.other, failed: true })} />
           </div>
         ) : null}
@@ -192,7 +205,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
             <button type="button" className="account-action record-danger focus-ring" disabled={busy} onClick={() => void change({ action: "delete" }, "", "safety")}>{copy.deleteYes}</button>
             <button type="button" ref={focusOnArrival} className="account-action focus-ring" onClick={() => { setDeleting(false); safety.current?.focus(); }}>{copy.cancel}</button>
           </div>
-        ) : <button type="button" className="account-action record-danger focus-ring" onClick={() => confirmed ? setDeleting(true) : (setAsking(true), safety.current?.focus())}>{copy.deleteButton}</button>}
+        ) : <button type="button" className="account-action record-danger focus-ring" onClick={() => confirmed ? setDeleting(true) : askToConfirm()}>{copy.deleteButton}</button>}
       </section>
     </>
   );

@@ -85,6 +85,9 @@ test("a request can go on without its sign-in, even after its body was read", as
   assert.equal(visitor.headers.get("cookie"), "a=1; rufact_sessions=2");
   assert.equal(visitor.headers.get("x-forwarded-for"), "203.0.113.7");
   assert.equal(withoutSession(new Request("https://rufact.example/", { headers: { cookie: "rufact_session=tok" } })).headers.get("cookie"), null);
+
+  const unread = withoutSession(new Request("https://rufact.example/api/v2/check", { method: "POST", body: "words", headers: { cookie: "rufact_session=tok" } }));
+  assert.deepEqual([unread.method, unread.headers.get("cookie"), await unread.text()], ["POST", null, "words"], "a body that nobody has read stays");
 });
 
 test("cookie parsing and flags", () => {

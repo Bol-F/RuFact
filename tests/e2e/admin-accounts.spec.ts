@@ -135,7 +135,7 @@ test("the admin’s own account has no buttons, and an account that is gone says
   await expect(page.getByRole("heading", { level: 1, name: copy.missing })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(person.name);
   await page.goto("/admin/accounts");
-  await expect(page.locator(".admin-log li").first(), "the line stays, without a name").toContainText(copy.deleted);
+  await expect(page.locator(".admin-log li").first(), "the line stays, without a name").toContainText(copy.notListed);
   await person.context.close();
 });
 

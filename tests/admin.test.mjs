@@ -129,12 +129,16 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
 
   await store.writeLog({ at: clock.now, admin: ADMIN, action: "sign-in" });
   await store.writeLog({ at: clock.now + 1, admin: ADMIN, action: "holiday-add", names });
-  assert.deepEqual((await store.latestLog(20)).map(entry => entry.action), ["holiday-add", "sign-in"]);
-  assert.deepEqual((await store.latestLog(1))[0], { at: clock.now + 1, admin: ADMIN, action: "holiday-add", names });
+  assert.deepEqual((await store.latestLog(20, clock.now)).map(entry => entry.action), ["holiday-add", "sign-in"]);
+  assert.deepEqual((await store.latestLog(1, clock.now))[0], { at: clock.now + 1, admin: ADMIN, action: "holiday-add", names });
   const old = clock.now;
-  clock.now += ADMIN_LOG_SECONDS * 1000 + 500;
-  await store.writeLog({ at: clock.now, admin: ADMIN, action: "sign-in" });
-  assert.ok((await store.latestLog(20)).every(entry => entry.at > old), "a year later the old entries are gone");
+  clock.now += ADMIN_LOG_SECONDS * 1000 - 500;
+  await store.writeLog({ at: clock.now, admin: ADMIN, action: "holiday-on", names });
+  assert.equal((await store.latestLog(20, clock.now)).length, 3);
+  // The new entry gives the whole list another year. The old ones must go all the same, although nobody writes any more.
+  clock.now += 1_000;
+  assert.deepEqual((await store.latestLog(20, clock.now)).map(entry => entry.action), ["holiday-on"], "a year later the old entries are gone");
+  assert.equal(database.data.get("site:admin:log").value[JSON.stringify({ at: old, admin: ADMIN, action: "sign-in" })], undefined, "from the database too");
   assert.ok(database.commands.some(([command, , , last]) => command === "ZREMRANGEBYRANK" && Number(last) === -ADMIN_LOG_MAX - 1));
 
   for (let count = 0; count < 120; count += 1) assert.equal(await store.allow(ADMIN), true);
@@ -144,7 +148,7 @@ test("the database never holds the cookie, forgets sessions by itself and keeps 
 
   // Written out on purpose: under other names, open sessions and the log would no longer be found.
   assert.deepEqual([...new Set(database.commands.map(([, key]) => key.replace(/[0-9a-f]{64}/u, "<hash>")))],
-    ["site:admin:login:<hash>", "site:admin:session:777", "site:admin:log", "site:admin:rate:777"]);
+    ["site:admin:login:<hash>", "site:admin:session:777", "site:admin:log", "site:admin:openings", "site:admin:rate:777"]);
 
   clock.now = START;
   await sessions.close(token);

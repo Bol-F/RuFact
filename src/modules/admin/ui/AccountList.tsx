@@ -65,7 +65,7 @@ export function AccountList({ accounts, openings, offered }: { accounts: ListedA
                 <li key={`${opened}-${account}`}>
                   {/* Midday, so that the day stays the same in Tashkent. */}
                   <time dateTime={opened}>{day(Date.parse(`${opened}T12:00:00+05:00`))}</time>
-                  <span>{known ? personName(known.person, copy) : copy.deleted}</span>
+                  <span>{known ? personName(known.person, copy) : copy.notListed}</span>
                 </li>
               );
             })}</ol>

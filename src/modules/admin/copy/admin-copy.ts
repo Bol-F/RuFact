@@ -48,7 +48,7 @@ export const adminCopy: Record<AppLocale, AdminCopy> = {
       confirm: "Панель закрылась: прошло 12 часов или её открыли в другом браузере. Обновите страницу и снова подтвердите вход через Telegram.", signedOut: "Вы вышли из аккаунта. Войдите снова на странице аккаунта.", unavailable: "База данных не отвечает. Попробуйте ещё раз чуть позже.", limited: "Слишком много действий. Попробуйте через минуту.", full: "Уже 40 праздников. Удалите старый, чтобы добавить новый.",
       missing: "Этот праздник уже удалён. Обновите страницу.", other: "Не сохранено. Проверьте интернет и попробуйте снова.",
     },
-    log: "Последние действия", actions: { "sign-in": "Вход в панель", "holiday-add": "Добавлен", "holiday-change": "Изменён", "holiday-on": "Включён", "holiday-off": "Выключен", "holiday-remove": "Удалён", "session-end": "Завершён вход в одном браузере", "sessions-end": "Завершён вход везде" }, account: "аккаунт",
+    log: "Последние действия", actions: { "sign-in": "Вход в панель", "holiday-add": "Добавлен", "holiday-change": "Изменён", "holiday-on": "Включён", "holiday-off": "Выключен", "holiday-remove": "Удалён", "session-end": "Завершён сеанс в одном браузере", "sessions-end": "Завершены все сеансы" }, account: "аккаунт",
   },
   en: {
     title: "Admin panel", intro: "Add a holiday: choose its decoration and its days. The site puts it up and takes it down by itself, on Tashkent time.", back: "Back to account",

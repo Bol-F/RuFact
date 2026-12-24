@@ -11,6 +11,11 @@ const recordsHere = () => document.cookie.split(";").some(part => part.trim() ==
 /** Stops at once, even when the server cannot be reached. */
 export function forgetVisits() {
   document.cookie = `${VISITS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  forgetLastPage();
+}
+
+/** The next page counts as a visit again, for example because a new sign-in has none yet. */
+export function forgetLastPage() {
   try { localStorage.removeItem(LAST_PAGE); } catch { /* Nothing was stored. */ }
 }
 
@@ -39,7 +44,7 @@ async function sendVisit(page: string) {
     if (response.ok) return;
     if (response.status === 401 || response.status === 409) { forgetVisits(); return; }
   } catch { /* Offline: the next page tries again. */ }
-  try { localStorage.removeItem(LAST_PAGE); } catch { /* Nothing was stored. */ }
+  forgetLastPage();
 }
 
 /** Called for every opened page. Only the first one after half an hour without any is a visit. */

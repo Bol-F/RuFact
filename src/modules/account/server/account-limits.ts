@@ -10,7 +10,8 @@ import { sessionSecret, type SessionTicket } from "./session.ts";
  * also loads the list 25 times; a visit begins at most twice an hour.
  *
  * Each kind is counted apart. The site saves and records by itself, and that must never keep a person from deleting. The
- * second number is there because of stolen cookies: one of them cannot use up what the owner needs to throw it out.
+ * second number is there because of stolen cookies: one of them cannot use up what the owner needs to throw it out. For
+ * "sign-in" it says how often the same data from Telegram may be sent again.
  */
 export const REQUESTS_PER_DAY = {
   "plan": [100, 80],
@@ -21,7 +22,7 @@ export const REQUESTS_PER_DAY = {
   "account-agree": [20, 15],
   "account-protect": [40, 25],
   "visit": [50, 50],
-  "sign-in": [30, 30],
+  "sign-in": [50, 5],
 } as const satisfies Record<string, readonly [account: number, signIn: number]>;
 export type AccountRequestKind = keyof typeof REQUESTS_PER_DAY;
 

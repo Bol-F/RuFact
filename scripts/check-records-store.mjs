@@ -61,14 +61,18 @@ async function tryEverything(redis, namespace, check) {
   check("browsers have their own end", await endsWithin(log, browsers, ACCOUNT_MS));
   check("nothing is stored about a person who did not agree", await records.action(stranger, "check") === "unknown" && await redis.exists(`${namespace}:people:log:${records.keyOf(stranger)}`) === 0);
 
-  // The same script with small limits: at most two actions and one browser, and an end after a second.
+  // The same script with small limits: at most two actions and two browsers, and an end after a second.
   const small = (field, browser) => redis.eval(ACTIVITY_RECORD_SCRIPT, [accounts, log],
-    [account, String(NOTICE_VERSION), now(), field, "synthetic", browser, browser && "synthetic", "", 1_000, ACCOUNT_MS, 0, 2, 2, 1]);
+    [account, String(NOTICE_VERSION), now(), field, "synthetic", browser, browser && "synthetic", "", 1_000, ACCOUNT_MS, 0, 2, 2, 2]);
   for (const field of ["azz1", "azz2", "azz3"]) check("a short record is stored", await small(field, "") === 1);
-  check("a second browser is stored", await small("vzz1", "ssecond") === 1);
+  // The second browser only signs in. That is a use too, although it has no visit.
+  await pause(50);
+  check("a second browser is stored", await small("azz3", "ssecond") === 1);
+  await pause(50);
+  check("a third browser is stored", await small("vzz1", "sthird") === 1);
   const left = await redis.hkeys(log);
   check("a full list drops the oldest", ["azz2", "azz3"].every(field => left.includes(field)) && left.filter(field => field.startsWith("a")).length === 2);
-  check("a full list of browsers drops the one unused longest", left.filter(field => field.startsWith("s")).join() === "ssecond");
+  check("a full list of browsers drops the one unused longest", left.filter(field => field.startsWith("s")).sort().join() === "ssecond,sthird");
   await pause(1_600);
   check("a record is gone when its time is up", !(await redis.hkeys(log)).some(field => field.includes("zz")));
   check("the list of accounts reads back", (await records.accounts()).length === 1);

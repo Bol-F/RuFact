@@ -89,7 +89,7 @@ test("without a fresh confirmation, from another site or above the limit, nobody
 });
 
 test("the admin signs somebody out in one browser, and only in one that is on the list", async () => {
-  const { call, key, sessions, records, store, phone, computer, before } = await site();
+  const { call, key, clock, sessions, records, store, phone, computer, before } = await site();
   const answer = await call({ action: "end-session", account: key, session: sessionKey(phone.number) });
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.body.signIns.map(({ session }) => session), [sessionKey(computer.number)]);
@@ -101,7 +101,7 @@ test("the admin signs somebody out in one browser, and only in one that is on th
     assert.deepEqual(await call({ action: "end-session", account: key, session }), { status: 410, body: { error: "missing" } });
   }
   assert.equal(await sessions.isEnded(before), false);
-  const log = await store.latestLog(10);
+  const log = await store.latestLog(10, clock.now);
   assert.deepEqual(log, [{ at: START + 2_000, admin: ADMIN, action: "session-end", account: key }]);
   assert.doesNotMatch(JSON.stringify(log), /Dilnoza|dilnoza_k|1001/u, "the log names nobody");
 });
@@ -112,17 +112,17 @@ test("signing somebody out everywhere also ends sign-ins that are in no list, an
   for (const ticket of [phone, computer, before]) assert.equal(await sessions.isEnded(ticket), true);
   assert.equal(await sessions.isEnded(own), false);
   assert.equal(await sessions.isEnded(newSession(DILNOZA, clock.now + 1)), false, "a new sign-in works");
-  assert.deepEqual((await store.latestLog(10)).map(({ action }) => action), ["sessions-end"]);
+  assert.deepEqual((await store.latestLog(10, clock.now)).map(({ action }) => action), ["sessions-end"]);
 });
 
 test("wrong requests change nothing: unknown accounts, unknown actions, the admin's own account", async () => {
-  const { call, key, records, sessions, store, own } = await site();
+  const { call, key, clock, records, sessions, store, own } = await site();
   assert.equal((await call({ action: "delete", account: key })).status, 400);
   for (const account of [undefined, "", "x", `${key}x`, String(DILNOZA), { $ne: null }]) assert.equal((await call({ action: "end-all", account })).status, 400);
   assert.equal((await call({ action: "end-all", account: "A".repeat(43) })).status, 410);
   assert.deepEqual(await call({ action: "end-all", account: records.keyOf(ADMIN) }), { status: 409, body: { error: "own" } });
   assert.equal(await sessions.isEnded(own), false);
-  assert.deepEqual(await store.latestLog(10), []);
+  assert.deepEqual(await store.latestLog(10, clock.now), []);
 });
 
 test("somebody who was signed out is not reported as a failure when only the log is down", async t => {
@@ -155,7 +155,7 @@ test("opening somebody's records is written down first, once a day, and nothing 
   await panel().open(ADMIN, key);
   clock.now += DAY;
   await panel().open(ADMIN, key);
-  assert.deepEqual(await store.latestOpenings(10), [
+  assert.deepEqual(await store.latestOpenings(10, clock.now), [
     { day: "2027-01-16", admin: ADMIN, account: key }, { day: "2027-01-15", admin: ADMIN, account: key },
   ]);
 
@@ -166,7 +166,7 @@ test("opening somebody's records is written down first, once a day, and nothing 
 
   assert.equal(await panel().open(ADMIN, "A".repeat(43)), null);
   assert.equal((await panel().open(ADMIN, records.keyOf(ADMIN))).own, true);
-  assert.equal((await store.latestOpenings(10)).length, 2, "one's own records and unknown accounts are not openings");
+  assert.equal((await store.latestOpenings(10, clock.now)).length, 2, "one's own records and unknown accounts are not openings");
 });
 
 test("no cookie value, sign-in number or text is among what the panel gets", async () => {
@@ -195,12 +195,12 @@ test("openings have their own list in the database, one line a day, for a year",
   await store.writeOpening(opening, clock.now);
   await store.writeOpening(opening, clock.now + 5);
   await store.writeOpening({ ...opening, account: "B".repeat(43) }, clock.now + 9);
-  assert.deepEqual((await store.latestOpenings(20)).map(({ account }) => account[0]), ["B", "A"]);
+  assert.deepEqual((await store.latestOpenings(20, clock.now)).map(({ account }) => account[0]), ["B", "A"]);
   assert.deepEqual([...database.data.keys()], ["site:admin:openings"]);
   assert.ok(database.data.get("site:admin:openings").until <= START + (ADMIN_LOG_SECONDS + 1) * 1000);
   assert.ok(database.commands.some(([command, , , last]) => command === "ZREMRANGEBYRANK" && Number(last) === -OPENINGS_MAX - 1));
   await database.fetch("https://redis.example.invalid/", { body: JSON.stringify(["ZADD", "site:admin:openings", START + 99, "broken|line"]) });
-  assert.equal((await store.latestOpenings(20)).length, 2, "a broken line is left out");
+  assert.equal((await store.latestOpenings(20, clock.now)).length, 2, "a broken line is left out");
 
   const ended = { at: START, admin: ADMIN, action: "session-end", account: opening.account };
   assert.deepEqual(parseAdminLogEntry(ended), ended);

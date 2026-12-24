@@ -52,8 +52,9 @@ end
 newest(lists.v, visits)
 newest(lists.a, actions)
 if own ~= '' and #lists.s >= tonumber(browsers) then
-  local values, seen = redis.call('HMGET', KEYS[2], unpack(lists.s)), {}
-  for i, name in ipairs(lists.s) do seen[name] = tonumber(string.match(values[i] or '0', '^%d+')) end
+  -- Each use writes a browser anew with a full year, so the one with the least time left was used least recently.
+  local left, seen = redis.call('HPTTL', KEYS[2], 'FIELDS', #lists.s, unpack(lists.s)), {}
+  for i, name in ipairs(lists.s) do seen[name] = tonumber(left[i]) end
   table.sort(lists.s, function(a, b) if seen[a] ~= seen[b] then return seen[a] > seen[b] end return a > b end)
   for i = tonumber(browsers), #lists.s do table.insert(drop, lists.s[i]) end
 end
@@ -139,7 +140,8 @@ export function createMemoryActivityStore(now: () => number = Date.now): Activit
       if (signIn) {
         log.set(signIn.field, { value: `${visit ? time : 0}|${signIn.value}`, until: time + ACCOUNT_MS });
         accounts.set(account, { ...row, lastVisit: time, person: person ?? row.person, until: time + ACCOUNT_MS });
-        const usedAt = (name: string) => Number(log.get(name)!.value.split("|", 1)[0]);
+        // Each use writes a browser anew with a full year.
+        const usedAt = (name: string) => log.get(name)!.until;
         const others = [...log.keys()].filter(name => name.startsWith("s") && name !== signIn.field);
         for (const old of others.sort((a, b) => usedAt(b) - usedAt(a) || (a < b ? 1 : -1)).slice(MAX_SIGN_INS - 1)) log.delete(old);
       }

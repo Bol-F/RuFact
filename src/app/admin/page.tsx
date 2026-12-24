@@ -23,7 +23,7 @@ const requireAdmin = cache(async () => {
 
 async function panelData() {
   try {
-    const [holidays, log] = await Promise.all([holidayService()?.list(), adminStore()?.latestLog(ADMIN_LOG_SHOWN)]);
+    const [holidays, log] = await Promise.all([holidayService()?.list(), adminStore()?.latestLog(ADMIN_LOG_SHOWN, Date.now())]);
     return holidays && log ? { holidays, log, today: tashkentDay(Date.now()) } : null;
   } catch { return null; }
 }

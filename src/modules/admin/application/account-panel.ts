@@ -7,7 +7,7 @@ import type { AccountOpening, ListedAccount, OpenedAccount } from "../domain/acc
 export interface AccountPanelDependencies {
   records: Pick<ActivityService, "accounts" | "recordsByKey">;
   sessions: Pick<EndedSessions, "stillOpen">;
-  openings: { writeOpening(opening: AccountOpening, now: number): Promise<void>; latestOpenings(count: number): Promise<AccountOpening[]> };
+  openings: { writeOpening(opening: AccountOpening, now: number): Promise<void>; latestOpenings(count: number, now: number): Promise<AccountOpening[]> };
   /** The plans of these people, in their order. */
   plans: (ids: number[]) => Promise<(Entitlement | null)[]>;
   /** Null when the site keeps no history. */
@@ -21,7 +21,7 @@ const OPENINGS_SHOWN = 20;
 export function createAccountPanel({ records, sessions, openings, plans, historyOn, now }: AccountPanelDependencies) {
   return {
     async list(): Promise<{ accounts: ListedAccount[]; openings: AccountOpening[] }> {
-      const [accounts, latest] = await Promise.all([records.accounts(), openings.latestOpenings(OPENINGS_SHOWN)]);
+      const [accounts, latest] = await Promise.all([records.accounts(), openings.latestOpenings(OPENINGS_SHOWN, now())]);
       const bought = await plans(accounts.map(({ person }) => person.id));
       return { accounts: accounts.map((account, index) => ({ ...account, plan: bought[index] })), openings: latest };
     },
