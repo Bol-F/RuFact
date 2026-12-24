@@ -4,6 +4,7 @@ import { parseChannelForward, resolveTelegramOrigin } from "../../../../lib/veri
 import { tashkentDate } from "../../../../lib/verify/temporal.ts";
 import { REGISTRY_ENTRIES } from "../../../../lib/verify/registry/registry.generated.ts";
 import type { RegistryEntry } from "../../../../lib/verify/registry/types.ts";
+import { richMessageText } from "./rich-message.ts";
 
 interface ForwardPolicy {
   referenceDate: string;
@@ -72,7 +73,7 @@ export function parseTelegramUpdate(value: unknown, policy?: ForwardPolicy): Tel
     updateId: update.update_id as number,
     chatId: chat.id as number,
     messageId: message.message_id as number,
-    text: typeof message.text === "string" ? message.text.trim() : typeof message.caption === "string" ? message.caption.trim() : "",
+    text: typeof message.text === "string" ? message.text.trim() : typeof message.caption === "string" ? message.caption.trim() : richMessageText(message.rich_message),
     language: language === "ru" || language === "en" ? language : "uz",
     ...(typeof message.media_group_id === "string" ? { album: message.media_group_id } : {}),
     ...(record(message.forward_origin) ? { forwarded: true as const } : {}),

@@ -5,6 +5,7 @@ import { formatTelegramAssessment, formatTelegramCalculation, formatTelegramChat
 import { conversationKeys } from "#src/modules/telegram/application/conversation-keys.ts";
 import { handleTelegramMessage } from "#src/modules/telegram/application/handle-message.ts";
 import { privateChatName } from "#src/modules/telegram/infrastructure/bot-api.ts";
+import { richMessageText } from "#src/modules/telegram/application/rich-message.ts";
 import { parseTelegramUpdate, verifyTelegramSecret } from "#src/modules/telegram/application/updates.ts";
 import { botCopy } from "#src/modules/telegram/copy/bot-copy.ts";
 import { isTelegramLoginRequest, telegramAgreementCopy, telegramAgreementKeyboard, telegramButtonCommand, telegramKeyboard, telegramLoginCopy, telegramLoginKeyboard, telegramNotice } from "#src/modules/telegram/copy/telegram-ui.ts";
@@ -194,6 +195,104 @@ test("only valid private human messages are accepted; captions and forwarded tex
   assert.equal(parseTelegramUpdate({ ...raw, update_id: "1" }), null);
   assert.equal(parseTelegramUpdate({ ...raw, message: { ...raw.message, from: { id: 123, is_bot: true } } }), null);
   assert.equal(parseTelegramUpdate({ ...raw, message: { ...raw.message, text: undefined, caption: "Photo caption" } }).text, "Photo caption");
+});
+
+const paragraph = text => ({ type: "paragraph", text });
+
+test("a rich message is read as plain text, in the order a person reads it", () => {
+  const photo = caption => ({ type: "photo", photo: [{ file_id: "x", width: 1, height: 1 }], ...(caption ? { caption } : {}) });
+  const cell = text => ({ ...(text === undefined ? {} : { text }), align: "left", valign: "top" });
+  const blocks = [
+    { type: "heading", size: 1, text: "Yangi yo‘l ochildi" },
+    { type: "anchor", name: "top" },
+    paragraph(["Toshkentda ", { type: "bold", text: ["12 ", { type: "italic", text: "kilometr" }] }, " yo‘l ", { type: "url", text: "qurildi", url: "https://example.uz/hidden" }, { type: "anchor", name: "a" }, ".", { type: "custom_emoji", custom_emoji_id: "1", alternative_text: "🚧" }]),
+    { type: "divider" },
+    { type: "list", items: [
+      { label: "•", blocks: [paragraph("birinchi")] },
+      { label: "•", has_checkbox: true, blocks: [paragraph("ikkinchi"), { type: "list", items: [{ label: "1.", type: "1", value: 1, blocks: [paragraph("ichki")] }] }] },
+      { label: "•", blocks: [photo()] },
+    ] },
+    { type: "blockquote", blocks: [paragraph("Ish tugadi.")], credit: "Vazir" },
+    { type: "expandable_blockquote", blocks: [paragraph("Bir marta.")], text: "Bir marta." },
+    { type: "pullquote", text: "Muhim gap", credit: { type: "italic", text: "Muallif" } },
+    { type: "table", caption: "Aholi", cells: [
+      [{ ...cell(), is_header: true }, cell("2023"), cell({ type: "bold", text: "2024" })],
+      [cell("Shahar\nva tuman"), cell(), cell("3 mln")],
+      [cell(), cell(""), cell()],
+    ] },
+    { type: "details", summary: "Batafsil", blocks: [paragraph("Yashirin matn")] },
+    { type: "slideshow", blocks: [photo({ text: "Birinchi surat", credit: "UzA" }), photo()], caption: { text: "Suratlar" } },
+    { type: "map", location: { latitude: 1, longitude: 1 }, zoom: 1, width: 1, height: 1, caption: { text: "Xarita" } },
+    { type: "mathematical_expression", expression: "2+2=4" },
+    { type: "pre", text: "a = 1\nb = 2", language: "python" },
+    paragraph(["Formula ", { type: "mathematical_expression", expression: "x^2" }, ", ", { type: "button", button: { text: "havola", url: "https://example.uz" } }]),
+    { type: "buttons", buttons: [{ text: "Obuna bo‘ling", url: "https://example.uz" }] },
+    { type: "footer", text: "Manba: UzA" },
+  ];
+  assert.equal(richMessageText({ blocks, is_rtl: true }), [
+    "Yangi yo‘l ochildi", "Toshkentda 12 kilometr yo‘l qurildi.🚧",
+    "• birinchi", "• ikkinchi", "1. ichki",
+    "Ish tugadi.", "Vazir", "Bir marta.", "Muhim gap", "Muallif",
+    "Aholi", "| 2023 | 2024", "Shahar va tuman |  | 3 mln",
+    "Batafsil", "Yashirin matn", "Birinchi surat", "UzA", "Suratlar", "Xarita", "2+2=4", "a = 1", "b = 2",
+    "Formula x^2, havola", "Manba: UzA",
+  ].join("\n"));
+  for (const type of ["animation", "audio", "document", "photo", "video", "voice_note"]) {
+    assert.equal(richMessageText({ blocks: [{ type, caption: { text: "Izoh" } }] }), "Izoh", type);
+  }
+});
+
+test("what is unknown or broken in a rich message is left out, and the rest is still read", () => {
+  const known = paragraph("Matn");
+  for (const odd of [
+    null, 7, "text", [], [known], {}, { type: "unsupported" }, { type: "hologram", text: "x", blocks: [known] }, { type: "__proto__", text: "x" }, { type: ["paragraph"], text: "x" },
+    { type: "paragraph" }, { type: "paragraph", text: null }, { type: "paragraph", text: 5 }, { type: "paragraph", text: { type: "bold" } }, { type: "paragraph", text: [null, {}, { type: "button" }, { type: "custom_emoji", alternative_text: {} }] },
+    { type: "list" }, { type: "list", items: "x" }, { type: "list", items: [null, 1, {}, { label: "•" }, { label: {}, blocks: {} }] },
+    { type: "table" }, { type: "table", cells: [null, {}, [null, 1, {}]] }, { type: "photo", caption: "x" }, { type: "details", summary: {}, blocks: 1 }, { type: "blockquote", blocks: { type: "paragraph" } },
+  ]) assert.equal(richMessageText({ blocks: [odd, known, odd] }), "Matn", JSON.stringify(odd));
+  assert.equal(richMessageText({ blocks: [paragraph(["Bu ", { type: "not_known_yet", text: "yolg‘on" }, " emas"])] }), "Bu yolg‘on emas", "no word is lost inside a sentence");
+  for (const message of [undefined, null, "x", 1, [], {}, { blocks: null }, { blocks: "x" }, { blocks: known }, { blocks: [] }]) assert.equal(richMessageText(message), "");
+});
+
+test("the largest rich message that Telegram allows is read whole, and beyond that nothing is read instead of a part", () => {
+  const inside = (levels, wrap, value) => Array.from({ length: levels }).reduce(wrap, value);
+  const formats = (levels, text) => inside(levels, value => ({ type: "bold", text: ["", value] }), text);
+  const lists = (levels, block) => inside(levels, value => ({ type: "list", items: [{ label: "•", blocks: [value] }] }), block);
+  assert.equal(richMessageText({ blocks: [lists(16, paragraph(formats(16, "ich")))] }), `${"• ".repeat(16)}ich`);
+  const emoji = "🙂".repeat(32_768);
+  assert.equal(richMessageText({ blocks: [paragraph(emoji)] }), emoji);
+  const table = Array.from({ length: 499 }, () => Array.from({ length: 20 }, () => ({ text: ["1", { type: "bold", text: "2" }] })));
+  assert.equal(richMessageText({ blocks: [{ type: "table", cells: table }] }), Array(499).fill(Array(20).fill("12").join(" | ")).join("\n"));
+
+  const known = paragraph("Matn");
+  for (const [name, odd] of [
+    ["formats", paragraph(formats(100_000, "x"))], ["lists", lists(100_000, known)], ["bare lists of parts", paragraph(inside(100_000, value => [value], "x"))],
+    ["parts", paragraph(Array(100_001).fill(""))], ["rows", { type: "table", cells: Array(100_001).fill([]) }], ["blocks", { type: "details", blocks: Array(100_001).fill(null) }],
+    ["one long text", paragraph("x".repeat(131_073))], ["many long texts", { type: "list", items: Array(33).fill({ label: "•", blocks: [paragraph("x".repeat(4_096))] }) }],
+  ]) assert.equal(richMessageText({ blocks: [known, odd, known] }), "", name);
+});
+
+test("the text of a rich message is taken only when there is no other, and the rest of the message counts as before", async () => {
+  const at = Date.parse("2026-12-20T09:00:00Z") / 1000;
+  const rich_message = { blocks: [{ type: "heading", size: 2, text: "Yangilik" }, paragraph(message.text)] };
+  const raw = more => ({ update_id: 1, message: { message_id: 42, chat: { id: 123, type: "private" }, from: { id: 123, is_bot: false, language_code: "uz" }, rich_message, ...more } });
+  const text = `Yangilik\n${message.text}`;
+  assert.deepEqual(parseTelegramUpdate(raw()), { ...message, text });
+  const origin = { type: "channel", message_id: 7, date: at, chat: { type: "channel", id: -1001234567890 } };
+  const forwarded = parseTelegramUpdate(raw({ forward_origin: origin, media_group_id: "9" }), { referenceDate: "2026-12-22", entries: [] });
+  assert.deepEqual(forwarded, { ...message, text, album: "9", forwarded: true, forwardedFrom: null, postedOn: "2026-12-20" });
+  assert.equal(parseTelegramUpdate(raw({ text: "Matn" })).text, "Matn");
+  assert.equal(parseTelegramUpdate(raw({ caption: "Izoh" })).text, "Izoh");
+  assert.equal(parseTelegramUpdate(raw({ successful_payment: {} })), null, "a payment never becomes a text");
+  assert.equal(parseTelegramUpdate(raw({ chat: { id: 123, type: "group" } })), null);
+
+  const { deps, assessed, sent } = harness();
+  await handleTelegramMessage({ ...message, text: "/chat" }, deps);
+  await handleTelegramMessage({ ...forwarded, updateId: 2 }, deps);
+  assert.deepEqual(assessed, [{ text, locale: "uz" }], "a forwarded one is checked even while AI chat is on");
+  const command = parseTelegramUpdate(raw({ rich_message: { blocks: [paragraph([{ type: "bot_command", text: "/check", bot_command: "/check" }, " Toshkent poytaxt."])] } }));
+  await handleTelegramMessage({ ...command, updateId: 3 }, deps);
+  assert.deepEqual([assessed[1].text, sent[2].chatMode], ["Toshkent poytaxt.", false]);
 });
 
 test("source checking handles Uzbek Cyrillic and completed deliveries are deduplicated", async () => {
