@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { activityCopy } from "#src/modules/activity/copy/activity-copy.ts";
-import { mockAccount, signedInAs, signedInHere, telegramReturn, untilQuiet } from "./helpers/admin";
+import { comeBack, mockAccount, signedInAs, signedInHere, telegramReturn, untilQuiet } from "./helpers/admin";
 import { changeLanguage } from "./helpers/language";
 
 const copy = activityCopy.uz;
@@ -302,12 +302,17 @@ test("an account that was deleted leaves no older error beside the good news", a
   // The account cannot be read right after the confirmation.
   let silent = false;
   page.on("response", response => { if (response.url().endsWith("/api/auth/telegram") && response.ok()) silent = true; });
-  await page.route("**/api/account", route => silent ? route.fulfill({ status: 503, json: { error: "silent" } }) : route.fallback());
+  let failedReads = 0;
+  await page.route("**/api/account", route => {
+    if (!silent) return route.fallback();
+    failedReads += 1;
+    return route.fulfill({ status: 503, json: { error: "silent" } });
+  });
   let signOut = () => {};
   const held = new Promise<void>(resolve => { signOut = resolve; });
   await page.route("**/api/auth/logout", async route => { await held; await route.fallback(); });
-  await untilQuiet(page, () => page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`));
-  expect(silent).toBe(true);
+  await comeBack(page, `/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
+  expect(failedReads).toBeGreaterThan(0);
   silent = false;
   await page.getByRole("button", { name: copy.deleteButton }).click();
   await page.getByRole("button", { name: copy.deleteYes }).click();
@@ -552,7 +557,7 @@ test("when the ten minutes run out on the open page, it asks for a new confirmat
 
   // Also when the account cannot be read again: the question never closes without a word. An older "confirmed" is gone too.
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
-  await untilQuiet(page, () => page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`));
+  await comeBack(page, `/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
   await expect(page.getByText(copy.confirmed)).toBeVisible();
   await signedInAs(page.context(), id, baseURL!, 60);
   await page.route("**/api/account", route => route.request().method() === "GET" ? route.fulfill({ status: 429, json: { error: "busy" } }) : route.fallback());

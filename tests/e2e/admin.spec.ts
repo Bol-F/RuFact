@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Cookie } from "@playwright/test";
-import { mockAccount, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
+import { mockAccount, openReady, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
 import { day } from "./helpers/holidays";
 
 // The panel says these things and nothing else on the site does.
@@ -66,7 +66,7 @@ test("the admin’s old sign-in is not enough; a fresh one through Telegram open
 
 test("the admin adds, previews, changes, switches off and deletes a holiday, and visitors see it only when it is on", async ({ page, context }) => {
   await context.addCookies(adminCookies);
-  await page.goto("/admin");
+  await openReady(page, "/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   const published = async () => ((await (await context.request.get("/holidays.json")).json()) as { holidays: { names: typeof NAMES; to: string }[] }).holidays.filter(({ names }) => names.uz === NAMES.uz);
   const item = list.getByRole("listitem").filter({ hasText: NAMES.uz });
@@ -161,7 +161,7 @@ test("the admin adds, previews, changes, switches off and deletes a holiday, and
 
 test("a change that failed says so in view, and keeps what was typed", async ({ page, context }) => {
   await context.addCookies(adminCookies);
-  await page.goto("/admin");
+  await openReady(page, "/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   await form.getByRole("radio", { name: "Hilol va yulduzlar" }).check();
   await form.getByLabel("English").fill(NAMES.en);
@@ -195,7 +195,7 @@ test("the form does not undo a switch pressed in the list, and a slow save does 
     await late;
     await route.fulfill({ json: { holidays: stored, log: [] } });
   });
-  await page.goto("/admin");
+  await openReady(page, "/admin");
   const list = page.locator(".admin-list"), form = page.locator(".admin-form");
   const item = (name: string) => list.getByRole("listitem").filter({ hasText: name });
   await form.getByRole("radio", { name: "Qor va chiroqlar" }).check();
@@ -244,7 +244,7 @@ test("the panel passes automated accessibility checks in every language and both
       localStorage.setItem("rufact.locale.v1", language);
       localStorage.setItem("rufact.preferences.v1", JSON.stringify({ version: 1, font: "original", textSize: "normal", theme: colours, topic: "general" }));
     }, [locale, theme] as const);
-    await page.goto("/admin");
+    await openReady(page, "/admin");
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

@@ -35,6 +35,19 @@ export async function untilQuiet(page: Page, step: () => unknown) {
   page.off("request", starts).off("response", answered).off("requestfailed", ends);
 }
 
+/** Opens a page and waits until React has taken it over. A click on the server's HTML before that is lost. */
+export async function openReady(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator("[data-profile-trigger]:visible").first()).toBeEnabled();
+}
+
+/** Comes back from Telegram to a page that signs in by itself, and waits until everything that follows has happened. */
+export const comeBack = (page: Page, address: string) => untilQuiet(page, async () => {
+  const answered = page.waitForResponse("**/api/auth/telegram");
+  await page.goto(address);
+  await answered;
+});
+
 /** The ordinary 400-day sign-in, without the panel's own. Telegram confirmed it `minutesAgo`. */
 export async function signedInAs(context: BrowserContext, id: number, baseURL: string, minutesAgo = 0) {
   const ticket = { ...newSession(id, Date.now()), started: Date.now() - minutesAgo * 60_000 };

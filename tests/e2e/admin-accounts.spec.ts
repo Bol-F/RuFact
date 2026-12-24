@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
 import { NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";
 import { accountsCopy } from "#src/modules/admin/copy/accounts-copy.ts";
-import { ACCOUNTS_ADMIN_IDS, signedInAs, signInWithTelegram, TEST_VISITOR_ID } from "./helpers/admin";
+import { ACCOUNTS_ADMIN_IDS, openReady, signedInAs, signInWithTelegram, TEST_VISITOR_ID } from "./helpers/admin";
 
 const copy = accountsCopy.uz;
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -116,7 +116,7 @@ test("the admin’s own account has no buttons, and an account that is gone says
   const person = await visitor(browser, `Otabek ${somebody()}`, baseURL!);
   await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
   await context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "agree", id: adminId(), version: NOTICE_VERSION, page: "/account", locale: "uz" } });
-  await page.goto("/admin/accounts");
+  await openReady(page, "/admin/accounts");
   const search = page.getByRole("searchbox", { name: copy.find });
   await search.fill(String(adminId()));
   await page.locator(".admin-people li a").click();
@@ -124,10 +124,10 @@ test("the admin’s own account has no buttons, and an account that is gone says
   await expect(page.locator(".admin-account button")).toHaveCount(0);
   await expect(page.locator("section", { has: page.locator("#admin-cookies") })).toContainText("rufact_admin");
 
-  await page.goto("/admin/accounts");
+  await openReady(page, "/admin/accounts");
   await search.fill(String(person.id));
   const address = await page.locator(".admin-people li a").getAttribute("href");
-  await page.goto(address!);
+  await openReady(page, address!);
   await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
   expect((await person.context.request.post("/api/account", { headers: fromSite(baseURL!), data: { action: "withdraw", id: person.id } })).status()).toBe(200);
   await page.getByRole("button", { name: copy.endAll }).click();
@@ -136,7 +136,7 @@ test("the admin’s own account has no buttons, and an account that is gone says
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: copy.missing })).toBeVisible();
   await expect(page.locator("body")).not.toContainText(person.name);
-  await page.goto("/admin/accounts");
+  await openReady(page, "/admin/accounts");
   await expect(page.locator(".admin-log li").first(), "the line stays, without a name").toContainText(copy.notListed);
   await person.context.close();
 });
@@ -144,7 +144,7 @@ test("the admin’s own account has no buttons, and an account that is gone says
 test("a failure is shown and nothing changes on the page", async ({ page, context, browser, baseURL }) => {
   const person = await visitor(browser, `Kamola ${somebody()}`, baseURL!);
   await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
-  await page.goto("/admin/accounts");
+  await openReady(page, "/admin/accounts");
   await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
   await page.locator(".admin-people li a").click();
   const browsers = page.locator("section", { has: page.locator("#admin-browsers") });
@@ -167,7 +167,7 @@ test("both pages pass automated accessibility checks in every language and both 
   const person = await visitor(browser, `Abdurahmon ${"uzun".repeat(12)}`, baseURL!);
   await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/admin/accounts");
+  await openReady(page, "/admin/accounts");
   await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
   const address = await page.locator(".admin-people li a").getAttribute("href");
   for (const [locale, theme] of [["uz", "light"], ["ru", "dark"], ["en", "light"]] as const) {
@@ -191,7 +191,7 @@ for (const way of ["through a link of the site", "by typing an address", "withou
   test(`after signing out, going back shows nobody’s records: left ${way}`, async ({ page, context, browser, baseURL }) => {
     const person = await visitor(browser, `Malika ${somebody()}`, baseURL!);
     await signInWithTelegram(context, adminId(), "Sinovchi", baseURL!);
-    await page.goto("/admin/accounts");
+    await openReady(page, "/admin/accounts");
     await page.getByRole("searchbox", { name: copy.find }).fill(String(person.id));
     await page.locator(".admin-people li a").click();
     await expect(page.getByRole("heading", { level: 1, name: person.name })).toBeVisible();
