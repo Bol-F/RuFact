@@ -3,12 +3,9 @@ import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 
 export const claimCopy = {
   en: {
-    highlight: "Why this claim is wrong",
-    original: "Your claim",
     claim: "Your claim",
     why: "Why",
     whyWrong: "Why it is wrong",
-    explanation: "Explanation",
     correction: "Correct fact",
     evidence: "Evidence",
     correctionEvidence: "Evidence for the correction",
@@ -17,12 +14,9 @@ export const claimCopy = {
     partialCoverage: "Only some claims were checked. The remaining statements have not been verified.",
   },
   ru: {
-    highlight: "Почему это утверждение неверно",
-    original: "Ваше утверждение",
     claim: "Ваше утверждение",
     why: "Почему",
     whyWrong: "Почему это неверно",
-    explanation: "Объяснение",
     correction: "Верный факт",
     evidence: "Доказательство",
     correctionEvidence: "Источник верного факта",
@@ -31,12 +25,9 @@ export const claimCopy = {
     partialCoverage: "Проверена только часть утверждений. Остальные утверждения не проверены.",
   },
   uz: {
-    highlight: "Nega bu da’vo noto‘g‘ri",
-    original: "Sizning da’vongiz",
     claim: "Sizning da’vongiz",
     why: "Nega",
     whyWrong: "Nega bu noto‘g‘ri",
-    explanation: "Izoh",
     correction: "To‘g‘ri fakt",
     evidence: "Dalil",
     correctionEvidence: "To‘g‘ri fakt uchun dalil",

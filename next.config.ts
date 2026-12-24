@@ -44,8 +44,10 @@ const securityHeaders = [{ key: "Content-Security-Policy", value: contentSecurit
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Off: `next dev` would write a file with rules for coding agents into the repository.
+  agentRules: false,
   experimental: {
-    // Off: it writes standing orders for coding agents into AGENTS.md and can stop `next dev` and `next build`.
+    // Off for the same reason, and because it can stop `next dev` and `next build`.
     agentUpgrade: false,
   },
   images: {
@@ -63,11 +65,6 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
-      },
-      {
-        // Only content-addressed derivatives live here. New bytes get a new URL.
-        source: "/artwork/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

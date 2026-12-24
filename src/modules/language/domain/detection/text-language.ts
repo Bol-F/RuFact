@@ -6,7 +6,7 @@
  * built by scripts/language-model.mjs from reviewed training texts). Character
  * n-grams catch what word lists miss: Uzbek typed without o‘/g‘ or on a Russian
  * keyboard, inflected forms, loanwords and brand names inside a sentence, and
- * short headlines. tests/text-language.test.mjs measures it on texts it was not
+ * short headlines. tests/unit/language/text-language.test.mjs measures it on texts it was not
  * trained on.
  */
 import { LANGUAGE_MODEL } from "./text-language-model.ts";

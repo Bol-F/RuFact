@@ -13,7 +13,6 @@ ml/artifacts/model.joblib
 .github/
 .pytest_cache/
 .ruff_cache/
-design/
 docs/
 scripts/
 tests/

@@ -20,8 +20,7 @@ interface VerdictCopy {
   notChecked: string; styleOnlyNote: string; demoNote: string; retryLater: string;
   historyReview: string;
   /** Writing-style signal from the statistical model. */
-  styleSummary: string; styleFake: string; styleReal: string; styleLimit: string;
-  styleNoSignals: string; styleSignals: string;
+  styleSummary: string; styleFake: string; styleReal: string; styleLimit: string;styleSignals: string;
   /** Exact arithmetic. */
   calculationCorrect: string; calculationIncorrect: string; calculationNote: string;
   calculationDisclaimer: string; originalEquation: string; correctEquation: string;
@@ -65,7 +64,6 @@ export const verdictCopy: Record<AppLocale, VerdictCopy> = {
     styleFake: "The wording is closer to unreliable publications in the model's training data.",
     styleReal: "The wording is closer to reliable publications in the model's training data.",
     styleLimit: "The model looks only at wording, not at facts, and is often wrong about true statements. Its score is not shown because it is not a probability that the text is true.",
-    styleNoSignals: "The model did not return individual signals for this text.",
     styleSignals: "Wording the model reacted to",
     calculationCorrect: "The equation is correct", calculationIncorrect: "The equation is incorrect",
     calculationNote: "Checked by exact arithmetic.",
@@ -109,7 +107,6 @@ export const verdictCopy: Record<AppLocale, VerdictCopy> = {
     styleFake: "Формулировки ближе к недостоверным публикациям из обучающих данных модели.",
     styleReal: "Формулировки ближе к достоверным публикациям из обучающих данных модели.",
     styleLimit: "Модель смотрит только на формулировки, а не на факты, и часто ошибается на верных утверждениях. Её оценка не показана: это не вероятность того, что текст правдив.",
-    styleNoSignals: "Модель не вернула отдельных признаков для этого текста.",
     styleSignals: "На какие формулировки отреагировала модель",
     calculationCorrect: "Равенство верно", calculationIncorrect: "Равенство неверно",
     calculationNote: "Проверено точным вычислением.",
@@ -153,7 +150,6 @@ export const verdictCopy: Record<AppLocale, VerdictCopy> = {
     styleFake: "Ifodalar model o‘qitilgan ma’lumotlardagi ishonchsiz nashrlarga yaqinroq.",
     styleReal: "Ifodalar model o‘qitilgan ma’lumotlardagi ishonchli nashrlarga yaqinroq.",
     styleLimit: "Model faqat ifodalarga qaraydi, faktlarga emas, va to‘g‘ri da’volarda ko‘pincha xato qiladi. Uning bahosi ko‘rsatilmaydi, chunki u matnning rost bo‘lish ehtimoli emas.",
-    styleNoSignals: "Model bu matn uchun alohida belgilarni qaytarmadi.",
     styleSignals: "Model qaysi ifodalarga e’tibor berdi",
     calculationCorrect: "Tenglik to‘g‘ri", calculationIncorrect: "Tenglik noto‘g‘ri",
     calculationNote: "Aniq hisoblash orqali tekshirildi.",

@@ -25,3 +25,13 @@ registerHooks({
 /** The same name of a server gives the same memory, like one running server that answers several requests. */
 export const loadFile = (path, server = "first") => import(`${root}${path}?server=${server}`);
 export const loadRoute = (address, server) => loadFile(`src/app/api/${address}/route.ts`, server);
+
+/** Waits for the work that starts after an answer, and for what that work starts. It still needs the test's made-up services. */
+export async function afterAnswers() {
+  const started = globalThis.afterAnswers ??= [];
+  for (let seen = -1; seen !== started.length;) {
+    seen = started.length;
+    await Promise.all(started);
+    await new Promise(resolve => { setImmediate(resolve); });
+  }
+}

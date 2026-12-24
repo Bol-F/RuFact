@@ -10,7 +10,7 @@ import { characterNgrams, LANGUAGE_CLASSES, readForLanguage } from "#src/modules
 export const TRAINING_TEXTS = fileURLToPath(new URL("./language-id/training-texts.json", import.meta.url));
 export const MODEL_FILE = fileURLToPath(new URL("../src/modules/language/domain/detection/text-language-model.ts", import.meta.url));
 
-// Chosen on the development halves of the test fixtures (see tests/text-language.test.mjs).
+// Chosen on the development halves of the test fixtures (see tests/unit/language/text-language.test.mjs).
 const MAX_ORDER = 4;
 const MIN_COUNT = 5;
 const ALPHA = 0.1;
