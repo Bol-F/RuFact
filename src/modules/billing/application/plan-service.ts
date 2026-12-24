@@ -35,8 +35,9 @@ export interface PlanTransaction {
 }
 
 export type GrantResult =
-  | { status: "granted" | "done"; entitlement: Entitlement; locale: AppLocale }
-  | { status: "invalid" };
+  | { status: "granted"; entitlement: Entitlement; locale: AppLocale }
+  /** "done": this confirmation was processed before. The plan may have ended or been refunded since. */
+  | { status: "done" | "invalid" };
 export type RefundResult = "refunded" | "unknown" | "already";
 
 export interface PlanStore {

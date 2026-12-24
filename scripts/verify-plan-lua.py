@@ -18,7 +18,7 @@ def grant(r, id, amount, user, charge, now):
     return json.loads(r.eval(S['grant'], 3, P+'transaction:'+id, P+'charge:'+sha(charge), P+'entitlement:'+user,
                              id, amount, user, charge, now, DUR, 99999999))
 def refund(r, charge, now, user='123'):
-    return r.eval(S['refund'], 1, P+'charge:'+sha(charge), now, DUR, P, user)
+    return r.eval(S['refund'], 1, P+'charge:'+sha(charge), now, P, user)
 def ent(r, user):
     v = r.get(P+'entitlement:'+user); return json.loads(v) if v else None
 ok = 0
@@ -65,7 +65,7 @@ r = fresh(); create(r, tx('H'*32)); approve(r,'H'*32,150,'123','q',2000); grant(
 check('refund revokes', refund(r,'c1',4000)=='refunded' and ent(r,'123') is None)
 check('refund twice is already', refund(r,'c1',4001)=='already')
 check('unknown charge', refund(r,'nope',4002)=='unknown')
-check('grant after refund invalid', grant(r,'H'*32,150,'123','c1',5000)['status']=='invalid')
+check('grant after refund gives nothing back', grant(r,'H'*32,150,'123','c1',5000)['status']=='done' and ent(r,'123') is None)
 # refund of one of two renewals removes one period
 r = fresh(); create(r, tx('I'*32)); create(r, tx('J'*32))
 approve(r,'I'*32,150,'123','q',2000); grant(r,'I'*32,150,'123','c1',3000)
@@ -90,4 +90,45 @@ r = fresh(); create(r, tx('Q'*32)); create(r, tx('R'*32,'ultra',3,1000))
 approve(r,'Q'*32,150,'123','q',2000); grant(r,'Q'*32,150,'123','c1',3000)
 approve(r,'R'*32,1000,'123','q',4000); grant(r,'R'*32,1000,'123','c2',5000)
 check('refunding upgraded-away plan keeps the higher one', refund(r,'c1',6000)=='refunded' and ent(r,'123')['expiresAt']==5000+DUR)
+
+# A refund takes back only what is left of the refunded payment's own period.
+DAY = 24*3600*1000
+def buy(r, id, now, charge, plan='plus', rank=1, amount=150):
+    create(r, tx(id, plan, rank, amount, now=now)); approve(r,id,amount,'123','q',now); return grant(r,id,amount,'123',charge,now)
+def left(r, now): e = ent(r,'123'); return (e['expiresAt']-now)/DAY if e else 0
+r = fresh(); buy(r,'a'*32,0,'c1'); buy(r,'b'*32,40*DAY,'c2')
+check('refunding a period that is over keeps the one bought later', refund(r,'c1',41*DAY)=='refunded' and left(r,41*DAY)==29)
+check('the newer payment can still be refunded', refund(r,'c2',50*DAY)=='refunded' and left(r,50*DAY)==0)
+r = fresh(); buy(r,'a'*32,0,'c1'); buy(r,'b'*32,20*DAY,'c2')
+check('refunding a used period keeps the renewal that is running', refund(r,'c1',35*DAY)=='refunded' and left(r,35*DAY)==25)
+r = fresh(); buy(r,'a'*32,0,'c1'); buy(r,'b'*32,1*DAY,'c2')
+check('refunding a running period takes only its unused days', refund(r,'c1',10*DAY)=='refunded' and left(r,10*DAY)==30)
+r = fresh(); buy(r,'a'*32,0,'c1'); buy(r,'b'*32,1*DAY,'c2'); buy(r,'c'*32,2*DAY,'c3')
+refund(r,'c1',10*DAY)
+check('after one refund the later periods begin earlier', refund(r,'c2',35*DAY)=='refunded' and left(r,35*DAY)==30)
+r = fresh(); buy(r,'a'*32,0,'c1'); buy(r,'b'*32,1*DAY,'c2'); buy(r,'c'*32,2*DAY,'c3')
+refund(r,'c1',10*DAY)
+check('and a period that ended earlier because of it counts as over', refund(r,'c2',45*DAY)=='refunded' and left(r,45*DAY)==25)
+r = fresh(); buy(r,'a'*32,0,'c1'); buy(r,'b'*32,1*DAY,'c2'); buy(r,'c'*32,5*DAY,'c3','ultra',3,1000); buy(r,'d'*32,36*DAY,'c4')
+check('days lost to an upgrade are not taken from a later purchase', refund(r,'c2',40*DAY)=='refunded' and left(r,40*DAY)==26)
+
+# Telegram repeats a confirmation until it gets 200, so a payment that did its work must answer that it is done.
+r = fresh(); buy(r,'a'*32,0,'c1'); again = lambda now, charge='c1': grant(r,'a'*32,150,'123',charge,now)['status']
+check('a repeated confirmation is done', again(1000)=='done' and left(r,0)==30)
+check('another charge for a paid invoice is invalid', again(1000,'c9')=='invalid')
+r.delete(P+'entitlement:123')
+check('a repeated confirmation after the plan record is gone is done', again(2000)=='done' and ent(r,'123') is None)
+refund(r,'c1',3000)
+check('a repeated confirmation after a refund is done and gives nothing back', again(4000)=='done' and ent(r,'123') is None)
+
+# Redis does not undo a script that fails half-way, so a damaged plan record must not stop one after it has begun to write.
+def attempt(run):
+    try: return run()
+    except Exception as error: return {'status': 'failed: ' + type(error).__name__}
+for name, record in [('without a rank', dict(plan='plus', expiresAt=9*DAY)), ('with a broken period', dict(plan='plus', rank=1, stars=150, expiresAt=9*DAY, periods=[dict(id='x')]))]:
+    r = fresh(); r.set(P+'entitlement:123', json.dumps(record))
+    check('a payment on a plan record '+name+' is granted', attempt(lambda: buy(r,'a'*32,0,'c1'))['status']=='granted' and left(r,0)>=30)
+    check('and its refund works', refund(r,'c1',1000)=='refunded')
+r = fresh(); buy(r,'a'*32,0,'c1'); e = ent(r,'123'); e['periods'].append(dict(id='x')); r.set(P+'entitlement:123', json.dumps(e))
+check('a refund with a broken period in the record still takes its own back', attempt(lambda: refund(r,'c1',10*DAY))=='refunded' and ent(r,'123') is None)
 print('ALL', ok, 'passed')

@@ -5,6 +5,8 @@ import { PLANS, PLAN_IDS, FREE_LIMITS, activeEntitlement, canBuyPlan, isPlanId, 
 import { parseTelegramPaymentUpdate } from "#src/modules/telegram/application/updates.ts";
 import { createPlanService, planReference, isPlanPayload, PLAN_PAYLOAD_PREFIX, PlanError } from "#src/modules/billing/application/plan-service.ts";
 import { handlePlanInvoiceRequest } from "#src/modules/billing/server/plan-http.ts";
+import { createRedisPlanStore } from "#src/modules/billing/infrastructure/plans-store.ts";
+import { loadFile } from "../../helpers/load-route.mjs";
 
 const ref = "A".repeat(32);
 const NOW = 1_000_000;
@@ -136,6 +138,32 @@ test("successful payment grants first and a failed message never undoes it", asy
   await rejects(h.service.handleSuccessfulPayment({ ...payment, telegramPaymentChargeId: "has space" }), "invalid-payment");
   await rejects(h.service.handleSuccessfulPayment({ ...payment, telegramPaymentChargeId: "bad" }), "invalid-payment");
   await rejects(harness({ storeFails: true }).service.handleSuccessfulPayment(payment), "unavailable");
+});
+
+test("a confirmation that Telegram repeats is accepted, also when the plan is gone since", async () => {
+  // After a refund or the end of the plan the script knows the payment, but there is no plan to report any more.
+  const store = createRedisPlanStore({ eval: async () => JSON.stringify({ status: "done" }) }, "plans:");
+  const h = harness();
+  const service = createPlanService({ enabled: true, store, provider: h.provider, now: () => NOW, randomReference: () => ref });
+  await service.handleSuccessfulPayment({ chatId: 42, userId: 42, currency: "XTR", totalAmount: PLANS.plus.stars, invoicePayload: PLAN_PAYLOAD_PREFIX + ref, telegramPaymentChargeId: "charge-1" });
+  assert.deepEqual(h.calls, [], "nobody is told a second time");
+});
+
+test("plans are on sale only with every setting that a sale needs", async () => {
+  const { plansEnabled } = await loadFile("src/modules/billing/server/plans.ts");
+  const complete = {
+    PLANS_ENABLED: "true", PAID_DAILY_MAX_REQUESTS: "50", TELEGRAM_BOT_TOKEN: ["123456789", "a_made_up_token_for_these_tests_only"].join(":"),
+    TELEGRAM_WEBHOOK_SECRET: "a".repeat(32), SESSION_SECRET: "test-only-session-secret-with-32-bytes!!", RATE_LIMIT_HASH_SECRET: "x".repeat(32),
+    UPSTASH_REDIS_REST_URL: "https://redis.example.invalid", UPSTASH_REDIS_REST_TOKEN: "fake", SUPPORT_CONTACT_URL: "https://t.me/example_support",
+  };
+  assert.equal(plansEnabled(complete), true);
+  for (const name of Object.keys(complete)) assert.equal(plansEnabled({ ...complete, [name]: undefined }), false, `without ${name}`);
+  // The same rules as for voluntary support: an address that people can open, and a secret that is long enough to be used.
+  for (const url of ["", " ", "http://example.com/help", "https://localhost/help", "https://user:pass@example.com", "example.com"]) {
+    assert.equal(plansEnabled({ ...complete, SUPPORT_CONTACT_URL: url }), false, url);
+  }
+  assert.equal(plansEnabled({ ...complete, RATE_LIMIT_HASH_SECRET: "x".repeat(31) }), false);
+  assert.equal(plansEnabled({ ...complete, RATE_LIMIT_HASH_SECRET: ` ${"x".repeat(31)} ` }), false);
 });
 
 test("refund and entitlement lookups fail closed to the free level", async () => {

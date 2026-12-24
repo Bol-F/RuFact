@@ -44,10 +44,9 @@ safer. The prices were decided by the owner on 20 December 2026.
 - A lower plan is refused while a higher one is active, when the invoice is requested and again at the checkout. If both
   invoices had been approved before that, the payment for the lower plan extends the higher one in proportion to its
   price.
-- A refund subtracts the time which that payment added from the end of the active plan, if this is the same plan. After
-  an upgrade, refunding the lower plan changes nothing, and refunding the higher one does not restore the lower.
-- **Known defect.** The code does not check whether the refunded period is already over. Refunding an old payment then
-  shortens or ends a period of the same plan that was paid for later.
+- A refund takes back only the part of the refunded period that is not used yet. Periods paid for after it stay whole and
+  begin that much earlier. Refunding a period that is already over changes nothing.
+- After an upgrade, refunding the lower plan changes nothing, and refunding the higher one does not restore the lower.
 
 ## Components
 
@@ -72,7 +71,7 @@ All settings are server-only. Never give them the prefix `NEXT_PUBLIC_`.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `SUPPORT_STARS_ENABLED` | `false` | only `true` offers support in Stars |
-| `SUPPORT_CONTACT_URL` | empty | public HTTPS address of the payment help, without port or credentials; required for support |
+| `SUPPORT_CONTACT_URL` | empty | public HTTPS address of the payment help, without port or credentials; required for support and for plans |
 | `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS` | 5, 600 | invoices for one address or, in the bot, one Telegram account in the window |
 | `SUPPORT_DAILY_LIMIT` | 100 | invoices in a UTC day, separately for the support page, the plans and the bot; 0 does not switch it off |
 | `SUPPORT_WALLET_ENABLED` | `false` | reserved; does nothing |
@@ -83,13 +82,14 @@ All settings are server-only. Never give them the prefix `NEXT_PUBLIC_`.
 | --- | --- | --- |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | yes | yes |
 | Redis credentials with write access; there is no fallback in memory | yes, a public HTTPS address | yes |
-| `RATE_LIMIT_HASH_SECRET`, at least 32 characters | yes | yes, otherwise every invoice request in production gets 503 |
+| `SUPPORT_CONTACT_URL`, a valid address | yes | yes |
+| `RATE_LIMIT_HASH_SECRET`, at least 32 characters | yes | yes |
 | `SESSION_SECRET`, at least 32 characters | no | yes |
 | `TELEGRAM_BOT_USERNAME` | no | yes, for the sign-in button |
 
-The code does not require `SUPPORT_CONTACT_URL` for plans. Set it before selling them; without it `/paysupport` says that
-payment help is not configured and that new payments are not accepted, which would then be wrong. The variables of the
-whole project are in [OPERATIONS.md](OPERATIONS.md).
+If one of the required settings is missing or invalid, plans are switched off completely: nothing is sold, and plans that
+are already paid are not applied to checks. So do not remove one while people hold plans. The variables of the whole
+project are in [OPERATIONS.md](OPERATIONS.md).
 
 ## How a payment works
 
@@ -130,7 +130,8 @@ the privacy page uses the same ones.
   `charge:<SHA-256 of the charge ID>` (holds the reference) or, for plans, `entitlement:<Telegram ID>` (the active plan).
   `<bot>` is the first 16 hexadecimal characters of the SHA-256 of the bot ID. The records keep Telegram IDs as text,
   because Lua could round a large number.
-- The record of an active plan holds the plan, its price, its end and the charge ID. It expires one day after the end.
+- The record of an active plan holds the plan, its price, its end, the last charge ID, and for each paid period the
+  reference, length and end. It expires one day after the end.
 - Counters of plan use live for 10 minutes or 2 days.
 - Not stored: names, usernames, cards, addresses, e-mail addresses, phone numbers and texts. The second charge ID in the
   event, that of the payment provider, is not kept. Nothing about payments is stored in the browser, and no payment data
@@ -164,7 +165,7 @@ nothing from the pool. A check that needs a second search takes one more from th
 - A request is validated before it is counted, so a broken one takes nothing. A valid one counts even if Telegram then
   fails.
 - After 20 refused checkouts in a UTC day the bot refuses the payer without asking the database. Approved payments never
-  count.
+  count. A refusal is counted after the payer has the answer.
 - If Redis fails, no invoice is created.
 
 Remaining risks: five addresses can use up the day of the support page, and ten Telegram accounts that of the plans or
@@ -175,21 +176,22 @@ stop a distributed attack; the firewall of the platform stays necessary ([SECURI
 ## Retries and failures
 
 Telegram waits at most 10 seconds for the answer to a checkout, delivery and cold start included. Each Redis request may
-take 2.5 seconds and `answerPreCheckoutQuery` 3 seconds. A refusal also counts itself first, with one or two more Redis
-requests. `createInvoiceLink` and messages may take 5 seconds. The code repeats none of these requests by itself. The
-real delay of a checkout has not been measured.
+take 2.5 seconds and `answerPreCheckoutQuery` 3 seconds. A checkout needs one of each before Telegram has the answer, so
+at most 5.5 seconds, whether it is approved or refused; the counting of a refusal comes later. `createInvoiceLink` and
+messages may take 5 seconds. The code repeats none of these requests by itself. The 5.5 seconds are calculated from the
+timeouts; the real delay of a checkout has not been measured.
 
 | Situation | Behaviour |
 | --- | --- |
 | Redis fails at the checkout | the payment is refused; nothing is charged |
 | Redis fails at the confirmation | 503; Telegram repeats the update |
-| The same confirmation arrives again | no second receipt, plan or extension |
+| The same confirmation arrives again, also after a refund or the end of the plan | 200; no second receipt, plan or extension |
 | The thank-you cannot be sent | 503 and another attempt; a lease of 30 seconds prevents parallel ones. After a crash it can arrive twice |
 | The notice about a plan cannot be sent | ignored; the plan is active |
 | The person has blocked the bot | the payment is complete without a message |
 | A valid confirmation has no matching transaction, or another amount or payer | 503 each time, for up to 24 hours; an operator reconciles it, see below |
 | A malformed payment event | acknowledged without credit |
-| `refunded_payment` for a plan | the plan or its extension is taken back, also while sales are off |
+| `refunded_payment` for a plan | the unused part of its period is taken back, also while sales are off |
 | `refunded_payment` for support, or for an unknown charge | nothing changes |
 
 An unmatched confirmation blocks later messages of that chat for up to 24 hours. Never mark it as paid by hand, never
@@ -206,7 +208,7 @@ clear the queue or Redis, and never change the namespace to make the error go aw
 | Forged session | HMAC signature with `SESSION_SECRET`; a sign-in can be ended on the server |
 | Shared or stolen session | limits per Telegram account; "sign out everywhere" |
 | Request from another website | the `Origin` header must match exactly; only JSON with a small body is accepted |
-| Refund after use | `refunded_payment` takes the plan back |
+| Refund after use | `refunded_payment` takes back the unused part of the period |
 | Redis failure | no invoice, no approval; plan holders fall back to the free level |
 | Paid use exhausts the free service | separate pools and a common monthly ceiling |
 | Leak of payment data | few fields, limited retention, no payment data in logs, no public endpoint for receipts or refunds |
@@ -272,15 +274,15 @@ script or page that issues refunds.
    ask for card data, passwords or tokens, and never let IDs appear in a public place.
 2. An authorised operator compares the Stars transaction history of the bot in Telegram with the receipt in Redis.
    Telegram's history decides whether a payment took place. Never invent a missing receipt. For a plan, also check
-   whether the paid period is over and the same plan was paid for again. A refund would then cut the newer period (see
-   [What is offered](#what-is-offered)), and nothing restores it. Correct the code before making such a refund.
+   how much of the paid period is used: a refund returns all Stars but takes back only the unused days (see
+   [What is offered](#what-is-offered)).
 3. If a refund is justified, the operator calls
    [`refundStarPayment`](https://core.telegram.org/bots/api#refundstarpayment) from a trusted server, with the same bot,
    the `user_id` and the `telegram_payment_charge_id`.
 4. Check the answer of Telegram before telling the person that the refund was made, and keep a private record of the
    decision.
 
-After a refund for a plan Telegram sends `refunded_payment`, and the plan is taken back by itself. A refund of voluntary
+After a refund for a plan Telegram sends `refunded_payment`, and the unused days are taken back by themselves. A refund of voluntary
 support leaves the receipt in Redis unchanged, so the operator's own record is the only one.
 
 ## Monitoring
