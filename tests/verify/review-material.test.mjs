@@ -200,11 +200,13 @@ test("once approved, each draft gives the act's own words for a claim about its 
   assert.throws(() => find("Bugun bazaviy hisoblash miqdori 440 000 soʻm", REGISTRY_ENTRIES), /unreviewed publisher/u);
 });
 
-test("an approved amount reaches the judge as a checked provision beside the web pages", async () => {
+test("an approved amount reaches the judge as a checked provision beside the web pages", async (t) => {
+  // The engine reads the real clock, and the fixture's review runs out on 2027-01-01.
+  t.mock.method(Date, "now", () => Date.parse("2026-12-22T08:00:00Z"));
   let asked;
   await requestAnalysisAssessment({
     text: "Bazaviy hisoblash miqdori 412 000 soʻm.", locale: "uz", inputLanguage: "uz", tavilyApiKey: "x", geminiApiKey: "x", model: "test-model",
-    record: () => {}, now: () => Date.parse("2026-12-22T08:00:00Z"), providers: [reviewedFactsProvider(approved, lexReviewed)],
+    record: () => {}, providers: [reviewedFactsProvider(approved, lexReviewed)],
     fetchImpl: async (url, init) => {
       const body = JSON.parse(init.body);
       if (String(url).includes("tavily")) return Response.json({ query: body.query, results: [{ title: "Web", url: "https://example.org/bhm", content: "Bazaviy hisoblash miqdori 412 000 soʻm." }] });
