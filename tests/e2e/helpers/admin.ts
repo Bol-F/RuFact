@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
-import { issueSession, newSession, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
+import { issueSession, newSession, readTicket, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
 
 // Made-up values that playwright.config.ts gives to the test server. None of them exists anywhere else.
 export const TEST_BOT_TOKEN = "playwright-bot-token-not-for-live-traffic";
@@ -22,10 +22,16 @@ export async function signedInAs(context: BrowserContext, id: number, baseURL: s
   await context.addCookies([{ name: SESSION_COOKIE, value: issueSession(ticket, Date.now(), TEST_SESSION_SECRET), url: baseURL, httpOnly: true, sameSite: "Lax" }]);
 }
 
-/** The test server runs without a database, so the account page needs its answer from here. */
+/** Whose sign-in this browser holds. */
+export async function signedInHere(context: BrowserContext) {
+  const cookie = (await context.cookies()).find(({ name }) => name === SESSION_COOKIE);
+  return readTicket(cookie?.value, Date.now(), TEST_SESSION_SECRET)?.id ?? null;
+}
+
+/** The test server runs without a database, so the account page needs its answer from here. Like the server, it names whoever is signed in by now. */
 export async function mockAccount(page: Page, id: number, admin: boolean, available = true) {
-  await page.route("**/api/history", route => route.fulfill({
-    json: { available, signedIn: true, id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
+  await page.route("**/api/history", async route => route.fulfill({
+    json: { available, signedIn: true, id: await signedInHere(page.context()) ?? id, ...(admin ? { admin: true } : {}), enabled: false, checks: [], chats: [] },
   }));
 }
 

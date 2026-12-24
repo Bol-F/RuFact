@@ -62,6 +62,8 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
 
   // Also while the site keeps no history: somebody may want to see and delete what else is stored.
   const needsSignIn = Boolean(history && !history.signedIn && (history.available || botUsername));
+  // Whoever only wanted to confirm must not end up signed in to another account without a word: then a button asks first.
+  const signInReturn = returned?.purpose === "confirm" && returned.data.id !== String(usedUp?.id) ? { ...returned, own: false } : returned;
   // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account opens it.
   const panelReturn = history?.admin && returned?.data.id === String(history.id) && returned.purpose !== "confirm" ? returned : null;
 
@@ -92,12 +94,14 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
 
   /** After signing in or out: nothing of the account before stays on the screen, even when the page cannot load again. */
   function startOver() {
-    setRefused(false); setConfirming(false); setHistoryDeleted(false);
+    setRefused(false); setConfirming(false); setHistoryDeleted(false); setOtherAccount(false);
     setHistory(null);
     load();
   }
 
   async function logout() {
+    // Data that Telegram sent for something else must not sign anybody in after this.
+    forgetReturned();
     await signOutHere();
     startOver();
   }
@@ -145,7 +149,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
           <p role="alert">{copy.usedUpText}</p>
           {historyDeleted ? <p role="status">{copy.historyDeleted}</p> : usedUp.available && usedUp.id !== undefined ? turnOff : null}
           <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
-          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={startOver} onError={() => setRefused(true)} /> : null}
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={signInReturn} onUsed={forgetReturned} onSignedIn={startOver} onError={() => setRefused(true)} /> : null}
         </section>
       ) : null}
 
@@ -154,7 +158,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
           <h2 id="account-signin">{copy.signInTitle}</h2>
           <p>{history?.available ? copy.signInHistory : copy.signInRecords} {copy.signInText}</p>
           <a className="account-action focus-ring" href="/privacy">{copy.privacy}</a>
-          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={signInReturn} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
         </section>
       ) : null}
 
@@ -181,8 +185,8 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       ) : null}
 
       {/* Also while the site keeps no history: whoever is signed in must be able to see, stop and delete the records. */}
-      {history?.signedIn ? (
-        <AccountRecords key={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
+      {history?.signedIn && history.id !== undefined ? (
+        <AccountRecords key={history.id} account={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
           onSignedOut={gone => { setDeleted(gone); void logout(); }} />
       ) : null}
 

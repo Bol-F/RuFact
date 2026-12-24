@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONFIRMED_REQUESTS_PER_DAY, REQUESTS_PER_DAY } from "#src/modules/account/server/account-limits.ts";
+import { CONFIRMED_REQUESTS_PER_SIGN_IN, REQUESTS_PER_DAY } from "#src/modules/account/server/account-limits.ts";
 import { issueSession, newSession, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
 import { MAX_ACTIONS } from "#src/modules/activity/domain/activity.ts";
@@ -283,7 +283,35 @@ test("a stolen cookie takes nothing from an owner whom Telegram has just confirm
 
   // The owner's own number has an end too: the database is a free plan.
   const flood = await statuses(times(200, () => open("account", { cookie: owner })));
-  assert.ok(flood[200] <= CONFIRMED_REQUESTS_PER_DAY["account-read"] && flood[429] >= 200 - CONFIRMED_REQUESTS_PER_DAY["account-read"]);
+  assert.ok(flood[200] <= CONFIRMED_REQUESTS_PER_SIGN_IN["account-read"] && flood[429] >= 200 - CONFIRMED_REQUESTS_PER_SIGN_IN["account-read"]);
+});
+
+test("somebody who gets hold of a sign-in in its first minutes cannot keep the owner from ending it either", async t => {
+  const { account, open, change } = start(t);
+  const servers = ["first", "second", "third"];
+  const protect = (cookie, action, server) => change({ action, id: account }, { address: "account", cookie, server });
+  // The owner has just signed in on somebody else's computer and gone away.
+  const left = signIn(account, 2);
+  for (const server of servers) await statuses(times(120, () => Promise.all([open("history", { cookie: left, server }), open("account", { cookie: left, server }), protect(left, "withdraw", server)])));
+  assert.deepEqual(await statuses(servers.map(server => open("account", { cookie: left, server }))), { 429: 3 });
+
+  for (const minutes of [30, 660]) {
+    t.mock.timers.setTime(NOON + minutes * 60_000);
+    const owner = `${SESSION_COOKIE}=${issueSession(newSession(account, Date.now()), Date.now(), secret)}`;
+    for (const server of [...servers, "new"]) assert.deepEqual(await statuses([open("history", { cookie: owner, server }), open("account", { cookie: owner, server })]), { 200: 2 }, server);
+    assert.equal((await protect(owner, "end-others", "second")).status, 200);
+    assert.equal((await (await open("history", { cookie: left, server: `after ${minutes}` })).json()).signedIn, false);
+  }
+});
+
+test("whoever loads the account page often right after signing in only goes over to the ordinary day", async t => {
+  const { account, database, open } = start(t);
+  const owner = signIn(account, 0), own = CONFIRMED_REQUESTS_PER_SIGN_IN["account-read"];
+  assert.deepEqual(await statuses(times(own + 20, () => open("account", { cookie: owner }))), { 200: own + 20 });
+  // Another server learns from the database that the sign-in's own requests are gone.
+  assert.deepEqual(await statuses([open("account", { cookie: owner, server: "second" })]), { 200: 1 });
+  const counters = [...database.data].filter(([key]) => key.includes(":requests:account-read")).map(([key, { value }]) => [key.split(":")[2], Number(value)]);
+  assert.deepEqual(new Map(counters), new Map([["account-read-confirmed", own + 1], ["account-read", 21]]));
 });
 
 test("whoever shares the cookie with a thief can still sign out, which ends the copy, and sign in again", async t => {

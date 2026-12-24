@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { activityCopy } from "#src/modules/activity/copy/activity-copy.ts";
-import { mockAccount, signedInAs, telegramReturn } from "./helpers/admin";
+import { mockAccount, signedInAs, signedInHere, telegramReturn } from "./helpers/admin";
 import { changeLanguage } from "./helpers/language";
 
 const copy = activityCopy.uz;
@@ -179,6 +179,10 @@ test("a change of the history that was refused is not hidden by loading again", 
   await expect(page.locator(".account-error")).toHaveText(accountCopy.uz.error);
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".account-error")).toBeVisible();
+
+  // It does not stay beside something that did work.
+  await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
+  await expect(page.locator(".account-error")).toHaveCount(0);
 });
 
 test("a page left open does nothing to the account that has signed in since then", async ({ page, baseURL }) => {
@@ -206,6 +210,94 @@ test("an old page leaves the mark of whoever signed in and agreed since then", a
   await reloaded;
   expect((await page.context().cookies()).map(({ name }) => name)).toContain("rufact_visits");
   await expect(page.locator(".record-browsers li")).toHaveCount(1);
+});
+
+for (const [answer, button] of [["yes", copy.agree], ["no", copy.refuse]] as const) {
+  test(`“${answer}” on an old page changes nothing for whoever has signed in and answered since then`, async ({ page, baseURL }) => {
+    const [first, second] = [somebody(), somebody()];
+    await openAccount(page, first, baseURL!);
+    await signedInAs(page.context(), second, baseURL!);
+    const headers = { origin: baseURL!, "sec-fetch-site": "same-origin" };
+    if (answer === "no") expect((await page.context().request.post("/api/account", { headers, data: { action: "agree", id: second, version: 1, page: "/account", locale: "uz" } })).status()).toBe(200);
+    else await page.evaluate(() => localStorage.setItem("rufact.visits-refused", "1"));
+
+    const reloaded = page.waitForEvent("load");
+    await page.getByRole("button", { name: button }).click();
+    await reloaded;
+    await expect(page.getByText(accountCopy.uz.otherAccount)).toBeVisible();
+    await expect(page.getByText(`${accountCopy.uz.id} ${second}`)).toBeVisible();
+    await expect(page.getByText(String(first))).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("rufact.visits-refused"))).toBe(answer === "yes" ? "1" : null);
+    expect((await page.context().cookies()).some(({ name }) => name === "rufact_visits")).toBe(answer === "no");
+    await expect(page.locator(".record-browsers li")).toHaveCount(answer === "no" ? 1 : 0);
+  });
+}
+
+test("a “no” that cannot be checked says so and is not remembered", async ({ page, baseURL }) => {
+  const id = somebody();
+  await openAccount(page, id, baseURL!);
+  const headers = { origin: baseURL!, "sec-fetch-site": "same-origin" };
+  expect((await page.context().request.post("/api/account", { headers, data: { action: "agree", id, version: 1, page: "/account", locale: "uz" } })).status()).toBe(200);
+  await page.route("**/api/account", route => route.fulfill({ status: 503, json: { error: "silent" } }));
+  await page.getByRole("button", { name: copy.refuse }).click();
+  await expect(page.getByRole("alert").filter({ hasText: copy.errors.other })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("rufact.visits-refused"))).toBeNull();
+  await page.unroute("**/api/account");
+  await page.getByRole("button", { name: copy.refuse }).click();
+  await expect(page.getByText(copy.refused)).toBeVisible();
+  expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("rufact_visits");
+});
+
+test("when only the account's own requests are used up, a confirmation still opens the page", async ({ page, baseURL }) => {
+  const id = somebody();
+  await signedInAs(page.context(), id, baseURL!, 60);
+  await mockAccount(page, id, false);
+  await page.route("**/api/account", route => route.fulfill({ status: 429, json: { error: "busy" } }));
+  await page.goto("/account");
+  const security = page.locator("section", { has: page.locator("#account-security") });
+  await expect(security.getByRole("alert")).toHaveText(copy.errors.busy);
+  await expect(security.locator(".record-confirm a")).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+
+  // Back from another Telegram account, then from the right one.
+  const start = () => page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
+  await start();
+  await page.goto(`/account?${telegramReturn(id + 1, "Zebuniso")}&n=one-time-code`);
+  await expect(page.getByText(copy.otherAccount("Zebuniso", id))).toBeVisible();
+  await expect(page.locator("#account-security")).toBeFocused();
+  expect(await signedInHere(page.context())).toBe(id);
+  await start();
+  page.on("response", response => { if (response.url().endsWith("/api/auth/telegram") && response.ok()) void page.unroute("**/api/account"); });
+  await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
+  await expect(page.getByText(copy.confirmed)).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.deleteButton })).toBeVisible();
+});
+
+test("data that came back for a confirmation signs nobody in by itself after signing out", async ({ page, baseURL }) => {
+  const id = somebody();
+  await signedInAs(page.context(), id, baseURL!, 60);
+  await page.route("**/api/history", async route => {
+    const here = await signedInHere(page.context());
+    return route.fulfill({ json: { available: true, signedIn: here !== null, ...(here !== null && { id: here }), enabled: false, checks: [], chats: [] } });
+  });
+  const signIns: string[] = [];
+  page.on("request", request => { if (request.url().endsWith("/api/auth/telegram")) signIns.push(request.postData() ?? ""); });
+  const start = () => page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
+  await page.goto("/account");
+  await start();
+  await page.goto(`/account?${telegramReturn(id + 1, "Zebuniso")}&n=one-time-code`);
+  await expect(page.getByText(copy.otherAccount("Zebuniso", id))).toBeVisible();
+  await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
+  await expect(page.getByRole("heading", { name: accountCopy.uz.signInTitle })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zebuniso/u })).toHaveCount(0);
+
+  // Signed out meanwhile: the page asks instead of signing in without a word.
+  await start();
+  await page.goto(`/account?${telegramReturn(id + 1, "Zebuniso")}&n=one-time-code`);
+  await expect(page.getByRole("button", { name: "Zebuniso sifatida kirish" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(signIns).toEqual([]);
+  expect(await signedInHere(page.context())).toBeNull();
 });
 
 test("when the day is used up, the account page still deletes the history, signs out and lets a new sign-in in", async ({ page, baseURL }) => {
@@ -374,6 +466,19 @@ test("when the ten minutes run out on the open page, it asks for a new confirmat
   await expect(page.locator("#account-security")).toBeFocused();
   await expect(security.getByText(copy.deleteQuestion)).toHaveCount(0);
   await expect(page.getByText(copy.shortened)).toBeVisible();
+
+  // Also when the account cannot be read again: the question never closes without a word. An older "confirmed" is gone too.
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
+  await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
+  await expect(page.getByText(copy.confirmed)).toBeVisible();
+  await signedInAs(page.context(), id, baseURL!, 60);
+  await page.route("**/api/account", route => route.request().method() === "GET" ? route.fulfill({ status: 429, json: { error: "busy" } }) : route.fallback());
+  await security.getByRole("button", { name: copy.deleteButton }).click();
+  await security.getByRole("button", { name: copy.deleteYes }).click();
+  await expect(security.getByRole("heading", { name: copy.confirmTitle })).toBeVisible();
+  await expect(security.getByText(copy.deleteQuestion)).toHaveCount(0);
+  await expect(page.getByText(copy.confirmed)).toHaveCount(0);
+  await page.unroute("**/api/account");
 
   // The line about the addresses leads to the same confirmation.
   await page.reload();
