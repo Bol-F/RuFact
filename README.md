@@ -1,247 +1,177 @@
 # RuFact
 
-Полированный MVP для проверки текстов на узбекском, русском и английском языках. Интерфейс по умолчанию открывается на узбекском, поддерживает узбекскую латиницу и кириллицу и мгновенно переключается между `O‘zbekcha`, `Русский` и `English`. В репозитории есть отдельные измеренные русская и английская ML-модели, FastAPI API и многоязычный Next.js интерфейс с поиском источников Tavily и анализом Gemini.
+RuFact checks the factual claims in a text against sources found on the web. It works in Uzbek, Russian and English,
+on a website and in a Telegram bot.
 
-## Языки
+- Website: <https://rufact.vercel.app>
+- Telegram bot: <https://t.me/RuFact_bot>
 
-Для опровергнутого утверждения RuFact показывает исходную цитату, конкретную
-причину, отдельно подтверждённый верный факт (если он найден) и доказательные
-цитаты со ссылками. Те же данные доступны в Telegram и `.txt`-отчёте.
-Нет доказательств → `UNSURE`, а не придуманное исправление; неполная проверка
-не получает общий `REAL`. Контракт и ограничения: [проверка утверждений](docs/CLAIM_ANALYSIS_CONTRACT.md).
+## What RuFact claims and what it does not
 
-Целые арифметические равенства проверяются точным локальным вычислением:
-`2+2=4` подтверждается, `2+2=5` опровергается с объяснением и исправлением `2+2 = 4`.
-Поддерживаются `+`, `-`, `*`, `/`, скобки и десятичные дроби; это не языковая
-ML-оценка и не интернет-поиск. Проценты для вычислений не показываются.
-Тот же калькулятор работает в вебе, в проверке через Telegram и в экспортируемых отчётах. AI-чат равенства не считает, а отправляет в проверку.
-История пересчитывает сохранённое равенство, не доверяя старому label.
+RuFact is an independent educational project. It is not a government service.
 
-- `uz` — основной язык интерфейса; принимаются узбекские тексты в латинице и кириллице;
-- `ru` — русский интерфейс и русскоязычная статистическая ML-модель;
-- `en` — английский интерфейс, отдельная статистическая модель LIAR и поиск источников.
+- A result says what the sources found support, contradict or leave open. It is not proof that a text is true or false.
+- Quotations and links are there so that a person can open the source. Read the original source before an important
+  decision.
+- When a service fails or the evidence is thin, the answer is "no conclusion". A failure is never shown as a verdict.
+- The writing style of a text is never treated as evidence about its facts.
 
-Выбранный язык сохраняется только в `localStorage` браузера. Он передаётся в `POST /api/analyze` и задаёт язык ответа Gemini. Языковой приоритет Tavily определяется по содержимому текста, независимо от языка интерфейса. Русская и английская модели имеют отдельные оценки качества. Английская модель v2: 65.059% accuracy и 63.940% macro F1 на 1,016 отложенных утверждениях LIAR; эти цифры не являются точностью проверки фактов или всей связки. Узбекской статистической модели нет. При успешной проверке источников её вывод имеет приоритет; ML-процент показывается только как отдельный статистический сигнал. LIAR разрешён только для исследовательского демо: [English model card](ml/ENGLISH_MODEL_CARD.md).
+## Main features
 
-Распознанный узбекский текст (латиница или кириллица) всегда идёт напрямую через защищённый Next.js route в **Tavily → Gemini**: FastAPI и ML JWT не используются. Устаревшее `useGemini: false` больше не отключает узбекскую проверку. Веб-интерфейс автоматически запрашивает проверку источников при настроенных провайдерах; отдельного переключателя нет. Для русских и английских текстов API по-прежнему принимает `useGemini: false` от прежних или сторонних клиентов. Запросы начинаются только по нажатию проверки, не при вводе текста. Если ключи отсутствуют, провайдеры отключены на сервере или quota исчерпана, узбекский результат остаётся непроверенным (`UNSURE`), без подстановки русской/английской модели. Распознавание языка — ограниченная эвристика, поэтому очень короткие или смешанные тексты могут быть определены неверно.
-
-Все три языка используют единый макет русской версии: тёплый бумажный фон, скруглённую оболочку, прозрачную шапку и общую стилистику главного блока, шрифтов, кнопок и карточек. Сохранены прежние языковые палитры: тёмно-синяя с оранжевыми акцентами для русского, бирюзовая для узбекского и тёмно-синяя с приглушёнными медными акцентами для английского. При смене языка меняются также переводы и местные иллюстрации: Москва для русского, Самарканд для узбекского и Вестминстер для английского. Рукописные заметки тоже переведены; геометрия интерфейса и смысловые красные/зелёные цвета вердикта не меняются. На широком экране верхние края редактора и результата выровнены, на телефоне рабочая область становится одноколоночной. Во всех трёх версиях ниже 768px декоративные коллажи и заметки скрыты и не загружаются. Общая визуальная система используется также на `/model` и `/chat`, а английское форматирование использует `en-GB`.
-
-Переключение языка не очищает введённый/загруженный текст, текущий результат или разговор в AI-чате. До первой проверки редактор и результат пусты; кнопки готовых примеров убраны из упрощённого редактора. Уже полученные объяснения и ответы не переводятся повторно; следующий запрос использует новый язык. До первой проверки все языковые версии показывают нейтральную подсказку вместо выдуманного вердикта или процента точности. Локализованные иллюстрации не ограничивают географию поиска и не меняют точность модели; API и проверка источников работают по прежней схеме. Узбекский и английский коллажи основаны на фотографиях Wikimedia Commons с AI-адаптацией бумажного оформления; источники, авторы, лицензии и изменения указаны внизу страницы и в [документации об изображениях](docs/ARTWORK.md). Все коллажи — только декоративные иллюстрации, не источники доказательств и не документальные копии фотографий.
-
-## Профиль и предпочтения поиска
-
-На телефоне редактор использует шрифт от 16px, а основные элементы управления — зоны нажатия от 44px. Размер и стиль текста настраиваются в профиле.
-
-Кнопка профиля открывает панель настроек, сохраняя текущий текст, результат и
-черновик чата. Отдельная страница доступна по `/profile`. Вход не нужен:
-настройки хранятся только в этом браузере и не синхронизируются между устройствами.
-В профиле доступны язык, три стиля и размера текста, цветовая палитра независимо
-от языка, управление локальной историей и ссылка на `@RuFact_bot`.
-Если хранилище браузера заблокировано, настройки действуют до перезагрузки.
-
-Предпочитаемая тема: общая, новости, спорт, здоровье, наука или политика.
-Она задаёт начальное значение для редактора; рядом с каждой проверкой
-можно выбрать другую тему. Сервер принимает только эти шесть значений `topic`,
-не меняет исходный вопрос и использует мягкий приоритет источников Tavily.
-Поиск сохраняет доступ ко всему интернету и противоречащим источникам.
-Тема не меняет ML-модель, не определяет вердикт и не добавляет запросов провайдерам.
-Обычные запросы Telegram продолжают использовать общую тему.
-
-История по-прежнему выключена до явного согласия: до 20 текстов на 30 дней.
-В профиле можно открыть или удалить отдельный текст, очистить историю либо
-удалить её и отключить сохранение. Массовое удаление требует подтверждения.
-Цитаты источников не сохраняются; восстановленному тексту нужна новая проверка.
-Во время текущей проверки восстановление другого текста недоступно.
-
-## Установка на Android
-
-Production-версия RuFact публикуется как PWA и может работать в отдельном окне с иконкой на главном экране:
-
-1. Откройте `https://rufact.vercel.app` в Chrome на Android.
-2. Нажмите меню браузера и выберите «Установить приложение» или «Добавить на главный экран».
-3. Подтвердите установку — RuFact появится в списке приложений.
-
-Для анализа текста по-прежнему нужен интернет: модель и Gemini вызываются через защищённые серверные API. Offline-кэширование результатов намеренно не включено.
-
-## Telegram
-
-AI-чат доступен по заметной кнопке на главной странице и на `/chat`, а также по `/chat` в боте. Это помощник по RuFact: он объясняет, как проверить текст, что означает результат и где что находится. Факты он не проверяет и в интернете не ищет: такие вопросы он отправляет в проверку. На готовые вопросы отвечает без модели, на остальные — Gemini. Разговор в вебе сохраняется в текущей вкладке при обновлении и смене языка до явной очистки или завершения. В боте режим чата действует до `/stop` или `/check`; `/new` очищает контекст и начинает новый разговор. Дополнительный API-ключ не нужен; лимиты общие с проверками. Возможности, ограничения и хранение данных: [docs/AI_CHAT.md](docs/AI_CHAT.md).
-
-Бот принимает текст и пересланные сообщения в личном чате, проверяет источники через Tavily и Gemini и возвращает объяснение со ссылками. `/uz`, `/ru`, `/en` меняют язык ответа; узбекская латиница и кириллица поддерживаются. Для файлов бот предлагает открыть сайт.
-
-Для этого проекта используйте существующий [@RuFact_bot](https://t.me/RuFact_bot), не создавая второго бота для поддержки. Для отдельной установки токен получают через [@BotFather](https://t.me/BotFather). Серверные `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_WEB_APP_URL` задаются в `.env.local` и Vercel Production; только после разрешённого владельцем деплоя выполните `npm run telegram:setup -- register`. Пошаговая настройка, ограничения и проверки: [docs/TELEGRAM.md](docs/TELEGRAM.md).
-
-## Добровольная поддержка
-
-Страница `/support` переведена на узбекский, русский и английский. Она предлагает
-разовую поддержку **5 / 10 / 25 Telegram Stars** или свою целую сумму от **1 до
-10 000 Stars** (по умолчанию выбрано 10), звезду на GitHub, публикацию
-ссылки на проект и обратную связь. Существующий [@RuFact_bot](https://t.me/RuFact_bot)
-получил `/donate`, `/paysupport` и `/terms`. Проверки и AI-чат остаются бесплатными;
-поддержка не даёт особого статуса или гарантий точности.
-
-**Приём Stars выключен по умолчанию** (`SUPPORT_STARS_ENABLED=false`). До активации
-нужны проверка допустимости провайдера и местных требований, настоящий контакт
-платёжной поддержки, безопасный тест и отдельное согласие владельца на публикацию.
-Telegram Wallet/TON не реализован и не включается даже установкой флага.
-Подробные переменные, схема Redis, возвраты и порядок активации:
-[docs/SUPPORT.md](docs/SUPPORT.md). Нажатие кнопки создаёт только счёт: платёж
-подтверждается исключительно проверенным событием Telegram, не браузером.
-
-## Праздничное оформление и панель администратора
-
-В праздники сайт украшается сам: снег и гирлянда на Новый год, красный дракон на китайский Новый год, цветущая ветка на
-Навруз, салют на День независимости, полумесяц на Хайит. Праздники добавляет владелец в панели `/admin`, без нового релиза.
-Украшение не мешает нажатиям и чтению, замирает при включённом «уменьшении движения», и каждый может выключить его в
-настройках. Панель открывается только владельцу: [docs/ADMIN.md](docs/ADMIN.md).
-
-## Полный локальный запуск
-
-Нужны Node.js, Python 3.12 и [uv](https://docs.astral.sh/uv/).
-
-```bash
-npm install
-uv sync --project ml
-copy .env.example .env.local
-```
-
-Перед первым запуском заполните `ML_API_JWT_SECRET` в `.env.local` случайной
-строкой длиной не менее 32 байт. Один и тот же секрет используется Next.js и
-FastAPI; браузеру он не передаётся. Для production создайте отдельный секрет.
-
-Запустите два процесса в отдельных терминалах:
-
-```bash
-npm run dev:ml
-npm run dev
-```
-
-Откройте [http://localhost:3000](http://localhost:3000). FastAPI документация доступна на [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
-
-Если `ML_API_URL` не задан, модель недоступна или язык не поддерживается, статистический вывод не подменяется демо-ответом. Поиск Tavily + Gemini работает независимо от ML. Если нет ни проверенного вывода по источникам, ни поддерживаемого ML-результата, интерфейс показывает нейтральное «НЕЯСНО», без выдуманного процента. Компактная история не сохраняет источники: для такого результата нужна повторная проверка.
-
-## Загрузка документов
-
-В редакторе Enter запускает проверку, Shift+Enter добавляет новую строку.
-Проверка не запускается при подтверждении ввода IME или повторном нажатии во
-время обработки. Кнопка проверки остаётся доступной для мыши и касания.
-
-В анализатор можно загрузить `TXT`, `MD`, `CSV`, `JSON`, `PDF` или `DOCX` до 3 МБ. `POST /api/extract` извлекает только текст в памяти процесса и не сохраняет исходный файл. Для защиты от перегрузки PDF ограничен 40 страницами и таймаутом обработки; сканированные PDF без текстового слоя пока не распознаются. Если документ содержит больше 5000 символов, интерфейс явно предупреждает, что в редактор перенесён только первый фрагмент — его можно проверить и отредактировать перед анализом.
-
-## Проверки
-
-```bash
-npm run typecheck
-npm run lint
-npm run build
-npm run check:gemini
-npm run test:gemini
-npm run test:arithmetic
-npm run test:history
-npm run test:report
-npm run test:security
-npm run test:e2e
-npm run lint:ml
-npm run test:ml
-```
-
-`npm run check` выполняет все статические проверки, unit-тесты, production build и тесты ML. Playwright e2e запускается отдельно, потому что ему нужен установленный Chromium. CI выполняет оба этапа автоматически.
-
-Клиентская интеграция анализа изолирована в `lib/api.ts` и всегда обращается к same-origin `POST /api/analyze`. Загрузка документа использует отдельный same-origin `POST /api/extract`. Next.js route проксирует серверный `ML_API_URL`, поэтому адрес FastAPI не попадает в браузерный bundle. Каждый запрос Next.js к `/predict` подписан короткоживущим JWT, связанным с точным телом запроса и request ID.
-
-## Безопасность и ограничение нагрузки
-
-Аудит N+1 и производительности: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
-Redis уже используется для лимитов и Telegram-состояния; его запросы пакетируются.
-ML кэширует неизменяемые feature names, а картинки используют небольшие WebP-варианты
-с hash-URL и переключаются только после decode. Пользовательские web-вердикты
-не помещаются в общий кэш. Размер входа и provider-ответов ограничивается во время
-потокового чтения. Остаточные dependency findings указаны в security-документации.
-
-Проверка, загрузка файлов, чат и тарифы работают только после согласия с политикой конфиденциальности: без cookie
-`rufact_agreed` сервер отвечает `428`. У вошедшего человека с этого момента записываются посещения и сохраняются тексты; их
-видит владелец сайта. Подробно: [docs/ADMIN.md](docs/ADMIN.md) и страница `/privacy`.
-
-Публичные `POST /api/analyze` и `POST /api/extract` ограничены на хешированный адрес клиента. По
-умолчанию это десять анализов и четыре файла в минуту. За сутки можно отправить 200 анализов и вопросов чату вместе и 150
-файлов, настройки для этого нет; у вошедшего сутки считаются на аккаунт. В development используется локальный счётчик. В
-production приложение требует общий Upstash Redis, поэтому лимит действует сразу
-на всех serverless-инстансах; при неправильной конфигурации route закрывается с
-`503`, а не остаётся без защиты. При превышении лимита возвращаются `429`,
-`Retry-After` и стандартные заголовки лимита.
-
-FastAPI принимает вычислительно дорогой `/predict` только с валидным HS256 JWT,
-ограничивает параллельные предсказания, проверяет размер тела и в production
-скрывает OpenAPI. Next.js добавляет CSP, HSTS, защиту от clickjacking, MIME-sniffing
-и опасных browser permissions. Полная модель угроз, остаточные риски и аудит N+1
-описаны в [`docs/SECURITY.md`](docs/SECURITY.md).
-
-## Проверка по интернет-источникам
-
-Если серверные ключи настроены, нажатие кнопки проверки автоматически запускает проверку по интернет-источникам: Tavily ищет релевантные страницы по исходному тексту с приоритетом распознанного языка, затем Gemini сопоставляет отдельные утверждения с найденными фрагментами и отвечает на выбранном языке интерфейса. Для узбекского ответа Gemini получает указание сохранять письменность исходного текста — латиницу или кириллицу. Отдельный переключатель в веб-интерфейсе убран; для распознанного узбекского поиск обязателен также на уровне API, а для русского и английского API сохраняет поддержку `useGemini: false`. Правила доказательств одинаковы для трёх языков. Модель стиля рядом с проверкой по источникам не запускается. Уверенность Gemini показывается только качественно. Если поиск недоступен, на любом языке показывается, что проверить не удалось, а не оценка стиля.
-
-После создания **нового** ключа задайте только серверные переменные в `.env.local`:
-
-```dotenv
-GEMINI_REVIEW_ENABLED=true
-GEMINI_API_KEY=replace-with-a-fresh-key
-GEMINI_MODEL=gemini-3.5-flash-lite
-TAVILY_API_KEY=replace-with-a-tavily-key
-```
-
-Ключи нельзя называть `NEXT_PUBLIC_*`, помещать в клиентский код или коммитить. Веб-интерфейс запрашивает интернет-проверку автоматически, когда оба сервиса настроены; отдельного переключателя нет. История не хранит ответ Gemini и не вызывает его повторно.
-
-Tavily Search вызывается в режиме `basic`: один анализ расходует один API credit и получает до шести URL с короткими фрагментами. Бесплатный план Tavily предоставляет 1000 credits в месяц без банковской карты. Сервер разрешает только HTTPS-ссылки, ограничивает размер каждого фрагмента и передаёт Gemini именно эти результаты как недоверенные данные. По [условиям Gemini API](https://ai.google.dev/gemini-api/terms) данные бесплатного тарифа могут использоваться Google для улучшения продуктов и обрабатываться людьми, поэтому нельзя отправлять личные, конфиденциальные или чувствительные данные. Раздельные distributed rate limits защищают анализ, извлечение файлов и интернет-проверку; общий бюджет 30 интернет-проверок в день ограничивает расход бесплатной quota даже при запросах с разных IP.
-
-`npm run check:gemini` выполняет один реальный запрос с фиксированным нечувствительным текстом и выводит только безопасную сводку без ключа и полного ответа. Команда расходует квоту. `npm run test:gemini` проверяет запрос, строгий JSON-ответ, таймаут, блокировку и квоту через подставной `fetch`; реальный ключ и квота в тестах не используются.
-
-Контракт поэлементного анализа описан в [`docs/CLAIM_ANALYSIS_CONTRACT.md`](docs/CLAIM_ANALYSIS_CONTRACT.md). Gemini возвращает только точные цитаты из исходного текста и категории `SUPPORTED`, `CONTRADICTED`, `MIXED` или `UNVERIFIED`; интерфейс отдельно показывает источники Tavily.
-
-После анализа результат можно скопировать, скачать как текстовый отчёт или передать через системное меню «Поделиться». Отчёт сначала показывает вывод по источникам, если он доступен, затем отдельный статистический сигнал и найденные ссылки. «Обратная связь» открывает локальную форму и подготавливает публичное GitHub Issue; исходный анализируемый текст туда автоматически не добавляется.
-
-## Модель и accuracy
-
-Модель `tfidf-word-char-logreg-ru-v2` объединяет словесные и символьные TF-IDF признаки, логистическую регрессию и отдельную sigmoid-калибровку. Обучающая выборка выросла с 2 039 до 3 707 текстов за счёт сбалансированной пары из 834 сатирических материалов Panorama и 834 новостей Lenta из Taiga. Версия KazFakeCorpus и оба архива Taiga зафиксированы и проверяются по SHA-256.
-
-Главная оценка получена только из out-of-fold предсказаний на внешней русскоязычной выборке из 157 текстов:
-
-- Accuracy: **80,89%** (bootstrap 95% CI: 74,52–86,62%)
-- Macro F1: **80,88%**
-- Precision FAKE: **84,93%**
-- Recall FAKE: **76,54%**
-- Confusion matrix `[[65, 11], [19, 62]]` для строк/столбцов `REAL, FAKE`
-
-Внутренняя grouped CV accuracy 99,75% не используется как основная: она завышена из-за различий между официальными REAL и синтетическими FAKE текстами. Внешняя выборка тоже небольшая и связана с источниками, поэтому 80,89% — оценка на конкретном наборе, а не гарантия реального качества. Полный протокол, ограничения и воспроизведение описаны в `ml/MODEL_CARD.md`, `ml/README.md` и `ml/artifacts/metrics.json`.
-
-Процент в карточке конкретного результата — калиброванная уверенность модели в этом ответе, а не общая accuracy.
-
-Добавление Gemini само по себе не повышает измеренную accuracy. 80,89% относится только к русскому тесту, 63,878% — только к английскому. RuFact не усредняет вероятности разных моделей и не называет эти числа точностью всей системы.
-
-## Переобучение
-
-```bash
-npm run train:ml
-npm run train:ml:en
-```
-
-Команда загружает только зафиксированные версии датасетов, проверяет хэши, удаляет точные дубликаты с учётом лимита 5000 символов, повторяет оценку и записывает модель плюс манифест целостности в `ml/artifacts/`. Для распаковки RAR-архива Taiga нужен `bsdtar`/`libarchive-tools` (в Windows подходящий `tar` обычно уже установлен).
-
-`train:ml:en` отдельно обучает английскую модель на 8,127 утверждениях LIAR и
-записывает артефакты в `ml/artifacts/en/`, не меняя русскую модель. Отложенный
-тест: 1,016 утверждений, accuracy 65.059%, macro F1 63.940%; baseline частого
-класса — 54.724%. Примеры `half-true` исключены, тест не участвует в подборе и
-калибровке. Ограничения и исследовательские права описаны в
-[English model card](ml/ENGLISH_MODEL_CARD.md).
-
-Повторное обучение выполнено из зафиксированных данных. Русский результат остался
-80.89%; английская accuracy изменилась с 63.878% до 65.059%, но интервалы оценки
-перекрываются, а тест использовался и в прошлой версии. Это не доказательство
-роста точности на произвольных фактах. Аудиты:
-[RU](ml/RUSSIAN_RETRAINING_2026_10_17.md), [EN](ml/RETRAINING_EN_2026-10-16.md).
-
-Локальная история проверок выключена по умолчанию и включается пользователем явно. Она хранит до 20 успешных проверок в `localStorage`, удаляет записи старше 30 дней и полностью очищается при отключении.
-
-Инструкция по двухсервисному production-развёртыванию, переменным окружения, health-check и откату находится в [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
-
-Выполненные этапы 10-дневного MVP-плана собраны в [`docs/ROADMAP_10_DAYS.md`](docs/ROADMAP_10_DAYS.md).
+- Checks a text of up to 5,000 characters. Uzbek is accepted in Latin and in Cyrillic script.
+- Gives a result for each claim, with exact quotations and links to the pages.
+- Checks an arithmetic equation such as `2+2=5` by exact calculation, without a model or a search.
+- Compares official rates of the dollar, the euro and the rouble with the table of the Central Bank of Uzbekistan.
+- Reads text from TXT, MD, CSV, JSON, PDF and DOCX files of up to 3 MB (a PDF of up to 40 pages). The file is not
+  stored. A scanned PDF without a text layer is not recognised.
+- Lets the visitor copy, download or share a report.
+- Offers a Telegram bot, a chat helper that explains the site, and an HTTP API without a key (`/api-docs`).
+- Offers an optional sign-in through Telegram with a saved history. A separate history in the browser needs no sign-in. It
+  is off by default and keeps the last 20 texts for 30 days, without their sources.
+- Can be installed as an app from the browser. There is no offline mode.
+
+A visitor agrees to the privacy policy before the first use.
+
+## How a check works
+
+1. The server checks where the request comes from, the agreement, the limits, and the size and fields of the request.
+2. It looks for an exact answer first: arithmetic, then the official rate table.
+3. Otherwise it searches the web with Tavily. Official tables are added when they concern the claim.
+4. A Gemini model names the claims and compares them with the pages found.
+5. Code checks the answer of the model: quotations must stand in the source, and years, numbers and negations must
+   agree. A claim that fails these rules is not confirmed.
+6. If there is still no verdict and the limits allow it, one more search runs in another language. Then the server
+   computes the final result.
+
+[docs/VERIFICATION.md](docs/VERIFICATION.md) explains each step and rule.
+
+## Accuracy
+
+**The whole check (search, model and rules)** was measured on searches and answers saved on 21–22 December 2026, with
+49 claims in each language. Right answers: Uzbek 44 of 49, Russian 44 of 49, English 44 of 49 (90% each). A claim
+without a conclusion or an answer does not count as right. One of the 147 claims got a wrong verdict.
+
+This is not the measured accuracy of the site:
+
+- The rules were tuned on these same claims, and the test is small. The true figure may be anywhere from about 78% to
+  96%.
+- The choice of sites by subject and the second search for Russian and English are not included.
+- An earlier version without the second search got 14 of 40 right on a separate set of Uzbek claims (21 December 2026).
+- The present version has not been measured on a fresh, separate set yet.
+
+**Two wording models** rate how a Russian or English text is written when it is sent without a source check. They do not
+check facts, and no source check uses them. There is no published model for Uzbek.
+
+| Model | Accuracy | Test set | Evaluated |
+| --- | --- | --- | --- |
+| Russian | 80.9% (95% interval 74.5–86.6%) | 157 external texts | 16 October 2026 |
+| English | 65.1% (95% interval 62.1–67.9%) | 1,016 held-out claims | 16 October 2026 |
+
+The `/model` page shows the same figures. [docs/EVALUATION.md](docs/EVALUATION.md) holds the method and the results of the
+whole check, and [ml/MODEL_CARD.md](ml/MODEL_CARD.md) describes the two models and their limits.
+
+## Technology
+
+| Part | Built with |
+| --- | --- |
+| Website and API | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Source check | Tavily for the search, Google Gemini for the comparison, own rules in TypeScript |
+| Storage and limits | Upstash Redis |
+| ML service with the wording models | Python 3.12, FastAPI, scikit-learn |
+| Tests | Node test runner, Playwright with axe, pytest |
+| Hosting | Vercel for the website, Render for the ML service |
+
+## Quick start
+
+Requirements: Node.js 22 or newer with npm. The optional ML service needs Python 3.12 and
+[uv](https://docs.astral.sh/uv/). The automatic checks on GitHub use Node.js 22 and Python 3.12.
+
+1. Install the packages, create the local settings file and start the website. Then open <http://localhost:3000>.
+
+   ```bash
+   npm ci
+   cp .env.example .env.local
+   npm run dev
+   ```
+
+2. To check texts against sources, set `GEMINI_REVIEW_ENABLED=true`, `GEMINI_API_KEY` and `TAVILY_API_KEY` in
+   `.env.local`. Without them a text gets no source-based conclusion; arithmetic still works.
+
+3. Optional: to run the wording models, set `ML_API_JWT_SECRET` in `.env.local` to a random value of at least 32 bytes
+   (for example from `openssl rand -base64 48`). Then start the service in a second terminal.
+
+   ```bash
+   uv sync --project ml
+   npm run dev:ml
+   ```
+
+   The website asks this service only while the source check of step 2 is not configured.
+
+Never commit `.env.local`. Development counts limits in memory; production needs Redis and answers 503 without it.
+[docs/OPERATIONS.md](docs/OPERATIONS.md) explains the settings and the deployment.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev`, `npm run dev:ml` | Start the website (port 3000) or the ML service (port 8000) |
+| `npm run build`, `npm run start` | Build and start the production version |
+| `npm run check` | Secrets, types, style, unit tests, build and Python tests; everything except the browser tests |
+| `npm run check:secrets` | Look for secrets in the files |
+| `npm run typecheck`, `npm run lint`, `npm run lint:ml` | Check types, TypeScript style and Python style |
+| `npm run test:unit` | Run all unit tests; `npm run test:unit -- <folder>` runs one folder |
+| `npm run test:ml`, `npm run test:e2e` | Run the Python tests or the browser tests |
+| `npm run evaluate:verify -- <file.json>` | Report on a file of independently labelled outcomes |
+| `npm run build:language-model`, `npm run build:registry` | Rebuild the two generated source files |
+| `npm run review:registry` | Show the review queue of the source registry |
+| `npm run telegram:setup` | Show the bot status; `-- secret` and `-- register` prepare the webhook |
+| `npm run check:gemini` | Make one real source check; it spends provider quota |
+| `npm run check:support`, `npm run check:records` | Test the storage on the real Redis; only with `-- --live-redis` |
+| `npm run train:ml`, `npm run train:ml:en` | Train the Russian or the English wording model |
+
+The Telegram and live commands read `.env.local`. The browser tests need the Python packages and, once,
+`npx playwright install chromium`.
+
+## Repository map
+
+| Path | Content |
+| --- | --- |
+| `src/app` | Pages, API routes and global styles |
+| `src/modules` | The features, one folder each, split into layers |
+| `src/platform`, `src/shared` | Redis, limits and HTTP helpers; small code that every module may use |
+| `ml` | The ML service (Python), the training code and the model files |
+| `data` | Source registry, reviewed facts, evaluation claims and review drafts |
+| `tests`, `scripts` | Unit and browser tests; builds, evaluation, setup and live checks |
+| `public` | App icons and pictures |
+| `docs` | The documents listed below |
+
+## Documentation
+
+| Document | Subject |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, layer rules, conventions and invariants |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | How a text is checked, and the evidence rules |
+| [docs/API.md](docs/API.md) | HTTP endpoints, requests, answers and errors |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | How quality is measured, and the results |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Settings, deployment and daily operation |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threats, protections, limits and stored data |
+| [docs/ADMIN.md](docs/ADMIN.md) | The admin panel, account records and holidays |
+| [docs/TELEGRAM.md](docs/TELEGRAM.md) | The bot: behaviour, setup and limits |
+| [docs/AI_CHAT.md](docs/AI_CHAT.md) | The chat helper and its boundaries |
+| [docs/PAYMENTS.md](docs/PAYMENTS.md) | Voluntary support and paid plans in Telegram Stars |
+| [ml/README.md](ml/README.md) | The ML service |
+| [ml/MODEL_CARD.md](ml/MODEL_CARD.md) | The wording models: purpose, results and limits |
+| [ml/TRAINING.md](ml/TRAINING.md) | Training data and training steps |
+| [data/review/README.md](data/review/README.md) | How people review registry records and facts |
+
+## Data, privacy and licences
+
+- Search queries made from the text go to Tavily, and the text goes to Google Gemini. By its terms, Tavily may use parts of
+  the queries to improve its service. On the free tier of Gemini, Google may use the data to improve its products, and
+  people may read it. Do not send personal or confidential data.
+- The saved history of a signed-in visitor is encrypted in storage, but the site owner can read the texts saved after the
+  agreement. [docs/SECURITY.md](docs/SECURITY.md) covers stored data.
+- The training data of the wording models has its own terms: KazFakeCorpus is under CC BY 4.0, Taiga is for personal and
+  research use, and LIAR is for research only. The English model is a research demo and is not cleared for commercial
+  use. Before any commercial use of the Russian model, review the data permissions separately.
+- The repository contains no licence file, so no licence for the code is stated.

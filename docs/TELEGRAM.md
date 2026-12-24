@@ -1,98 +1,169 @@
-# RuFact Telegram bot
+# Telegram bot
 
-The bot checks pasted and forwarded text using the same server-side Tavily search and Gemini assessment as the website. It returns a verdict, explanation, claims and source URLs, and offers a separate source-grounded AI chat mode. Uzbek Latin and Cyrillic, Russian and English are supported. It does not present the Russian statistical model's accuracy as multilingual fact-checking accuracy.
+This document describes how [@RuFact_bot](https://t.me/RuFact_bot) is set up, what it accepts, what it stores and how it
+handles deliveries from Telegram.
 
-Whole supported arithmetic equations are a local exception: `2+2=4` is confirmed,
-and `2+2=5` is contradicted with the correction `2+2 = 4`. The exact bounded
-calculator also works in chat mode. These replies contain no invented sources or
-probabilities and use no search/Gemini quota; general abuse limits still apply.
+The bot runs inside the Next.js application, at `POST /api/telegram/webhook`. It checks pasted and forwarded texts with
+the same engine as the website ([VERIFICATION.md](VERIFICATION.md)), offers the RuFact helper ([AI_CHAT.md](AI_CHAT.md))
+and takes Telegram Stars payments ([PAYMENTS.md](PAYMENTS.md)). It answers in Uzbek, Russian or English and reads Uzbek
+in the Latin and the Cyrillic script. It does not need the Python ML service. The code is in `src/modules/telegram`
+(`application`: parsing, dialogue and formatting; `server`: wiring and the daily count; `infrastructure`: Bot API and
+Redis; `copy`: texts and keyboards) and in `src/app/api/telegram/webhook/route.ts`.
 
-## Create the bot
+## Settings
 
-1. RuFact already uses [@RuFact_bot](https://t.me/RuFact_bot). Reuse it; do not create a second bot for support. For a separate installation only, create your own bot through the official [@BotFather](https://t.me/BotFather).
-2. Save the token in `.env.local` as `TELEGRAM_BOT_TOKEN`. Never paste it into chat or commit it.
-3. Generate a separate webhook secret:
+All settings are server-only. Never give them the prefix `NEXT_PUBLIC_` and never commit their values.
 
-   ```bash
-   node scripts/setup-telegram.mjs secret
-   ```
+| Variable | Meaning |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | token from [@BotFather](https://t.me/BotFather) |
+| `TELEGRAM_WEBHOOK_SECRET` | independent random secret, 32–256 characters from `A–Z a–z 0–9 _ -` |
+| `TELEGRAM_WEB_APP_URL` | HTTPS origin of the website, used in buttons and links; default `https://rufact.vercel.app` |
+| `TELEGRAM_BOT_USERNAME` | with `SESSION_SECRET`, turns on `/login`, the sign-in to the website |
+| `TELEGRAM_FORWARD_ORIGIN_ENABLED` | only `true` adds a note about the channel of a forwarded post; off by default |
 
-4. Save it as `TELEGRAM_WEBHOOK_SECRET`. Set `TELEGRAM_WEB_APP_URL=https://rufact.vercel.app` (or your production website origin).
+Checks also need the Gemini and Tavily settings. Production needs the Redis credentials and a `RATE_LIMIT_HASH_SECRET`
+of at least 32 characters; without them the bot answers no message. See [OPERATIONS.md](OPERATIONS.md).
 
-## Deploy and activate
+## Set up and register
 
-Add the three Telegram variables to the Vercel **Production** environment and redeploy. The app also needs the existing `GEMINI_API_KEY`, `TAVILY_API_KEY`, `GEMINI_REVIEW_ENABLED=true`, Redis REST credentials, and `RATE_LIMIT_HASH_SECRET` (at least 32 characters). Production fails closed without Redis protection. The Telegram source check does not require the ML service to be running.
+One bot serves checks, chat and payments. Create another one only for a separate installation.
 
-With the same values in local `.env.local`, run:
+1. Print a webhook secret with `node scripts/setup-telegram.mjs secret`. Store it, the bot token and
+   `TELEGRAM_WEB_APP_URL` in `.env.local`.
+2. Set the same values in the production environment and deploy.
+3. Run `npm run telegram:setup -- register`, then `npm run telegram:setup -- status` to read the state of the webhook.
 
-```bash
-npm run telegram:setup -- register
-npm run telegram:setup -- status
-```
+`register` changes the live bot. It first sends an empty update to the deployed address, to prove that the secret there
+is the same. Then it stores the command menus and sets the webhook for the updates `message` and `pre_checkout_query`,
+with at most four connections. Confirmed payments and refunds arrive inside `message`. Waiting updates are not dropped.
+Telegram chooses the menu by the language of the app, with Uzbek for every language other than Uzbek, Russian and
+English; `/uz`, `/ru` and `/en` change only the language of the replies. Until a person chooses, the replies follow the
+language of the app in the same way. `/agree`, `/language` and `/login` work but are not in the menus.
 
-Registration verifies the deployed secret, creates the localized command menu and registers `https://rufact.vercel.app/api/telegram/webhook` with `allowed_updates: ["message", "pre_checkout_query"]`. Successful payments arrive within `message`, not a separate update type. It does not discard pending updates. Run registration only after the owner approves deployment; this feature's implementation does not register or modify a live webhook. [Telegram's API documentation](https://core.telegram.org/bots/api#setwebhook) explains delivery and secret headers.
+## Commands
 
-Command menus are registered separately for `uz`, `ru` and `en`, with Uzbek as the
-fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
-`/en` change bot replies independently, not the Telegram client's own language.
+| Command | Effect |
+| --- | --- |
+| `/start`, `/help` | instructions; any unknown command gives the same text |
+| `/agree` | accepts the privacy policy; the button below the question does the same |
+| `/check`, `/check <text>` | leaves the chat; with a text, checks it |
+| `/chat`, `/chat <question>` | opens the helper; the next messages are questions to it |
+| `/new`, `/stop` | both clear the conversation; `/new` starts another one, `/stop` ends the chat |
+| `/uz`, `/ru`, `/en`, `/language` | language of the replies; `/language` shows the three buttons |
+| `/login` | button that signs the person in to the website, when sign-in is configured |
+| `/donate`, `/donate <number>` | voluntary support in Telegram Stars |
+| `/paysupport`, `/terms` | payment help; terms of voluntary support |
+| `/privacy` | what is sent, stored and for how long, with a link to the full policy |
+| `/forget` | deletes the settings and the conversation, and takes the agreement back |
 
-## Use
+**The agreement comes first.** Until the person agrees to the privacy policy, the bot does not look at the text and
+keeps nothing of it. Only the language, `/privacy`, `/terms`, `/donate`, `/paysupport`, `/login`, `/stop` and `/forget`
+work. A new version of the policy asks everybody again. A forwarded `/agree` or `/forget` has no effect, because the
+words are somebody else's. `/forget` also ends the recording of the account on the website; [SECURITY.md](SECURITY.md)
+describes these records.
 
-- **First the agreement.** Before anything is checked or answered, the bot asks the person to read the privacy policy and press **I agree** or
-  send `/agree`. Until then it does not look at the text and keeps nothing of it. The mark `agreed:<hashed id>` holds the version of the policy for
-  365 days; a new version (`NOTICE_VERSION`) asks everybody again. A forwarded "/agree" does not count. The last turns of a chat are stored only while the mark is still there, in one step: the
-  account may be deleted on the website while an answer is being written. Without agreeing these still work:
-  the language, `/privacy`, `/terms`, `/donate`, `/paysupport`, signing in to the website, `/stop` and `/forget`. If the person has an account on the
-  site or signs in later, agreeing here also lets the account agree: see [ADMIN.md](ADMIN.md#first-the-tick).
-- `/start` or `/help`: instructions and data processing notice.
-- `/chat` or **AI chat**: open the helper, which explains how to use RuFact, then send questions and follow-ups normally without repeating the command. It does not check facts: it sends such questions to `/check`. Follow-ups use the last three exchanges. Chat questions are limited to 2000 characters. See [AI_CHAT.md](AI_CHAT.md).
-- `/new` or **New conversation**: clear context and keep chat active.
-- `/stop` or **End chat**: clear context and return to fact-check mode. `/check`, with or without text, also exits chat mode.
-- `/uz`, `/ru`, `/en`: save the response language for 30 days. Initially the bot uses Telegram's supported language or Uzbek.
-- Send or forward a text message: check it against online sources. A forwarded message is checked even while AI chat is on, and chat stays on. "Today" and "yesterday" in it mean the day Telegram says the original was posted, not the day it was forwarded. A text that is only an official Central Bank rate is answered from the bank's table and uses none of the user's checks.
-- `/check your text`: explicit text check.
-- `/privacy`: explain third-party processing and temporary storage, with a link to the site's `/privacy`.
-- `/forget`: remove language preference, chat mode and conversation context, and take the agreement back. Nothing new is recorded about the account from then on, on the website either; what was recorded, with the name and the Telegram ID, ends within 30 days. Texts saved on the website stay until their own time is up; the answer links to `/account`, where they can be deleted at once.
-- `/donate` or **❤️ Support RuFact**: voluntary Stars support menu with **5 / 10 / 25** presets. `/donate 7` or another whole-number amount from **1 to 10,000 Stars** creates a one-time invoice only when explicitly enabled; this is an application safety cap. Chat/check mode and conversation history stay unchanged.
-- `/paysupport`: monitored payment-help/refund contact, available even after ordinary message quota is exhausted.
-- `/terms`: voluntary support, receipt-retention and payment-confirmation notice.
+## What is checked and answered
 
-Maximum input: 5000 characters. A longer text, which Telegram Premium allows, gets the answer that it is too long. A message from Telegram's rich text editor (`rich_message`) has blocks instead of `text`. The bot reads them in order as plain text, one line for each paragraph, list item or table row ([rich-message.ts](../src/modules/telegram/application/rich-message.ts)); it leaves out rows of buttons, media and blocks it does not know. Captions are analyzed as text; images, voice, and document contents are not extracted by the bot. Each reply links to the website for file uploads. Private chats only; group, bot and unsupported updates are acknowledged without checking content.
+- Only private chats with people. Groups, bots, edited messages and other updates are acknowledged and ignored.
+- Text and captions up to 5,000 characters. A longer text, which the rich text editor allows, gets the answer that it is
+  too long. Questions in the chat may have 2,000 characters.
+- A message from Telegram's rich text editor has nested blocks (`rich_message`) instead of `text`. The bot reads them in
+  order as plain text, one line for each paragraph, list item or table row. It reads the captions of media, but leaves
+  out the media, rows of buttons and unknown blocks. Above its size limits it reads nothing, because a check of a part
+  would look like a check of the whole.
+- Images, voice messages and documents are not read. The reply points to the website, where files can be uploaded.
+- A forwarded message is always checked, even while the chat is on, and the chat stays on. "Today" and "yesterday" in a
+  channel post mean the day Telegram gives for the original post.
+- An arithmetic equation, for example `2+2=5`, is calculated exactly, with no search and no model. A text that is only
+  an official exchange rate is answered from the table of the Central Bank. Neither uses up a source check. While the
+  chat is on, the helper calculates nothing and points to `/check`.
 
-## Reviewed channels
+**Channels are not collected.** The bot checks only posts that a person sends or forwards; the owner decided this on
+13 December 2026. The Bot API cannot read the history of a channel. As read on that day, section 1.5 of the
+[Telegram API terms](https://core.telegram.org/api/terms) forbids applying AI to collected Telegram data, and section
+4.3 of the [terms for bot developers](https://telegram.org/tos/bot-developers) forbids building AI products from the
+content of channels, but allows data that people send themselves with a consent they can withdraw. A bot inside a
+partner's channel is possible only by agreement and after legal advice. This is a reading of the terms, not a legal
+opinion.
 
-A forwarded post is a source only when its channel's numeric ID is in the reviewed registry (`data/registry`). A name, a handle or a check mark is not enough, and a `t.me` link in search results never counts. No channel has an ID yet, so no post counts yet. To look one up for the two reviewers, with the bot's token in the environment:
+With `TELEGRAM_FORWARD_ORIGIN_ENABLED=true` the reply also says whether the channel of a forwarded post is in the
+reviewed registry. A channel counts only by its numeric ID, never by its name, handle or check mark. The note does not
+change the verdict. No channel in the registry has an ID yet, so every channel is reported as not verified.
+`npm run review:registry -- --channel-id uz.cbu`, with `TELEGRAM_BOT_TOKEN` in the environment, asks Telegram for an ID
+and prints a proposal for the reviewers ([data/review/README.md](../data/review/README.md)); it changes nothing.
 
-```bash
-npm run review:registry -- --channel-id uz.cbu
-```
+Replies are escaped Telegram HTML of at most about 4,000 characters. Claims appear whole, with the reason, the
+correction and the quotation; one that does not fit is left out, and the reply says so, because a cut sentence could
+lose the word "not". When the search or the model fails, the reply says that the sources could not be checked and gives
+no verdict.
 
-It asks Telegram's `getChat` only about handles that the institution's own site links to. It prints a proposal and changes nothing. The bot, the website and the v2 API share one engine; `TELEGRAM_VERIFY_V5` no longer exists.
+## Limits
 
-## Delivery, limits and storage
+| Counted | One Telegram account | Everybody, website and bot together |
+| --- | --- | --- |
+| Messages | 10 in 60 seconds; 100 in a UTC day, plus the daily checks of a paid plan | no common limit |
+| Source checks | 5 in 300 seconds | 30 a day |
+| Questions that need the model | 5 in 300 seconds | 100 a day |
 
-Replies use escaped Telegram HTML with verdict markers, section headings and compact links. Chat replies omit redundant input quotations and omit sources/disclaimers for local greetings. The persistent, mode-aware reply keyboard offers checking, AI chat, language, help and the website; chat mode adds New conversation and End chat. The support button appears only when Stars support is enabled. Chat mode stays active until explicitly exited, even when its content expires after 30 minutes of inactivity. The mode preference has no TTL; `/stop`, `/check` or `/forget` removes it. See [AI_CHAT.md](AI_CHAT.md) for provider limits and privacy details.
+- The daily limit protects the free database, which allows 500,000 commands a month for the whole site
+  ([SECURITY.md](SECURITY.md)). The last two rows are defaults; paid plans have limits of their own
+  ([PAYMENTS.md](PAYMENTS.md)).
+- Every delivery counts, also a repeated one, but not the other photos of an album, which arrive without text.
+- On a used-up day the bot still answers `/paysupport`, `/terms`, `/privacy` and `/login`, deletes with `/stop` and
+  `/forget` (10 more times a day), and takes payments. Each server mentions the limit at most once a minute.
+- A firewall rule that counts by address must leave out the webhook: all messages come from Telegram's addresses.
 
-The webhook verifies a 32–256-character secret before reading a JSON body of at most 600,000 bytes ([why so many](#size-of-an-update)). Incoming messages are limited to 10 per minute and 100 per UTC day per hashed Telegram identity; whoever has a plan gets its checks on top. The other photos of an album arrive as messages without text; they are neither counted nor answered. On a used-up day the bot asks the database nothing more, except once in five minutes for a plan while plans are on sale. It still answers `/paysupport`, `/terms`, `/privacy` and `/login`, deletes with `/stop` and `/forget`, and takes payments ([why and how much](SECURITY.md#дневные-лимиты-бота-и-адресов)). Internet checks use the website's configured per-client limit and **the same shared daily provider budget**, so both entry points together stay within that budget. AI chat questions have a separate per-client and daily limit, also shared with the website. No public browser endpoint can supply the Telegram identity.
+## What is stored
 
-Redis keys use the application namespace and bot-token fingerprint. Atomic 90-second update and conversation leases serialize processing; a completed marker lasts 48 hours. The webhook acknowledges completion after sending the reply. Failed/in-progress deliveries return 503 so Telegram can retry; every delivery counts in the day of its sender. Cached replies avoid another provider call when sending fails. A person who has blocked the bot (`403`) cannot get the reply, so that delivery counts as finished. A reply cache is removed after successful delivery or expires after 24 hours. Fact-check inputs are not archived; AI chat temporarily retains up to three exchanges, expiring after 30 minutes of inactivity. Language preferences expire after 30 days.
+Redis keys start with the namespace and a hash of the bot token, and name a person only by a keyed hash. After a new
+token the bot therefore starts with empty settings and asks for the agreement again. Payment records do not depend on
+it.
 
-Transport delivery is at-least-once: a crash after Telegram accepts a reply but before Redis records completion can still produce a duplicate reply. This does not guarantee exactly-once messaging. Slow checks may trigger retries while the lease prevents duplicate searches. The function duration is 60 seconds; source checking has a 25-second deadline and Telegram sending an 8-second deadline. At higher traffic, move processing to a durable queue.
+| Data | Kept for |
+| --- | --- |
+| Agreement to the policy | 365 days |
+| Language | 30 days |
+| Chat mode | until `/stop`, `/check` or `/forget` |
+| Last three exchanges of the chat | 30 minutes after the last answer |
+| Prepared reply, until Telegram has accepted it | at most 24 hours |
+| Mark that an update is finished, without any text | 48 hours |
+| Daily counters | 2 days |
+
+Texts sent for a check are not archived. The conversation is saved only while the agreement is still there, in one
+atomic step, because the account may be deleted on the website while an answer is being written.
+
+## Delivery and retries
+
+The route compares the secret header in constant time before it reads the body. Payments are handled first, because
+Telegram waits only 10 seconds for the answer to a checkout. Then the message is counted, and two leases of 90 seconds,
+one for the update and one for the conversation, keep the same work from running twice.
+
+The status is 200 for an update that is finished, ignored or [too large](#size-of-an-update), 401 for a wrong secret,
+415 or 400 for a body that is not JSON, and 503 when the bot is not configured, still busy with the update, or failed.
+
+- After 503 Telegram delivers the update again. The repeated delivery reuses a stored reply and does not search again.
+  If the person has blocked the bot (`403` from Telegram), the delivery counts as finished.
+- Delivery is at least once. If the process stops after Telegram has accepted a reply and before Redis has stored the
+  mark, the person gets the reply twice.
+- The function may run for 60 seconds, a source check for 25 and sending a reply for 8. A job queue, which much more
+  traffic would need, is not implemented.
 
 ### Size of an update
 
-The limit was 24,000 bytes until December 2026, and the bot stayed silent on long Cyrillic posts. What Telegram's published
-server source says (read on 2026-12-24):
+The route accepts a body of at most 600,000 bytes. A limit of 24,000 bytes, used until December 2026, left long Cyrillic
+posts without an answer. Telegram's published server source says (read on 2026-12-24):
 
 - It writes every character outside ASCII as `\uXXXX`: six bytes for a Cyrillic letter, twelve for an emoji
   ([JsonBuilder.cpp](https://github.com/tdlib/td/blob/f10611ee1f03f91ddae8185483a1ccfd3d664668/tdutils/td/utils/JsonBuilder.cpp)).
-- It keeps no update over 524,288 bytes, `MAX_EVENT_LENGTH`, so it never sends a larger one
+- It keeps no update over 524,288 bytes (`MAX_EVENT_LENGTH`), so it never sends a larger one
   ([TQueue.cpp](https://github.com/tdlib/td/blob/f10611ee1f03f91ddae8185483a1ccfd3d664668/tddb/td/db/TQueue.cpp)).
-- It repeats an update after every status outside 200–299, at last every one to two minutes, until the update is 24 hours
-  old. The messages of one chat wait in one queue, so nothing the person sends later arrives before that, a
-  `successful_payment` included ([WebhookActor.cpp](https://github.com/tdlib/telegram-bot-api/blob/5df614c91dab8662cfbb24a501ec89949fdcfebb/telegram-bot-api/WebhookActor.cpp)).
+- It repeats an update after every status outside 200–299, at last every one to two minutes, until the update is 24
+  hours old. The messages of one chat wait in one queue, so nothing the person sends later arrives before that, not even
+  a `successful_payment`
+  ([WebhookActor.cpp](https://github.com/tdlib/telegram-bot-api/blob/5df614c91dab8662cfbb24a501ec89949fdcfebb/telegram-bot-api/WebhookActor.cpp)).
 
-Calculated with the same escapes, not measured on live updates:
+Sizes calculated on 2026-12-24 with the same escapes, not measured on live updates:
 
 | Update | Bytes |
 | --- | --- |
@@ -102,48 +173,19 @@ Calculated with the same escapes, not measured on live updates:
 | the same with 100 links and 100 custom emoji, as a reply to an equal message, with a quote | about 103,500 |
 | 32,768 Cyrillic letters, the most the [rich text editor](https://telegram.org/blog/communities-editor-invisible-messages) takes | about 200,000 |
 
-The limit is a little above what Telegram's server can send, so it only stops a body that is not an ordinary update. Such a
-body gets status 200, one line in the log without its content, and no reply: its sender is known only after reading all of it.
+The limit is a little above what Telegram's server can send, so it stops only a body that is not an ordinary update.
+Such a body gets status 200, because any other status would make Telegram repeat it for a day and hold back later
+messages. It leaves one log line without its content and gets no reply, because its sender is known only after reading
+all of it.
 
-## Verify
-
-### Stars payments (disabled until owner approval)
-
-Use the same bot token, secret webhook and Redis. New server-only settings are
-`SUPPORT_STARS_ENABLED=false`, `SUPPORT_CONTACT_URL` (a real monitored HTTPS help
-contact), `SUPPORT_RATE_LIMIT_MAX=5`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS=600`,
-`SUPPORT_DAILY_LIMIT=100` (the bot has this many invoices a day to itself, and one account gets
-a tenth of them) and reserved
-`SUPPORT_WALLET_ENABLED=false`.
-Strong webhook and rate-limit secrets, Redis credentials and a support contact
-are all required before readiness can turn true. The optional AI keys/ML service
-are not required by the payment flow.
-
-Invoices use `XTR`, an empty `provider_token`, one price and no subscription.
-Pre-checkout performs an atomic reservation and answers within a bounded
-Redis/API budget; Telegram requires an answer within 10 seconds, including
-delivery and cold-start time. Validate real latency in Telegram's test environment
-before enabling acceptance. A verified `successful_payment` must match the
-approved transaction, payer, amount, currency and unique charge ID before a
-receipt and localized thank-you are produced. Confirmations bypass AI budgets and
-remain processable after new invoices are disabled. Pending invoices are usable
-for 15 minutes and retained for 24 hours; approved unpaid checkout metadata and
-paid receipts are retained for 90 days. `/forget` does not erase those financial
-records. Duplicate events cannot record a second receipt; a crash at send time
-may still duplicate a thank-you message.
-
-Full activation, isolated testing, reconciliation and manual refund procedure:
-[SUPPORT.md](SUPPORT.md). Wallet remains unimplemented and unavailable.
-
-### Existing bot verification
+## Tests and checks after a release
 
 ```bash
-npm run test:telegram
-npm run typecheck
-npm run build
-npm run telegram:setup -- status
+npm run test:unit -- telegram
+npm run test:e2e -- tests/e2e/telegram-webhook.spec.ts
 ```
 
-Then send `/start`, `/uz`, and a short claim to the real bot. Confirm its response includes source links; compare a source manually. Unit tests mock providers and transport, so they do not validate your live token or provider quotas.
-
-If pending updates increase, confirm Vercel environment values, redeploy, run `register` again, and inspect `status`. A quota/provider failure must say verification was unavailable; it must not label the text true by default.
+The tests replace Telegram and the providers, so they do not prove that the live token or the quotas work. After a
+release, send `/start`, `/uz` and a short claim to the real bot, and compare one of the linked sources by hand. If
+`pendingUpdates` in the status grows, read `lastError`, compare the production settings with `.env.local`, deploy again
+and run `register`.

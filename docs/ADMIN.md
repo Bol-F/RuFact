@@ -1,452 +1,379 @@
-# Admin panel: accounts and holidays
+# Accounts, admin panel and holidays
 
-Only the site's owner can open `/admin`. It has two parts:
+This document describes accounts and what is stored about them, the panel at `/admin`, and the holiday decorations. It is
+for the person who operates the site and for developers who change these parts.
 
-- **Accounts** (`/admin`). The people who signed in and agreed to the privacy policy: who they are, when they come, from
-  which IP address, with which device, what they did, the texts they checked and their AI chats. See
-  [Accounts and their activity](#accounts-and-their-activity).
-- **Holidays** (`/admin/holidays`). Fourteen holidays come by themselves every year. The owner can switch one off, move its
-  dates and add holidays of their own. The site puts the decoration up and takes it down by itself, on Tashkent time. No
-  release is needed.
-
-- Code: `src/modules/admin` (who gets in, the panel), `src/modules/holidays` (rules, storage, drawings),
-  `src/modules/activity` (visits, actions, the list on the account page) and `src/modules/privacy` (the tick, `/privacy`).
-- Pages and routes of the panel: `src/app/admin`, `src/app/api/admin/holidays`, `src/app/api/admin/accounts`.
-- Routes for everybody: `src/app/holidays.json`, `src/app/api/agreement`, `src/app/api/account`, `src/app/api/visit`.
+The code is in `src/modules/account` (sign-in, saved texts, pictures), `src/modules/activity` (visits, actions, account
+records), `src/modules/privacy` (agreement, `/privacy`), `src/modules/admin` (access, panel) and `src/modules/holidays`
+(calendar, storage, drawings). The panel has the pages `/admin`, `/admin/accounts/<key>` and `/admin/holidays`.
 
 ## Switching it on
 
-1. Sign in on the site and open `/account`. It shows your Telegram ID, a number.
-2. In Vercel, Settings → Environment Variables, add `ADMIN_TELEGRAM_IDS` with that number, for Production.
-3. Redeploy with "Use existing Build Cache" ticked, and wait until the deployment is Ready. Vercel gives a changed variable
-   only to new deployments.
-4. Open `/account` again and press "Open the panel". Because you signed in before the number was there, it asks for a
-   confirmation in Telegram once.
+A changed variable on Vercel reaches new deployments only, so every change needs a redeployment. General deployment steps
+are in [OPERATIONS.md](OPERATIONS.md).
 
-The panel also needs what the sign-in needs: `SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`,
-`HISTORY_ENABLED=true` and Redis. Several admins are possible: `111,222`, at most ten.
+### Sign-in, saved texts and recording
 
-Turn on two-step verification in Telegram (Settings → Privacy and Security). Whoever takes over the admin's Telegram
-account can open the panel.
-
-**To take the panel away from somebody**, remove the number from the variable, redeploy and wait until it is Ready. Vercel keeps earlier
-deployments at addresses of their own, with the settings they were built with and the same database. So check that
-Deployment Protection is on for the project, or delete those deployments.
-
-**Left the panel open somewhere?** Confirm in another browser. That closes the panel in the earlier one. Signing out in the
-other browser is not enough. "Sign out everywhere else" on `/account` ends the ordinary sign-in there as well.
-
-**Lost a phone or computer?** If Telegram was signed in there, first end that device's session in Telegram (Settings →
-Devices). Otherwise whoever has it can confirm again. Then open the panel in another browser and confirm there.
-Telegram may refuse to end other sessions for about a day after you sign in on a new device. Until then, take your number out
-of the variable and redeploy.
-
-## Who gets in
-
-| Visitor | Page `/admin` | `/api/admin/*`, every method |
+| Setting | Value | Needed for |
 | --- | --- | --- |
-| Not signed in, or signed in without being the admin | "page not found", 404 | empty 404 |
-| The admin with the ordinary sign-in only | asks for a confirmation in Telegram | 401 |
-| The admin, confirmed in the last 12 hours | the panel | works |
-| The admin, confirmed in the last 12 hours, while the database does not answer | "the database isn't answering" | 503 |
+| `SESSION_SECRET` | random text, at least 32 characters; signs the cookies and is the source of the encryption keys | sign-in |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | token and name of the bot, the name with or without `@`; in BotFather, `/setdomain` must name the site's domain | sign-in |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | database; `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work | sign-in |
+| `HISTORY_ENABLED` | `true` | saved texts, sign-in link in the header |
+| `PRIVACY_OPERATOR` | name of the person or company that answers for the data, 2 to 120 characters | recording |
+| `PRIVACY_CONTACT` | e-mail address or `https://` address, for example `https://t.me/example` | recording |
+| `PRIVACY_DATABASE_COUNTRY` | country of the database, two capital letters such as `DE`; Vercel → Storage → database shows the region | recording |
 
-The server decides this on every request, in `adminAccessFor` (`src/modules/admin/server/admin.ts`). Every admin page and
-every admin route asks it first, and a unit test fails when a new one does not.
+- Without `HISTORY_ENABLED=true` no texts are saved and the header shows no sign-in link. People can still open `/account`,
+  sign in and out, and see and delete their records.
+- Visits and actions are recorded only when the privacy policy can say who keeps them. While one of the three `PRIVACY_`
+  settings is missing or malformed, nothing is recorded; the site works and still asks for the agreement. Everybody sees
+  all three on `/privacy`. Removing one stops the recording; stored data stays until its end and can be seen and deleted.
+  Accounts that agreed earlier can still save texts until `HISTORY_ENABLED` is removed too.
 
-- **The admin is a number, never a name.** A `@username` can pass to somebody else. One malformed entry in the variable
-  empties the whole list, so a slip lets nobody in.
-- **The ordinary sign-in is not enough.** It lasts 400 days. The panel has a cookie of its own, `rufact_admin`: 12 hours,
-  HttpOnly, SameSite=Strict, Secure, signed with a separate key and bound to the admin's Telegram ID. Every new sign-in of
-  the admin through the bot gives it. So signing in on somebody else's computer opens the panel there and closes it here:
-  sign out before you leave.
-- **The panel is open in one browser at a time.** The server remembers one session for each admin, as a hash. A new
-  confirmation closes the earlier session. Signing out where the panel is open ends it on the server, so a copied cookie
-  stops working. A copy of an older cookie can neither open the panel nor close it.
-- **One Telegram sign-in opens the panel once.** The signed data that Telegram sends back could be left in an address or
-  a log; using it a second time opens nothing.
-- **Nobody can use up the admin's sign-ins.** The site checks Telegram's signature first and counts afterwards, each
-  account by itself: 10 sign-ins a day, an admin 40. Made-up requests cost no database command.
-- **Other sites cannot act for the admin**: `SameSite=Strict`, an exact `Origin`, JSON only, no CORS, no framing.
-- The admin is also held to 120 requests a minute.
+### The panel
 
-The 404 hides the panel's data, not its existence. Next.js names the script files of the page even in the 404 answer, so a
-curious person can find out that a panel exists and read its interface code. That code holds no data and no secret, and
-the protection does not rest on it. Methods that no browser uses, such as TRACE, get an error from Next.js itself instead
-of the 404.
+1. Sign in on the site and open `/account`. It shows the account's Telegram ID, a number.
+2. In Vercel, open Settings → Environment Variables and set `ADMIN_TELEGRAM_IDS` to that number for Production.
+3. Redeploy with "Use existing Build Cache" ticked and wait until the deployment is Ready.
+4. Open `/account` again and press "Open the panel". The first time, the panel asks for a confirmation in Telegram,
+   because the sign-in is older than the setting.
 
-## Holidays
+`ADMIN_TELEGRAM_IDS` holds up to ten numbers separated by commas, never usernames, because a username can pass to another
+person. One malformed entry empties the whole list, so a typing error lets nobody in. Whoever takes over an admin's Telegram
+account can open the panel, so admins should turn on two-step verification (Telegram: Settings → Privacy and Security).
 
-### The ones that come by themselves
+### Checking the database
 
-They stand in `src/modules/holidays/domain/calendar-days.ts` and are on from the start. The database holds only what the admin
-changed about them.
-
-| Holiday | Days with the decoration | Decoration |
-| --- | --- | --- |
-| New Year | 25 December to 5 January | `snow` |
-| Defenders of the Motherland Day | 14 January | `ribbons` |
-| Chinese New Year | the eve and the first seven days | `dragon` |
-| Valentine's Day | 13 and 14 February | `hearts` |
-| Women's Day | 7 and 8 March | `tulips` |
-| Navruz | 20 to 23 March | `blossom` |
-| Ramazon Hayit | three days | `crescent` |
-| Qurbon Hayit | three days | `crescent` |
-| Day of Memory and Honour | 9 May | `storks` |
-| Independence Day | 31 August to 2 September | `fireworks` |
-| Teachers' and Mentors' Day | 1 October | `leaves` |
-| Diwali | the day, the one before and the one after | `lamps` |
-| Halloween | 30 and 31 October | `pumpkins` |
-| Constitution Day | 8 December | `ribbons` |
-
-The Uzbek ones are the nine of [article 208 of the Labour Code](https://lex.uz/uz/docs/-6257288) and
-[14 January](https://lex.uz/docs/112115), which is an official date but not a day off.
-
-**Feasts that follow the moon** have a date for each year in that file, looked up on 24 December 2026:
-
-- Chinese New Year up to 2036, from the [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/calendar/text/files/T2027e.txt).
-  Do not calculate it with the calendar built into Node.js: that is a day off for 2027.
-- Diwali up to 2036, compared with [Drik Panchang](https://www.drikpanchang.com/hindu-festivals/diwali/diwali.html).
-- The two Hayits up to 2032. **These dates are expected ones.** Uzbekistan names the day shortly before, by a
-  [decision of the President](https://president.uz/oz/lists/view/9019), and it can be a day earlier or later. The panel says
-  "expected". When the day is announced, change the dates in the panel.
-
-When a list ends, that holiday simply stops coming and leaves the panel. Add the next years before that; the first lists to
-end are those of the two Hayits, in 2032.
-
-In the panel the admin can switch such a holiday off and on, give it other dates (at most 45 days away from the usual ones),
-and go back to the usual ones. Changed dates count for one year only; the next year has its usual dates again. "Off" stays off
-until the admin switches it on. Such a holiday cannot be renamed or deleted.
-
-### The admin's own
-
-A holiday has a name in Uzbek, Russian and English, a decoration, a first and a last day (both included) and a switch.
-Limits: 40 holidays, 60 characters a name, 120 days. The rules are in `src/modules/holidays/domain/holiday.ts`; the form
-and the server run the same ones, and the server decides. These come once: for the next year they need new dates.
-
-### Both
-
-- **Days follow Tashkent** (UTC+5 all year), wherever the visitor is. A page left open changes at midnight there.
-- **When two overlap**, the one that starts later is shown: a short feast inside a long winter. The panel then says
-  "Another holiday is showing" next to the other one.
-- **Preview** shows a decoration to the admin alone, in that tab, until a reload. Nothing is saved.
-- **A change shows** to visitors on their next page load, usually at once and at the latest after about five minutes. The
-  admin's own tab follows at once.
-
-### What visitors get
-
-`/holidays.json` holds the names, the decoration and the days of holidays that are switched on and running or
-starting within 14 days. No ids, no drafts and nothing about the admin are in it. It is built once and served from the
-CDN like a file, so opening a page costs no server work and no database command. A change in the panel has it built again
-(`revalidatePath`); otherwise that happens at most every five minutes.
-
-Somebody can deliberately ask past that copy, and each such request reaches the server. So one server reads the list at
-most ten times a minute and answers everything above that from its last read (`application/public-schedule.ts`). All servers
-together read it at most 1,000 times in a UTC day (`server/holidays.ts`); the site itself needs up to 288 and one after each
-change. When somebody has used that up on purpose, visitors keep the list they have until 05:00 in Tashkent.
-
-When the database does not answer, `createPublicSchedule` throws on purpose: Next.js then keeps the last good copy and asks
-again later. In both cases that holds only as long as nobody changes anything. A change in the panel removes the copy, so after
-it there is no decoration at all until the list can be read again: what was switched off never comes back. Only a build and the development server get an empty list instead: they have no earlier copy to keep. In
-the browser, a page left open starts and ends a holiday from the list it already has. No list at all, a broken answer or a
-drawing that cannot be loaded means an ordinary page without a decoration, never an error.
-
-Everybody can switch decorations off in the site's settings (`/profile`). The switch is there during a holiday, and at any
-time for those who have switched them off. The choice stays in that browser (`rufact.holidays` in its storage) and is not
-sent anywhere.
-
-## Accounts and their activity
-
-### First the tick
-
-Nobody can use the site before they agree to the privacy policy. Where somebody would check a text, upload a file, ask the
-helper, sign in or buy a plan, there is a box to tick with a link to `/privacy`. In the bot there is a button and `/agree`.
-
-- **The server decides, not the page.** `/api/analyze`, `/api/extract`, `/api/chat`, buying a plan and saving a text answer
-  `428 {"error":"agree"}` without the cookie `rufact_agreed`. That check comes right after the one for other sites and costs
-  no database command.
-- **What works without it:** reading every page, the settings, supporting the project, and signing in to see and delete what is
-  stored already. Nothing new is stored about somebody who signs in without the tick.
-- **The cookie** holds the version of the policy, not a name, and lives for 365 days. Signing out, deleting the account and taking
-  the agreement back clear it: the next person at the same computer has to agree for themselves.
-- **For somebody who is signed in, the account agrees too.** Its row in the database is the only thing that says so. Every
-  script that records or saves something asks this row in the same step.
-- **Signing in agrees only with a tick of its own.** The box next to the sign-in button counts for the account, for ten minutes. A cookie from
-  before may be somebody else's, so it only renews an agreement that the account already has. When there is none, the sign-in
-  works, the browser forgets the cookie, and `/account` shows the box.
-- **When the policy changes in substance**, raise `NOTICE_VERSION` in `src/modules/activity/domain/activity.ts`. Everybody is
-  then asked again, on the site and in the bot, and nothing new is recorded until they agree. Version 2 is from December 2026. Whoever
-  agreed only to version 1 keeps that version's promise: one button deletes their records at once, and their older texts stay
-  closed to the admin.
-- **Taking it back** is on `/privacy` and as easy as agreeing. Saved texts go at once, visits and the name after 30 days, as after deleting
-  the account. The person is signed out. `/forget` in the bot does the same for the account, except that texts saved on the site stay
-  until their own time is up or the person deletes them there; nothing more is recorded, and the site asks again.
-
-### Settings
-
-Records are kept only when the policy can say who keeps them. So three settings in Vercel are needed, for Production, and a
-redeploy as above:
-
-| Setting | Holds | Example |
-| --- | --- | --- |
-| `PRIVACY_OPERATOR` | the name of the person or company that answers for the data | `Example Person` |
-| `PRIVACY_CONTACT` | an e-mail address or an `https://` address, shown to everybody on `/privacy` | `https://t.me/example` |
-| `PRIVACY_DATABASE_COUNTRY` | two capital letters: the country of the database. Vercel → Storage → the database shows its region | `DE` |
-
-While one of them is missing or malformed, nothing is recorded. The tick is asked for all the same, and the site works.
-
-**Taking one of these settings away stops the recording** at the next deployment. What is stored stays until its time is
-up, and people can still see and delete it. The same holds when the text history is switched off (`HISTORY_ENABLED`): people can still
-sign in and out on `/account` then.
-
-### Try the database once
-
-Each record has an end of its own inside the database, which needs a command Redis has only since version 8 (`HSETEX`).
-The unit tests run without a database, so check the real one before the first release and after moving to another:
+Each record has its own end inside the database. This needs the command `HSETEX`, which Redis has since version 8. The unit
+tests run without a database, so check the real one before the first release and after moving to another database:
 
 ```bash
 npm run check:records -- --live-redis
 ```
 
-It needs the database's address and token in `.env.local`, as the site itself does. It makes up a few people under a
-random name, goes through agreeing, visits, limits, ends, signing out, history, deleting and erasing, touches only its own keys and
-removes them. It prints `"status":"passed"` or what was not true, never a credential.
+The command (`scripts/check-records-store.mjs`) reads the database address and token from `.env.local`. It creates made-up
+people under a random key prefix and tries agreeing, visits, limits, ends, saved texts, pictures, deleting, erasing and ended
+sign-ins. It touches only its own keys and removes them. It prints one JSON line without credentials: `status` (`passed`,
+`failed`, or `skipped` without `--live-redis`), `checksPassed`, `cleanup` (whether the test keys are gone) and, after a
+failure, `problem`: the check that was not true, or the kind of error and the last check that passed. A failure gives exit
+code 1. If the database does not know `HSETEX`, the site records nothing: agreeing fails, and the server log says "An
+agreement could not be stored."
 
-If the command is missing, the site is safe but records nothing: agreeing fails with a message and the server's log says
-"The database gave a record no end".
+### Taking access away
 
-### Who is recorded
+- **Remove an admin.** Remove the number, redeploy and wait until the deployment is Ready. Earlier Vercel deployments keep
+  their old settings and use the same database, so keep Deployment Protection on or delete those deployments.
+- **The panel is open in another browser.** Confirm in a new browser; this closes the earlier session. Signing out in the
+  new browser alone does not. "Sign out everywhere else" on `/account` also ends the ordinary sign-in there.
+- **A device is lost.** First end its Telegram session (Settings → Devices), otherwise its holder can confirm again. Then
+  confirm in another browser. Telegram may refuse to end other sessions for about a day after a sign-in on a new
+  device. Until then, remove the number from the setting and redeploy.
+- **Close the panel for everybody.** Holidays that were added keep showing, so switch them off in the panel first.
 
-Everybody who is signed in and agreed, from that moment on, without a further question. Visitors who are not signed in leave no
-record: the site does not know who they are, and their checks are only counted (see [SECURITY.md](SECURITY.md)). At most 500
-accounts, deleted ones included for their 30 days. After that the site works for new people, but records nothing about them; nobody is
-removed to make room.
+## Who gets into the panel
 
-### What is recorded
-
-| What | Fields | Kept |
+| Visitor | Pages under `/admin` | `/api/admin/*` |
 | --- | --- | --- |
-| Account | Telegram ID, first name and @username as Telegram shows them, day of the agreement, last visit | until 12 months without a visit, or 30 days after deleting |
-| Visit | time, IP address, approximate country and city, browser, system, phone or computer with its model if the browser tells it, language, first page | 30 days, the latest 100 |
-| Action | time and kind: sign-in, sign-out, check, chat, upload, plan, history on or off, check or chat in the bot; for signing in and out also the address and the device | 30 days, the latest 200 |
-| Browser | a hash of the sign-in's number, when it signed in, last visit, device | as the account, the latest 20 |
-| Checked texts and AI chats | the text, encrypted, see [HISTORY_DESIGN.md](HISTORY_DESIGN.md) | 30 days, the latest 20 and 5 |
+| Not signed in, not an admin, or an ended sign-in | "page not found", 404 | empty 404 for every method |
+| Admin with the ordinary sign-in only | asks for a confirmation in Telegram | 401 `confirm` |
+| Admin, confirmed in the last 12 hours | the panel | works |
+| Admin, while the database does not answer | "the database isn't answering" | 503 `unavailable` |
 
-Saving texts is on from the agreement; the person can switch it off on `/account`, which deletes them. Texts from the bot are not
-saved here, only the time.
+The server decides this on every request in `adminAccessFor` (`src/modules/admin/server/admin.ts`). Every admin page and
+route asks it first, and a unit test fails when a new one does not.
 
-Never recorded: the value of any cookie, addresses with their parameters (only the site's own pages by name, anything else is
-"other"), and characteristics collected behind the person's back, such as fonts or screen size.
+- **A cookie of its own.** The ordinary sign-in lasts 400 days, which is too long for the panel. `rufact_admin` lasts 12
+  hours and is HttpOnly, SameSite=Strict, Secure in production, signed with a separate key and bound to the admin's ID.
+- **Every new Telegram sign-in of an admin opens the panel**, also on somebody else's computer. Sign out before leaving it.
+- **One browser at a time.** The server remembers one session for each admin, as a hash. A new confirmation closes the
+  earlier session, and signing out ends it for copied cookies too. A replaced cookie can neither open nor close the panel.
+- **One Telegram confirmation opens the panel once**, because its signed data could remain in an address or a log.
+- **Requests from other sites are refused**: exact `Origin`, JSON only, at most 4,000 bytes, no CORS, no framing.
+- **Limits**: 120 API requests a minute and 40 sign-ins a day for each admin. Telegram's signature is checked before
+  anything is counted, so made-up requests cannot use up the admin's sign-ins.
 
-A visit begins with the first page after 30 minutes without one. If that page is left before its request has gone out, the
-next page sends it. City and country come from Vercel's own headers and are
-often wrong for phones. The model comes from the browser (`userAgentData`); Safari and Firefox do not give it. Telegram
-gives a bot neither an address nor a device, so the bot adds only times.
+The 404 hides the data, not the existence of the panel: Next.js names the page's script files even in the 404 answer. That
+code holds no data and no secret. Methods that no browser uses, such as TRACE, get an error from Next.js itself.
 
-### What people can do themselves, on `/account`
+## Sign-in
 
-- See everything the panel shows about them. The IP address is shortened until they confirm in Telegram again: whoever sits
-  at an open computer should not learn the addresses of its owner.
-- Switch off saving texts, or delete single ones.
-- Take the agreement back, on `/privacy`, see above. This needs no confirmation, because stopping must be as easy as agreeing.
-- End one other sign-in, or all others. This needs a Telegram confirmation of the last ten minutes. The list is not
-  complete: sign-ins from before the agreement are missing. The page says so and advises "sign out everywhere else" when in doubt.
-- Delete the account, after the same confirmation.
+Telegram confirms who a person is; the site has no passwords and sees no phone number. The site opens the bot with a one-time
+code, and the bot answers with a button that leads back to `/account` with data signed by Telegram. The server accepts this
+data for ten minutes, and the page removes it from the address bar at once. The sign-in completes by itself only in the
+browser that started it. Any other browser shows the name and Telegram ID and asks first, so a crafted link cannot sign a
+person into somebody else's account. The bot's side is in [TELEGRAM.md](TELEGRAM.md).
 
-Every change on this page, the tick included, names the account that the page shows. If somebody else has signed in since then in the same browser, the server
-does nothing and the page loads again.
+The cookie `rufact_session` lasts 400 days and is HttpOnly, SameSite=Lax and Secure in production. It holds the Telegram ID,
+its end, and the time and number of the sign-in, all signed. The number is derived from Telegram's signed data, so the same
+data cannot bring an ended sign-in back. Opening `/account` renews a cookie older than a day; time and number stay the same.
+Signing out ends that number on the server, so a copied cookie stops working. Signing in again ends the earlier sign-in of
+the same browser.
 
-### After an account is deleted
+## The agreement
 
-The person reads this on the button's own question, before they press:
+Nobody can use the site's services before agreeing to the privacy policy. A box stands wherever a person checks a text,
+uploads a file, asks the helper, signs in or buys a plan. The bot has a button and the command `/agree`.
 
-| At once | For 30 more days, visible to the admin | For their own time |
-| --- | --- | --- |
-| saved texts and chats, picture, settings in the bot, list of browsers; every sign-in ends | Telegram ID, name, @username, visits with IP addresses, devices and actions | receipts of payments and an active plan, limit counts, codes of ended sign-ins, the admin's log |
+- **The server decides.** Without the cookie `rufact_agreed`, checks, uploads, chat questions, buying a plan and saving
+  texts answer `428 {"error":"agree"}`. This check comes before every limit and database command.
+- **Without agreement** people can read every page, change settings, support the project, and sign in to see and delete
+  stored data. Nothing new is recorded about them.
+- **The cookie** holds the version of the policy, not a name, and lasts 365 days. Signing out, deleting the account and
+  taking the agreement back clear it, so that the next person at the same computer is asked too.
+- **For an account, its row in the database is the only proof.** Every script that records or saves checks it in the same step.
+- **Signing in agrees only with a tick made next to that button** in the last ten minutes. An older cookie may belong to
+  somebody else, so it only renews an agreement that the account already has.
+- **Taking it back** is on `/privacy`. The page asks once, but wants no confirmation in Telegram, because stopping must be as
+  easy as agreeing. Saved texts and the list of browsers go at once, visits and the name after 30 days, and this browser is
+  signed out. The picture and the bot's language stay. `/forget` in the bot also ends the records, but it signs nobody out
+  on the site, and texts saved there stay until their end or until the person deletes them.
 
-The 30 days are an end inside the database, not a job that has to run. The panel shows the date and has "Erase now" for somebody who asks
-for it. When the person comes back within the 30 days, they get a new account; both they and the admin see the old records with the
-date on which they go, and "Erase now" takes only the old ones.
+**When the policy changes in substance**, raise `NOTICE_VERSION` in `src/modules/activity/domain/activity.ts`. Everybody is
+then asked again on the site and in the bot, and nothing new is recorded until they agree. The present version is 2, from
+December 2026. Version 1 promised that nobody else reads saved texts. People who agreed only to version 1 can delete their
+records at once with one button, and their older texts stay closed to admins.
 
-### What the admin sees and can do
-
-`/admin` lists people with their plan, last visit, IP address and device. `/admin/accounts/<key>` shows one of them: devices, everything
-they did in one list, checked texts, chats, and which cookies the site uses. The key is a hash, so no Telegram ID ever stands
-in an address. The admin can end one sign-in or all of them, and erase what is left of a deleted account. The admin cannot
-change an account or act for it.
-
-- **Texts from before the agreement stay closed.** They were saved while the site promised that nobody else reads them. The page
-  says how many there are. A chat that goes on counts as old as its first question.
-- **Cookies are shown by name and purpose, never by value.** The value of `rufact_session` works like a password: whoever saw it could enter
-  that person's account. The site does not store it, so it cannot show it.
-
-**Looking is written down.** Opening somebody's page is noted once a day for each person, before anything is shown; when the
-note cannot be written, the page shows nothing. Ending a sign-in and erasing go to the ordinary log. Both name the account by its
-hash, so after the 30 days the log no longer leads to a person. The list itself, with the last address and device of everybody, is not
-noted. `/privacy` tells people all of this.
-
-**Going back shows nobody.** The pages with accounts are kept in no cache. When the admin leaves one and comes back with the
-Back button, the browser asks the server again, and without an open panel the answer is 404 (`client/fresh-page.ts`).
-
-### What a lawyer should look at
-
-The code keeps what the policy promises. Whether the policy is enough is a legal question. Open points under Uzbekistan's
-[law on personal data](https://lex.uz/docs/4396428): agreeing as a condition for using the site, reading people's texts, keeping data for
-30 days after deletion, people under 18, registration, and a database in the USA.
-
-## Decorations
-
-| Name in the code | What it shows | Drawn for |
-| --- | --- | --- |
-| `snow` | falling snow, a string of lights under the header | New Year |
-| `ribbons` | ribbons in the colours of the flag | Defenders of the Motherland Day, Constitution Day |
-| `dragon` | a red paper dragon circling the pearl, lanterns | Chinese New Year |
-| `hearts` | paper hearts | Valentine's Day |
-| `tulips` | tulips | Women's Day |
-| `blossom` | an apricot branch, falling petals | Navruz |
-| `crescent` | a crescent, stars on threads | the two Hayits |
-| `storks` | flying storks | Day of Memory and Honour |
-| `fireworks` | fireworks in the band | Independence Day |
-| `leaves` | autumn leaves | Teachers' and Mentors' Day |
-| `pumpkins` | carved pumpkins with a light inside | Halloween |
-| `lamps` | small oil lamps | Diwali |
-
-They are drawn by the site's own code. The panel picks one by name; it accepts no files, addresses or scripts, so the
-security headers stay as they are.
-
-Rules every decoration keeps:
-
-- It lies behind the text, lets every click through and is hidden from screen readers.
-- It moves nothing on the page and scrolls away with it. The chat stays plain, and so does the panel outside a preview.
-- With "reduce motion" it is a still picture. The switch in the settings removes it.
-- Nothing flashes.
-- It loads only on its own holiday and weighs 3 to 5 KB. On other days the site carries about 5 KB for the schedule and the
-  switch.
-
-### Movement
-
-Movement starts in `src/modules/holidays/ui/motion.ts`, not in the stylesheet, and this is deliberate. React listens for
-the events of CSS animations, so each new round of each snowflake would wake the page. With the first version a decorated
-page at rest kept up to two thirds of a slow phone's processor busy; now it is under one percent. To keep it that way:
-
-- do not write `animation:` in `holiday.css`; the stylesheet draws the still picture only;
-- put an HTML element around a drawing that turns or grows as a whole; Chrome cannot leave a moving `<svg>` to the graphics
-  side;
-- animate `translate`, `rotate`, `scale`, `transform` and `opacity`, nothing else.
-
-`tests/e2e/holidays.spec.ts` counts style recalculations at rest and fails when one of these rules is broken.
-
-### Adding a decoration
-
-1. Add its name to `DECORATIONS` in `domain/holiday.ts`. The compiler then lists every place that needs it.
-2. Give it a name in three languages and a suggested holiday in `copy/holiday-copy.ts`.
-3. Draw it in `ui/<Name>Scene.tsx` inside `HolidayStage`, with its still picture in `ui/holiday.css`.
-4. Register it in `ui/HolidayLayer.tsx`.
-5. Look at it at 360, 390, 820, 1024 and 1440 pixels, light and dark, in all three languages. The browser tests pick it up
-   by themselves.
-
-## API
-
-`POST /api/admin/holidays`, JSON up to 4 KB:
-
-| Body | Does |
-| --- | --- |
-| `{ "action": "save", "holiday": { "names": { "uz", "ru", "en" }, "decoration", "from", "to", "on" } }` | adds a holiday |
-| the same with `"id"` | changes that holiday, one of the admin's own |
-| `{ "action": "dates", "id", "dates": { "from", "to" } }` | gives a yearly holiday other dates for the next time it comes; `null` for `dates` brings the usual ones back |
-| `{ "action": "switch", "id", "on" }` | switches any holiday on or off |
-| `{ "action": "remove", "id" }` | deletes one of the admin's own |
-
-It answers `{ holidays, log }`, the whole list as it now is.
-
-`POST /api/admin/accounts`, JSON up to 1 KB:
-
-| Body | Does |
-| --- | --- |
-| `{ "action": "end-session", "account", "session" }` | ends one sign-in that is on this account's list |
-| `{ "action": "end-all", "account" }` | ends every sign-in of this account |
-| `{ "action": "erase", "account" }` | erases what is left of a deleted account; it answers `{ "erased": true }` |
-
-The first two answer `{ signIns }`, the ones still open. The admin's own account answers 409 `own`: that is done on `/account`.
-
-Errors of both: 400 `invalid` (for holidays with `problems` by field), 401 `confirm`, 403 `rejected`, 405 `method`, 409 `full`,
-410 `missing`, 413 `large`, 415 `json`, 429 `limited`, 503 `unavailable`, and an empty 404 for everybody who is not the admin.
-All routes go through `adminRequest` (`src/modules/admin/server/admin-request.ts`).
-
-The person's own routes. Who is signed in comes only from the signed cookie:
-
-| Route | Does |
-| --- | --- |
-| `POST /api/agreement` | `{ "agree": true, "version", "page", "locale", "model"? }` sets `rufact_agreed` and lets the account agree when somebody is signed in; `{ "agree": false }` takes it back. An older `version` answers 409 `notice` |
-| `GET /api/account` | what is stored about the account, for the list on the page |
-| `POST /api/account` | `{ "action", "id" }` with `end-session`, `end-others`, `delete`, and `withdraw` for somebody who agreed only to version 1; `id` is the account on the page, and 409 `account` means that the cookie belongs to another one |
-| `POST /api/visit` | tells the server about a visit, only from a browser with the cookies `rufact_visits` and `rufact_agreed`: a sign-in renews only the first, so after a year the agreement can be missing. Then nothing is recorded and the site asks again |
+A new kind of data, recipient or period must first be added to `src/modules/privacy/copy/privacy-texts.ts` and
+`src/modules/activity/copy/activity-copy.ts`, in three languages. A new route that takes a text or a file, sells something or
+saves something must call `hasAgreed` after the origin check, before limits and database, and must be added to the list in
+`tests/unit/account/account-routes.test.mjs`.
 
 ## What is stored
 
-Everything is in the site's Redis under `RATE_LIMIT_NAMESPACE` (`rufact` by default).
+Records exist only for people who agreed, on the site while signed in or in the bot, from that moment on. Other visitors
+leave no record; their requests are only counted (see [SECURITY.md](SECURITY.md)).
+
+| Record | Contents | Kept |
+| --- | --- | --- |
+| Account | Telegram ID, first name, @username, day of the agreement, last visit | 365 days after the last visit |
+| Visit | time, IP address, approximate country and city, browser, system, kind of device, model if the browser tells it, language, first page | 30 days, the latest 100 |
+| Action | time and kind: sign-in, sign-out, check, chat, upload, plan, saving on or off, check or chat in the bot; for sign-in and sign-out also address and device | 30 days, the latest 200 |
+| Browser | hash of the sign-in's number, time of the sign-in, last visit, device | 365 days, the latest 20 |
+| Checked text | the text only, up to 5,000 characters; no verdict and no sources | 30 days, the latest 20 |
+| Chat | questions, answers and source links, up to 20,000 characters; the oldest turns are dropped | 30 days after the last message, the latest 5 |
+| Picture | a random pattern that no other account has, one of 4,096; add options in `src/modules/account/domain/avatar.ts` before they run out | as long as the account |
+
+- **Room.** At most 500 accounts are recorded, deleted ones included for their 30 days, and at most 200 people can have saved
+  texts. After that the site works for new people but stores nothing about them. Nobody is removed to make room. The numbers
+  stand in `src/modules/activity/domain/activity.ts` and `src/modules/account/domain/history-payload.ts`.
+- **Visits.** A visit begins with the first page after 30 minutes without one. If that page is left before its report goes
+  out, the next page sends it. Only the site's own public pages are named; any other address is stored as "other", and
+  parameters are never stored. Country and city come from Vercel's headers and are often wrong for phones. Safari and Firefox
+  do not tell the model.
+- **The bot** gets neither an address nor a device from Telegram. It adds only the time and kind, never the text.
+- **Never recorded:** cookie values, the full browser identification, and hidden characteristics such as fonts or screen size.
+- **Saving texts** is on from the agreement. Switching it off on `/account` deletes all saved texts.
+
+### Encryption and keys
+
+Names, addresses, devices, pages and texts are sealed with AES-256-GCM (`src/modules/account/application/sealing.ts`). The keys
+are derived from `SESSION_SECRET`, one for texts and one for records, and each value is bound to the place where it lies.
+Somebody who sees only the database sees times and hashes. This is not end-to-end encryption: whoever has the database and the
+secret can read everything. A new `SESSION_SECRET` signs everybody out and makes stored data unreadable. After such a change,
+delete `<ns>:people:*`, `<ns>:history:avatars` and `<ns>:history:avatars-used`. In all keys, `<ns>` is the setting
+`RATE_LIMIT_NAMESPACE`, by default `rufact`.
 
 | Key | Holds | Kept |
 | --- | --- | --- |
-| `<ns>:holidays` | the admin's own holidays, and what the admin changed about the yearly ones | until deleted |
-| `<ns>:admin:session:<id>` | a hash of the admin's open session | 12 hours, or until signing out |
-| `<ns>:admin:login:<hash>` | that this Telegram sign-in was used | 15 minutes |
-| `<ns>:admin:rate:<id>` | a counter | 1 minute |
-| `<ns>:admin:log` | time, admin's ID, action, holiday's names or the account's hash | 1 year, at most 1,000 entries |
-| `<ns>:admin:openings` | day, admin's ID, hash of the account that was opened | 1 year, at most 5,000 entries |
-| `<ns>:people:accounts` | one field for each person who agreed: version of the policy (with `-` when saving texts is off), times, and the ID, name and @username sealed | 12 months after the last visit |
-| `<ns>:people:deleted` | the same for deleted accounts, with the time of deletion | 30 days |
-| `<ns>:people:last` | IP address and device of the last visit, sealed, for the panel's list | 30 days |
-| `<ns>:people:log:<hash>` | visits, actions and browsers of one person; places, devices and pages sealed | 30 days, browsers 12 months |
-| `<ns>:history:…` | saved texts, see [HISTORY_DESIGN.md](HISTORY_DESIGN.md) | 30 days |
-| `<ns>:requests:<kind>:<hash>:<day>` | how many requests an account made that day, see [SECURITY.md](SECURITY.md#лимиты-вошедшего-аккаунта) | 2 days |
-| `<ns>:ended:<hash>` | that one sign-in no longer counts; no account and no time | 400 days, as long as its cookie could live |
-| `<ns>:ended-all:<hash>` | when all sign-ins of an account ended, and which one was kept | 400 days |
+| `<ns>:people:accounts` | one field for each account: agreed version (with `-` when saving is off), times, sealed name and ID | 365 days after the last visit |
+| `<ns>:people:deleted`, `<ns>:people:last` | deleted accounts; sealed address and device of the last visit, for the panel's list | 30 days |
+| `<ns>:people:log:<hash>` | visits, actions and browsers of one account | 30 days, browsers 365 days |
+| `<ns>:history:<hash>`, `<ns>:history:users` | saved texts and chats; who has some | 30 days for each item |
+| `<ns>:history:avatars`, `<ns>:history:avatars-used` | pictures of accounts | until the account is deleted |
+| `<ns>:ended:<hash>`, `<ns>:ended-all:<hash>` | one ended sign-in, without account or time; when all sign-ins of an account ended | 400 days |
+| `<ns>:requests:<kind>:<hash>:<day>` | number of requests of one account on a day | 2 days |
+| `<ns>:admin:session:<id>`, `<ns>:admin:login:<hash>`, `<ns>:admin:rate:<id>` | hash of the open panel session; used confirmation; request counter | 12 hours; 15 minutes; 1 minute |
+| `<ns>:admin:log`, `<ns>:admin:openings` | what admins did; which accounts they opened; both with the admin's Telegram ID | 1 year, at most 1,000 and 5,000 entries |
+| `<ns>:holidays` | own holidays and changes to the calendar | until deleted |
 
-"Sealed" means AES-256-GCM with a key made from `SESSION_SECRET`, bound to the place where the value lies. Whoever sees only
-the database sees times and hashes. **A new `SESSION_SECRET`** signs everybody out and makes all of this unreadable: delete
-`<ns>:people:*` then (and the avatars, see [HISTORY_DESIGN.md](HISTORY_DESIGN.md)).
+## What people can do themselves
 
-The log records sign-ins to the panel, changes to holidays, ended sign-ins and erased accounts; the panel shows the last 20. Server logs get
-no names, IDs, addresses or texts.
+- **See** on `/account` everything the panel shows about them. IP addresses are shortened until the person confirms in
+  Telegram again, because somebody else may sit at an open computer.
+- **Switch off saving**, or delete single texts and chats. This works without an agreement.
+- **End one other sign-in or all others.** This needs a Telegram confirmation from the last ten minutes. The list of browsers
+  is not complete: sign-ins from before the agreement are missing, and a copied cookie looks like the same browser. The page
+  says so and advises "Sign out everywhere else" in case of doubt.
+- **Delete the account**, after the same confirmation. The page first says what happens:
 
-Measured on the production build with a stand-in database that runs the site's own scripts:
+| Gone at once | Visible to admins for 30 more days | Kept for its own time |
+| --- | --- | --- |
+| saved texts and chats, picture, settings in the bot, list of browsers; every sign-in ends | Telegram ID, name, @username, visits with IP addresses, devices, actions | payment receipts and an active plan ([PAYMENTS.md](PAYMENTS.md)), request counts, codes of ended sign-ins, admin log |
 
-| What happens | Commands |
+The 30 days are an end inside the database, not a job that has to run, and deleting again does not extend them. The panel
+shows the date and has "Erase now" for a person who asks for it. Whoever returns within the 30 days gets a new account;
+"Erase now" then removes only the old records. If a deletion fails midway, the person is still signed in and can repeat it.
+Every change names the account that the page shows. If somebody else has signed in since then in the same browser, the
+server does nothing and the page loads again.
+
+## What an admin sees and can do
+
+`/admin` lists the accounts with plan, last visit, IP address and device, and searches by name, @username or ID. The page of
+one account shows devices, activity, checked texts, chats and the names of the site's cookies. Its address holds a hash,
+never a Telegram ID. The admin can end one or all sign-ins of an account and erase what is left of a deleted one. The admin
+cannot change an account or act for it; the admin's own account is managed on `/account`.
+
+- **Older texts stay closed.** Only items first saved after the agreement to version 2 can be read; the page shows how many
+  are closed. A chat counts as old as its first question. The site's owner decided on 24 December 2026 that admins can read
+  saved texts, and the policy says so.
+- **Cookie values are never shown.** The value of `rufact_session` works like a password, and the site does not store it.
+- **Looking is logged.** Opening an account is written down once a day for each admin and account, before anything is shown.
+  If the note cannot be written, the page shows nothing. Not logged are the admin's own account and the list, which shows the
+  last address and device of everybody; `/privacy` tells people about the list.
+- **Changes are logged**: sign-ins to the panel, changes to holidays, ended sign-ins and erased accounts. The log names an
+  account by its hash, so it no longer leads to a person once the records are gone. The panel shows the last 20 entries.
+- **No traces elsewhere.** The pages are kept in no cache, the Back button asks the server again, and server logs get no
+  names, IDs, addresses or texts.
+
+**Further protection.** The account always comes from the signed cookie, never from the request. Saved texts are shown as text
+only, and the source links of a chat are checked again. Of a chat the server takes only the newest question and answer and
+adds them to what is stored, so what a tab holds from before the sign-in or from somebody else never gets into the account.
+One database script checks the account and writes, so a save cannot undo a deletion. Daily limits for each account and
+sign-in protect the database's monthly allowance; see [SECURITY.md](SECURITY.md).
+
+**Known limits:**
+
+- If the database does not answer while somebody signs out, the browser forgets the cookie but a copy stays valid until "Sign
+  out everywhere else". A panel session then lasts until its 12 hours are over or until the next confirmation.
+- Signing out clears the chat of that tab; other open tabs keep theirs until they are closed.
+- Telegram's signed data can stay in the host's request logs, where it is useless after ten minutes.
+- How long the database supplier keeps its own backups was not found in its documents.
+
+**Questions for a lawyer.** The code keeps what the policy promises. Whether the policy is enough under Uzbekistan's
+[law on personal data](https://lex.uz/docs/4396428) is an open legal question. A lawyer should look at the agreement as a
+condition for using the site, admins reading people's texts, keeping data for 30 days after a deletion, people under 18,
+registration, and a database outside Uzbekistan.
+
+## Holidays
+
+On a holiday the site shows a decoration. It appears and disappears by itself, without a release. Fourteen holidays come
+every year, the ten of Uzbekistan and four others. They stand in `src/modules/holidays/domain/calendar-days.ts`, switched on.
+
+| Holiday | Days with the decoration | Decoration | Drawing |
+| --- | --- | --- | --- |
+| New Year | 25 December to 5 January | `snow` | falling snow, a string of lights |
+| Defenders of the Motherland Day | 14 January | `ribbons` | ribbons in the colours of the flag |
+| Chinese New Year | the eve and the first seven days | `dragon` | a red paper dragon, lanterns |
+| Valentine's Day | 13 and 14 February | `hearts` | paper hearts |
+| Women's Day | 7 and 8 March | `tulips` | tulips |
+| Navruz | 20 to 23 March | `blossom` | an apricot branch, falling petals |
+| Ramazon Hayit, Qurbon Hayit | three days each | `crescent` | a crescent, stars on threads |
+| Day of Memory and Honour | 9 May | `storks` | white storks |
+| Independence Day | 31 August to 2 September | `fireworks` | fireworks |
+| Teachers' and Mentors' Day | 1 October | `leaves` | plane leaves and a book |
+| Diwali | the day, the one before and the one after | `lamps` | small oil lamps |
+| Halloween | 30 and 31 October | `pumpkins` | carved pumpkins with a light inside |
+| Constitution Day | 8 December | `ribbons` | the same as on 14 January |
+
+### Sources of the dates
+
+Nine of the Uzbek holidays are those of [article 208 of the Labour Code](https://lex.uz/uz/docs/-6257288). The tenth,
+[14 January](https://lex.uz/docs/112115), is an official date but not a day off. Feasts that follow the moon have one date for
+each year in the file, looked up on 24 December 2026:
+
+- **Chinese New Year**, until 2036, from the
+  [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/calendar/text/files/T2027e.txt). Do not calculate it with the
+  calendar built into Node.js, which is wrong by one day for 2027.
+- **Diwali**, until 2036, compared with [Drik Panchang](https://www.drikpanchang.com/hindu-festivals/diwali/diwali.html).
+- **Ramazon Hayit and Qurbon Hayit**, until 2032. These dates are expected ones, and the panel marks them so. Uzbekistan
+  names the day shortly before, by a [decision of the President](https://president.uz/oz/lists/view/9019). It can be a day
+  earlier or later. When it is announced, change the dates in the panel.
+
+**When a list ends**, the holiday stops coming and leaves the panel; no date is invented. The two Hayits end first, after
+their dates of 2032. Before that, look up the next years, add them to the `day` record of the holiday in `calendar-days.ts`,
+and run `npm run test:unit -- holidays`.
+
+### What an admin can change
+
+- **Calendar holidays** can be switched off, which also holds for later years, and on again. They can get other dates for
+  one year: the first day at most 45 days from the usual one, the last day at most 45 days after the first. "Usual dates"
+  brings the calendar back. They cannot be renamed or deleted. The database holds only these changes.
+- **Own holidays**, up to 40, have a name in Uzbek, Russian and English (up to 60 characters each), a decoration, a first and
+  a last day (both included, up to 120 days) and a switch. They come once and need new dates for another year. The form and
+  the server use the same rules (`src/modules/holidays/domain/holiday.ts`), and the server decides.
+- **Days follow Tashkent time** (UTC+5 all year), wherever the visitor is. An open page changes at midnight there.
+- **When two holidays overlap**, the one that starts later is shown. The panel then says "Another holiday is showing".
+- **A preview** shows a decoration to the admin only, in that tab, until a reload. Nothing is saved.
+
+### What visitors get
+
+`/holidays.json` holds the names, decoration and days of holidays that are switched on and run or start within 14 days,
+without ids or drafts. It is built once and served as a file, so opening a page costs no database command. A change in the
+panel rebuilds it, otherwise this happens at most every five minutes. So visitors see a change on their next page load, at
+the latest after about five minutes; the admin's own tab follows at once.
+
+- **Requests that bypass the stored copy** are limited: one server reads the list at most 10 times a minute, all servers
+  together at most 1,000 times a UTC day. When the day is used up, visitors keep the present list until 05:00 in Tashkent.
+- **When the database does not answer**, the route fails on purpose, and Next.js keeps the last good copy. After a change in
+  the panel there is no copy, so no decoration shows until the list can be read again. What was switched off never returns.
+  A build and the development server have no copy to keep, so they use the calendar without the admin's changes.
+- **A missing list or a drawing that cannot be loaded** gives an ordinary page, never an error.
+- **Visitors can switch decorations off** on `/profile`. The switch shows only during a holiday or while decorations are
+  off. The choice stays in the browser and is sent nowhere.
+
+### Decorations
+
+The site's own code draws all twelve decorations. The panel accepts no files, addresses or scripts, so the content security
+policy stays strict. A decoration lies behind the text, lets clicks through, is hidden from screen readers and moves nothing
+on the page. The chat stays plain, and so does the panel outside a preview. With reduced motion it is a still picture. It is
+hidden in print and in forced colours. Nothing flashes. Its code loads only on its own holiday.
+
+**Movement** starts in `src/modules/holidays/ui/motion.ts` through the Web Animations API. Do not write `animation:` in the
+holiday stylesheets: React listens for the events of CSS animations, so every new round of a snowflake would wake the page. Put
+an HTML element around a drawing that turns or grows as a whole, because Chrome cannot hand a moving `<svg>` to the graphics
+side. Animate only `translate`, `rotate`, `scale`, `transform` and `opacity`. On 23 December 2026, on a processor slowed down
+four times, the CSS version used up to 66 % of the processor at rest and the present approach under 1 % (sample size not
+recorded). `tests/e2e/holidays.spec.ts` counts style recalculations at rest to guard this.
+
+**To add a decoration** (paths are under `src/modules/holidays`):
+
+1. Add its name to `DECORATIONS` in `domain/holiday.ts`. The compiler then lists the places that need it.
+2. Add its name and the suggested holiday, in three languages, to `copy/holiday-copy.ts`.
+3. Draw it in `ui/<Name>Scene.tsx` inside `HolidayStage`, with the still picture in its own stylesheet, as in `ui/tulips.css`.
+4. Register it in `ui/HolidayLayer.tsx`.
+5. Look at it at 360, 390, 820, 1024 and 1440 pixels, light and dark, in three languages. The browser tests pick it up.
+
+## Routes, database cost and tests
+
+Request bodies, answers and error codes are in [API.md](API.md).
+
+| Route | Purpose |
 | --- | --- |
-| The list of accounts opens | 8 |
-| One person's page opens | 14 |
-| A holiday is changed | 19: 13 for the change, 5 for the panel's refresh, 1 for building the public file again |
-| The admin ends sign-ins; erases what is left of a deleted account | 19; 15 |
-| Somebody signs in | 17 to 23 with the tick, 8 to 10 without |
-| Somebody signs out | 6; 4 when the account has not agreed, 2 without the tick |
-| Somebody agrees; again | 17; 9 |
-| Somebody takes the agreement back; `/forget` in the bot | 12; 5 |
-| A visit begins | 10 or 11; the next pages within half an hour: 0 |
-| A check, chat or upload of somebody who agreed | 4 more for the record |
-| `/account` reads the records; the saved texts | 6; 8 |
-| Somebody deletes the account | 17 |
-| A visitor opens a page; a stranger tries the panel; somebody whose day is used up asks again | 0 |
+| `POST /api/auth/telegram`, `POST /api/auth/logout` | sign in with Telegram's signed data; sign out |
+| `POST /api/agreement`, `POST /api/visit` | agree or take the agreement back; report a visit |
+| `GET` and `POST /api/account` | read the records; end sign-ins, delete the account |
+| `GET` and `POST /api/history` | read, save and delete texts; switch saving on or off |
+| `POST /api/admin/accounts`, `POST /api/admin/holidays` | act on an account; change holidays |
+| `GET /holidays.json` | public list of holidays |
 
-The first request of a day costs one more. The free plan has 500,000 commands a month. A thousand visits a day by people who
-agreed take about 270,000 of them.
+| Action (counted on 24 December 2026 on the production build with a stand-in database) | Database commands |
+| --- | --- |
+| Panel: list of accounts; one account; changing a holiday; ending sign-ins; erasing | 8; 14; 19; 19; 15 |
+| Sign-in with the tick; without; sign-out | 17 to 23; 8 to 10; 2 to 6 |
+| Agreeing; agreeing again; taking it back; `/forget` | 17; 9; 12; 5 |
+| Start of a visit; next pages within 30 minutes; record of a check, chat question or upload | 10 or 11; 0; 4 |
+| `/account`: records; saved texts; deleting the account | 6; 8; 17 |
 
-## Tests
+The first request of a day costs one more. A page view without a visit to report and a stranger at the panel cost nothing. By
+calculation (10 or 11 commands, 30 days), 1,000 visits a day by people who agreed take 300,000 to 330,000 of the 500,000
+commands that the free plan has in a month.
 
-- `tests/admin.test.mjs`, `tests/holidays.test.mjs`: the rules, the cookie, the answers to strangers, the storage.
-- `tests/admin-accounts.test.mjs`: accounts in the panel, the note before looking, ending sign-ins.
-- `tests/agreement.test.mjs`: the tick: versions, the account behind it, taking it back. That every route asks for it stands in
-  `tests/account-routes.test.mjs` and `tests/plans.test.mjs`.
-- `tests/activity.test.mjs`, `tests/activity-records.test.mjs`, `tests/account-api.test.mjs`, `tests/privacy.test.mjs`: recording, limits, deleting, the 30 days; the texts against the constants.
-- `tests/session.test.mjs`, `tests/ended-sessions.test.mjs`: the sign-in itself, its limit and its end.
-- `tests/account-routes.test.mjs`: the real routes with everything behind them: an ended sign-in gets no paid checks, signing in
-  replaces the old sign-in, deleting the account empties the database.
-- `tests/account-limits.test.mjs`: what one account can cost in a day, by every route, against a stand-in database that bills
-  like the real one.
-- `tests/records-store-diagnostic.test.mjs`: the check of the real database touches only its own keys.
-- `tests/e2e/agreement.spec.ts`, `tests/e2e/admin-accounts.spec.ts`, `tests/e2e/account-records.spec.ts`, `tests/e2e/privacy.spec.ts`: the same in a browser.
-- `tests/e2e/admin.spec.ts`: strangers, the 12-hour sign-in, the whole life of a holiday, failed changes, signing out.
-- `tests/e2e/holidays.spec.ts`: every decoration on a phone and a desktop, clicks and typing, reduced motion, midnight, a
-  drawing that gets lost on the way.
+**Rules for new code**, besides those in [API.md](API.md):
 
-Without a database the development server keeps holidays, sessions and records in memory. A production build never does: there the
-panel stays shut.
+- Record an action with `recordAction(id, kind)`. It takes a word from `ACTION_KINDS`, never a text, and runs after the
+  answer, so its failure does not disturb the person.
+- Do not count sign-ins with `rateLimitSupportRequest`. It shares a daily budget with invoices, so a stranger could use up
+  everybody's sign-ins.
+- Send `POST /api/visit` only from a browser with the cookie `rufact_visits`, so that other page views cost nothing.
+
+```bash
+npm run test:unit -- account activity admin holidays privacy tooling
+npm run test:e2e -- tests/e2e/admin.spec.ts tests/e2e/admin-accounts.spec.ts tests/e2e/holidays.spec.ts
+npm run test:e2e -- tests/e2e/account-signin.spec.ts tests/e2e/account-records.spec.ts tests/e2e/agreement.spec.ts
+```
+
+The unit tests also compare the periods named in the policy with the constants in the code. The browser tests show every
+decoration on a phone and a desktop, with reduced motion and at midnight. `privacy.spec.ts`, `saved-history.spec.ts` and
+`daily-limits.spec.ts` cover the policy page, saved texts and used-up days. Without a database the development server keeps
+accounts, sessions and holidays in memory. A production build never does; there the panel stays closed.

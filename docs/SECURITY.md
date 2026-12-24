@@ -1,527 +1,493 @@
-# Безопасность RuFact
+# Security
 
-Дата аудита: 5 октября 2026 года.
+This document describes how RuFact protects its visitors, its data and its limited free service plans. It is also the
+reference for every request limit in the code: what a request costs, how much is allowed, and why.
 
-## Границы доверия
+The last full audit is from 5 October 2026. A review on 22 December 2026 covered the changes to the checking engine. It
+found no way past the visitor, daily or monthly limits, and the five faults it found were fixed. That review did not cover
+the live services, the deployment settings, Semgrep or CodeQL.
+
+## Trust boundaries
 
 ```text
-браузер → POST /api/analyze (Next.js) → POST /predict (FastAPI)
-                                      ↘ Tavily Search → Gemini API (в вебе — автоматически при настройке)
-        → POST /api/extract (Next.js, обработка документа в памяти)
+browser ── POST /api/analyze ──┬─> Tavily (search) ─> Gemini (judgement)
+        │                      ├─> tables of the Central Bank and the statistics office
+        │                      └─> ML service, only when no source check is asked for
+        ├─ POST /api/chat ───────> Gemini, without a web search
+        ├─ POST /api/extract        the file is read in memory and never stored
+        └─ account, plans, support ─> Redis, Telegram Bot API
+Telegram ─ POST /api/telegram/webhook ─> the same checking engine, chat and payments
 ```
 
-Браузер считается недоверенным. FastAPI принимает prediction только от Next.js.
-Gemini и ML credentials не входят в клиентский bundle. JWT здесь защищает связь
-между сервисами; это не регистрация и не аутентификация конечного пользователя.
+| Party | Trust | What enforces it |
+| --- | --- | --- |
+| Browser | None: every field, header and cookie is checked on the server | Origin, agreement, limits, size, strict types |
+| Telegram | Only with the webhook secret, or for data that Telegram signed | Constant-time comparison, HMAC-SHA256 |
+| ML service | Accepts predictions only from the Next.js server | A one-time service token for each request |
+| Tavily, Gemini, web pages | Their answers are untrusted data | Size limits, strict schema, checks in code |
+| Redis (Upstash) | Trusted to store data, not to read it | Encryption and hashed names for records about people |
 
-## Реализованные меры
+- Keys and tokens exist only on the server. No setting has the prefix `NEXT_PUBLIC_`, which would make it public. Most
+  server entry points import `server-only`, so a build fails if browser code imports them. CORS (permission for other sites
+  to call the API) is not enabled.
+- Text leaves the browser only when the person starts a check, sends a question or uploads a file.
 
-| Риск | Защита |
-| --- | --- |
-| Массовые запросы и исчерпание quota | Раздельные Upstash-лимиты: анализ `10/60s`, извлечение файла `4/60s`, интернет-проверка `5/300s` на IP и общий бюджет `30/день`, чат `5/300s` и `100/день`; общий потолок 950 поисковых кредитов в месяц на все проверки сайта и бота, включая платные; `429` и `Retry-After` |
-| Один вошедший аккаунт расходует месячный запас команд базы | дневные лимиты на аккаунт: анализы и вопросы `200/день`, файлы `150/день`, тариф и история `100/день`, сохранения `220/день`, записи о посещениях `50/день`, вход `10/день` и другие; сервер помнит, кому отказал, поэтому отказ не стоит команды; украденная cookie не мешает владельцу завершить её и проверять дальше ([подробнее](#лимиты-вошедшего-аккаунта)) |
-| Обработка текста без согласия человека | сервер отвечает `428`, пока браузер не прислал cookie согласия с текущей версией политики; бот до согласия текст не разбирает ([подробнее](#согласие-с-политикой)) |
-| Обход лимита между serverless-инстансами | единое Redis-хранилище обязательно в production; конфигурация fail-closed |
-| Один человек в боте или один адрес на сайте расходует месячный запас команд базы | дневные лимиты: `100` сообщений боту, а с одного адреса `200` анализов и вопросов, `150` файлов и `20` счетов за донат; у вошедшего анализы, вопросы и файлы считаются на аккаунт; отказ не стоит команды ([подробнее](#дневные-лимиты-бота-и-адресов)) |
-| Хранение IP в Redis | HMAC-SHA256 с отдельным `RATE_LIMIT_HASH_SECRET` |
-| Прямой вызов дорогого `/predict` | Одноразовый HS256 JWT на 30 секунд, issuer/audience/subject, request ID и SHA-256 точного тела |
-| Подмена тела после подписи | `bodySha256` проверяется constant-time сравнением |
-| CSRF/cross-site вызов | same-origin/fetch-site проверка и только `application/json` |
-| Большое или неправильное тело | 24 KB limit до анализа, 5000 символов в схеме, строгие типы; у вебхука Telegram 600 000 байт и только после проверки секрета ([почему](TELEGRAM.md#size-of-an-update)) |
-| Вредоносный или слишком тяжёлый документ | allowlist расширений и MIME, сигнатуры PDF/DOCX, 3 МБ, 40 страниц PDF, ограничение изображений и таймаут |
-| Prompt injection в анализируемом тексте | текст явно отделён как недоверенный; системная инструкция запрещает выполнять команды из него; ответ проходит строгую схему |
-| Поддельные ссылки в ответе LLM | URL берутся только из ответа Tavily, допускается только HTTPS, списки ограничены и повторно валидируются клиентом |
-| XSS/clickjacking/MIME confusion | CSP, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, restrictive Permissions Policy |
-| Downgrade HTTP в production | HSTS и требование HTTPS для внешних endpoint в release checklist |
-| Утечка topology и секретов | server-only env, same-origin proxy, credential scan, generic upstream errors |
-| Компрометация контейнера | non-root user, минимальный slim image, без dev dependencies, скрытые docs и server banner |
-| CPU exhaustion ML | rate limit на входе, Uvicorn concurrency/backlog limits, semaphore с ограниченной очередью и быстрым `503` |
-| Повреждение модели | checksum из `artifact-manifest.json` проверяется при startup |
-| Supply-chain известные CVE | `npm audit --omit=dev` и `pip-audit` runtime-набора перед выпуском |
+## Identity and sessions
 
-JWT подписывается общим `ML_API_JWT_SECRET` длиной не менее 32 байт. FastAPI
-принимает только точный header `{ "alg": "HS256", "typ": "JWT" }`, ожидаемые
-claims и lifetime не более 60 секунд. `jti` запоминается до истечения токена, поэтому
-повторное воспроизведение уже принятого JWT отклоняется. Ошибки не раскрывают, какая
-часть подписи или claims была неверна.
+The only way to sign in is Telegram. There is no password.
 
-## Rate limiting простыми словами
+1. The website opens the bot with a one-time code that this browser created. The bot answers with a sign-in button.
+2. Telegram returns signed data. The server checks the HMAC-SHA256 signature, accepts only the known fields, and refuses
+   data older than 10 minutes.
+3. If the returned code matches the one from this browser (valid for 10 minutes), the sign-in completes. Otherwise the page
+   shows the account and asks for confirmation. A link from somebody else cannot silently change the account.
+4. The server sets its own signed cookie and ends the sign-in that this browser had before.
 
-Rate limit — это счётчик запросов за окно времени. Один IP может начать десять
-анализов за минуту, но только четыре операции извлечения файла в минуту и пять
-интернет-проверок за пять минут. За сутки у него есть 200 анализов и вопросов и 150 файлов
-([почему](#дневные-лимиты-бота-и-адресов)). Общий фиксированный бюджет `30/день` ограничивает
-расход Tavily/Gemini даже при атаке с разных IP. Чат не ищет в интернете, поэтому у него
-отдельные лимиты: вопросы помощнику не отнимают проверки. Каждый поиск, бесплатный или
-платный, до запроса к Tavily берёт кредит из месячного счётчика
-(`INTERNET_MONTHLY_MAX_CREDITS`, по умолчанию 950). Проверка и увеличение счётчика — одна
-атомарная операция Redis, поэтому одновременные запросы не могут превысить потолок. Второй поиск внутри
-одной проверки берёт ещё один кредит из того же дневного бюджета, что и сама проверка (общие 30
-или платный пул), и из месячного счётчика, поэтому обойти лимиты он не может. `0` в
-`INTERNET_MONTHLY_MAX_CREDITS` останавливает поиск, а значение, которое не читается как число,
-тоже не даёт искать. У каждой проверки есть и собственный потолок (`lib/server/budget.ts`): 0 кредитов для ответа
-из калькулятора или таблицы, 1 для обычной проверки, 2 вместе со вторым поиском. Кредит считается до ожидания
-ответа, поэтому два одновременных поиска не возьмут последний кредит вдвоём. Кредит
-не возвращается, а если Redis недоступен, поиск не выполняется. Следующий запрос получает `429`, а
-`Retry-After` сообщает, когда повторить попытку. Если интернет-бюджет исчерпан,
-проверка честно отвечает «недоступно»: оценка стиля вместо неё не показывается. Текст, в котором есть только
-официальный курс, сверяется с таблицей Центрального банка до счётчика проверок: поиска в нём нет, поэтому действует
-общий лимит запросов и потолок в 30 обращений к таблицам в минуту на один процесс; одинаковые одновременные запросы
-ждут одного ответа. Сервис, который три раза подряд не ответил, минуту не вызывается (`lib/server/circuit.ts`),
-и кредит за него не берётся. Отказ из-за содержания одного запроса (например, `400` или `404`) сбоем не считается, поэтому
-один посетитель не может отключить сервис остальным. В памяти хранятся только имя сервиса и два числа. Это защищает доступность и бюджет,
-но не доказывает личность пользователя: общий NAT может объединить людей под одним
-IP, а атакующий может менять IP. Поэтому лимит выбран умеренным и дополняется WAF,
-provider quotas и наблюдаемостью.
+| Cookie | Content | Lifetime | Attributes |
+| --- | --- | --- | --- |
+| `rufact_session` | Telegram ID, expiry, time and number of the sign-in, HMAC under `SESSION_SECRET` | 400 days, renewed on the account page | HttpOnly, SameSite=Lax, Secure in production |
+| `rufact_admin` | Admin ID, expiry, random number, signature under a separate key | 12 hours | HttpOnly, SameSite=Strict, Secure in production |
+| `rufact_agreed`, `rufact_visits` | Version of the privacy policy; no secret | 365 days | SameSite=Lax, readable by the page |
 
-Development limiter хранится в памяти одного процесса. Он удобен для локальной
-работы, но непригоден для Vercel. В production отсутствие Redis или отдельного
-hash secret приводит к `503`, чтобы дорогостоящий endpoint не оказался случайно
-открыт без защиты.
+- **The cookie never carries a plan or a role.** The server looks both up for each request.
+- **A sign-in can be ended.** Signing out stores a hash of its number for 400 days, also for people who did not agree to the
+  policy. Every server check of a sign-in asks for it, so a copied cookie stops working. The same signed data gives the same
+  number and cannot revive it.
+- **A silent database means "unknown".** The answer is `503`, never "signed in" or "signed out". Two exceptions: checks,
+  questions and uploads count for the address, and `GET /api/plan` returns only the public table. If the database is silent
+  during sign-out, the browser loses its cookie, but copies of it stay valid.
+- **Sensitive actions need a confirmation by Telegram** that is at most 10 minutes old: ending another sign-in and deleting
+  the account. Without it the server answers `401 confirm` from the signature alone. The account page also shows full IP
+  addresses only after such a confirmation, and otherwise a part of each.
+- **Signatures are checked before anything is counted.** Invented sign-ins and cookies cost no database command.
+- All copies of a cookie in the earlier `v1` form count as one sign-in and never as freshly confirmed.
 
-## Лимиты вошедшего аккаунта
+## Request limits
 
-Бесплатный план Upstash даёт 500 000 команд и 10 ГБ трафика в месяц на весь сайт
-([проверено 24 декабря 2026](https://upstash.com/docs/redis/overall/billing)). Команды считаются и внутри скриптов:
-скрипт — это одна команда и ещё по одной на каждый `redis.call`. Когда запас кончается, до конца месяца не работают проверки,
-вход, тарифы и история. Поэтому адреса, которые читают базу для вошедшего человека, считают запросы за день, а не за минуту:
-минутный лимит начинается заново 1440 раз в сутки.
+Two things are scarce: provider quota and the database allowance. The free Upstash plan gives 500,000 commands and 10 GB of
+traffic a month for the whole site ([checked on 24 December 2026](https://upstash.com/docs/redis/overall/billing)). A script
+costs one command and one more for each `redis.call` in it. When the allowance is used up, checks, sign-in, plans and
+history stop until the month ends. A day's share is 16,129 commands.
 
-| Запросы | На аккаунт за сутки (UTC) | Из них одному входу | Один запрос, команд | Самое большее за сутки, команд |
+A limit per minute does not protect that allowance, because it starts again 1,440 times a day. Without daily limits one
+address could use up the month in three days, or in three hours with a thousand simultaneous requests a minute. Every public
+path to the database therefore has a daily limit as well.
+
+### Limits per time window
+
+The code is `src/platform/rate-limit.ts`. The settings are described in [OPERATIONS.md](OPERATIONS.md). A plan holder has a
+different window for web checks; see [PAYMENTS.md](PAYMENTS.md).
+
+| Requests | Counted for | Default | Setting |
+| --- | --- | --- | --- |
+| Checks and chat questions together | address | 10 in 60 s | `RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_WINDOW_SECONDS` |
+| File uploads | address | 4 in 60 s | `EXTRACT_RATE_LIMIT_MAX_REQUESTS`, `EXTRACT_RATE_LIMIT_WINDOW_SECONDS` |
+| Checks that search the web | address or Telegram account | 5 in 300 s | `INTERNET_RATE_LIMIT_MAX_REQUESTS`, `INTERNET_RATE_LIMIT_WINDOW_SECONDS` |
+| Chat questions that need the model | address or Telegram account | 5 in 300 s | `CHAT_RATE_LIMIT_MAX_REQUESTS`, `CHAT_RATE_LIMIT_WINDOW_SECONDS` |
+| Messages to the bot; sign-ins | Telegram account | 10 in 60 s each | fixed |
+| Invoices | address or Telegram account | 5 in 600 s | `SUPPORT_RATE_LIMIT_MAX`, `SUPPORT_RATE_LIMIT_WINDOW_SECONDS` |
+| Requests to the admin panel | admin | 120 a minute | fixed |
+| Fetching a stored v2 result (route off) | address | 30 in 60 s | `VERIFY_RESULT_RATE_LIMIT_MAX`, `VERIFY_RESULT_RATE_LIMIT_WINDOW` |
+
+### Daily limits of a signed-in account
+
+The numbers are in `src/modules/account/server/account-limits.ts`. A day is a UTC day and ends at 05:00 in Tashkent. The
+share of one sign-in is part of the account's limit, not an addition to it.
+
+| Requests | Per account | One sign-in | Commands per request | Price in the sum | Most commands a day |
+| --- | --- | --- | --- | --- | --- |
+| `POST /api/analyze` and `POST /api/chat` together | 200 | 200 | 6–17, with a search up to 42 | 18 | 3,600 |
+| `POST /api/extract` | 150 | 150 | 7 | 7 | 1,050 |
+| `GET /api/plan` | 100 | 80 | 3 | 3 | 300 |
+| `POST /api/plan`: invoice for a plan | 20 | 15 | up to 17 | 8 | 160 |
+| `GET /api/history` | 100 | 80 | 8 while the history is empty, then 6 | 8 | 800, up to 106 MB |
+| `POST /api/history`: save, switch on | 220 | 220 | 10–13 | 11 | 2,420, up to 18 MB |
+| `POST /api/history`: remove, switch off | 100 | 80 | 3–4, switching off 7–11 | 11 | 1,100 |
+| `GET /api/account` | 60 | 40 | 6; 8 when only the browser agreed | 6 | 360 |
+| `POST /api/agreement`: agree | 10 | 8 | 9–17 | 17 | 170 |
+| `POST /api/agreement`: withdraw; `POST /api/account`: end sign-ins, delete | 30 | 20 | 7–17 | 14 | 420 |
+| `POST /api/visit` | 50 | 50 | 10–11 for a new visit, 5 for a repeated one | 11 | 550 |
+| `POST /api/auth/telegram` | 10, an admin 40 | 5 with the same signed data | 8–10 without the agreement, 17–23 with it | 23 | 230 |
+
+The price is the cost per request that the sum uses for a whole day at the limit. A single request can cost more, but other
+limits stop most of the expensive ones: for example, the whole site has 30 free searches a day.
+
+| Part of the sum for one account | Calculation | Commands a day |
+| --- | --- | --- |
+| Requests in the table above | sum of the last column | 11,160 |
+| Own requests of fresh sign-ins | 2 sides of UTC midnight × 10 sign-ins × (6 × 8 + 8 × 6 + 5 × 14) | 3,320, up to 160 MB |
+| Recorded actions | 200 actions × 4 commands (a single one costs up to 5) | 800 |
+| **Total** | | **15,280** |
+
+This is about 15,300 commands and 295 MB a day for one account: 3.1 % of the month's commands and 3 % of its traffic. The
+test `tests/unit/account/account-limits.test.mjs` repeats the sum and fails above 15,500 commands.
+
+- The sum is for one server and the longest texts. Each further server adds a few commands per row, however many requests
+  reach it. Measured on 24 December 2026: 8,000 simultaneous `GET /api/plan` requests from 100 sign-ins cost 103 commands on
+  one server and 181 on forty; 8,000 sign-outs with one cookie cost 4 and 43. Recorded actions are the exception: each
+  server counts them by itself.
+- The limits are far above normal use. The highest plan has 150 checks a day, the site saves each check and each answer
+  once, and a visit starts at most twice an hour.
+
+### Daily limits of the bot and of addresses
+
+These requests need no website account. The numbers are in `src/platform/rate-limit.ts`,
+`src/modules/telegram/server/daily-messages.ts` and `src/modules/holidays/server/holidays.ts`.
+
+| Requests | Counted for | Per UTC day | Commands per request | Most commands a day |
 | --- | --- | --- | --- | --- |
-| `POST /api/analyze` и `POST /api/chat` вместе | 200 | 200 | 6–17, с поиском до 42 | около 3600 |
-| `POST /api/extract` | 150 | 150 | 7 | около 1050 |
-| `GET /api/plan` | 100 | 80 | 3 | около 300 |
-| `POST /api/plan`: счёт за тариф | 20 | 15 | до 17 | около 160 |
-| `GET /api/history` | 100 | 80 | 8, пока история пустая, потом 6 | около 800, до 106 МБ |
-| `POST /api/history`: сохранить, включить | 220 | 220 | 10–13 | около 2400, до 18 МБ |
-| `POST /api/history`: удалить, выключить | 100 | 80 | 3–4, выключить 7–11 | около 1100 |
-| `GET /api/account` | 60 | 40 | 6; 8, когда браузер согласился, а аккаунт нет | около 360 |
-| `POST /api/agreement`: согласиться | 10 | 8 | 9–17 | около 170 |
-| `POST /api/agreement`: отозвать согласие; `POST /api/account`: выйти в других браузерах, удалить | 30 | 20 | 7–17 | около 420 |
-| `POST /api/visit` | 50 | 50 | 10–11 за новое посещение, 5 за повтор | около 550 |
-| `POST /api/auth/telegram` | 10, у администратора 40 | 5 с одними и теми же данными | 8 без согласия, 17–23 с ним | около 230 |
+| `POST /api/analyze` and `POST /api/chat` together | address; the account when signed in | 200 | 5–16, with a search up to 41 | about 3,400 |
+| `POST /api/extract` | address; the account when signed in | 150 | 6 | about 900 |
+| `GET /api/v2/check/{id}` (route off) | address | 200 | not measured yet | not measured yet |
+| Invoice on the support page | address, also when signed in | 20 | 8–11 | about 170 |
+| Message to the bot | Telegram account | 100, plus the plan's daily checks | 22–32, with a search up to 61 | about 3,900 without a plan |
+| `/stop` and `/forget` after the messages are used up | Telegram account | 10 | 22–27 | about 270 |
+| Refused payment of an old invoice | Telegram account | 20 | 3 | about 60 |
+| `/holidays.json` past the stored copy | everybody together | 1,000 | 2 | about 2,000 |
 
-К ним добавляются записи о действиях того, кто согласился: не больше 200 в сутки, по 4–5 команд. В первые
-десять минут после подтверждения через Telegram у каждого входа есть и свои запросы: история 6, страница аккаунта 8, защита
-аккаунта 5. Входов не больше 10 в сутки, а у входов перед полуночью UTC эти запросы есть по обе её стороны, то есть это ещё до
-3300 команд и 160 МБ. Всего около 15 300 команд и 295 МБ в сутки на аккаунт: 3,1 % месячного запаса команд и 3 % трафика. Это
-счёт для одного сервера и самых длинных текстов. Каждый следующий сервер добавляет на строку таблицы несколько команд, сколько бы
-запросов на него ни пришло и сколько бы входов у аккаунта ни было: 8000 запросов сразу со 100 входов стоили 103 команды на одном
-сервере и 181 на сорока (`GET /api/plan`). Действия каждый сервер считает сам.
+Measured on 24 December 2026 on the real routes with a fake database: one day of requests in a row on one server. Each
+further server adds one to three commands per row. The test is `tests/unit/platform/daily-limits.test.mjs`.
 
-До этих лимитов тариф читался без ограничения, а история — до 60 раз в минуту. Один аккаунт мог потратить 779 000 команд за
-сутки, не получив ни одного отказа, и каждый отказ стоил ещё двух команд.
+- **What the fullest honest day needs.** By the project's own estimate, the busiest person in the bot sends 67 messages a
+  day. A busy shared address, such as a school or a mobile operator, sends about 170 checks and questions and 30 files. The
+  limits of 100, 200 and 150 are above these numbers, and whoever signs in gets a day of their own.
+- **What one person can use up.** One person without a plan who uses the bot, an address and an account without a pause
+  costs about 24,000 commands a day (15,280 for the account, 4,470 for the address, 4,230 for the bot), or 26,000 with
+  `/holidays.json`. The month's allowance then lasts almost three weeks. The bot alone, one address alone or one account
+  alone cannot use it up within a month.
 
-Как это устроено (`src/platform/daily-limit.ts`, числа — в `src/modules/account/server/account-limits.ts`):
+### How the daily limits work
 
-- Счётчик аккаунта лежит в базе и общий для всех серверов. Ключ содержит HMAC аккаунта, у каждой строки таблицы он свой,
-  и живёт двое суток.
-- Каждый сервер помнит, сколько запросов аккаунта база уже насчитала за день. После отказа он до полуночи UTC отвечает без базы: `429`,
-  а `GET /api/plan` — одной таблицей тарифов, см. ниже. Вопрос без ответа тоже считается: база могла выполнить команду и только не успеть ответить.
-- **Без запросов на сегодня человек не остаётся без кнопок.** `GET /api/plan` отдаёт общую таблицу и `currentKnown: false`:
-  тариф неизвестен, а не «тарифа нет». `GET /api/history` вместе с `429` называет ID из самой cookie, и `/account` оставляет
-  «Выйти» и «Выключить и удалить историю»: удаление считается отдельно. Удалённую запись страница убирает из списка сама, не
-  загружая его заново.
-- **Украденная cookie не мешает владельцу её завершить.** Пока подтверждение Telegram свежее (десять минут), у входа есть
-  свои запросы (`CONFIRMED_REQUESTS_PER_SIGN_IN`). Их считают по номеру входа, а не по аккаунту, поэтому никакой другой вход не
-  может их израсходовать: ни старая копия, ни та, что взята в первые минуты, и на скольких бы серверах её ни использовали. Что
-  сверх них, идёт в обычный счёт аккаунта. «Выйти везде», завершение чужого входа и удаление аккаунта без свежего
-  подтверждения получают `401 confirm` по одной подписи: без базы и без счёта.
-- Доля одного входа меньше, чем у аккаунта, но считает её каждый сервер только в своей памяти. Она бережёт день на одном сервере,
-  а не на всех.
-- Если скопирована сама cookie этого браузера, доля у них общая. Тогда страница аккаунта вместо данных показывает, что запросы на
-  сегодня закончились, и две кнопки: выйти (это завершает и копию) и войти заново через Telegram.
-- Завершённый вход не тратит ничего: попытка возвращается, а сервер запоминает номер и дальше отвечает без базы.
-- Не завершён ли вход, сервер спрашивает базу при каждом запросе. Для всех входов аккаунта, с которых запросы пришли одновременно,
-  это один вопрос. Ответ на вопрос, который ушёл раньше, чем человек пришёл, ему не достаётся: за это время вход могли завершить.
-- Проверку, вопрос чату и файл принимают и без входа. Их считает `limitVisitor` (`src/modules/account/server/visitor-limits.ts`):
-  сутки вошедшего — на аккаунт, сутки остальных — на адрес, а минуту у всех — на адрес. Завершённый вход и вход, о котором база не
-  ответила, считаются на адрес. Иначе украденная cookie и после выхода расходовала бы день владельца. Когда день аккаунта
-  закончился, его запросы тоже идут в счёт адреса, без тарифа и без записи о действии: день мог израсходовать вор, а выйдя из
-  аккаунта, человек получил бы столько же.
-- Лимиты намного выше обычного использования: высший тариф — 150 проверок в день, а каждая проверка и каждый ответ чата
-  сохраняются один раз; посещение начинается не чаще двух раз в час.
-- Удаление и защита аккаунта считаются отдельно: то, что сайт сохраняет и записывает сам, не может помешать человеку удалить
-  свои данные. Выход из аккаунта не считается вовсе: иначе вор мог бы отнять его у владельца. Одновременные выходы с одной cookie
-  задают базе один вопрос, а повторные — ни одного: 8000 сразу стоили 4 команды на одном сервере и 43 на сорока.
-- Проверки по тарифу не зависят от счётчика страницы тарифов: они читают тариф сами, и у них свои лимиты.
-- Если база молчит, страница тарифов показывает таблицу без текущего тарифа, а страница аккаунта — сообщение об ошибке.
-- Запрос, который открыл чужой сайт, получает `403` до счётчика. Иначе такой сайт мог бы израсходовать день посетителя.
-  Браузер сообщает об этом в `Sec-Fetch-Site`; старый Safari молчит, и там отклоняется адрес, открытый как страница.
+- **A refusal costs no database command.** The count is in the database and shared by all servers, under an HMAC of the
+  account or address. Each server also remembers whose day is used up (`src/platform/daily-limit.ts`).
+- A server has one question about a key on its way at a time. Requests that arrive meanwhile are counted together by one
+  command, so a burst does not ask up to the whole limit on every server. A question without an answer counts in the
+  server's memory, because the database may have run the command.
+- `limitVisitor` (`src/modules/account/server/visitor-limits.ts`) counts checks, questions and files for the account of a
+  valid sign-in, otherwise for the address. An ended or unconfirmed sign-in, and an account whose day is used up, count for
+  the address, without a plan and without a record. An IPv6 address is counted by its first 64 bits, because one connection
+  has at least 2^64 addresses.
+- **A stolen cookie cannot stop its owner from ending it.** In the first 10 minutes after a confirmation by Telegram, each
+  sign-in has its own 6 requests for the history, 8 for the account page and 5 for protection
+  (`CONFIRMED_REQUESTS_PER_SIGN_IN`). No other sign-in can use them. An ended sign-in uses up nothing of its owner's day.
+- Deleting and protecting are counted apart from saving. Signing out is never counted. On a used-up day `GET /api/plan`
+  still returns the public table with `currentKnown: false`, and signing out and deleting the history keep working.
+- On a used-up day the bot still answers `/paysupport`, `/terms`, `/privacy` and `/login`, deletes with `/stop` and
+  `/forget`, and takes payments. While plans are on sale it looks every five minutes for a new plan, at most 290 commands a
+  day. An album of photos is one message, and every repeated delivery is counted.
+- Approved payments are never counted or limited. After 20 refusals in a day a payer is refused without a question to the
+  database. Trouble with this counter never changes the answer to a payment.
+- `/holidays.json` comes from the CDN, but a request with `Content-Type: multipart/form-data` passes the stored copy
+  (checked on the live site on 24 December 2026). The site itself needs up to 288 reads a day and one after each change. A
+  server also reads the list at most 10 times a minute.
+- **Rule for new code.** Every new path to the database needs such a limit: `refusedToday` for an address, `countMessage` in
+  the bot, and `currentSession(cookie, kind)` with a named kind for an account. A question without a kind is limited only by
+  the server's memory: 1,000 a day for a sign-in and 3,000 for an account.
 
-Новый маршрут, который читает базу для вошедшего человека, должен назвать свой вид запроса в `currentSession(cookie, вид)`. Вопрос
-без вида ограничен только памятью сервера: 1000 в сутки на вход и 3000 на аккаунт.
+### Budgets for search and Gemini
 
-Что остаётся:
+| Budget | Default | Setting | Behaviour |
+| --- | --- | --- | --- |
+| Searches of free checks, site and bot together | 30 a day | `INTERNET_DAILY_MAX_REQUESTS` | Stays near Tavily's free plan of 1,000 credits a month |
+| All searches: free, paid and second | 950 credits a month | `INTERNET_MONTHLY_MAX_CREDITS` | `0` or a value that is not a number stops every search |
+| Searches of plan holders | 0, so plans cannot be sold | `PAID_DAILY_MAX_REQUESTS` | A separate daily pool; see [PAYMENTS.md](PAYMENTS.md) |
+| Chat questions, site and bot together | 100 a day | `CHAT_DAILY_MAX_REQUESTS` | The chat takes nothing from the checks |
+| Reads of official tables | 30 a minute per server | fixed | These answers are not counted as a check |
 
-- Два аккаунта, которые каждый день месяца нарочно расходуют весь свой лимит, исчерпают и команды, и трафик. Один израсходует
-  около 95 % команд и 91 % трафика.
-- Тот, у кого есть копия cookie, может до полуночи UTC израсходовать за владельца сохранения в историю и проверки по тарифу.
-  Доля одного входа здесь не помогла бы: на двух серверах он всё равно забрал бы весь день.
+- One atomic script checks the monthly ceiling and raises the counter, so simultaneous checks cannot pass it. A credit is
+  taken before the search and never given back.
+- One check has its own ceiling (`src/modules/verification/application/credit-ledger.ts`): 0 credits for the calculator or
+  an official table, 1 for a normal check, 2 with a second search. `SECOND_SEARCH_ENABLED=false` switches the second one
+  off. When a budget is used up, the check says "unavailable"; a wording rating never replaces it.
+- A service that fails three times in a row is left alone for one minute
+  (`src/modules/verification/application/circuit.ts`). A refusal caused by one request, such as `400` or `404`, does not
+  count, so one visitor cannot switch a service off. When the browser cancels a request, the calls to the ML service, Tavily
+  and Gemini are cancelled too.
+- **Failure behaviour.** In production the protection fails closed. Without Redis, without a `RATE_LIMIT_HASH_SECRET` of at
+  least 32 characters, or without an answer in time, routes return `503` and call no provider. Telegram then delivers the
+  message again. Development uses the memory of one process, which is not suitable for several servers.
 
-## Дневные лимиты бота и адресов
+### What the limits do not prevent
 
-Тот же запас команд можно было израсходовать и без аккаунта: сообщениями боту раз в секунду — за 8 часов, запросами с одного
-адреса — за трое суток, а тысячей одновременных запросов в минуту — за 3 часа. Минутный лимит не помогал: отказ в боте стоил
-16–19 команд, а каждый из одновременных отказов на сайте — три. Поэтому бот и адреса тоже считают запросы за сутки UTC, на том
-же `createDailyLimit` и раньше всех остальных лимитов.
+- Two accounts, four to five people in the bot, or four addresses that use up their whole limit every day exhaust the month.
+  One account alone uses about 95 % of the commands and 91 % of the traffic. There is no overall ceiling, because it would
+  itself close the site to everybody else.
+- Somebody behind a shared address can use up its day. Signed-in people continue, others wait until 05:00 in Tashkent.
+  Support invoices wait for everybody behind that address; `/donate` in the bot still works.
+- A person with a copied cookie can use up the owner's saves and plan checks until midnight UTC. The share of one sign-in
+  does not prevent this, because each server counts it only in its own memory.
+- Somebody can use up the day's reads of the holiday list. If an admin changes a holiday on such a day, no
+  decoration is shown until the next day. After a long database failure a server may refuse, until midnight UTC, a person
+  who retried many times.
+- A refusal still is a function call at the host. Vercel's free plan includes
+  [one million a month](https://vercel.com/docs/plans/hobby); after that, functions stop until 30 days have passed. Only a
+  firewall rule stops requests earlier; it is described in [OPERATIONS.md](OPERATIONS.md#optional-firewall-rule). Limits per
+  address do not stop a distributed attack. Vercel adds its own automatic DDoS protection.
+- The limits are calculated for a site without plans. Review them before plans go on sale; see [PAYMENTS.md](PAYMENTS.md).
 
-| Запросы | Кого считаем | За сутки (UTC) | Один запрос, команд | Самое большее за сутки, команд |
-| --- | --- | --- | --- | --- |
-| `POST /api/analyze` и `POST /api/chat` вместе | адрес, у вошедшего — аккаунт | 200 | 5–16, с поиском до 41 | около 3400 |
-| `POST /api/extract` | адрес, у вошедшего — аккаунт | 150 | 6 | около 900 |
-| `GET /api/v2/check/{id}` (маршрут выключен) | адрес | 200 | не измерено | — |
-| счёт на странице поддержки | адрес | 20 | 8–11 | около 170 |
-| сообщение боту | аккаунт Telegram | 100, а с тарифом ещё столько, сколько в нём проверок | 22–32, с поиском до 61 | около 3900 без тарифа |
-| `/stop` и `/forget`, когда сообщения закончились | аккаунт Telegram | 10 | 22–27 | около 270 |
-| отказ в оплате старого счёта | аккаунт Telegram | 20 | 3 | около 60 |
-| `/holidays.json` в обход сохранённой копии | все вместе | 1000 | 2 | около 2000 |
+## Service token for the ML service
 
-Измерено 24 декабря 2026 на настоящих маршрутах с подставной базой: сутки запросов подряд, один сервер. Каждый следующий
-сервер добавляет одну-три команды на строку. Один человек без тарифа, который без перерыва использует бота, адрес и аккаунт
-сразу, тратит около 23 500 команд в сутки, а с `/holidays.json` 25 500, то есть месячного запаса ему хватит почти на три недели. Если только бота, только адрес или
-только аккаунт — за месяц он его не исчерпает.
+The Next.js server signs a new token for every request (`src/modules/verification/infrastructure/ml-service-auth.ts`), and
+the ML service checks it before a model sees the text (`ml/src/rufact_ml/auth.py`). The framework reads and parses the body
+before this check, but never more than 24,000 bytes. The token does not identify a user.
 
-- Лимиты выше обычного дня. По нашей оценке, самый занятый человек в боте отправляет 67 сообщений, а с адреса, за которым много
-  людей, приходит около 170 анализов и вопросов и 30 файлов.
-- `/holidays.json` отдаётся из CDN и базы не требует. Но запрос с `Content-Type: multipart/form-data` проходит мимо сохранённой
-  копии (проверено на живом сайте 24 декабря 2026), а минуту каждый сервер считает сам. Поэтому у чтений списка есть общий день:
-  самому сайту нужно до 288 и по одному после каждого изменения. Когда день закончился, маршрут отвечает ошибкой, и Next.js
-  оставляет прошлую копию, пока в панели ничего не меняли. Прошлый ответ своего сервера был бы хуже: он мог бы вернуть
-  украшение, которое администратор уже выключил.
-- Пост с десятью фотографиями — одно сообщение, хотя Telegram присылает десять: остальные девять без текста, и бот их не считает
-  и не отвечает на них.
-- За адресом мобильного оператора или школы много людей, поэтому у вошедшего свой счёт. Поддельная cookie не помогает: подпись
-  проверяется без базы. Завершённый вход тоже считается за адрес. Адрес IPv6 считается по первой половине: у одного подключения
-  таких адресов не меньше 2^64.
-- Проверка, чат, файл и счёт на странице поддержки называют в `Retry-After` время до полуночи UTC, в Ташкенте это 05:00. Первые
-  три показывают час, а не секунды. Вход, тарифы и поддержка просят попробовать позже.
-- В боте на закончившемся дне работают `/paysupport`, `/terms`, `/privacy`, `/login` и оплата, а `/stop` и `/forget` удаляют
-  данные. О лимите каждый сервер говорит не чаще раза в минуту. Если тарифы продаются, он раз в пять минут спрашивает базу, нет
-  ли у человека тарифа: это до 290 команд в сутки. Больше такие сообщения ничего не стоят.
-- Telegram повторяет сообщение, пока бот не подтвердит его, и каждая доставка считается. Поэтому сообщение, на которое никак не
-  удаётся ответить, тоже когда-нибудь кончается. Если человек заблокировал бота, хватает одной доставки.
-- Одобренные оплаты не считаются никогда, и попытки во время сбоя базы тоже. Считаются только отказы: после двадцатого бот
-  отказывает, не спрашивая базу. Сбой счётчика не меняет ответа. Если человек после доната заблокировал бота, благодарность до
-  него не дойдёт, и оплата считается законченной. Раньше Telegram повторял её без конца, по семь команд за раз.
-- Об одном адресе сервер задаёт базе один вопрос за раз. Кто пришёл, пока он ждёт ответа, ждёт тоже, а потом одна команда
-  считает всех сразу. Иначе при потоке запросов каждый сервер спрашивал бы базу до самого лимита. Потерянный ответ — ошибка
-  только для тех, кого считал этот вопрос.
-- Если база молчит, сайт отвечает `503`, а Telegram доставляет сообщение позже.
-
-Новый путь к базе без входа должен получить такой же лимит: `refusedToday` на сайте, `countMessage` в боте.
-
-Что остаётся:
-
-- Четыре-пять человек в боте или четыре адреса, которые каждый день месяца расходуют весь свой лимит, исчерпают запас команд. Один
-  человек, который использует бота, адрес и аккаунт сразу, исчерпает его почти за три недели, двое — за полторы. Общего потолка на всех
-  нет: он сам закрывал бы сайт для остальных.
-- Кто-то за общим адресом может израсходовать его день. Вошедшие продолжают работать, остальные ждут до 05:00. Счета на странице
-  поддержки ждут все: они считаются на адрес и у вошедших, иначе четыре аккаунта за одним адресом закрыли бы её для остальных. В
-  боте `/donate` работает.
-- Кто-то может израсходовать чтения списка праздников. Если в такой день изменить что-нибудь в панели, до 05:00 украшения не
-  будет ни у кого, и у праздников календаря тоже: прошлая копия удаляется вместе с изменением.
-- С тарифами лимиты нужно посмотреть ещё раз до начала продаж ([что именно](TARIFFS_DESIGN.md#8-лимиты-за-сутки-до-начала-продаж)).
-- Отказ не стоит команды базы, но остаётся вызовом функции Vercel. На бесплатном плане их
-  [миллион в месяц](https://vercel.com/docs/plans/hobby), а после этого функция недоступна, пока не пройдёт 30 дней. Код этого не
-  ограничит, это может только [правило Firewall](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting): на бесплатном
-  плане есть одно правило с лимитом на IP (проверено 24 декабря 2026). `/api/telegram/webhook` из него нужно исключить: сообщения
-  всех людей приходят с адресов Telegram.
-- Вопрос, на который база не ответила, сервер тоже считает. После долгого сбоя он может до полуночи отказывать тому, кто много
-  раз повторял запрос.
-
-## API v2 (`/api/v2/check`, выключен)
-
-Маршрут отвечает `404`, пока не задано `VERIFY_V5_ENABLED=true`, и в production не включается даже с ним.
-Он не проверяет текст по-своему: вызывает то же ядро и те же лимиты, что сайт (`lib/server/source-check.ts`).
-Своё у него только доставка. Повтор с тем же `clientRequestId` и текстом возвращает готовый результат без нового
-поиска. Результат выдаётся по случайному токену, который подписан сервером и не хранится; чужой или неверный токен
-получает `404`. Результат содержит цитаты из текста пользователя, лежит в Redis один час (не больше суток) и потом
-удаляется. Отменённая проверка результата не оставляет, а `DELETE` стирает и уже готовый
-результат.
-
-## Web-атаки и platform-защита
-
-- CORS не включён: browser-клиенты используют только same-origin Next.js route.
-- Параметры хоста FastAPI ограничиваются `RUFACT_ALLOWED_HOSTS`.
-- OpenAPI в контейнере выключен, если `RUFACT_API_DOCS_ENABLED` не равен `true`.
-- Next.js удаляет `X-Powered-By` и не кэширует приватные результаты анализа.
-- Загруженные файлы не записываются на диск; из PDF/DOCX возвращается только нормализованный plain text.
-- CSP запрещает frames, plugins, внешние scripts, media и внешние connections.
-  Next.js hydration пока требует `'unsafe-inline'` для scripts/styles; это известный
-  остаточный риск. Пользовательский HTML не рендерится, но nonce-based CSP остаётся
-  подходящим будущим усилением.
-- Vercel предоставляет автоматическую L3/L4/L7 DDoS-защиту для всех deployments.
-  Дополнительные WAF rules нужно
-  вводить через `log → preview → production`, чтобы не заблокировать нормальных
-  пользователей.
-
-## N+1 и производительность
-
-N+1 возникает, когда код сначала получает N объектов, а затем делает отдельный
-запрос к базе или API для каждого. В текущем RuFact нет реляционной БД/ORM
-или пообъектного fetch источников. Redis используется для защиты и состояния;
-его постоянные запросы оптимизированы пакетными операциями. Поиск возвращает
-фрагменты сразу, поэтому дополнительных запросов по каждому из шести URL нет.
-
-На одну проверку по источникам приходится (операции Redis для защиты считаются отдельно):
-
-1. один запрос Tavily, а если вердикта нет — ещё один на другом языке (не больше двух кредитов);
-2. на каждую выдачу не больше двух запросов судье и одного короткого «второго взгляда» на «ложно»;
-3. для второго поиска ещё один или два коротких запроса, которые пишут поисковую фразу.
-
-Всё это укладывается в один общий срок (27 с на сайте, 24,5 с в боте). Модель стиля FastAPI рядом
-с проверкой по источникам не вызывается.
-
-Для распознанного узбекского текста модель стиля не вызывается никогда:
-маршрут использует только Tavily → Gemini и не создаёт JWT к ML-сервису.
-Для распознанного узбекского Tavily → Gemini обязателен, даже при устаревшем
-`useGemini: false`. Веб-интерфейс автоматически запрашивает проверку источников
-при настроенных провайдерах, без отдельного переключателя. Для RU/EN API
-сохраняет opt-out через `useGemini: false` от прежних или сторонних клиентов.
-Ввод текста сам по себе не отправляет данные: внешний запрос начинается только
-после нажатия проверки.
-Публичный и интернет-лимиты действуют как прежде; сбой источников не переключает
-текст на неподдерживаемую модель.
-
-ML-предсказание и цепочка проверки источников запускаются одновременно. Готовая проверка
-источников не ждёт ML: его запрос тогда отменяется. Время проверки считается от прихода
-запроса, поэтому медленные ограничители сокращают проверку, а не выводят её за 30 с. Отмена browser-запроса передаётся в ML, Tavily и Gemini, чтобы не
-продолжать тратить CPU и quota после ухода пользователя. Внутри цепочки Tavily обязан завершиться до Gemini — это одна
-необходимая зависимость, а не запрос в цикле и не N+1. Scikit-learn inference выполняется вне event loop, а semaphore не
-даёт одному контейнеру создать неограниченное число CPU-задач. Ожидание semaphore
-ограничено по времени, а Uvicorn ограничивает concurrency и backlog до уровня приложения.
-Если позже появится
-база данных, CI следует дополнить query-count тестом и запретить запросы внутри
-циклов без batch/prefetch.
-
-Измерения, ограничения параллелизма и политика кэшей: [PERFORMANCE.md](PERFORMANCE.md).
-JSON и provider-ответы читаются потоково с byte cap; превышение размера останавливает
-чтение, даже если Content-Length отсутствует или неверен. Конфиденциальные
-web-вердикты не помещаются в общий кэш.
-
-## Оставшиеся dependency findings (2026-10-13)
-
-`npm audit` показывает восемь записей, но две исходные уязвимости:
-
-- [braces / GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)
-  — DoS через вложенные glob-паттерны; цепочка development ESLint.
-- [sprintf-js / GHSA-hp3w-g68c-fv3c](https://github.com/advisories/GHSA-hp3w-g68c-fv3c)
-  — DoS через precision; зависимость Mammoth CLI через argparse. Приложение вызывает
-  библиотечный `extractRawText`, а не этот CLI; в проверенном пути argparse/sprintf-js
-  не загружаются. Это оценка достижимости текущего кода, а не доказательство полной безопасности.
-
-Production-only audit содержит три propagated moderate-записи и не содержит high/critical.
-Для обоих advisories на дату проверки нет исправленного релиза. Автоматический
-`npm audit fix --force` предлагает major-downgrade Next ESLint/Mammoth и не применяется.
-Отслеживайте upstream исправления и повторяйте audit перед релизом; audit не считается чистым.
-
-## Что намеренно не реализовано
-
-- Нет регистрации с паролем и сложных ролей. Войти можно только через Telegram
-  ([HISTORY_DESIGN.md](HISTORY_DESIGN.md)), а роль одна — администратор (раздел ниже).
-- Связка Tavily + Gemini не считается гарантией истины: она зависит от полноты поиска,
-  качества публикаций и правильности интерпретации. Источники показываются пользователю,
-  а Gemini не меняет основной ML-результат.
-- Нет CAPTCHA и скрытого распознавания устройств (шрифты, размер экрана, canvas). О тех, кто
-  согласился, хранятся только сведения, которые браузер сообщает сам: раздел «Записи о посещениях».
-- WAF custom rule не публикуется кодом: сначала требуется production traffic в
-  режиме `log` и подтверждение владельца проекта.
-- IP-limits не останавливают распределённую атаку сами по себе. Базовую сетевую
-  DDoS-защиту выполняет Vercel, а прикладной дневной бюджет защищает provider quota.
-- Полноценный error drain/SIEM требует выбора production-провайдера наблюдаемости.
-
-## Telegram Stars: платёжная граница доверия
-
-Поддержка добровольная и выключена по умолчанию. Браузер может запросить целое
-число от 1 до 10 000 Stars с локалью `uz/ru/en`; пресеты — 5, 10 и 25 Stars.
-Это прикладной предел, а не заявленный максимум Telegram. Строки, дробные,
-отрицательные и выходящие за диапазон значения отклоняются сервером.
-Публичных финансовых admin/status
-endpoint нет. `POST /api/support/stars` требует JSON и точный Origin, отклоняет
-cross-site/same-site Fetch Metadata, ограничивает фактическое тело 1024 байтами и
-время его чтения. Ответ содержит только `https://t.me/$…` URL счёта и не является
-подтверждением оплаты. Запрос не принимает payer ID или клиентский статус.
-
-Отдельные Upstash-лимиты: 5 счетов/600 с на HMAC-IP или проверенную Telegram identity и дневной
-бюджет, свой у каждого из трёх путей: страница поддержки, тарифы и бот. У каждого 100 счетов/день
-(`SUPPORT_DAILY_LIMIT`), вместе не больше 300. У тарифов и у бота один аккаунт Telegram получает
-десятую часть дня, то есть 10 счетов; в ключе этого счётчика стоит только HMAC его ID, и ключ
-исчезает через сутки. Сначала проверяется запрос, потом он считается: неверные поля, неизвестный
-тариф и выключенная оплата ничего не тратят. Отказ по адресу или аккаунту не уменьшает общий бюджет.
-Redis outage/timeout в production закрывает доступ. Успешные платежи не отбрасываются из-за
-AI/rate-limit quota или выключения новых счетов.
-
-Что остаётся: на `/support` вход не нужен, а один адрес получает там 20 счетов в день.
-Поэтому пять адресов могут верными запросами занять бюджет этой страницы, и новых счетов там не
-будет до 00:00 UTC. Тарифы и бот при этом работают: чтобы занять день одного из них, при пределе
-`100` нужны десять аккаунтов Telegram. Лимит на адрес
-у страницы поддержки и тарифов один: пять запросов с адреса закрывают на срок до 10 минут и
-покупку тарифа с него же. Попытка считается, даже если Telegram не создал счёт: после десяти
-неудач аккаунт ждёт до 00:00 UTC. Украденная cookie тратит долю своего владельца, пока он не
-завершит этот вход: перед счётом сервер спрашивает базу, действует ли вход ещё.
-Уже созданные счета оплачиваются как обычно. Rate limits не являются гарантией защиты от
-распределённой атаки.
-
-Сервер сохраняет случайный 192-битный reference до обращения к Telegram.
-Секретный webhook header проверяется до разбора тела. Payment parser отделяет
-pre-checkout и successful payment от обычного чата; неправильные поля не могут
-запустить анализ. Redis Lua атомарно связывает счёт с одним payer/query и проверяет
-ожидаемые сумму, валюту `XTR`, утверждённый статус и уникальный charge ID.
-Telegram ID хранится десятичной строкой: Lua JSON не должен округлять 52-битные ID.
-Финансовый namespace связан с устойчивым bot ID, а не изменяемым token; ротация
-токена не скрывает ранее созданные receipts.
-
-Неутверждённые записи удаляются через 24 ч (пригодность счёта — 15 мин),
-утверждённые checkout metadata и оплаченные receipts — через 90 дней. Charge ID
-и необходимый payer ID остаются только в Redis с серверным доступом для сверки
-и ручного `refundStarPayment`. `/forget` не удаляет финансовые записи. Владелец
-должен отдельно согласовать срок хранения/backup и юридические обязанности до
-включения. Повторный платёж по счёту и повторное использование charge ID
-отклоняются; доставка благодарности остаётся at-least-once при сбое между send и
-фиксацией результата. Неподтверждаемый receipt возвращает webhook 503 для сверки,
-а не создаёт ложный успех. Нельзя очищать Redis или менять namespace в качестве
-«исправления» pending payment updates.
-
-Секреты/charge IDs/ответы провайдера не логируются и не попадают в localStorage.
-Поддержка `/paysupport` обязательна до включения; ни Wallet/TON, ни crypto signing,
-ни депозитные адреса не реализованы. Политика и checklist: [SUPPORT.md](SUPPORT.md).
-
-## Панель администратора и праздники
-
-`/admin` и `/api/admin/*` видит только владелец. Там он видит аккаунты людей, которые согласились с политикой (разделы
-ниже), и настраивает праздники. Устройство, ключи Redis и API: [ADMIN.md](ADMIN.md).
-
-| Риск | Защита |
+| Property | Value |
 | --- | --- |
-| Чужой человек открывает панель или вызывает её API | номер Telegram из серверной переменной `ADMIN_TELEGRAM_IDS`, проверка на сервере при каждом запросе; остальным — 404 на странице и пустой 404 на любой метод API |
-| Имя `@username` перешло к другому человеку | имена не используются, только номер |
-| Ошибка в переменной | одна неверная запись опустошает весь список: не входит никто |
-| Украден или оставлен открытым обычный вход (он живёт 400 дней) | панели нужен свой cookie: 12 часов, HttpOnly, SameSite=Strict, Secure, отдельный ключ подписи, привязка к номеру |
-| Скопирован cookie панели | сервер помнит один сеанс на администратора: новое подтверждение закрывает прежний, выход из панели закрывает все копии; старый cookie не открывает панель и не может закрыть новый сеанс; в базе лежит только хеш |
-| Посторонний занимает чужие попытки входа | подпись Telegram проверяется до счётчика, а счётчик у каждого аккаунта свой (10 входов в минуту): поддельные запросы не доходят до Redis и не тратят дневной бюджет счетов |
-| Подписанные Telegram данные попали в журнал или историю адресов | каждую подпись панель принимает один раз |
-| Действие с чужого сайта от имени администратора | SameSite=Strict, точный `Origin`, только JSON, CSP `frame-ancestors 'none'`, CORS нет |
-| Скрипт или разметка в названии праздника | невидимые и управляющие символы удаляются, до 60 знаков, вывод только как текст; украшение выбирается из списка, файлы и адреса не принимаются |
-| Посторонний нагружает базу | проверка cookie не требует базы, расписание праздников отдаётся из CDN: открытие страниц не вызывает команд Redis; запросы в обход этой копии читают базу не чаще 10 раз в минуту на один сервер и 1000 раз в сутки на всех ([почему](#дневные-лимиты-бота-и-адресов)) |
-| База не отвечает | панель закрыта для всех; на сайте остаётся последнее удачное расписание, а без него сайт работает без украшения |
-| Спорное изменение | журнал: время, номер администратора, действие, название праздника или хеш аккаунта; год, не больше 1000 записей. Старше года запись не показывается: она удаляется и при записи, и при чтении журнала |
+| Algorithm | HS256 with `ML_API_JWT_SECRET`, at least 32 bytes; the header must be exactly `{"alg":"HS256","typ":"JWT"}` |
+| Issuer, audience, subject | `rufact-web`, `rufact-ml`, and `/predict` or `/uz-check`; a token for one path does not open the other |
+| Lifetime | 30 seconds; the service accepts at most 60 seconds, with 5 seconds of clock difference |
+| Request ID and body | A random UUID, equal to the `X-Request-ID` header, accepted once; the SHA-256 of the exact body |
 
-Что остаётся:
+- Comparisons take constant time, and every `401` has the same text. Without a secret the service answers `503`. Used
+  request IDs are kept in the memory of one process. Several copies of the service would not share them.
+- `RUFACT_ALLOWED_HOSTS` limits the accepted host names. The container runs in production mode, which switches the API pages
+  off unless `RUFACT_API_DOCS_ENABLED=true`. `/health` and `/model-info` need no token. The container runs without root
+  rights, development packages and a server header.
+- A bounded number of predictions runs at once (4 by default, 2 in `render.yaml`). A request that waits longer than 500 ms
+  gets `503`. Uvicorn limits connections to 16 and its waiting queue to 64.
+- At start the service checks the SHA-256, size and version of the Russian and the English model file. The optional Uzbek
+  draft (`RUFACT_UZ_MODEL_PATH`, not set by default) is loaded without a checksum. A `joblib` file can run code when it is
+  loaded, so only files built by this project may be used; see [ml/README.md](../ml/README.md).
 
-- 404 скрывает данные, а не само существование панели: Next.js называет её файлы скриптов даже в ответе 404.
-  В них только код интерфейса, без данных и секретов.
-- Кто получил Telegram администратора, тот откроет и панель. Включите в Telegram двухэтапную проверку. Если потеряно
-  устройство, где открыт Telegram, сначала завершите его сеанс (Настройки → Устройства), потом подтвердите вход в панель
-  в другом браузере.
-- Старые развёртывания Vercel хранят прежний список администраторов и работают с той же базой. Убирая администратора,
-  проверьте, что в проекте включена Deployment Protection, или удалите старые развёртывания.
-- Если база молчит в момент выхода, браузер всё равно забывает cookie, но сеанс на сервере живёт до конца своих 12 часов
-  или до следующего подтверждения.
-- Скрипт, внедрённый на сам сайт, действовал бы от имени администратора, пока открыт его сеанс. Поэтому украшения — код
-  сайта, а не загруженные файлы, и CSP не ослаблялась.
+## Size and time limits
 
-## Согласие с политикой
+`src/platform/http/bounded-text.ts` counts bytes while it reads, so a missing or false `Content-Length` does not help.
 
-Пользоваться сайтом и ботом можно только после согласия с `/privacy`. Как это выглядит для людей и что работает без него:
-[ADMIN.md](ADMIN.md#first-the-tick).
+| Input | Limit | Function limit |
+| --- | --- | --- |
+| `POST /api/analyze` | 24,000 bytes, text up to 5,000 characters | 30 s; the check ends itself after 27 s |
+| `POST /api/chat` | 32,000 bytes; up to 7 messages of 2,000 characters, 10,000 together | 40 s |
+| `POST /api/extract` | File up to 3 MB, 256 KB more for the form, 40 PDF pages, 10 s for a PDF, 16.8 million pixels for an image in it | 20 s |
+| `POST /api/telegram/webhook` | 600,000 bytes, read only after the secret is checked; reason in [TELEGRAM.md](TELEGRAM.md) | 60 s |
+| `POST /api/history`; `/api/auth/telegram`, `/api/admin/*` | 80,000 bytes; 4,000 bytes | |
+| `POST /api/support/stars`; `/api/account`, `/api/agreement`, `/api/visit`, `/api/plan` | 1,024 bytes; 1,000 bytes. A request for an invoice must arrive within 3 s | 20 s for `/api/support/stars` |
 
-| Риск | Защита |
+The ML service accepts 24,000 bytes. Answers of other services are limited too: Tavily to 256,000 bytes, the Gemini judge
+and `/predict` to 128,000, official tables to 64,000, the second look and the query writer to 32,000, Telegram payments to
+16,384 and `/uz-check` to 4,000.
+
+Uploaded files need a known extension (TXT, MD, CSV, JSON, PDF, DOCX), a matching or empty MIME type and, for PDF and DOCX,
+the right first bytes. Only plain text without control characters is returned.
+
+## Untrusted content and prompt injection
+
+Prompt injection is text that tries to give orders to the model. It can come from the visitor or from a web page. These
+measures limit its effect; they do not prove that a model is never influenced.
+
+- The visitor's text and the search results stand between `BEGIN UNTRUSTED` and `END UNTRUSTED` markers, and the
+  instructions forbid following orders inside them. Imitated markers and source numbers are made harmless first
+  (`src/modules/verification/application/judge-prompt.ts`).
+- The model must answer in a strict JSON schema. Source addresses come only from the search result, the fixed official
+  tables or reviewed records, and a quotation must exist in the text of its source. Code derives the final label. The
+  browser checks the result again; see [VERIFICATION.md](VERIFICATION.md).
+- A second model can only withdraw "false"; it can never add a verdict. The model that writes the second search query cannot
+  add links, `site:` operators or changed numbers. The ML service's warning reaches the prompt only as fixed phrases.
+- The chat has no web search and no tools. Questions about facts get a fixed text, page links come from a fixed list, and
+  unknown addresses are removed from answers; see [AI_CHAT.md](AI_CHAT.md). User text is never rendered as HTML, and the bot
+  escapes its replies.
+
+## Outgoing requests and SSRF
+
+- SSRF (server-side request forgery) makes a server open an address that an attacker chose. The server never opens an
+  address from a visitor, a search result or a model. Search results already contain the text. Source links are only shown,
+  and only as `https` without a user name or password (`safeSourceHref`).
+- Requests go to fixed hosts: `api.tavily.com`, `generativelanguage.googleapis.com`, `api.telegram.org`, `cbu.uz`,
+  `api.stat.uz`, and the configured ML service and Redis. Table addresses are built from a known currency code and a date.
+  Requests to the official tables, the second look, the query writer, `/uz-check` and Telegram payments refuse redirects.
+  Requests to Tavily, the Gemini judge, `/predict` and the bot's messages do not set this yet.
+- `SUPPORT_CONTACT_URL` must be `https` without credentials, port, IP address or internal host name. For `ML_API_URL` the
+  code does not enforce `https`; setting it correctly is an operating rule.
+
+## Web protection
+
+`next.config.ts` sends the security headers with every answer:
+
+- The Content Security Policy allows only the site's own origin: no frames, plugins, media, external scripts or connections.
+- `Strict-Transport-Security` lasts two years, with subdomains and preload. `X-Content-Type-Options` is `nosniff` and
+  `X-Frame-Options` is `DENY`. The opener and resource policies are `same-origin`. Camera, microphone, location, payment and
+  USB are switched off. `X-Powered-By` is removed.
+
+Personal answers carry `Cache-Control: private, no-store`. Requests from other sites (CSRF) are refused with `403`:
+
+| Routes | Rule |
 | --- | --- |
-| Страницу обошли и вызвали API напрямую | `/api/analyze`, `/api/extract`, `/api/chat`, `POST /api/plan` и сохранение в `/api/history` отвечают `428 agree` без cookie `rufact_agreed` текущей версии; проверка стоит сразу после origin, до лимитов и базы |
-| Cookie согласия подделали | она ничего не открывает и никого не называет: подделать её — то же, что поставить галочку. Согласие аккаунта хранит только база, и её пишет сервер |
-| Галочка на странице со старым текстом | запрос называет версию политики; устаревшая получает `409 notice`, и страница просит обновить её |
-| Чужое согласие на общем компьютере | выход, удаление аккаунта и отзыв согласия стирают cookie; следующий человек отвечает сам |
-| Кто-то поставил галочку и ушёл, а вошёл другой; или согласие отозвали на телефоне, а в этом браузере старая cookie осталась | вход создаёт согласие аккаунта, только если галочку поставили у кнопки этого самого входа не раньше чем за десять минут (`ticked`). Иначе он лишь продлевает действующее согласие, а если его нет, стирает cookie, и сайт спрашивает вошедшего |
-| Галочка на странице, где показан другой аккаунт | страница аккаунта называет его номер; если в этом браузере вошёл уже другой человек, сервер отвечает `409 account` и не делает ничего |
-| Аккаунт удалили, пока сайт ждал ответа Telegram об имени | перед записью согласия вход проверяется ещё раз |
-| Согласие отозвано в другом месте | запись и сохранение спрашивают строку аккаунта в том же Lua-скрипте; следующее посещение, новый вход или открытая страница аккаунта в другом браузере снимает и его cookie, и сайт спрашивает снова |
-| Другой сайт ставит галочку за человека | точный `Origin`, только JSON |
+| `/api/analyze`, `/api/extract`, `/api/chat` | `Sec-Fetch-Site`, if present, must be `same-origin` or `same-site`; `Origin`, if present, must match. A script without both headers is accepted |
+| Every route that changes something with a cookie, and `/api/support/stars` | `Origin` is required and must match; `Sec-Fetch-Site`, if present, must be `same-origin` |
+| `GET /api/plan`, `/api/history`, `/api/account` | Not opened by another site. Safari before 16.4 does not report this; there an address opened as a page is refused |
 
-Маршрут `/api/v2/check` этой проверки не имеет: он выключен и в production не включается. Прежде чем включать его, добавьте её.
+Checks, chat and uploads run the guards in this order: origin, agreement (`428`), limits (`429`, `503`), content type
+(`415`), size (`413`), fields (`400`). Invoice routes check the fields first, so a wrong request uses up nothing.
 
-## Записи о посещениях и завершение входов
+## Telegram webhook
 
-Записи ведутся только о людях, которые вошли и согласились с политикой, с этого момента и без отдельного вопроса. Состав,
-сроки и ключи Redis: [ADMIN.md](ADMIN.md#accounts-and-their-activity). Людям то же самое рассказывает страница `/privacy`; тест
-сверяет сроки в её текстах с константами кода.
+- `TELEGRAM_WEBHOOK_SECRET` has 32 to 256 characters and is compared in constant time before the body is read. A wrong
+  secret gets `401`, a missing configuration `503`.
+- Only private chats are processed, and the sender must be a person and the owner of the chat. Payments are handled first
+  and pass no AI or message limit.
+- **Repeated deliveries.** Each update has a lock of 90 seconds and a "done" mark of 48 hours. A stored reply (up to 24
+  hours) avoids a second provider call when sending failed. A crash between sending and marking can still send the reply
+  twice.
+- A forwarded `/agree` or `/forget` does not count, because the person did not write it. Setup and commands are in
+  [TELEGRAM.md](TELEGRAM.md).
 
-| Риск | Защита |
+## Payment boundary
+
+Payments use Telegram Stars. Support and plans are off by default. Prices, refunds and activation are in
+[PAYMENTS.md](PAYMENTS.md). The security rules are:
+
+- The browser sends only an amount (1 to 10,000 Stars) or a plan name, and a language. It cannot state the price of a plan,
+  a payer or a payment status. The answer is only a `https://t.me/$…` link, which is no proof of payment.
+- The server stores a random 192-bit reference before it contacts Telegram. Atomic scripts bind one invoice to one payer,
+  one query, the expected amount, the currency `XTR` and a unique charge ID. A repeated event creates no second receipt.
+- A receipt that cannot be verified gives `503`, so Telegram repeats it. It never becomes a false success.
+- Payment keys depend on the bot's ID, not on its token, so a new token does not hide earlier receipts. Never clear Redis or
+  change the namespace to "repair" pending payments.
+- The support page, the plans and the bot each have 100 invoices a day (`SUPPORT_DAILY_LIMIT`). For plans and for the bot
+  one Telegram account gets a tenth, which is 10. A refused request takes nothing from the shared budget. No public route
+  lists receipts or starts a refund.
+- Remaining risk: five addresses can use up the support page's day, and ten Telegram accounts the day of the plans or of the
+  bot. Five requests from one address also block plan purchases from it for up to 10 minutes.
+
+## Admin panel
+
+Only the people named in `ADMIN_TELEGRAM_IDS` can open `/admin` and `/api/admin/*`. See [ADMIN.md](ADMIN.md).
+
+| Risk | Protection |
 | --- | --- |
-| Запись без согласия | сервер пишет только в существующую строку аккаунта; её создаёт одно действие — согласие с текстом текущей версии. Запрос из браузера, где не соглашались, не отправляется, а при отказе сервера метка в браузере снимается. Выход и отключение сохранения в браузере без галочки тоже не записываются, даже если аккаунт согласился в другом месте |
-| Согласие дано старому тексту | в строке хранится версия текста; после повышения `NOTICE_VERSION` запись останавливается до нового согласия |
-| Владелец читает тексты, о которых человеку обещали другое | у каждого текста есть время первого сохранения; панель открывает только сохранённые после согласия с версией 2, остальные считает |
-| Удалённый аккаунт хранится дольше обещанного | строка `people:deleted` и сами записи получают срок 30 дней одной командой с записью; продлить его повторным нажатием нельзя; тексты стираются сразу |
-| Человек вернулся после удаления | новая строка и новый срок; старые записи по времени отделены от новых и стираются отдельно |
-| Запись идёт, пока человек удаляет данные | проверка согласия и запись — один Lua-скрипт: после удаления строки ничего не добавится |
-| Запись пережила свой срок | значение и срок записываются одной командой (`HSETEX`); если база её не знает, не пишется ничего |
-| Чтение базы посторонним | номер, имя, адрес, устройство и страница зашифрованы AES-256-GCM и привязаны к своему месту; открыто видны только хеши и время |
-| Чужие сведения через API | номер аккаунта берётся только из подписанной cookie. Изменение называет ещё и аккаунт, который показывает страница: если в этом браузере уже вошёл другой человек, сервер отвечает `409` и не делает ничего |
-| Кто-то сел за открытый компьютер | полный IP-адрес, завершение чужих входов и удаление аккаунта требуют подтверждения в Telegram не старше 10 минут |
-| Поддельный адрес посетителя | на Vercel адрес и место берутся только из заголовков, которые пишет сам Vercel |
-| Разметка или личное в полях | язык, страница и вид устройства — из закрытых списков, модель очищается и обрезается, всё выводится как текст |
-| Рост базы | 500 аккаунтов вместе с удалёнными, история у 200 человек, 100 посещений, 200 действий и 20 браузеров на аккаунт; посещение не чаще одного за 30 минут; не больше 200 новых действий в сутки на каждом сервере |
-| Записи администратора видны после его выхода | страница аккаунтов не хранится в кеше; кнопка «Назад» загружает её с сервера заново, и без сеанса панели он отвечает 404 |
-| Администратор смотрит без причины | просмотр страницы человека записывается до показа, раз в день на человека; без записи страница ничего не показывает. Общий список с последним адресом и устройством не записывается, и `/privacy` говорит об этом |
-| Украденная cookie входа (живёт 400 дней) | выход завершает этот вход на сервере; «Выйти везде, кроме этого браузера» завершает остальные; каждая серверная проверка входа спрашивает базу |
-| Перебор и нагрузка через вход | подпись cookie проверяется раньше базы; [лимиты за сутки](#лимиты-вошедшего-аккаунта) на аккаунт и на вход |
-| База не отвечает | вход считается неизвестным: 503, а не «вышел» и не «вошёл» |
+| A stranger opens the panel or its API | The numeric ID is checked on every request; everybody else gets `404` for every method |
+| A user name passes to another person; a mistake in the setting | User names are not used; one malformed entry or more than 10 entries let nobody in |
+| A stolen or forgotten ordinary sign-in | A second cookie for 12 hours, signed with a separate key |
+| A copied admin cookie, or signed Telegram data in a log | One session per admin; a new confirmation or a sign-out ends all copies; each Telegram signature is accepted once |
+| Another site acts for an admin | SameSite=Strict, exact `Origin`, JSON only, no frames |
+| Markup in a holiday name | Control characters are removed, at most 60 characters, shown as text; decorations come from a fixed list |
+| Looking at people without a reason | Opening a person's page is logged before it is shown, once a day for each person |
+| A silent database | The panel is closed to everybody |
 
-Решено сознательно:
+Remaining risks:
 
-- **Отозвать согласие можно без подтверждения в Telegram.** Отказаться должно быть так же легко, как согласиться. Цена:
-  человек с украденной cookie может стереть сохранённые тексты. Записи о посещениях при этом остаются владельцу сайта ещё 30
-  дней. Войти, увидеть адреса целиком или удалить аккаунт это не помогает.
-- **Владелец сайта читает тексты и чаты вошедших людей.** Так решил владелец 24 декабря 2026 года; политика и текст у галочки говорят об
-  этом прямо. Каждый просмотр страницы аккаунта записывается. Значения cookie не хранятся и не показываются никому.
-- **Сведения удалённого аккаунта видны владельцу 30 дней.** Об этом человек читает до того, как нажмёт «Удалить».
-- **Без входа галочка относится к браузеру, а не к человеку.** Кто сядет за компьютер после того, кто её поставил и не входил,
-  увидит сайт без вопроса. О нём ничего не хранится, но его тексты уходят в Tavily и Google. Узнать, что человек сменился, сайт
-  не может.
-- **`/forget` в боте отзывает согласие без вопроса,** как и на сайте: запись прекращается сразу. Тексты, сохранённые на сайте, при
-  этом остаются до своего срока, их удаляют на странице аккаунта: случайная команда не должна стирать чужую работу навсегда.
-- **Cookie согласия читает скрипт страницы** (не HttpOnly): без этого поле мелькало бы у тех, кто уже согласился. Тайны в ней нет.
-- **Завершённые входы хранятся у всех, кто выходил,** и у тех, кто не согласился. Это хеш случайного числа без аккаунта и
-  времени; иначе выход нельзя было бы сделать настоящим.
-- **Старые cookie.** У входов, выданных до этого выпуска, нет своего номера: все копии одной такой cookie считаются одним
-  входом до первого подтверждения. Их завершают «Выйти везде» и удаление аккаунта.
+- Opening the list of accounts, with last address and device, is not logged; `/privacy` says so. `404` hides the data, not
+  the existence of the panel, because the names of its script files are visible.
+- Whoever controls an admin's Telegram account can open the panel. Two-step verification in Telegram is necessary.
+  Old deployments keep their old admin list and use the same database. Vercel's Deployment Protection must stay on.
+- If the database is silent during sign-out, the server session lives until its 12 hours end. A script injected into the
+  site would act as an admin. Decorations are therefore code, not uploaded files.
 
-Что остаётся:
+## Agreement, records and retention
 
-- «Отозвать согласие» на `/privacy` относится к аккаунту, в который вошли в этом браузере сейчас, и текст рядом с кнопкой говорит об этом. Номера
-  аккаунта на той странице нет: на старой вкладке общего компьютера можно по ошибке завершить чужое согласие. Кто сидит за таким
-  браузером, может и удалить эти тексты на `/account`.
-- Если согласие отозвать в другом месте в те же секунды, пока сайт ждёт от Telegram имя для новой галочки (до трёх секунд), победит галочка.
-- Ключ шифрования лежит на сервере. Кто получил и базу, и `SESSION_SECRET`, прочитает записи.
-- Удаление стирает данные из базы сайта. Сколько их хранит в резервных копиях поставщик базы, в его документах не найдено.
-- Доля одного входа, вопросы «не завершён ли вход» и число действий считаются на каждом сервере отдельно: при нескольких
-  серверах предел выше в столько же раз.
-- Список браузеров на `/account` не полный: в нём нет входов до согласия. Скопированная cookie выглядит как тот же браузер. Поэтому страница советует при сомнении выйти везде.
-- Если владелец сайта убирает настройки `PRIVACY_*`, запись останавливается, а старые записи живут до конца своего срока.
-  `/privacy` продолжает о них говорить, а `/account` — показывать и удалять.
-- Откат на выпуск до этого раздела снова сделает действующими завершённые входы: он не знает об их списке. Исправляйте
-  новым выпуском, а Deployment Protection держите включённой, чтобы старые развёртывания не открывались.
+Nobody can check, ask, upload, save or buy a plan before agreeing to the privacy policy. Its version is `NOTICE_VERSION` in
+`src/modules/activity/domain/activity.ts`, currently 2. A higher version asks everybody again.
 
-## Release-аудит
+- The routes answer `428` before any limit or database question. The bot asks before it looks at a text. An outdated page
+  gets `409 notice`, and a page that shows another account than the one signed in gets `409 account`.
+- The cookie opens nothing and names nobody. The server stores the agreement of an account in the database. Sign-in creates
+  it only if the box was ticked at that sign-in, at most 10 minutes earlier. Sign-out, deletion and withdrawal clear it.
+- Withdrawal needs no confirmation by Telegram, because it must be as easy as agreeing. The price: a person with a stolen
+  cookie can erase saved texts. Without a sign-in the agreement belongs to the browser. The site cannot notice that another
+  person now uses it.
 
-Перед каждым production-релизом:
+Visits and actions are recorded only for people who agreed while signed in, or in the bot (there only the actions), and only
+while `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` and `PRIVACY_DATABASE_COUNTRY` are valid. Saved texts also need
+`HISTORY_ENABLED=true`.
 
-```bash
-npm run check
-npm run test:e2e
-npm audit --omit=dev
-```
+| Data | Bound | Kept for |
+| --- | --- | --- |
+| Account: Telegram ID, name, user name, time of agreement | 500 accounts, deleted ones included | 365 days after the last use |
+| Visits (time, IP address, country, city, device, language, page); actions | 100 visits, one in 30 minutes; 200 actions | 30 days |
+| Browsers | 20 per account | 365 days after the last visit |
+| Checked texts; chats | 20 of 5,000 characters; 5 of 20,000; 200 people | 30 days |
+| Deleted account: identity, visits, actions | texts are erased at once | 30 days, cannot be extended |
+| Ended sign-ins, only as hashes | | 400 days |
+| Profile picture: a random pattern under a hash of the account | 4,096 patterns | as long as the account |
+| Bot: last 3 exchanges; reply not sent yet; language; agreement; chat mode | | 30 minutes; 24 hours; 30 days; 365 days; until it is switched off |
+| History in the browser, off by default, never sent to the server | 20 texts without their sources | 30 days |
+| Plan receipts; support receipts; unpaid invoices | | 400 days; 90 days; 24 hours |
+| Admin log; list of opened accounts | 1,000 entries; 5,000 entries | 365 days |
+| Daily counters; performance counters without people or texts | | 2 days; 35 days |
 
-Python runtime нужно экспортировать без dev group и проверить `pip-audit`; тестовые
-инструменты не входят в Docker image. Затем выполните container smoke-test из
-[`DEPLOYMENT.md`](DEPLOYMENT.md).
+- Without a sign-in the website stores no checked text, chat or file on the server.
+- **Encryption.** Account data and texts are sealed with AES-256-GCM. The key comes from `SESSION_SECRET` through
+  HKDF-SHA256, separately for each purpose. Each value opens only for its own account and field.
+- Keys of these records contain only HMACs. Payment records, plan counters and the panel's session, counter and log contain
+  the Telegram ID itself.
+- Accounts, visits and actions are written together with their end, or not at all. A saved text gets its own end in the same
+  script. If the database refuses that, the server log says so, and the whole history ends 30 days after the last save.
+- The agreement check and the write are one script, so nothing is added after an account is deleted. Of a chat only the
+  newest question and answer are taken, so what a tab still holds from somebody else never gets into an account. Country and
+  city are believed only on Vercel.
+- **The site owner can read saved texts and chats** of signed-in people (decided on 24 December 2026). The policy and the
+  text at the box say so. Texts saved before the person agreed to version 2 are only counted. `/forget` in the bot does not
+  delete payment records or texts saved on the website.
+- Texts go to Tavily and to Google Gemini on its free plan; `/privacy` says so. By their terms, read on 13 December 2026,
+  Tavily may use them to improve its service and to train models, and Google may use them to improve its products and
+  people may read them. RuFact cannot delete what these services received.
+- The same Gemini terms name two conditions that the site neither checks nor mentions: users must be at least 18, and an
+  application for users in the European Economic Area, Switzerland or the United Kingdom needs the paid plan. Read the
+  present terms and decide what follows from them; this is an open point for the owner.
 
-## Реакция на инцидент
+Remaining risks:
 
-1. Отключить Gemini через `GEMINI_REVIEW_ENABLED=false`, если растёт расход quota.
-2. Перевести подготовленное WAF rule в rate-limit/challenge после проверки scope.
-3. Отозвать скомпрометированный provider token.
-4. Согласованно заменить `ML_API_JWT_SECRET` на обоих сервисах.
-5. Проверить логи по request ID, не записывая текст, JWT или API keys.
-6. Откатить Vercel deployment и ML image на последний проверенный commit/tag.
+- Whoever has both the database and `SESSION_SECRET` can read the records. How long the database provider keeps backups was
+  not found in its documentation.
+- The list of browsers is not complete, and a copied cookie looks like the same browser. The withdrawal button on `/privacy`
+  acts on the account that is signed in at that moment. If a withdrawal elsewhere and a new tick happen within the same
+  three seconds, the tick wins.
+- A lawyer has not assessed whether storing personal data outside Uzbekistan meets the law of Uzbekistan (ZRU-547, article
+  27¹), or whether the bot meets Telegram's terms for bots on privacy, deletion, encryption and consent.
+
+## Logging
+
+The application logs only fixed sentences about its own failures, for example "A visit could not be stored." It never logs
+texts, IP addresses, Telegram IDs, cookies, tokens, keys, charge IDs or answers of providers. The host keeps its own request
+log. The data that Telegram signs for a sign-in is part of a page address for a moment, so it can appear there. It is
+useless after 10 minutes.
+
+## API v2
+
+`/api/v2/check` answers `404` unless `VERIFY_V5_ENABLED=true`, and never works in production. It uses the engine and the
+limits of the website. A repeated request with the same ID and text starts no new search. A result needs a token signed by
+the server, is kept for one hour (at most one day) and can be deleted; a cancelled check leaves none. **The route does not
+check the agreement; add this check before enabling it.** See [API.md](API.md).
+
+## Known risks and dependency findings
+
+- The Content Security Policy allows `'unsafe-inline'` scripts and styles, because Next.js needs them at present. A policy
+  with nonces (one-time values for each script) is not implemented.
+- Limits trust the address headers of the host. On a host other than Vercel, the proxy must overwrite `X-Forwarded-For`. A
+  rollback to a release from before the list of ended sign-ins makes them valid again. Prefer a new release.
+
+| Audit | Result | Installed now |
+| --- | --- | --- |
+| 13 October 2026, all packages | Eight entries from two causes, both denial of service without a fixed release on that date: `braces` ([GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)) below ESLint and `sprintf-js` ([GHSA-hp3w-g68c-fv3c](https://github.com/advisories/GHSA-hp3w-g68c-fv3c)) below Mammoth. Production only: three moderate entries | `braces` 3.0.3 (development only), `sprintf-js` 1.0.3 |
+| 22 December 2026, production packages | `next` 16.3.8 (two critical advisories, assessed as not reachable), `undici` and `zod` (high), `semver` (moderate) | `next` 16.5.3, `undici` 7.30.5, `zod` 4.6.7, `semver` 7.8.6 |
+
+No audit after these upgrades is recorded, so run it again before relying on this table. `sprintf-js` belongs to Mammoth's
+command-line tool; RuFact calls only the library function `extractRawText`, and the checked path did not load the package.
+This is an assessment, not a proof. `npm audit fix --force` proposed major downgrades and is not used.
+
+## Deliberately not implemented
+
+- Password sign-in; roles other than the admin; a CAPTCHA; hidden device recognition by fonts, screen or canvas.
+- End-to-end encryption of saved texts, and central security monitoring (SIEM).
+- A firewall rule from code. It needs observed production traffic and the owner's approval first.
+- A guarantee of truth. A result depends on the search and the sources, so the sources are shown.
+
+## Release audit
+
+- Run `npm run check`, `npm run test:e2e` and `npm audit --omit=dev` before every production release. CI runs the first two,
+  but no dependency audit.
+- `npm run check` begins with a search for values that look like Google keys or Telegram bot tokens. It does not know other
+  kinds of secrets, and it skips local `.env` files.
+- [OPERATIONS.md](OPERATIONS.md) describes the remaining steps: `pip-audit` for the Python packages, the container smoke
+  test, and the diagnostic commands that try the database scripts with invented data.
+
+## Incident response
+
+1. **Quota use grows.** Set `INTERNET_MONTHLY_MAX_CREDITS=0` to stop every search, or `GEMINI_REVIEW_ENABLED=false` to stop
+   Gemini, and redeploy.
+2. **A flood of requests.** Move a prepared firewall rule from logging to limiting after its scope is checked.
+3. **A leaked secret.** Revoke or replace it at once and redeploy. `ML_API_JWT_SECRET` must change on both services
+   together. [OPERATIONS.md](OPERATIONS.md) lists what each new secret breaks.
+4. **A stolen account.** The owner signs in again and uses "Sign out everywhere else". An admin can also do this.
+5. **Investigation.** Search the host's request log by request ID and time. Never copy texts, tokens or keys into notes.
+6. **A faulty release.** Return the Vercel deployment and the ML image to the last verified release. Read first what
+   [a rollback](OPERATIONS.md#rollback-and-switches) changes.
