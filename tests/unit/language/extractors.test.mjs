@@ -6,7 +6,7 @@ import {
 } from "#src/modules/language/domain/extractors.ts";
 import { countsFromToday, dateMentions, monthsIn } from "#src/modules/language/domain/rules/dates.ts";
 
-// The R3 checks run here. Dates are read by the parser of the live engine since the second one was removed. Count calls, including the bilingual loops.
+// Dates are read by the parser of the engine (rules/dates.ts). The number of checks is counted, including the bilingual loops.
 let checks = 0;
 const check = {
   equal(...args) { checks++; assert.equal(...args); },
@@ -111,7 +111,7 @@ test("negation: polarity flags without false positives", () => {
   check.equal("Vazirlik: narxlar oshmadi".slice(...hit.span), "oshmadi"); // span maps to the original text
 });
 
-test("R3 extractor hand-off includes 20 CLDR, 19 date, 24 number and 38 negation assertions", () => {
+test("the extractor examples include 20 CLDR, 19 date, 24 number and 38 negation assertions", () => {
   assert.equal(checks, 101);
 });
 

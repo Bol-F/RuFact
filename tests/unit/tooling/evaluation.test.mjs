@@ -6,7 +6,7 @@ import { binomialBounds, evaluateVerification } from "../../../scripts/evaluate-
 // Counts only. These fabricated outcomes exercise arithmetic and must never enter a product benchmark.
 function events(n, defaults = {}) {
   return Array.from({ length: n }, (_, i) => ({
-    eventId: "event-" + i, stratum: "uz-latn", unit: "claim", gold: "CONTRADICTED", v5: "CONTRADICTED", ...defaults,
+    eventId: "event-" + i, stratum: "uz-latn", unit: "claim", gold: "CONTRADICTED", candidate: "CONTRADICTED", ...defaults,
   }));
 }
 
@@ -32,7 +32,7 @@ test("one-sided exact bounds include edge cases and large central counts", () =>
 
 test("error ceilings use the upper bound, quality floors use the lower bound", () => {
   const rows = events(200);
-  for (const row of rows.slice(0, 7)) row.v5 = "SUPPORTED";
+  for (const row of rows.slice(0, 7)) row.candidate = "SUPPORTED";
   const scores = evaluateVerification(rows).claim.overall;
   assert.equal(scores.falseSupported.status, "miss");
   assert.equal(scores.falseSupported.side, "upper");
@@ -43,7 +43,7 @@ test("error ceilings use the upper bound, quality floors use the lower bound", (
     assert.equal(evaluateVerification(events(n)).claim.uz.falseSupported.status, status);
   }
   for (const [n, status] of [[98, "insufficient"], [99, "pass"]]) {
-    assert.equal(evaluateVerification(events(n, { gold: "SUPPORTED", v5: "SUPPORTED" })).claim.overall.falseContradicted.status, status);
+    assert.equal(evaluateVerification(events(n, { gold: "SUPPORTED", candidate: "SUPPORTED" })).claim.overall.falseContradicted.status, status);
   }
 });
 
@@ -52,7 +52,7 @@ test("all nonmatching gold classes enter each error denominator, output precisio
   const labels = ["SUPPORTED", "CONTRADICTED", "OUTDATED", "CONFLICTING", "MISLEADING", "PARTIALLY_TRUE", "UNVERIFIED"];
   rows.forEach((r, i) => {
     r.gold = labels[i];
-    r.v5 = i % 2 ? "CONTRADICTED" : "SUPPORTED";
+    r.candidate = i % 2 ? "CONTRADICTED" : "SUPPORTED";
   });
   const metrics = evaluateVerification(rows).claim.overall;
   assert.equal(metrics.falseSupported.rate, 3 / 6);
@@ -64,9 +64,9 @@ test("all nonmatching gold classes enter each error denominator, output precisio
 });
 
 test("all-abstain system has no precision data, zero usefulness and no release decision", () => {
-  const rows = events(300, { v5: "UNVERIFIED" });
-  rows[0].v5 = "UNAVAILABLE";
-  rows[1].v5 = "NOT_CHECKED";
+  const rows = events(300, { candidate: "UNVERIFIED" });
+  rows[0].candidate = "UNAVAILABLE";
+  rows[1].candidate = "NOT_CHECKED";
   const report = evaluateVerification(rows);
   const metrics = report.claim.overall;
   assert.equal(metrics.falseSupported.status, "pass");
@@ -80,13 +80,13 @@ test("all-abstain system has no precision data, zero usefulness and no release d
 
 test("translations are parity-only, primary event duplication is rejected, headlines stay separate", () => {
   const [claim] = events(1);
-  const translation = { ...claim, stratum: "uz-cyrl", v5: "UNVERIFIED" };
+  const translation = { ...claim, stratum: "uz-cyrl", candidate: "UNVERIFIED" };
   assert.throws(() => evaluateVerification([claim, translation]), /Repeated event/u);
   assert.throws(() => evaluateVerification([claim, claim]), /Repeated event/u);
   translation.parity = true;
   assert.throws(() => evaluateVerification([translation]), /Parity/u);
   assert.throws(() => evaluateVerification([claim, { ...translation, gold: "OUTDATED" }]), /Parity/u);
-  const headline = { ...claim, unit: "headline", gold: "PARTLY_VERIFIED", v5: "CONTAINS_FALSE" };
+  const headline = { ...claim, unit: "headline", gold: "PARTLY_VERIFIED", candidate: "CONTAINS_FALSE" };
   const report = evaluateVerification([translation, headline, claim]);
   assert.equal(report.claim.overall.count, 1);
   assert.equal(report.claim.uz.count, 1);
@@ -99,7 +99,7 @@ test("language groups and optional measurements keep their own denominators", ()
   const rows = events(5);
   rows.forEach((row, i) => { row.stratum = ["uz-latn", "uz-cyrl", "uz-mixed", "en", "ru"][i]; });
   Object.assign(rows[0], { official: true, primaryRecovered: false, speakerCorrect: true, latencyMs: 40, credits: 3 });
-  Object.assign(rows[1], { official: true, primaryRecovered: true, latencyMs: 80, credits: 1, v5: "UNAVAILABLE" });
+  Object.assign(rows[1], { official: true, primaryRecovered: true, latencyMs: 80, credits: 1, candidate: "UNAVAILABLE" });
   const { claim } = evaluateVerification(rows);
   assert.equal(claim.overall.count, 5);
   assert.equal(claim.uz.count, 3);
@@ -111,23 +111,23 @@ test("language groups and optional measurements keep their own denominators", ()
   assert.equal(claim.uz.operational.latencyP95Ms, 80);
 });
 
-test("v4/v5 comparisons are paired, directional and never count unpaired samples", () => {
-  const rows = events(6, { v4: "SUPPORTED" });
+test("comparisons with a baseline are paired, directional and never count unpaired samples", () => {
+  const rows = events(6, { baseline: "SUPPORTED" });
   const scores = evaluateVerification(rows).claim.overall.paired.avoidFalseSupport;
   assert.equal(scores.improved, 6);
   close(scores.exploratoryMcNemarP, 1 / 64);
-  rows[0].v5 = "SUPPORTED";
-  rows[0].v4 = "CONTRADICTED";
+  rows[0].candidate = "SUPPORTED";
+  rows[0].baseline = "CONTRADICTED";
   close(evaluateVerification(rows).claim.overall.paired.avoidFalseSupport.exploratoryMcNemarP, 7 / 64);
-  const reversed = rows.map((r) => ({ ...r, v4: r.v5, v5: r.v4 }));
+  const reversed = rows.map((r) => ({ ...r, baseline: r.candidate, candidate: r.baseline }));
   close(evaluateVerification(reversed).claim.overall.paired.avoidFalseSupport.exploratoryMcNemarP, 63 / 64);
-  delete rows[2].v4;
+  delete rows[2].baseline;
   assert.throws(() => evaluateVerification(rows), /Incomplete/u);
 });
 
 test("invalid or identifiable fields, unnormalized ML labels and incomplete source data fail closed", () => {
   for (const row of [
-    { text: "not accepted" }, { v4: "REAL" }, { gold: "UNAVAILABLE" }, { eventId: "a/b" }, { stratum: "unknown" },
+    { text: "not accepted" }, { baseline: "REAL" }, { gold: "UNAVAILABLE" }, { eventId: "a/b" }, { stratum: "unknown" },
     { primaryRecovered: true }, { official: true }, { credits: -1 }, { speakerCorrect: "yes" },
   ]) assert.throws(() => evaluateVerification(events(1, row)), /Invalid row 1/u);
   assert.throws(() => evaluateVerification([]));

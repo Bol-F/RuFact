@@ -6,8 +6,8 @@ import { test } from "node:test";
 import {
   buildRegistry,
   buildRegistryFromDisk,
-  R4A_SCOPE_CASES,
-  R4B_RESOLVER_CASES,
+  SCOPE_CASES,
+  RESOLVER_CASES,
   RegistryBuildError,
   readRegistrySources,
   renderRegistryModule,
@@ -228,14 +228,14 @@ test("draft dates retain their source spelling until strict calendar validation"
 // ------------------------------------------------------------------ URL resolution
 
 test("the 22 resolver cases give the expected answers; the hostile ones match no entry", () => {
-  assert.equal(R4B_RESOLVER_CASES.length, 22);
+  assert.equal(RESOLVER_CASES.length, 22);
   let hostile = 0;
-  for (const [url, expected] of R4B_RESOLVER_CASES) {
+  for (const [url, expected] of RESOLVER_CASES) {
     assert.equal(resolveSourceUrl(url)?.registryId ?? null, expected, url);
     if (expected === null) hostile += 1;
   }
   assert.equal(hostile, 8);
-  for (const [url, expected] of R4A_SCOPE_CASES) assert.equal(resolveSourceUrl(url)?.registryId ?? null, expected, url);
+  for (const [url, expected] of SCOPE_CASES) assert.equal(resolveSourceUrl(url)?.registryId ?? null, expected, url);
 });
 
 test("gov.uz scopes include the qr locale and match on segment boundaries only", () => {
@@ -343,7 +343,7 @@ test("case-sensitive acronyms match only in upper case", () => {
   assert.deepEqual(aliasSummary("ЦБ РУз сообщил"), [["ЦБ РУз", "loose", "uz.cbu", true]]);
 });
 
-test("acronyms match letter by letter: СБ, SB and СИК are not ЦБ and ЦИК (review round 1)", () => {
+test("acronyms match letter by letter: СБ, SB and СИК are not ЦБ and ЦИК", () => {
   // The loose key turns a word-initial Ц into s, so ЦБ, СБ and SB all used to be "sb", ЦИК and СИК "sik".
   for (const text of ["СБ Узбекистана", "Совет безопасности (СБ) при Президенте", "SB xabar berdi", "СИК провела заседание", "СБ РУз сообщил"]) {
     assert.deepEqual(aliasSummary(text), [], text);

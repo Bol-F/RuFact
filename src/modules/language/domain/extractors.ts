@@ -1,5 +1,5 @@
 // Veto signals, never proof of a fact. Spans refer to the input passed to each extractor.
-// Adapted from the R3 Uzbek NLP experiments and tested against their full hand-off set.
+// Tested against the full set of examples from the experiments these rules come from.
 import { analysisText, type AnalysisText, type Lang } from "./uz-script.ts";
 
 const span = (a: AnalysisText, index: number, length: number) =>

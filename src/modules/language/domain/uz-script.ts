@@ -86,7 +86,7 @@ const isUpper = (c: string | undefined) => c !== undefined && c !== c.toLowerCas
 const isLetter = (c: string | undefined) => c !== undefined && LETTER.test(c);
 
 // Word-start exceptions (Cyrillic stem -> Latin 1995); suffixes may follow the stem. The reviewed list
-// (lotin-kirill, about 1,080 pairs) is a later addition; these four are the R3 prototype set.
+// (lotin-kirill, about 1,080 pairs) is a later addition; these four are enough for the shared examples.
 const CYR_EXCEPTIONS: readonly (readonly [string, string])[] = [
   ["сентябрь", "sentabr"],
   ["сентябр", "sentabr"],
@@ -414,7 +414,7 @@ export function tierTexts(original: string, lang: Lang = "uz"): TierTexts {
   return Object.freeze({ original, lang, words, strict, loose, keyboard });
 }
 
-/** Strict key text with a span map (the R3 analysisText). */
+/** Strict key text with a span map. */
 export function analysisText(original: string, lang: Lang = "uz"): AnalysisText {
   const { text, starts, ends } = tierTexts(original, lang).strict;
   return { text, starts, ends };

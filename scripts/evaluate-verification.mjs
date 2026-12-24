@@ -7,7 +7,7 @@ const STRATA = ["uz-latn", "uz-cyrl", "uz-mixed", "en", "ru"];
 const MAX_ROWS = 100_000;
 const ALPHA = 0.05;
 const FIELDS = new Set([
-  "eventId", "unit", "stratum", "gold", "v5", "v4", "parity",
+  "eventId", "unit", "stratum", "gold", "candidate", "baseline", "parity",
   "official", "primaryRecovered", "speakerCorrect", "latencyMs", "credits",
 ]);
 
@@ -76,7 +76,7 @@ function validate(row, index) {
   const headline = row.unit === "headline";
   const gold = headline ? HEADLINES.filter((x) => x !== "UNAVAILABLE") : CLAIM_VERDICTS;
   const predictions = headline ? HEADLINES : [...CLAIM_VERDICTS, "NOT_CHECKED", "UNAVAILABLE"];
-  if (!gold.includes(row.gold) || !predictions.includes(row.v5) || ("v4" in row && !predictions.includes(row.v4))) reject("verdict");
+  if (!gold.includes(row.gold) || !predictions.includes(row.candidate) || ("baseline" in row && !predictions.includes(row.baseline))) reject("verdict");
   for (const key of ["parity", "official", "primaryRecovered", "speakerCorrect"]) {
     if (key in row && typeof row[key] !== "boolean") reject(key);
   }
@@ -100,23 +100,23 @@ function splitEvents(rows) {
     primary.set(row.eventId, row);
   }
   const independent = Array.from(primary.values());
-  const paired = independent.filter((r) => "v4" in r).length;
-  if (paired && paired !== independent.length) throw new Error("Incomplete v4 pairs in one unit.");
+  const paired = independent.filter((r) => "baseline" in r).length;
+  if (paired && paired !== independent.length) throw new Error("Incomplete baseline pairs in one unit.");
   const parity = {};
   for (const row of rows) {
     if (!row.parity) continue;
     const original = primary.get(row.eventId);
     if (!original || original.gold !== row.gold) throw new Error("Parity row needs a primary event with the same reference label.");
     const group = parity[row.stratum] ??= { matches: 0, disagreements: 0 };
-    if (row.v5 === original.v5) group.matches++;
+    if (row.candidate === original.candidate) group.matches++;
     else group.disagreements++;
   }
   return { independent, parity };
 }
 
 function pairedComparison(rows, success) {
-  const improved = rows.filter((r) => success(r.v5, r.gold) && !success(r.v4, r.gold)).length;
-  const regressed = rows.filter((r) => !success(r.v5, r.gold) && success(r.v4, r.gold)).length;
+  const improved = rows.filter((r) => success(r.candidate, r.gold) && !success(r.baseline, r.gold)).length;
+  const regressed = rows.filter((r) => !success(r.candidate, r.gold) && success(r.baseline, r.gold)).length;
   const discordant = improved + regressed;
   // A simultaneous upper bound on p(regressed) - p(improved), by Bonferroni.
   // The owner must pre-register a non-inferiority margin before interpreting superiority.
@@ -137,7 +137,7 @@ function operational(rows) {
   const latencies = rows.filter((r) => "latencyMs" in r).map((r) => r.latencyMs).sort((a, b) => a - b);
   const costs = rows.filter((r) => "credits" in r);
   const totalCredits = costs.reduce((sum, r) => sum + r.credits, 0);
-  const resolved = costs.filter((r) => decisive(r.v5) && r.gold === r.v5).length;
+  const resolved = costs.filter((r) => decisive(r.candidate) && r.gold === r.candidate).length;
   return {
     timedRows: latencies.length,
     latencyP95Ms: latencies[Math.ceil(0.95 * latencies.length) - 1] ?? null,
@@ -158,18 +158,18 @@ function summarize(rows, unit, group) {
   const combined = group === "overall" || group === "uz";
   const claimGate = unit === "claim" && group !== "uz-mixed";
   const overall = claimGate && group === "overall";
-  const exact = (r) => r.v5 === r.gold;
+  const exact = (r) => r.candidate === r.gold;
   const lower = (pool, condition, target) => metric(pool.filter(condition).length, pool.length, "lower", target);
-  const errors = (pool, verdict, target) => metric(pool.filter((r) => r.v5 === verdict).length, pool.length, "upper", target);
-  const resolved = rows.filter((r) => decisive(r.v5));
+  const errors = (pool, verdict, target) => metric(pool.filter((r) => r.candidate === verdict).length, pool.length, "upper", target);
+  const resolved = rows.filter((r) => decisive(r.candidate));
   return {
     count: rows.length,
     noDecisiveAnswers: rows.length > 0 && !resolved.length,
     falseSupported: errors(nonSupported, "SUPPORTED", claimGate ? (combined ? 0.02 : 0.05) : null),
     falseContradicted: errors(nonNegative, negative, claimGate ? (combined ? 0.03 : 0.05) : null),
-    supportedPrecision: lower(rows.filter((r) => r.v5 === "SUPPORTED"), exact, overall ? 0.95 : null),
-    contradictedPrecision: lower(rows.filter((r) => r.v5 === negative), exact, overall ? 0.90 : null),
-    decisiveCoverage: lower(rows, (r) => decisive(r.v5)),
+    supportedPrecision: lower(rows.filter((r) => r.candidate === "SUPPORTED"), exact, overall ? 0.95 : null),
+    contradictedPrecision: lower(rows.filter((r) => r.candidate === negative), exact, overall ? 0.90 : null),
+    decisiveCoverage: lower(rows, (r) => decisive(r.candidate)),
     usefulResolution: lower(answerable, exact),
     outdatedRecall: lower(rows.filter((r) => r.gold === "OUTDATED"), exact),
     ...(unit === "claim" ? {
@@ -177,7 +177,7 @@ function summarize(rows, unit, group) {
       speakerAccuracy: lower(rows.filter((r) => "speakerCorrect" in r), (r) => r.speakerCorrect),
     } : {}),
     operational: operational(rows),
-    paired: rows.length && "v4" in rows[0] ? {
+    paired: rows.length && "baseline" in rows[0] ? {
       avoidFalseSupport: pairedComparison(nonSupported, (v) => v !== "SUPPORTED"),
       avoidFalseContradiction: pairedComparison(nonNegative, (v) => v !== negative),
       usefulResolution: pairedComparison(answerable, (v, g) => v === g),

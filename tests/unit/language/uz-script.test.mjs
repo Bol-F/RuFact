@@ -25,11 +25,11 @@ import {
 
 const vectors = JSON.parse(readFileSync(new URL("../../fixtures/uz-script.vectors.json", import.meta.url), "utf8"));
 
-// ------------------------------------------------------------------ R3 checks (r3-prototype/uz-nlp.test.mjs)
-// The shared vectors are the Python parity set (312 checks). Dates, numbers and negation of the R3 file are
-// ported with the extractors (V-EXTRACTORS); everything about script, keys and alias stems is here.
+// ------------------------------------------------------------------ shared examples
+// The shared vectors are the Python parity set (312 checks): script, keys and alias stems.
+// Dates, numbers and negation are in extractors.test.mjs.
 
-test("R3 shared vectors: Cyrillic -> Latin 1995 -> Latin 2026 -> key, and 2026 -> 1995", () => {
+test("shared examples: Cyrillic -> Latin 1995 -> Latin 2026 -> key, and 2026 -> 1995", () => {
   let checks = 0;
   for (const v of vectors.transliteration) {
     assert.equal(cyrillicToLatin1995(v.cyr), v.lat1995, v.cyr);
@@ -42,12 +42,12 @@ test("R3 shared vectors: Cyrillic -> Latin 1995 -> Latin 2026 -> key, and 2026 -
   assert.equal(checks, 240);
 });
 
-test("R3 shared vectors: apostrophe normalisation", () => {
+test("shared examples: apostrophe normalisation", () => {
   for (const v of vectors.apostrophes) assert.equal(normalizeApostrophes(v.in), v.out, v.in);
   assert.equal(vectors.apostrophes.length, 15);
 });
 
-test("R3 shared vectors: one strict key per word across scripts, orthographies and look-alikes", () => {
+test("shared examples: one strict key per word across scripts, orthographies and look-alikes", () => {
   let checks = 0;
   for (const group of vectors.sameKey) {
     for (const input of group.inputs) {
@@ -62,7 +62,7 @@ test("R3 shared vectors: one strict key per word across scripts, orthographies a
   assert.equal(checks, 39);
 });
 
-test("R3 shared vectors: loose and keyboard keys", () => {
+test("shared examples: loose and keyboard keys", () => {
   let checks = 0;
   for (const g of vectors.looseKey) {
     for (const input of g.inputs) {
@@ -79,14 +79,14 @@ test("R3 shared vectors: loose and keyboard keys", () => {
   assert.equal(checks, 18);
 });
 
-test("R3 orthography detection", () => {
+test("orthography detection", () => {
   assert.equal(latinOrthography("Özbekiston poytaxti Toşkent"), "2026");
   assert.equal(latinOrthography("O'zbekiston poytaxti Toshkent"), "1995");
   assert.equal(latinOrthography("Toshkent"), "unknown");
   assert.equal(strictKey("Ishoq Özbekistonda yaşaydi"), "ishoq özbekistonda yaşaydi"); // text-level 2026
 });
 
-test("R3 suffix-aware alias matching", () => {
+test("suffix-aware alias matching", () => {
   const toshkent = new Set([strictKey("Toshkent")]);
   for (const w of ["Toshkentda", "Toshkentning", "Тошкентда", "Toshkent-da", "TOSHKENTGA", "Toşkentdagi"]) {
     assert.ok(matchesAlias(w, toshkent), w);

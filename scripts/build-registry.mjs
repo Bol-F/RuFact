@@ -3,9 +3,10 @@
 //   npm run build:registry                                         write the module
 //   node --experimental-strip-types scripts/build-registry.mjs --check   fail if the module is stale
 //
-// The YAML drafts are copied as they are; this script owns the normalisation of the two dialects the drafts are
-// written in ("r4a": national bodies; "r4b": regional bodies, media, international), the build checks, and the alias keys. YAML is parsed with
-// js-yaml's JSON schema so dates remain raw strings until validated (no calendar rollover).
+// The YAML drafts are copied as they are. They are written in two forms: "prose" (national bodies: scopes and lineage
+// may be free text) and "structured" (regional bodies, media, international: every channel names its method). This script
+// owns their normalisation, the build checks and the alias keys. YAML is parsed with js-yaml's JSON schema, so dates
+// remain raw strings until validated (no calendar rollover).
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -34,16 +35,16 @@ export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const REGISTRY_DIR = path.join(ROOT, "data", "registry");
 export const OUTPUT_FILE = path.join(ROOT, "src", "modules", "sources", "domain", "registry", "registry.generated.ts");
 
-/** Folder -> draft dialect. */
+/** Folder -> the form its drafts are written in. */
 export const REGISTRY_FOLDERS = Object.freeze({
-  national: "r4a",
-  regional: "r4b",
-  media: "r4b",
-  international: "r4b",
+  national: "prose",
+  regional: "structured",
+  media: "structured",
+  international: "structured",
 });
 
 /** The expected entry for a set of URLs, null = no match. The build fails when the resolver answers differently. */
-export const R4B_RESOLVER_CASES = Object.freeze([
+export const RESOLVER_CASES = Object.freeze([
   ["https://gov.uz/oz/samarqand/news/view/1", "uz.sa.hokimiyat"],
   ["https://gov.uz/qr/karakalpakstan", "uz.qr.council-of-ministers"],
   ["https://gov.uz/ru/samarqandshahar/news", null],
@@ -68,8 +69,8 @@ export const R4B_RESOLVER_CASES = Object.freeze([
   ["https://evil.example/?u=https://gov.uz/oz/samarqand", null],
 ]);
 
-/** R4a scope cases: the structured form and the regex form must agree (soliq yes, the rest no). */
-export const R4A_SCOPE_CASES = Object.freeze([
+/** Scope cases: the structured form and the regex form must agree (soliq yes, the rest no). */
+export const SCOPE_CASES = Object.freeze([
   ["https://gov.uz/soliq", "uz.soliq"],
   ["https://gov.uz/qr/soliq/news", "uz.soliq"],
   ["https://gov.uz/soliqx", null],
@@ -87,7 +88,7 @@ const TELEGRAM_INVITE = /^https:\/\/t\.me\/\+[A-Za-z0-9_-]+$/u;
 const PATH_PREFIX = /^(?:\/[A-Za-z0-9._~-]+)+$/u;
 const NAME_KEYS = ["uz-latn", "uz-cyrl", "ru", "en"];
 const EXTRA_NAME_KEYS = ["kaa"];
-const R4A_SCOPE_REGEX = /^\^https\?:\/\/\(www\\\.\)\?gov\\\.uz\/\(\(oz\|uz\|ru\|en\)\/\)\?([a-z0-9_-]+)\(\/\|\\\?\|#\|\$\)$/u;
+const GOV_UZ_SCOPE_REGEX = /^\^https\?:\/\/\(www\\\.\)\?gov\\\.uz\/\(\(oz\|uz\|ru\|en\)\/\)\?([a-z0-9_-]+)\(\/\|\\\?\|#\|\$\)$/u;
 const GOV_UZ_ROOT_PROSE = "Root sections only (";
 const ACRONYM = /^\p{Lu}{2,5}$/u;
 
@@ -144,7 +145,7 @@ function structuredScopeMatches(host, pathPrefixes, url) {
 
 /** URLs on which a channel's regex scope and its structured scope must agree. */
 function scopeProbeUrls(host, pathPrefixes) {
-  const urls = new Set([...R4B_RESOLVER_CASES, ...R4A_SCOPE_CASES].map(([url]) => url));
+  const urls = new Set([...RESOLVER_CASES, ...SCOPE_CASES].map(([url]) => url));
   for (const prefix of pathPrefixes) {
     for (const origin of [`https://${host}`, `https://www.${host}`, `http://${host}`]) {
       for (const tail of ["", "/", "/x/y", "x", "-fake", "?q=1", "#top", "/?u=https://evil.example"]) {
@@ -251,7 +252,7 @@ function readDomainScope(problems, where, channel, dialect) {
     if (typeof scope === "string") compareScopes(problems, where, scope, host, pathPrefixes);
     else problems.push(`${where}: a match block needs its path_scope regex`);
   } else if (typeof scope === "string" && scope.startsWith("^")) {
-    const slug = R4A_SCOPE_REGEX.exec(scope)?.[1];
+    const slug = GOV_UZ_SCOPE_REGEX.exec(scope)?.[1];
     if (!slug || host !== "gov.uz") {
       problems.push(`${where}: unsupported path_scope ${JSON.stringify(scope)}`);
     } else {
@@ -266,8 +267,8 @@ function readDomainScope(problems, where, channel, dialect) {
   } else if (scope !== undefined) {
     problems.push(`${where}: unsupported path_scope ${JSON.stringify(scope)}`);
   }
-  if (dialect === "r4b" && scope !== undefined && channel.match === undefined) {
-    problems.push(`${where}: R4b scoped domain without a structured match block`);
+  if (dialect === "structured" && scope !== undefined && channel.match === undefined) {
+    problems.push(`${where}: scoped domain without a structured match block`);
   }
   for (const prefix of pathPrefixes) {
     if (!PATH_PREFIX.test(prefix)) problems.push(`${where}: invalid path prefix ${JSON.stringify(prefix)}`);
@@ -304,8 +305,8 @@ function readChannel(problems, where, channel, dialect) {
     else if (CHANNEL_METHODS[channel.method] !== channel.verification) {
       problems.push(`${where}: method ${channel.method} does not support verification ${channel.verification}`);
     } else method = channel.method;
-  } else if (dialect === "r4b") {
-    problems.push(`${where}: R4b channel without method`);
+  } else if (dialect === "structured") {
+    problems.push(`${where}: channel without method`);
   }
   const evidenceUrl = channel.evidence_url ?? null;
   if (evidenceUrl === null ? channel.verification !== "unverified" : !isHttpsUrl(evidenceUrl)) {
@@ -510,7 +511,7 @@ function normalizeEntry(problems, source) {
 
   if (validFrom && validTo && validTo < validFrom) problems.push(`${where}: valid_to precedes valid_from`);
   const review = readReview(problems, where, raw.review, channels);
-  // R4a's singular "predecessor" contains free-form research notes about former names.
+  // The singular "predecessor" contains free-form research notes about former names.
   // Only explicit registry ids in the plural fields can establish a verified lineage.
   const predecessors = readRelations(problems, `${where} predecessors`, raw.predecessors);
   const successors = readRelations(problems, `${where} successors`, raw.successors);
@@ -520,7 +521,7 @@ function normalizeEntry(problems, source) {
     if (typeof raw.independence_group !== "string" || !GROUP_PATTERN.test(raw.independence_group)) {
       problems.push(`${where}: invalid independence_group ${JSON.stringify(raw.independence_group)}`);
     } else independenceGroup = raw.independence_group;
-  } else if (dialect === "r4a" && (STATE_BODY_KINDS.includes(raw.kind) || raw.kind === "state_media")) {
+  } else if (dialect === "prose" && (STATE_BODY_KINDS.includes(raw.kind) || raw.kind === "state_media")) {
     independenceGroup = STATE_GROUP;
   }
 
@@ -695,7 +696,7 @@ export function buildRegistry(sources) {
   // The structured scopes must give the expected resolver answers and the scope cases above. A case whose
   // expected entry is absent (a partial or synthetic registry) is skipped; hostile URLs must never match.
   const resolver = createResolver(entries);
-  for (const [url, expected] of [...R4B_RESOLVER_CASES, ...R4A_SCOPE_CASES]) {
+  for (const [url, expected] of [...RESOLVER_CASES, ...SCOPE_CASES]) {
     if (expected !== null && !ids.has(expected)) continue;
     const got = resolver.resolveUrl(url)?.registryId ?? null;
     if (got !== expected) problems.push(`resolve ${url}: got ${got}, expected ${expected}`);
