@@ -1,6 +1,7 @@
 import "server-only";
 
-import { readCookie, readSession, SESSION_COOKIE, sessionSecret } from "#src/modules/account/server/session.ts";
+import { checkSession, signedTicket } from "#src/modules/account/server/current-session.ts";
+import { readCookie, sessionSecret } from "#src/modules/account/server/session.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import { adminAccess, type AdminAccess } from "../application/admin-access.ts";
 import { ADMIN_SESSION_SECONDS, createAdminSessions } from "../application/admin-session.ts";
@@ -32,7 +33,8 @@ export const isAdmin = (userId: number | null) => userId !== null && parseAdminI
 /** The one question every admin page and every admin route has to ask first. */
 export function adminAccessFor(cookieHeader: string | null): Promise<AdminAccess> {
   return adminAccess({
-    signedIn: readSession(readCookie(cookieHeader, SESSION_COOKIE), Date.now(), sessionSecret()),
+    ticket: signedTicket(cookieHeader),
+    check: checkSession,
     token: readCookie(cookieHeader, ADMIN_COOKIE),
     admins: parseAdminIds(process.env.ADMIN_TELEGRAM_IDS),
     sessions: adminSessions(adminStore()),

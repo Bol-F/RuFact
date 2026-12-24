@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
-import { issueSession, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
+import { issueSession, newSession, SESSION_COOKIE } from "../../../src/modules/account/server/session.ts";
 
 // Made-up values that playwright.config.ts gives to the test server. None of them exists anywhere else.
 export const TEST_BOT_TOKEN = "playwright-bot-token-not-for-live-traffic";
@@ -18,7 +18,7 @@ export function telegramReturn(id: number, name: string) {
 
 /** The ordinary 400-day sign-in, without the panel's own. */
 export async function signedInAs(context: BrowserContext, id: number, baseURL: string) {
-  await context.addCookies([{ name: SESSION_COOKIE, value: issueSession(id, Date.now(), TEST_SESSION_SECRET), url: baseURL, httpOnly: true, sameSite: "Lax" }]);
+  await context.addCookies([{ name: SESSION_COOKIE, value: issueSession(newSession(id, Date.now()), Date.now(), TEST_SESSION_SECRET), url: baseURL, httpOnly: true, sameSite: "Lax" }]);
 }
 
 /** The test server runs without a database, so the account page needs its answer from here. */

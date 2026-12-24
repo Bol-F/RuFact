@@ -5,7 +5,7 @@ import { createRedisHistoryStore } from "../infrastructure/history-store.ts";
 import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
 import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
-import { readCookie, readSession, sessionSecret, SESSION_COOKIE } from "./session.ts";
+import { sessionSecret } from "./session.ts";
 
 /** Public bot name for the Telegram Login Widget, or null when it is missing or malformed. */
 export function loginBotUsername(env: NodeJS.ProcessEnv = process.env) {
@@ -23,8 +23,4 @@ export function historyService() {
   const secret = sessionSecret();
   if (!historyAvailable() || !redis || !secret) return null;
   return createHistoryService({ store: createRedisHistoryStore(redis, `${keyNamespace()}:history:`), secret, now: Date.now });
-}
-
-export function signedInUser(request: Request) {
-  return readSession(readCookie(request.headers.get("cookie"), SESSION_COOKIE), Date.now(), sessionSecret());
 }

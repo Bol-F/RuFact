@@ -1,0 +1,36 @@
+import type { SessionTicket } from "../server/session.ts";
+import type { EndedSessions } from "./ended-sessions.ts";
+
+/**
+ * "in" is the only answer that lets anybody do something. "busy": too many requests with this sign-in. "silent": the
+ * database did not say whether the sign-in was ended, so it counts as unknown.
+ */
+export type SignedIn = { state: "in"; ticket: SessionTicket } | { state: "out" | "busy" | "silent" };
+
+/** What a route answers when nobody is known to be signed in. */
+export const NOT_SIGNED_IN_STATUS = { out: 401, busy: 429, silent: 503 } as const;
+
+const REMEMBERED = 1_000;
+
+/**
+ * Asks whether a correctly signed sign-in still counts. An ending is final, so this server remembers it: a cookie that was
+ * ended could otherwise cost a database command with every request for as long as its signature is valid.
+ */
+export function createSessionCheck({ ended, allow }: { ended: () => EndedSessions | null; allow: (key: string) => boolean }) {
+  const known = new Set<string>();
+  return async (ticket: SessionTicket | null): Promise<SignedIn> => {
+    if (!ticket || known.has(ticket.number)) return { state: "out" };
+    // Counted for the sign-in, not for the account: a stolen cookie must not use up the requests of its owner.
+    if (!allow(ticket.number)) return { state: "busy" };
+    const sessions = ended();
+    if (!sessions) return { state: "silent" };
+    try {
+      if (!await sessions.isEnded(ticket)) return { state: "in", ticket };
+    } catch {
+      return { state: "silent" };
+    }
+    if (known.size >= REMEMBERED) known.clear();
+    known.add(ticket.number);
+    return { state: "out" };
+  };
+}

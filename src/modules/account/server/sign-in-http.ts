@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { BodyTooLargeError, readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import type { AnalysisRateLimit } from "../../../../lib/server/rate-limit.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
-import { issueSession, sessionCookieHeader, verifyTelegramLogin } from "./session.ts";
+import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHeader, telegramSession, verifyTelegramLogin, type SessionTicket } from "./session.ts";
 
 export interface SignInDependencies {
   botToken: string | undefined;
@@ -11,6 +11,10 @@ export interface SignInDependencies {
   limit: (account: string) => Promise<Pick<AnalysisRateLimit, "allowed" | "configured">>;
   /** The admin's second cookie, or null for everybody else. Telegram signed the hash, so it names this one sign-in. */
   adminCookie: (userId: number, loginHash: string) => Promise<string | null>;
+  /** Whether this very sign-in was ended already: the same signed data must not bring it back. */
+  isEnded: (ticket: SessionTicket) => Promise<boolean>;
+  /** The sign-in that this browser had until now. Its cookie is overwritten, so a copy of it must stop working too. */
+  replaced: (before: SessionTicket) => Promise<void>;
   now: () => number;
   /** Cookies only over HTTPS. */
   secure: boolean;
@@ -46,9 +50,20 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   if (!limit.configured) return refuse("Вход временно недоступен.", 503);
   if (!limit.allowed) return refuse("Слишком много попыток.", 429);
 
-  const adminCookie = await deps.adminCookie(userId, (body as { hash: string }).hash);
+  const login = body as { hash: string; auth_date: unknown };
+  const ticket = telegramSession(userId, login, secret);
+  try {
+    if (await deps.isEnded(ticket)) return refuse("Не удалось проверить вход через Telegram.", 401);
+  } catch {
+    return refuse("Вход временно недоступен.", 503);
+  }
+  const before = readTicket(readCookie(request.headers.get("cookie"), SESSION_COOKIE), now, secret);
+  // The new sign-in counts either way, so trouble with the old one is not an error here.
+  if (before && before.number !== ticket.number) await deps.replaced(before).catch(() => undefined);
+
+  const adminCookie = await deps.adminCookie(userId, login.hash);
   const response = Response.json({ ok: true }, { headers });
-  response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(userId, now, secret), deps.secure));
+  response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(ticket, now, secret), deps.secure));
   if (adminCookie) response.headers.append("Set-Cookie", adminCookie);
   return response;
 }

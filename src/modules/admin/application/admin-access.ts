@@ -1,3 +1,5 @@
+import type { SignedIn } from "#src/modules/account/application/session-check.ts";
+import type { SessionTicket } from "#src/modules/account/server/session.ts";
 import type { AdminSessions } from "./admin-session.ts";
 
 /**
@@ -6,21 +8,27 @@ import type { AdminSessions } from "./admin-session.ts";
  */
 export type AdminAccess = { state: "none" } | { state: "confirm" | "unavailable" | "open"; id: number };
 
-export async function adminAccess({ signedIn, token, admins, sessions }: {
-  /** Telegram ID of the ordinary sign-in, already verified, or null. */
-  signedIn: number | null;
+export async function adminAccess({ ticket, check, token, admins, sessions }: {
+  /** The ordinary sign-in: its signature is verified, but it may have been ended. */
+  ticket: SessionTicket | null;
+  /** Asks the database whether the ordinary sign-in still counts. */
+  check: (ticket: SessionTicket) => Promise<SignedIn>;
   /** Value of the admin cookie, not verified yet. */
   token: string | null;
   admins: ReadonlySet<number>;
   sessions: AdminSessions | null;
 }): Promise<AdminAccess> {
-  if (signedIn === null || !admins.has(signedIn)) return { state: "none" };
-  if (!sessions) return { state: "unavailable", id: signedIn };
-  const ticket = sessions.read(token);
-  if (ticket?.id !== signedIn) return { state: "confirm", id: signedIn };
+  // The ID comes before any question to the database: a silent database must not tell a stranger that the panel exists.
+  if (!ticket || !admins.has(ticket.id)) return { state: "none" };
+  const { id } = ticket;
+  const ordinary = await check(ticket);
+  if (ordinary.state === "out") return { state: "none" };
+  if (ordinary.state !== "in" || !sessions) return { state: "unavailable", id };
+  const own = sessions.read(token);
+  if (own?.id !== id) return { state: "confirm", id };
   try {
-    return { state: await sessions.isOpen(ticket) ? "open" : "confirm", id: signedIn };
+    return { state: await sessions.isOpen(own) ? "open" : "confirm", id };
   } catch {
-    return { state: "unavailable", id: signedIn };
+    return { state: "unavailable", id };
   }
 }

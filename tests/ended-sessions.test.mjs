@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createEndedSessions } from "#src/modules/account/application/ended-sessions.ts";
+import { createSessionCheck } from "#src/modules/account/application/session-check.ts";
+import { createMemoryEndedSessionStore, createRedisEndedSessionStore } from "#src/modules/account/infrastructure/ended-session-store.ts";
+import { issueSession, newSession, readTicket } from "#src/modules/account/server/session.ts";
+
+const secret = "test-only-session-secret-with-32-bytes!!";
+const START = 1_800_000_000_000;
+const HOUR = 3_600_000;
+
+function sessionsAt(clock = { now: START }, store = createMemoryEndedSessionStore()) {
+  const sessions = createEndedSessions({ store, secret, now: () => clock.now });
+  return { clock, store, sessions, signIn: (id = 7) => newSession(id, clock.now) };
+}
+
+test("ending one sign-in ends every copy of its cookie and nothing else", async () => {
+  const { clock, sessions, signIn } = sessionsAt();
+  const phone = signIn(), computer = signIn(), other = signIn(8);
+  await sessions.end(phone.number);
+  assert.deepEqual(await Promise.all([phone, computer, other].map(sessions.isEnded)), [true, false, false]);
+  // A cookie that was renewed while the sign-in was being ended is still the ended sign-in.
+  clock.now += 48 * HOUR;
+  assert.equal(await sessions.isEnded(readTicket(issueSession(phone, clock.now, secret), clock.now, secret)), true);
+  for (let count = 0; count < 500; count += 1) await sessions.end(signIn().number);
+  assert.deepEqual(await Promise.all([phone, computer].map(sessions.isEnded)), [true, false], "however many follow, none comes back");
+});
+
+test("ending the others keeps this browser and lets the person sign in again", async () => {
+  const { clock, sessions, signIn } = sessionsAt();
+  const old = signIn();
+  clock.now += HOUR;
+  const here = signIn(), sameMoment = signIn(), other = signIn(8);
+  assert.equal(await sessions.endOthers(here), true);
+  assert.deepEqual(await Promise.all([old, here, sameMoment, other].map(sessions.isEnded)), [true, false, true, false]);
+  clock.now += 1_000;
+  const later = signIn();
+  assert.equal(await sessions.isEnded(later), false);
+
+  // Whoever was signed out by that cannot turn it round, and what was ended stays ended when it happens again.
+  assert.equal(await sessions.endOthers(old), false);
+  assert.equal(await sessions.isEnded(here), false);
+  assert.equal(await sessions.endOthers(later), true);
+  assert.deepEqual(await Promise.all([here, later, old].map(sessions.isEnded)), [true, false, true]);
+  await sessions.end(later.number);
+  assert.equal(await sessions.endOthers(later), false, "a sign-in that was ended by itself has no say either");
+
+  clock.now += 1_000;
+  const last = signIn();
+  await sessions.endAll(7);
+  assert.deepEqual(await Promise.all([later, last, other].map(sessions.isEnded)), [true, true, false]);
+  clock.now -= 5_000;
+  await sessions.endAll(7);
+  assert.equal(await sessions.isEnded(last), true, "a clock that runs behind takes nothing back");
+});
+
+test("an ordinary sign-out leaves nothing in the database that points to a person or a time", async () => {
+  const calls = [];
+  const redis = {
+    mget: async (...keys) => { calls.push(["mget", ...keys]); return [null, null]; },
+    set: async (...call) => { calls.push(["set", ...call]); return "OK"; },
+    eval: async (script, keys, args) => { calls.push([script.match(/-- (\S+)/u)[1], keys, args]); return 1; },
+  };
+  const { clock, sessions, signIn } = sessionsAt({ now: START }, createRedisEndedSessionStore(redis, "site"));
+  const ticket = signIn(777_123_456);
+  assert.equal(await sessions.isEnded(ticket), false);
+  await sessions.end(ticket.number);
+  assert.equal(await sessions.endOthers(ticket), true);
+  await sessions.endAll(ticket.id);
+  const [, one, every] = calls[0], year = 400 * 24 * 3600;
+  assert.match(one, /^site:ended:[A-Za-z0-9_-]{43}$/u);
+  assert.match(every, /^site:ended-all:[A-Za-z0-9_-]{43}$/u);
+  assert.deepEqual(calls, [
+    ["mget", one, every],
+    ["set", one, 1, { ex: year }],
+    ["rufact-sessions-end-all-v1", [every, one], [clock.now, one.slice("site:ended:".length), ticket.started, year]],
+    ["rufact-sessions-end-all-v1", [every], [clock.now, "", 0, year]],
+  ]);
+  assert.ok(!JSON.stringify(calls).includes("777123456") && !JSON.stringify(calls).includes(ticket.number));
+
+  const own = one.slice("site:ended:".length);
+  for (const [answer, ended] of [[[1, null], true], [[null, `${ticket.started}|`], true], [[null, `${ticket.started}|${own}`], false],
+    [[null, `${ticket.started - 1}|`], false], [[null, "nonsense"], false], [[1, `${ticket.started}|${own}`], true]]) {
+    redis.mget = async () => answer;
+    assert.equal(await sessions.isEnded(ticket), ended, JSON.stringify(answer));
+  }
+});
+
+test("a route learns whether somebody is in, out, too fast, or cannot be known", async () => {
+  const { sessions, signIn } = sessionsAt();
+  const ticket = signIn(), ended = signIn();
+  await sessions.end(ended.number);
+  let asked = 0, allowed = true, database = { ...sessions, isEnded: found => { asked += 1; return sessions.isEnded(found); } };
+  const limited = [];
+  const check = createSessionCheck({ ended: () => database, allow: key => { limited.push(key); return allowed; } });
+  assert.deepEqual(await check(null), { state: "out" });
+  assert.equal(asked, 0);
+  assert.deepEqual(await check(ticket), { state: "in", ticket });
+  assert.deepEqual([await check(ended), await check(ended), await check(ended)], [{ state: "out" }, { state: "out" }, { state: "out" }]);
+  assert.equal(asked, 2, "an ended cookie costs one question, not one for every request");
+  assert.deepEqual(limited, [ticket.number, ended.number], "counted for the sign-in, so nobody uses up another one's requests");
+  allowed = false;
+  assert.deepEqual(await check(ticket), { state: "busy" });
+  assert.equal(asked, 2);
+  allowed = true;
+  database = { ...sessions, isEnded: async () => { throw new Error("down"); } };
+  assert.deepEqual(await check(ticket), { state: "silent" });
+  database = null;
+  assert.deepEqual(await check(ticket), { state: "silent" });
+});

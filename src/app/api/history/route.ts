@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { isHistoryId, isHistoryKind } from "#src/modules/account/domain/history-payload.ts";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
-import { historyService, signedInUser } from "#src/modules/account/server/history.ts";
+import { NOT_SIGNED_IN_STATUS } from "#src/modules/account/application/session-check.ts";
+import { currentSession } from "#src/modules/account/server/current-session.ts";
+import { historyService } from "#src/modules/account/server/history.ts";
 import { isAdmin } from "#src/modules/admin/server/admin.ts";
 import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "#src/modules/account/server/session.ts";
 import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
@@ -13,19 +15,21 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 export async function GET(request: Request) {
   const service = historyService();
-  const userId = signedInUser(request);
-  const empty = { enabled: false, checks: [], chats: [] };
-  if (!service || userId === null) return json({ available: Boolean(service), signedIn: false, ...empty });
+  const cookies = request.headers.get("cookie");
+  const session = service ? await currentSession(cookies) : { state: "out" as const };
+  if (!service || session.state === "out") return json({ available: Boolean(service), signedIn: false, enabled: false, checks: [], chats: [] });
+  if (session.state !== "in") return json({ error: "Sign-in unavailable" }, NOT_SIGNED_IN_STATUS[session.state]);
+  const userId = session.ticket.id;
   try {
     if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
     const response = json({
       available: true, signedIn: true, id: userId, admin: isAdmin(userId) || undefined,
       avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId),
     });
-    // Stay signed in until logging out: every visit renews the cookie.
-    const token = readCookie(request.headers.get("cookie"), SESSION_COOKIE)!;
+    // Stay signed in until logging out: every visit renews the cookie. It stays the same sign-in, with the same number.
+    const token = readCookie(cookies, SESSION_COOKIE)!;
     if (sessionNeedsRenewal(token, Date.now())) {
-      response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(userId, Date.now(), sessionSecret()!), process.env.NODE_ENV === "production"));
+      response.headers.append("Set-Cookie", sessionCookieHeader(issueSession(session.ticket, Date.now(), sessionSecret()!), process.env.NODE_ENV === "production"));
     }
     return response;
   } catch {
@@ -38,8 +42,9 @@ export async function POST(request: Request) {
   if (!isStrictSameOrigin(request)) return json({ error: "Request rejected" }, 403);
   const service = historyService();
   if (!service) return json({ error: "History unavailable" }, 503);
-  const userId = signedInUser(request);
-  if (userId === null) return json({ error: "Sign in first" }, 401);
+  const session = await currentSession(request.headers.get("cookie"));
+  if (session.state !== "in") return json({ error: "Sign in first" }, NOT_SIGNED_IN_STATUS[session.state]);
+  const userId = session.ticket.id;
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(await readBoundedText(request, { maxBytes: MAX_BODY_BYTES, signal: request.signal }));
