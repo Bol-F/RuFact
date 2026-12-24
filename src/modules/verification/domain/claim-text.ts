@@ -121,7 +121,8 @@ const INFLECTED = new RegExp(`^(?:${ENDINGS}){0,3}$`, "u");
 const LAST_ENDING = new RegExp(`(?:${ENDINGS})$`, "u");
 const PLACES = new Set(fillerWords("places"));
 const LINKING = new Set(fillerWords("linking"));
-const DENIAL = new RegExp(`(?<![\\p{L}\\p{N}'])(?:${fillerWords("denials").map(denial => denial.source).join("|")})(?![\\p{L}\\p{N}'])`, "u");
+// An apostrophe is a part of the word only between letters: 'fake' in quotation marks is still that word.
+const DENIAL = new RegExp(`(?<![\\p{L}\\p{N}]|[\\p{L}\\p{N}]')(?:${fillerWords("denials").map(denial => denial.source).join("|")})(?![\\p{L}\\p{N}]|'[\\p{L}\\p{N}])`, "u");
 const TAG_MARK = /^[^\p{L}\p{N}_]?#\p{L}$/u;
 const NAME = /^\p{Lu}[\p{Ll}']+$/u;
 /** Inside a sentence, where only a name has a capital letter. */
@@ -135,7 +136,7 @@ const INSIDE = /[\p{L}\p{N}',-]\s+$/u;
  */
 function ordinaryTag(claims: readonly string[]): (tag: string) => boolean {
   const words: string[] = [], names: string[] = [];
-  for (const claim of claims.map(quote => folded(quote.normalize("NFC")))) {
+  for (const claim of claims.map(quote => folded(canonicalText(quote)))) {
     const found = [...claim.matchAll(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu)];
     words.push(...found.map(([word]) => word.toLowerCase()));
     // In a headline such as "Claim That Prices Rose Is False, experts say" a capital letter shows no name. One word

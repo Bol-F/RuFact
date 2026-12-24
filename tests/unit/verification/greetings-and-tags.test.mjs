@@ -158,6 +158,13 @@ test("a tag may state the very thing that the claims deny, in every language", (
     ["Reports That Prices Rose Are False according to experts in the region", "PricesRose", "society"],
     ["Prices Rose Sharply, ministry denies", "Rose", "society"],
     ["Prices Rose, ministry denies", "Rose", "society"],
+    // The denial in quotation marks, or with more than one space inside.
+    ["The post that Prices Rose this week is ‘fake’", "Rose", "society"],
+    ["Bugun tarqalgan Narxlar Oshdi degan xabar 'yolg‘on'", "Oshdi", "jamiyat"],
+    ["Бугун тарқалган Нархлар Ошди деган хабар ‘ёлғон’", "Ошди", "жамият"],
+    ["Сегодня новость Цены Выросли назвали словом 'ложь'", "Выросли", "общество"],
+    ["Vazirlik bugun Narxlar Oshdi degan gapni rad  etdi", "Oshdi", "jamiyat"],
+    ["Вазирлик бугун Нархлар Ошди деган гапни рад\nэтди", "Ошди", "жамият"],
     ["Vazir Karimov hibsga olingan emas", "Karimov", "jamiyat"],
     ["Вазир Каримов ҳибсга олинган эмас", "Каримов", "жамият"],
     ["Министра Каримова не арестовали", "Каримов", "общество"],
