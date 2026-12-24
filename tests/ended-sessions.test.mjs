@@ -90,7 +90,7 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   const { sessions, signIn } = sessionsAt();
   const ticket = signIn(), ended = signIn();
   await sessions.end(sessionKey(ended.number));
-  let asked = 0, allowed = true, database = { ...sessions, isEnded: found => { asked += 1; return sessions.isEnded(found); } };
+  let asked = 0, allowed = true, database = { ...sessions, openNumbers: (...found) => { asked += 1; return sessions.openNumbers(...found); } };
   const limited = [];
   const { check, end } = createSessionCheck({ ended: () => database, allow: found => { limited.push(found.number); return allowed; } });
   assert.deepEqual(await check(null), { state: "out" });
@@ -112,10 +112,10 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   turns.length = 0;
   assert.deepEqual([await check(gone, take()), ...turns], [{ state: "out" }, "given back"], "an ended sign-in uses up nobody's day");
   allowed = false;
-  turns.length = 0;
-  assert.deepEqual([await check(ticket, take()), ...turns], [{ state: "busy" }, "given back"]);
+  turns.length = limited.length = 0;
+  assert.deepEqual([await check(ticket, take()), ...turns, ...limited], [{ state: "in", ticket }, "counted"], "a turn has a limit of its own");
   allowed = true;
-  database = { ...sessions, isEnded: async () => { throw new Error("down"); } };
+  database = { ...sessions, openNumbers: async () => { throw new Error("down"); } };
   assert.deepEqual(await check(ticket), { state: "silent" });
   assert.equal(await end(ticket), "ended", "signing out needs no answer about the past");
   database = null;
@@ -123,13 +123,14 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   assert.deepEqual([await check(last), await end(last)], [{ state: "silent" }, "failed"], "a sign-out that was not stored says so");
 });
 
-test("requests of the same moment share one question about their sign-in, and nobody gets an answer older than themselves", async () => {
+test("requests of the same moment share one question about their account, and nobody gets an answer older than themselves", async () => {
   const { sessions, signIn } = sessionsAt();
-  const ticket = signIn(), other = signIn(), waiting = [];
+  const ticket = signIn(), other = signIn(), somebody = signIn(8), waiting = [];
   let asked = 0, broken = false;
-  const { check } = createSessionCheck({ allow: () => true, ended: () => ({ ...sessions, isEnded: async found => {
+  const { check } = createSessionCheck({ allow: () => true, ended: () => ({ ...sessions, openNumbers: async (id, found) => {
     asked += 1;
-    const answer = await sessions.isEnded(found);
+    assert.ok(found.every(ticket => ticket.id === id));
+    const answer = await sessions.openNumbers(id, found);
     await new Promise(resolve => waiting.push(resolve));
     if (broken) throw new Error("no answer");
     return answer;
@@ -141,16 +142,20 @@ test("requests of the same moment share one question about their sign-in, and no
   await next();
   // Their question is on its way and has found nothing. Now the sign-in ends, and more requests come.
   await sessions.end(sessionKey(ticket.number));
-  const later = Array.from({ length: 50 }, () => check(ticket)), elsewhere = check(other);
+  const later = Array.from({ length: 50 }, () => check(ticket)), elsewhere = Array.from({ length: 50 }, () => check(other));
   await next();
-  assert.equal(asked, 2, "one about each sign-in");
+  assert.equal(asked, 1);
   await answer();
-  // Now the second question about the first sign-in is on its way. Whoever comes waits for the third, which is not asked yet.
+  // Now the second question is on its way, about both sign-ins. Whoever comes waits for the third, which is not asked yet.
   const last = check(ticket);
   await next();
-  assert.equal(asked, 3);
+  assert.equal(asked, 2, "one for all sign-ins of the account");
+  const stranger = check(somebody);
+  await next();
+  assert.equal(asked, 3, "another account waits for nobody");
   for (let count = 0; count < 3; count += 1) await answer();
-  assert.deepEqual([await states(first), await states(later), await states([last]), await states([elsewhere]), asked], [["in"], ["out"], ["out"], ["in"], 4]);
+  assert.deepEqual([await states(first), await states(later), await states([last]), await states(elsewhere), asked], [["in"], ["out"], ["out"], ["in"], 4]);
+  assert.deepEqual(await stranger, { state: "in", ticket: somebody });
 
   // A failure is told only to those who shared that question.
   broken = true;
@@ -176,6 +181,38 @@ test("nobody can keep a person from signing out by using up the requests of a co
   assert.equal(stored, 1, "repeating it costs no database command");
   assert.equal(await sessions.isEnded(ticket), true);
   assert.deepEqual(await check(ticket), { state: "out" });
+});
+
+test("many sign-outs of the same moment are one question, one of them has ended the sign-in, and failures take nothing away", async () => {
+  const { sessions, signIn } = sessionsAt();
+  const ticket = signIn(), other = signIn();
+  let stored = 0, broken = true;
+  const { check, end } = createSessionCheck({ allow: () => true, ended: () => ({ ...sessions, end: async session => {
+    stored += 1;
+    const answer = await sessions.end(session);
+    await new Promise(resolve => setImmediate(resolve));
+    if (broken) throw new Error("no answer");
+    return answer;
+  } }) });
+  // Somebody with a copy tries it again and again while the database is silent.
+  for (let round = 1; round <= 40; round += 1) {
+    assert.deepEqual([...new Set(await Promise.all(Array.from({ length: 50 }, () => end(other))))], ["failed"]);
+    assert.equal(stored, round);
+  }
+  broken = false;
+  assert.equal(await end(ticket), "ended", "the owner's own sign-out still works");
+  assert.notEqual(await end(other), "failed");
+
+  const next = signIn();
+  stored = 0;
+  const first = end(next), found = check(next);
+  await new Promise(resolve => queueMicrotask(resolve));
+  const rest = Array.from({ length: 500 }, () => end(next));
+  const answers = await Promise.all([first, ...rest]);
+  assert.deepEqual([answers.filter(answer => answer === "ended").length, answers.filter(answer => answer === "before").length], [1, 500]);
+  assert.ok(stored <= 2, `${stored} questions`);
+  await found;
+  assert.deepEqual(await check(next), { state: "out" });
 });
 
 test("a list of sign-ins loses the ended ones with one question to the database", async () => {

@@ -61,14 +61,17 @@ function RetryButton({ error, label, onRetry }: { error: AnalysisFailure; label:
   );
 }
 
-/** Whoever signs in has a limit of their own. In a new tab, because leaving this page would lose the text. */
+/**
+ * Whoever signs in has a limit of their own. In a new tab, because leaving this page would lose the text. A browser that was
+ * signed out from another one still believes it is signed in; the account page finds that out and offers to sign in.
+ */
 function SignInLink() {
   const { locale } = useLanguage();
   const { available, signedIn } = useSignedIn();
-  if (!available || signedIn) return null;
+  if (!available) return null;
   return (
     <a href="/account" target="_blank" rel="noopener noreferrer" className="focus-ring -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[0.875rem] font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">
-      {accountCopy[locale].signInLong}
+      {signedIn ? accountCopy[locale].myAccount : accountCopy[locale].signInLong}
       <span className="sr-only"> {checkResultCopy[locale].newTab}</span>
       <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
     </a>

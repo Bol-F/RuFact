@@ -57,6 +57,26 @@ for (const locale of ["uz", "ru", "en"] as const) {
     await expect(page.locator(".analysis-result").getByRole("link", { name: accountCopy[locale].signInLong })).toHaveCount(0);
   });
 
+  test(`a browser that was signed out from another one is shown the way to sign in again in ${locale}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      // It has not opened the account page since, so it still believes that it is signed in.
+      localStorage.setItem("rufact.signed-in", "true");
+      document.addEventListener("DOMContentLoaded", () => { document.documentElement.dataset.account = "on"; });
+    });
+    await refuseOnce(page, "analyze", { error: "Слишком много запросов" }, analysisFixture("REAL", 0.9));
+    await page.clock.setFixedTime(AFTERNOON);
+    await page.goto("/");
+    await changeLanguage(page, locale);
+    await page.locator("#analysis-text").fill("Toshkent — O‘zbekiston poytaxti.");
+    await page.locator(".analyzer-submit").click();
+    const failure = page.locator('.analysis-result [data-error-kind="rate-limited"]');
+    const link = failure.getByRole("link", { name: accountCopy[locale].myAccount });
+    await expect(link).toHaveAttribute("href", "/account");
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(failure.getByRole("link", { name: accountCopy[locale].signInLong })).toHaveCount(0);
+    expect(await fits(page)).toBe(true);
+  });
+
   test(`a used-up day of questions names the time in ${locale} and keeps the conversation`, async ({ page }) => {
     const requests = await refuseOnce(page, "chat", { status: "unavailable", reason: "limited" }, { status: "complete", text: "Javob.", sources: [] });
     await page.clock.setFixedTime(AFTERNOON);

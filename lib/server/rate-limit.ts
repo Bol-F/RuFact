@@ -308,7 +308,7 @@ const turnOfToday = (scope: DailyScope, identifier: string) =>
   dailyLimits.get(scope)!(`${safeNamespace(process.env.RATE_LIMIT_NAMESPACE) || "rufact"}:day:${scope}:${identifier}`);
 
 /** The refusal of a day that is used up. It ends when the next one begins. */
-export const usedUpToday = (limit: number): AnalysisRateLimit =>
+const usedUpToday = (limit: number): AnalysisRateLimit =>
   ({ allowed: false, configured: true, limit, remaining: 0, reset: Date.parse(new Date().toISOString().slice(0, 10)) + 86_400_000 });
 
 /**

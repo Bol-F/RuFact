@@ -349,8 +349,10 @@ test("one address can use up only its own day of checks and questions", async t 
   const elsewhere = newAddress();
   t.mock.timers.setTime(NOON + 3 * 60_000);
   assert.equal((await post("analyze", address, { body: SUM, account })).status, 200);
-  await statuses(times(200, () => post("analyze", elsewhere, { body: SUM, account })));
-  assert.equal(await cost(async () => assert.equal((await post("analyze", newAddress(), { body: SUM, account })).status, 429)), 0, "the account's day goes along to another address");
+  await statuses(times(199, () => post("analyze", elsewhere, { body: SUM, account })));
+  // The account's day goes along to another address. After it, the account gets what the address still has, and nothing more.
+  assert.equal(await cost(async () => assert.equal((await post("analyze", address, { body: SUM, account })).status, 429)), 0);
+  assert.equal((await post("analyze", newAddress(), { body: SUM, account })).status, 200);
 
   t.mock.timers.setTime(NOON + DAY / 2);
   assert.equal((await post("analyze", address, { body: SUM })).status, 200, "a new day");
@@ -364,6 +366,8 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
 
   assert.ok(await cost(() => statuses(times(600, () => post("support/stars", address, { body: INVOICE })))) <= 20 * 8);
   assert.equal(await cost(async () => assert.equal((await post("support/stars", address, { body: INVOICE })).status, 429)), 0);
+  // Counted for the address on purpose: with a day for each account, four of them behind one address could close this page.
+  assert.equal(await cost(async () => assert.equal((await post("support/stars", address, { body: INVOICE, account: newPerson() })).status, 429)), 0, "a sign-in changes nothing here");
   assert.equal((await post("support/stars", newAddress(), { body: INVOICE })).status, 200, "somebody else can still give");
 
   const buyer = newPerson(), order = () => post("plan", newAddress(), { body: { plan: "plus", locale: "en" }, account: buyer });
@@ -387,6 +391,44 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   assert.deepEqual(answers, { 200: 5, 429: 595 });
   assert.equal(await cost(async () => assert.equal((await post("auth/telegram", address, { body: login(person) })).status, 429)), 0);
   assert.equal((await post("auth/telegram", address, { body: login(newPerson()) })).status, 200, "somebody else can still sign in there");
+});
+
+test("requests past the stored list of holidays read the database only so often a day, on all servers together", async t => {
+  const { cost, database, silence } = start(t);
+  const { NODE_ENV } = process.env, { NEXT_PHASE } = process.env;
+  const restore = () => { for (const [name, value] of Object.entries({ NODE_ENV, NEXT_PHASE })) if (value === undefined) delete process.env[name]; else process.env[name] = value; };
+  t.after(restore);
+  process.env.NODE_ENV = "production";
+  const servers = await Promise.all(times(10, index => loadFile("src/modules/holidays/server/holidays.ts", `holidays-${index}`)));
+  const ask = server => server.holidaySchedule().then(() => "list", error => error.message);
+  // The site itself: one request in five minutes. Then all day long as often as each server allows.
+  t.mock.timers.setTime(Date.parse("2026-12-25T00:00:00Z"));
+  for (let index = 0; index < 288; index += 1) {
+    assert.equal(await ask(servers[index % 2]), "list");
+    t.mock.timers.setTime(Date.now() + 5 * 60_000);
+  }
+  assert.equal(database.commands.filter(([command]) => command === "HGETALL").length, 288);
+  const answers = new Set();
+  const day = await cost(async () => {
+    for (let minute = 0; minute < 24 * 60; minute += 5) {
+      for (const answer of await Promise.all(servers.flatMap(server => times(20, () => ask(server))))) answers.add(answer);
+      t.mock.timers.setTime(Date.now() + 5 * 60_000);
+    }
+  });
+  assert.equal(database.commands.filter(([command]) => command === "HGETALL").length, 1_000);
+  assert.ok(day <= 2_000 + 2 * servers.length, `${day} commands`);
+  // An error, so that Next.js keeps its copy. An earlier list of this server might bring back what the admin has switched off.
+  assert.deepEqual([...answers], ["list", "The list of holidays was read too often today."]);
+  assert.equal(await ask(servers[0]), "list", "a new day");
+  silence();
+  t.mock.timers.setTime(Date.now() + 60_000);
+  assert.notEqual(await ask(servers[0]), "list", "the same when the database does not answer");
+  silence(null);
+
+  // A build has no copy to keep. It is not counted either, or a release on a used-up day would take the decoration down.
+  process.env.NEXT_PHASE = "phase-production-build";
+  const build = await loadFile("src/modules/holidays/server/holidays.ts", "holidays-build");
+  assert.equal(await cost(() => build.holidaySchedule()), 1);
 });
 
 const pause = async rounds => { for (let round = 0; round < rounds; round += 1) await new Promise(resolve => setImmediate(resolve)); };
