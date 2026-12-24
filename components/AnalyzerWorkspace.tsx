@@ -5,7 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
-import { cloudHistoryOn, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
+import { cloudHistoryState, saveToAccount, subscribeCloudHistory } from "#src/modules/account/client/history-cloud.ts";
 import { AnalysisRequestError, analyzeText, getCalculationAnalysis, getMockAnalysis, type AnalysisResponse } from "@/lib/api";
 import type { HistoryItem } from "@/lib/analysis-history";
 import { takeCheckDraft } from "@/lib/check-draft";
@@ -110,7 +110,7 @@ function AnalyzerWorkspaceSession({
   copy,
 }: AnalyzerWorkspaceSessionProps) {
   const history = useAnalysisHistory();
-  const cloudOn = useSyncExternalStore(() => () => undefined, cloudHistoryOn, () => false);
+  const cloudHistory = useSyncExternalStore(subscribeCloudHistory, cloudHistoryState, () => "off");
   const { preferences } = usePreferences();
   const [topicOverride, setTopicOverride] = useState<{ base: SearchTopic; value: SearchTopic } | null>(null);
   const topic = topicOverride?.base === preferences.topic ? topicOverride.value : preferences.topic;
@@ -383,7 +383,7 @@ function AnalyzerWorkspaceSession({
                   className="focus-ring rounded-sm font-semibold underline underline-offset-2">{copy.analyzer.terms}</a>
               </>
             ) : copy.analyzer.internetUnavailable}
-            {cloudOn ? <> {accountCopy[locale].checkNote}</> : null}
+            {cloudHistory !== "off" ? <> {accountCopy[locale][cloudHistory === "full" ? "fullNote" : "checkNote"]}</> : null}
           </p>
         </div>
 

@@ -9,6 +9,9 @@ export function forgetTabChat() {
 
 // The browser remembers only whether to send anything. The server still decides what it stores.
 const FLAG = "rufact.cloud-history";
+/** The day on which the server took no more. Its days are UTC days. */
+const FULL = "rufact.cloud-history-full";
+const today = () => new Date().toISOString().slice(0, 10);
 
 const SIGNED_IN = "rufact.signed-in";
 
@@ -40,8 +43,32 @@ export function cloudHistoryOn() {
 export function setCloudHistoryFlag(on: boolean) {
   try {
     if (on) localStorage.setItem(FLAG, "1");
-    else localStorage.removeItem(FLAG);
+    else for (const key of [FLAG, FULL]) localStorage.removeItem(key);
   } catch { /* Without storage nothing is saved to the account from this browser. */ }
+  window.dispatchEvent(new Event(FLAG));
+}
+
+function setFull(full: boolean) {
+  try {
+    if (full) localStorage.setItem(FULL, today());
+    else localStorage.removeItem(FULL);
+  } catch { /* As above. */ }
+  window.dispatchEvent(new Event(FLAG));
+}
+
+/** What a page may promise: the next text is saved, today's saves are used up, or nothing is saved at all. */
+export function cloudHistoryState(): "on" | "full" | "off" {
+  if (!cloudHistoryOn()) return "off";
+  return localStorage.getItem(FULL) === today() ? "full" : "on";
+}
+
+export function subscribeCloudHistory(onChange: () => void): () => void {
+  window.addEventListener(FLAG, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(FLAG, onChange);
+    window.removeEventListener("storage", onChange);
+  };
 }
 
 /** Sends one finished check or conversation; a failure must never disturb the check or chat itself. */
@@ -53,5 +80,6 @@ export function saveToAccount(kind: HistoryKind, id: string, data: unknown) {
     body: JSON.stringify({ action: "save", kind, id, data }),
   }).then(response => {
     if (response.status === 401 || response.status === 409) setCloudHistoryFlag(false);
+    else if (response.ok || response.status === 429) setFull(!response.ok);
   }).catch(() => undefined);
 }

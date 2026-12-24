@@ -13,7 +13,7 @@ import { CHAT_MESSAGE_LIMIT, CHAT_PAGES, recentChatMessages, safeChatPages, safe
 import { chatPageLabel } from "../copy/chat-pages.ts";
 import { saveCheckDraft } from "@/lib/check-draft";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
-import { cloudHistoryOn, forgetTabChat, saveToAccount } from "#src/modules/account/client/history-cloud.ts";
+import { cloudHistoryState, forgetTabChat, saveToAccount, subscribeCloudHistory } from "#src/modules/account/client/history-cloud.ts";
 import { fitChatTurns } from "#src/modules/account/domain/history-payload.ts";
 import { CHAT_ID_KEY, CHAT_SESSION_KEY, VISIBLE_TURN_LIMIT, parseChatSession, serializeChatSession, type ChatTurn } from "../domain/chat-session.ts";
 
@@ -78,7 +78,7 @@ export function AiChat() {
   const [restored, setRestored] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [showLatest, setShowLatest] = useState(false);
-  const cloudOn = useSyncExternalStore(() => () => undefined, cloudHistoryOn, () => false);
+  const cloudHistory = useSyncExternalStore(subscribeCloudHistory, cloudHistoryState, () => "off");
   const focusLabel = expanded ? controls[locale].exit : controls[locale].focus;
   useEffect(() => {
     if (!expanded) return;
@@ -346,7 +346,7 @@ export function AiChat() {
         <div className="absolute right-0 bottom-full left-0 z-20 mb-2 max-h-[40dvh] overflow-auto rounded-2xl border border-line bg-surface p-5 text-sm leading-relaxed shadow-[var(--shadow-raised)]">
           <p className="chat-caution-compact mb-2 text-ink">{copy.caution}</p>
           <p>{copy.privacy}</p>
-          {cloudOn ? <p className="mt-2 text-ink">{accountCopy[locale].chatNote}</p> : null}
+          {cloudHistory !== "off" ? <p className="mt-2 text-ink">{accountCopy[locale][cloudHistory === "full" ? "fullNote" : "chatNote"]}</p> : null}
           <p className="mt-2">{copy.resetLanguage}</p>
           <a href="https://t.me/RuFact_bot" target="_blank" rel="noopener noreferrer"
             className="focus-ring mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-ink">
