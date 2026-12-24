@@ -210,6 +210,26 @@ test("the plans page offers no plan below the active one, because the server ref
   }
 });
 
+test("a plan that ends while the page is open no longer hides the cheaper plans", async ({ page }) => {
+  await page.clock.install();
+  await page.route("**/api/plan", async route => route.fulfill({ json: {
+    enabled: true, durationDays: 30, free: FREE_LIMITS, plans: PLAN_IDS.map(id => ({ id, ...PLANS[id] })), signedIn: true,
+    current: { plan: "ultra", expiresAt: await page.evaluate(() => Date.now()) + 5 * 60_000 },
+  } }));
+  await page.goto("/plans");
+  await changeLanguage(page, "ru");
+  // One full stop, although the Russian date ends with one of its own.
+  await expect(page.locator(".plan-active")).toHaveText(/^До \d{1,2} \p{L}+ \d{4} г\. действует тариф Ultra\.$/u);
+  const buttons = page.getByTestId("plans-grid").getByRole("button");
+  await expect(buttons).toHaveCount(1);
+  await page.clock.runFor(4 * 60_000);
+  await expect(buttons).toHaveCount(1);
+  await page.clock.runFor(2 * 60_000);
+  await expect(buttons).toHaveCount(PLAN_IDS.length);
+  await expect(page.locator(".plan-active")).toHaveCount(0);
+  await expect(page.getByText(plansCopy.ru.noCurrent)).toBeVisible();
+});
+
 test("chat call to action is keyboard accessible and has an active state", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("desktop"), "Desktop keyboard interaction");
   const { issues, apiCalls } = collectIssues(page);

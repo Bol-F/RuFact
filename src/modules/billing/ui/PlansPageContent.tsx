@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { localeTags } from "@/lib/i18n";
 import { plansCopy } from "../copy/plans-copy.ts";
-import { canBuyPlan } from "../domain/plans.ts";
+import { activeEntitlement, canBuyPlan } from "../domain/plans.ts";
 import { signOutHere } from "#src/modules/account/client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin } from "#src/modules/account/ui/TelegramLogin.tsx";
@@ -52,6 +52,12 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
+  // The page may stay open for days. A plan that ends meanwhile must not go on hiding the cheaper ones.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(clock);
+  }, []);
 
   const [reload, setReload] = useState(0);
   const load = useCallback(() => setReload(n => n + 1), []);
@@ -97,7 +103,8 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
 
   // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
   const dates = locale === "uz" ? new Intl.DateTimeFormat("en-GB", { dateStyle: "short" }) : new Intl.DateTimeFormat(localeTags[locale], { dateStyle: "long" });
-  const date = status?.current ? dates.format(new Date(status.current.expiresAt)) : "";
+  const current = activeEntitlement(status?.current, now);
+  const date = current ? dates.format(new Date(current.expiresAt)) : "";
 
   return (
     <div className="plans-page content-gutter">
@@ -124,7 +131,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
               <p className="plan-sub">{copy.freeNote}</p>
             </li>
             {status.plans.map(plan => {
-              const active = status.current?.plan === plan.id;
+              const active = current?.plan === plan.id;
               return (
                 <li className="plan-card" data-active={active} key={plan.id}>
                   <h2>{planName(plan.id)}</h2>
@@ -134,7 +141,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
                   <p className="plan-sub">{status.durationDays} {copy.days}</p>
                   {active && <p className="plan-active"><Check size={14} aria-hidden="true" />{copy.current.replace("{plan}", planName(plan.id)).replace("{date}", date)}</p>}
                   {/* The server refuses a plan below the active one, and the refused click would still count as an invoice request. */}
-                  {status.enabled && status.signedIn && (canBuyPlan(status.current, plan.id) ? (
+                  {status.enabled && status.signedIn && (canBuyPlan(current, plan.id) ? (
                     <button type="button" className="plans-buy focus-ring" disabled={busy !== null} onClick={() => void buy(plan.id)}>
                       {busy === plan.id ? copy.creating : copy.buy.replace("{plan}", planName(plan.id)).replace("{stars}", String(plan.stars))}
                     </button>
@@ -149,7 +156,7 @@ export function PlansPageContent({ botUsername }: { botUsername: string | null }
               {status.signedIn ? (
                 <>
                   <h2 id="plans-account-heading">{copy.signedIn}</h2>
-                  <p className="plans-muted">{status.current ? copy.current.replace("{plan}", planName(status.current.plan)).replace("{date}", date) : copy.noCurrent}</p>
+                  <p className="plans-muted">{current ? copy.current.replace("{plan}", planName(current.plan)).replace("{date}", date) : copy.noCurrent}</p>
                   <button type="button" className="plans-logout focus-ring" onClick={() => void logout()}><LogOut size={15} aria-hidden="true" />{copy.logout}</button>
                 </>
               ) : (
