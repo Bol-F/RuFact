@@ -1,4 +1,4 @@
-import { endedSessions } from "#src/modules/account/server/current-session.ts";
+import { endedSessions, endSession } from "#src/modules/account/server/current-session.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { handleTelegramSignIn } from "#src/modules/account/server/sign-in-http.ts";
 import { adminCookieAfterSignIn } from "#src/modules/admin/server/admin.ts";
@@ -17,7 +17,7 @@ export function POST(request: Request) {
       if (!sessions) throw new Error("No database");
       return sessions.isEnded(ticket);
     },
-    replaced: async before => { await endedSessions()?.end(before.number); },
+    replaced: async before => { await endSession(before); },
     now: Date.now,
     secure: process.env.NODE_ENV === "production",
   });

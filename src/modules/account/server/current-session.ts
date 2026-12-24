@@ -19,12 +19,16 @@ export function endedSessions(): EndedSessions | null {
   return store && secret ? createEndedSessions({ store, secret, now: Date.now }) : null;
 }
 
-/** Asks whether a sign-in with a valid signature was ended meanwhile. */
-export const checkSession = createSessionCheck({
+const sessionCheck = createSessionCheck({
   ended: endedSessions,
   // Per minute against a loop, per day because the free database counts by the month.
   allow: key => consumeMemoryLimit(`session:${key}`, Date.now(), 60, 60).allowed && consumeMemoryLimit(`session-day:${key}`, Date.now(), 1_000, 86_400).allowed,
 });
+
+/** Asks whether a sign-in with a valid signature was ended meanwhile. */
+export const checkSession = sessionCheck.check;
+/** Ends one sign-in, with every copy of its cookie. */
+export const endSession = sessionCheck.end;
 
 /** The sign-in of a request by its signature alone. It may have been ended, so this is never enough to show or change anything. */
 export const signedTicket = (cookieHeader: string | null) => readTicket(readCookie(cookieHeader, SESSION_COOKIE), Date.now(), sessionSecret());

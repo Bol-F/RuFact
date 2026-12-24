@@ -18,19 +18,40 @@ const REMEMBERED = 1_000;
  */
 export function createSessionCheck({ ended, allow }: { ended: () => EndedSessions | null; allow: (key: string) => boolean }) {
   const known = new Set<string>();
-  return async (ticket: SessionTicket | null): Promise<SignedIn> => {
-    if (!ticket || known.has(ticket.number)) return { state: "out" };
-    // Counted for the sign-in, not for the account: a stolen cookie must not use up the requests of its owner.
-    if (!allow(ticket.number)) return { state: "busy" };
-    const sessions = ended();
-    if (!sessions) return { state: "silent" };
-    try {
-      if (!await sessions.isEnded(ticket)) return { state: "in", ticket };
-    } catch {
-      return { state: "silent" };
-    }
+  function remember({ number }: SessionTicket) {
     if (known.size >= REMEMBERED) known.clear();
-    known.add(ticket.number);
-    return { state: "out" };
+    known.add(number);
+  }
+  return {
+    async check(ticket: SessionTicket | null): Promise<SignedIn> {
+      if (!ticket || known.has(ticket.number)) return { state: "out" };
+      // Counted for the sign-in, not for the account: a stolen cookie must not use up the requests of its owner.
+      if (!allow(ticket.number)) return { state: "busy" };
+      const sessions = ended();
+      if (!sessions) return { state: "silent" };
+      try {
+        if (!await sessions.isEnded(ticket)) return { state: "in", ticket };
+      } catch {
+        return { state: "silent" };
+      }
+      remember(ticket);
+      return { state: "out" };
+    },
+    /**
+     * Signs out. Not counted: somebody with a copy of the cookie could otherwise use up the requests and keep its owner from
+     * ending it. Repeating it costs nothing. False when the database could not store the ending.
+     */
+    async end(ticket: SessionTicket): Promise<boolean> {
+      if (known.has(ticket.number)) return true;
+      try {
+        const sessions = ended();
+        if (!sessions) return false;
+        await sessions.end(ticket.number);
+      } catch {
+        return false;
+      }
+      remember(ticket);
+      return true;
+    },
   };
 }

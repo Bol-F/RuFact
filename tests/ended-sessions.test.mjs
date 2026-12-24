@@ -92,7 +92,7 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   await sessions.end(ended.number);
   let asked = 0, allowed = true, database = { ...sessions, isEnded: found => { asked += 1; return sessions.isEnded(found); } };
   const limited = [];
-  const check = createSessionCheck({ ended: () => database, allow: key => { limited.push(key); return allowed; } });
+  const { check, end } = createSessionCheck({ ended: () => database, allow: key => { limited.push(key); return allowed; } });
   assert.deepEqual(await check(null), { state: "out" });
   assert.equal(asked, 0);
   assert.deepEqual(await check(ticket), { state: "in", ticket });
@@ -105,6 +105,20 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   allowed = true;
   database = { ...sessions, isEnded: async () => { throw new Error("down"); } };
   assert.deepEqual(await check(ticket), { state: "silent" });
+  assert.equal(await end(ticket), true, "signing out needs no answer about the past");
   database = null;
-  assert.deepEqual(await check(ticket), { state: "silent" });
+  const last = signIn();
+  assert.deepEqual([await check(last), await end(last)], [{ state: "silent" }, false], "a sign-out that was not stored says so");
+});
+
+test("nobody can keep a person from signing out by using up the requests of a copied cookie", async () => {
+  const { sessions, signIn } = sessionsAt();
+  const ticket = signIn();
+  let stored = 0;
+  const { check, end } = createSessionCheck({ ended: () => ({ ...sessions, end: number => { stored += 1; return sessions.end(number); } }), allow: () => false });
+  assert.deepEqual(await check(ticket), { state: "busy" });
+  assert.deepEqual([await end(ticket), await end(ticket), await end(ticket)], [true, true, true]);
+  assert.equal(stored, 1, "repeating it costs no database command");
+  assert.equal(await sessions.isEnded(ticket), true);
+  assert.deepEqual(await check(ticket), { state: "out" });
 });
