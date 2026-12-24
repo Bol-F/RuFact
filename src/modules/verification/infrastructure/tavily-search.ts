@@ -86,6 +86,7 @@ export async function requestTavilyEvidence({
   try {
     const response = await fetchImpl(TAVILY_SEARCH_ENDPOINT, {
       method: "POST",
+      redirect: "error",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",

@@ -157,7 +157,7 @@ GitHub checks pass. Deployment steps are in [docs/OPERATIONS.md](../docs/OPERATI
   the Uzbek style model. The limits of the hosting plan were not rechecked on the provider's page.
 - The Docker health check calls `127.0.0.1`. If that name is missing in `RUFACT_ALLOWED_HOSTS`, Docker reports the
   container as unhealthy.
-- `ML_API_URL` must use HTTPS in production. The code does not enforce this.
+- In production `ML_API_URL` must use HTTPS. The web application ignores any other address, except on the same computer.
 
 ## Known limitations
 

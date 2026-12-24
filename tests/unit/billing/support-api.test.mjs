@@ -15,7 +15,7 @@ import { rateLimitPlanRequest, rateLimitSupportRequest, rateLimitTelegramSupport
 function request(body = { amount: 100, locale: "uz" }, headers = {}, method = "POST") {
   return new Request("https://rufact.example/api/support/stars", {
     method,
-    headers: { origin: "https://rufact.example", "content-type": "application/json", ...headers },
+    headers: { host: "rufact.example", origin: "https://rufact.example", "content-type": "application/json", ...headers },
     ...(method === "GET" ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),
   });
 }

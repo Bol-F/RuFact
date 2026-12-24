@@ -5,7 +5,9 @@ import { checkSources } from "#src/modules/verification/server/source-check.ts";
 import { requestStyleRating } from "#src/modules/verification/server/style-rating.ts";
 import { isAppLocale, type AppLocale } from "#src/shared/i18n/i18n.ts";
 import { resolveAnalysis } from "#src/modules/verification/application/resolve-analysis.ts";
+import { mlServiceUrl } from "#src/modules/verification/domain/ml-service-url.ts";
 import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
+import { isOwnOrigin } from "#src/platform/http/strict-origin.ts";
 import { isSearchTopic, type SearchTopic } from "#src/shared/search-topics.ts";
 import { withoutSession } from "#src/modules/account/server/session.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
@@ -31,34 +33,10 @@ function jsonResponse(
   });
 }
 
-function isSameOriginRequest(request: Request) {
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site") {
-    return false;
-  }
-
-  const origin = request.headers.get("origin");
-  if (!origin) {
-    return true;
-  }
-
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const host = forwardedHost ?? request.headers.get("host");
-  if (!host) {
-    return false;
-  }
-
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
   // The clock starts here, not at the search: the guards below may each wait for Redis.
   const deadlineAt = performance.now() + ANSWER_WITHIN_MS;
-  if (!isSameOriginRequest(request)) {
+  if (!isOwnOrigin(request)) {
     return jsonResponse({ error: "Запрос отклонён." }, 403);
   }
   if (!hasAgreed(request.headers.get("cookie"))) return jsonResponse(NOT_AGREED.body, NOT_AGREED.status);
@@ -155,7 +133,7 @@ export async function POST(request: Request) {
   // The check itself reads only the cookie's signature. When the sign-in was ended, or nobody can tell, the free limits apply.
   const visitor = rateLimit.account === null ? withoutSession(request) : request;
   if (rateLimit.account !== null) recordAction(rateLimit.account, "check");
-  const mlEndpoint = process.env.ML_API_URL?.trim();
+  const mlEndpoint = mlServiceUrl(process.env);
 
   return jsonResponse(await resolveAnalysis({
     text: normalizedText, locale, topic, mlConfigured: Boolean(mlEndpoint),

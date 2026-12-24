@@ -4,6 +4,7 @@ import { limitsFor, type Entitlement } from "../domain/plans.ts";
 import { sharedRedis } from "#src/platform/redis.ts";
 import { paidDailyPool, planEntitlementOf, planKeyPrefix, plansEnabled } from "./plans.ts";
 import type { AnalysisRateLimit } from "#src/platform/rate-limit.ts";
+import { wholeNumber } from "#src/shared/settings.ts";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const FREE_DAILY_DEFAULT = 3;
@@ -14,10 +15,7 @@ if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
 return count
 `;
 
-function freeDailyLimit(env: Record<string, string | undefined> = process.env) {
-  const parsed = Number.parseInt(env.FREE_DAILY_CHECKS ?? "", 10);
-  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 10_000 ? parsed : FREE_DAILY_DEFAULT;
-}
+const freeDailyLimit = () => wholeNumber(process.env.FREE_DAILY_CHECKS, FREE_DAILY_DEFAULT, { max: 10_000 });
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 

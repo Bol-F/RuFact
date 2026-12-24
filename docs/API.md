@@ -27,7 +27,7 @@ Each route is a `route.ts` under `src/app`. A change of the analyze answer needs
 ### Where a request may come from
 
 - **analyze, chat, extract:** `Origin` and `Sec-Fetch-Site` are optional, so a script can call them. If a browser sends
-  them, they must name the same site.
+  them, they must name the same site. The host in `Origin` is compared with the host that was asked.
 - **Every other `POST` of the website and the admin panel:** `Origin` is required and must match the host.
   `Sec-Fetch-Site`, if present, must be `same-origin`.
 - **`GET` of account, history and plan:** refused when `Sec-Fetch-Site` names another site, or when that header is
@@ -276,8 +276,9 @@ The helper explains the site. It never judges facts, see [AI_CHAT.md](AI_CHAT.md
 The route reads the text of a file and stores nothing. The body is `multipart/form-data` with the field `file`.
 
 - **Files:** TXT, MD, CSV, JSON, PDF and DOCX, up to 3 MiB (the whole body may have 256 KiB more). The name, the type
-  and, for PDF and DOCX, the first bytes must match. A PDF has up to 40 pages, more get `413`. A file that cannot be
-  read, such as a scanned PDF, gets `422`.
+  and, for PDF and DOCX, the first bytes must match. A PDF has up to 40 pages, a DOCX up to 16 MiB of unpacked XML and
+  about 300,000 tags or 150,000 attributes; more get `413`. A file that cannot be read, such as a scanned PDF, or a DOCX
+  that takes longer than 10 seconds gets `422`. While the server reads two other DOCX files, a third gets `503`.
 - **Answer:** `text` (up to 5,000 characters, cut at the end of a sentence or word), `truncated`, `fileName`, `format`
   (`text`, `pdf` or `docx`), `originalCharacters` and, for a PDF, `pages`.
 

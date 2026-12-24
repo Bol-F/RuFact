@@ -1,4 +1,4 @@
-interface TextBody {
+interface BodySource {
   body: ReadableStream<Uint8Array> | null;
   headers: Pick<Headers, "get">;
 }
@@ -19,11 +19,12 @@ function abortReason(signal: AbortSignal) {
   return signal.reason ?? new DOMException("Aborted", "AbortError");
 }
 
-/** Read a UTF-8 body without first buffering an unbounded request/response. */
-export async function readBoundedText(
-  source: TextBody,
+/** Hands over a body piece by piece and stops at the limit, whatever length the sender stated. */
+async function readChunks(
+  source: BodySource,
   { maxBytes, signal }: ReadOptions,
-): Promise<string> {
+  take: (chunk: Uint8Array) => void,
+): Promise<void> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
     throw new RangeError("maxBytes must be a non-negative safe integer");
   }
@@ -43,11 +44,9 @@ export async function readBoundedText(
     if (declaredLength && /^\d+$/u.test(declaredLength) && Number(declaredLength) > maxBytes) {
       throw new BodyTooLargeError();
     }
-    if (!reader) return "";
+    if (!reader) return;
 
     signal?.addEventListener("abort", onAbort, { once: true });
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    const parts: string[] = [];
     let bytes = 0;
 
     while (true) {
@@ -60,13 +59,8 @@ export async function readBoundedText(
       }
       if (value.byteLength > maxBytes - bytes) throw new BodyTooLargeError();
       bytes += value.byteLength;
-      // Decoder state retains incomplete multi-byte characters across chunks.
-      const part = decoder.decode(value, { stream: true });
-      if (part) parts.push(part);
+      take(value);
     }
-
-    parts.push(decoder.decode());
-    return parts.join("");
   } catch (error) {
     cancel(error);
     throw error;
@@ -74,4 +68,30 @@ export async function readBoundedText(
     signal?.removeEventListener("abort", onAbort);
     reader?.releaseLock();
   }
+}
+
+/** Read a UTF-8 body without first buffering an unbounded request/response. */
+export async function readBoundedText(source: BodySource, options: ReadOptions): Promise<string> {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const parts: string[] = [];
+  await readChunks(source, options, chunk => {
+    // Decoder state retains incomplete multi-byte characters across chunks.
+    const part = decoder.decode(chunk, { stream: true });
+    if (part) parts.push(part);
+  });
+  parts.push(decoder.decode());
+  return parts.join("");
+}
+
+/** The same for a body that is not text, such as an upload. */
+export async function readBoundedBytes(source: BodySource, options: ReadOptions): Promise<Uint8Array<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  await readChunks(source, options, chunk => { chunks.push(chunk); });
+  const bytes = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }

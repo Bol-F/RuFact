@@ -4,6 +4,7 @@ import { countryNames, privacyOperator } from "#src/modules/privacy/server/opera
 import { PrivacyContent } from "#src/modules/privacy/ui/PrivacyContent.tsx";
 import { Footer } from "#src/modules/site/ui/Footer.tsx";
 import { Header } from "#src/modules/site/ui/Header.tsx";
+import { mlServiceUrl } from "#src/modules/verification/domain/ml-service-url.ts";
 import "./privacy.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function PrivacyPage() {
   const operator = privacyOperator();
   const texts = privacyTexts({
     operator: operator && { name: operator.name, contact: operator.contact, country: countryNames(operator.databaseCountry) },
-    ownModel: Boolean(process.env.ML_API_URL?.trim()),
+    ownModel: mlServiceUrl(process.env) !== null,
   });
   return (
     <div className="paper-shell">

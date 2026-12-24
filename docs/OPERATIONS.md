@@ -48,7 +48,7 @@ a changed setting reaches only new deployments, and some pages (`/` among them) 
 redeploy after each change.
 
 "Exactly `true`" means lower case; the other switches also accept `TRUE`. A limit that is not a positive whole number means
-the default, unless the table says otherwise. Write digits only: most limits read `10.5` or `10x` as 10.
+the default, unless the table says otherwise. Write digits only: `10.5`, `10x` and `1e3` also mean the default.
 
 The code also reads `NODE_ENV`, `VERCEL`, `VERCEL_ENV`, `NEXT_PHASE` and `CI`. Next.js, Vercel or GitHub sets them; do not
 set them yourself. "In production" below means `NODE_ENV=production`: also a Preview, and a build started with
@@ -75,7 +75,7 @@ set them yourself. "In production" below means `NODE_ENV=production`: also a Pre
 | Name | Default | Accepted | What it does |
 | --- | --- | --- | --- |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | none | address and read/write token | the database |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | none | the same | names from the Vercel Marketplace; read only when the names above are absent, not when they are empty |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | none | the same | names from the Vercel Marketplace; read when one of the two names above is absent or empty. Address and token always come from the same pair |
 | `RATE_LIMIT_HASH_SECRET` | none | 32 characters or more in production | keyed hash of addresses and bot users in the keys |
 | `RATE_LIMIT_NAMESPACE` | `rufact` | letters, digits, `_`, `-`, up to 48 | first part of every key; changing it leaves accounts, plans and payment records behind |
 | `PROVIDER_BUDGET_NAMESPACE` | value of `RATE_LIMIT_NAMESPACE` | the same | first part of the common counters (searches a day, credits a month, chat answers a day). One value for all deployments that share the provider accounts |
@@ -147,7 +147,7 @@ are fixed in the code. They protect the database allowance: [SECURITY.md](SECURI
 
 | Name | Default | What it does |
 | --- | --- | --- |
-| `ML_API_URL` (site) | none | full address with `/predict`. Empty: no ML service. It must be `https` in production; the code does not check that |
+| `ML_API_URL` (site) | none | full address with `/predict`. Empty: no ML service. In production it must be `https`, or `http` on `localhost`, `127.0.0.1` or `[::1]`; any other address counts as empty |
 | `ML_API_JWT_SECRET` (site and service) | none | the shared secret, 32 bytes or more |
 | `RUFACT_ENV` | `development`; `production` in the image | `production` hides the API documentation. The site reads it too: `production` keeps the API v2 off |
 | `RUFACT_API_DOCS_ENABLED` | off | `true` shows `/docs` in production |
@@ -386,8 +386,11 @@ What a new secret changes (after an attack or a leak see also [SECURITY.md](SECU
   takes no credit for it. When the browser leaves, the requests to the ML service, Tavily and Gemini end.
 - **Bounded reading.** Bodies are counted while they arrive, whatever `Content-Length` says: a check 24,000 bytes (also in
   the ML service), a chat request 32,000, a Telegram update 600,000, an answer of Tavily 256,000, of the judge or the ML
-  service 128,000, of an official table 64,000. An upload is the exception: its declared length and the finished file
-  (3 MB) are checked.
+  service 128,000, of an official table 64,000. An upload may have 3 MB and 256 KB for the form around it.
+- **Documents in a thread.** A DOCX is read in a thread of its own for at most 10 seconds, two at once on one server,
+  so that the XML parser does not hold up other visitors. The limits are in [SECURITY.md](SECURITY.md#size-and-time-limits). A
+  bundled server starts the thread in another way than the unit tests do, so `tests/e2e/body-limits.spec.ts` uploads a DOCX
+  as well.
 - **Redis in batches.** The bot reads its state with one `MGET`, writes a reply with one `MULTI` and cleans up with one
   `DEL`. In the unit test with a simulated transport a new source check takes 9 Redis requests instead of 18, and a chat
   turn 12 instead of 22. Limits come on top.
@@ -407,11 +410,11 @@ otherwise, in memory), `/holidays.json` (five minutes) and the model's word list
 | Sign | Cause and remedy |
 | --- | --- |
 | Every check answers `503`, in production or after `npm run start` | Redis or `RATE_LIMIT_HASH_SECRET` is missing, the secret is under 32 characters, or the database did not answer in time |
-| `KV_REST_API_*` are set but no database is found | an empty `UPSTASH_REDIS_REST_*` hides them; delete the empty lines |
+| `KV_REST_API_*` are set, but `check:support`, `check:records` or `read-telemetry.mjs` finds no database | an empty `UPSTASH_REDIS_REST_*` line hides them from these commands, though not from the site; delete the empty lines |
 | Source checks are always "unavailable" | read the reason: `not-configured` and `search-not-configured` are settings, `search-rate-limited` is a used-up limit or credit, `rate-limited` is Gemini's quota |
 | ML service answers `400` "Invalid host header" | its host name is not in `RUFACT_ALLOWED_HOSTS` |
 | `/predict` answers `401` or `503` | `401`: the secrets or the clocks differ, or a token was used twice. `503`: no valid secret, or too many predictions at once |
-| No wording rating although `/health` is fine | the text is not clearly Russian or English (`422`), or the instance was asleep |
+| No wording rating although `/health` is fine | the text is not clearly Russian or English (`422`), the instance was asleep, or `ML_API_URL` is not `https` in production |
 | ML service does not start, or `/health` names no English model | a model file, its manifest, its checksum or the scikit-learn version does not fit; without the English model an old image is running |
 | "An agreement could not be stored." in the log | the database does not answer or does not know `HSETEX`; run `check:records` |
 | Nobody can open `/admin` | one malformed entry empties `ADMIN_TELEGRAM_IDS`, or something that signing in needs is missing |
