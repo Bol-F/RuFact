@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Cookie } from "@playwright/test";
-import { mockAccount, openReady, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
+import { holdSignIn, mockAccount, openReady, signedInAs, telegramReturn, TEST_ADMIN_ID, TEST_VISITOR_ID, untilQuiet } from "./helpers/admin";
 import { day } from "./helpers/holidays";
 
 // The panel says these things and nothing else on the site does.
@@ -275,16 +275,14 @@ test("signing out while the sign-in for the panel is under way does not open the
   await mockAccount(page, TEST_ADMIN_ID, true);
   await page.goto("/account");
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|`));
-  let answer = () => {};
-  const held = new Promise<void>(resolve => { answer = resolve; });
-  await page.route("**/api/auth/telegram", async route => { await held; await route.fallback(); });
+  const answerSignIn = await holdSignIn(page);
   const asked = page.waitForRequest("**/api/auth/telegram");
   await page.goto(`/account?${telegramReturn(TEST_ADMIN_ID, "Sinovchi")}&n=one-time-code`);
   await asked;
   await page.getByRole("button", { name: "Chiqish", exact: true }).click();
-  const opened = page.waitForResponse(response => response.url().endsWith("/api/auth/telegram"));
-  await untilQuiet(page, answer);
-  expect((await (await opened).headerValue("set-cookie")) ?? "", "the server did open the panel").toContain("rufact_admin=");
+  await untilQuiet(page, async () => {
+    expect(await (await answerSignIn()).headerValue("set-cookie"), "the server did open the panel").toContain("rufact_admin=");
+  });
   await expect(page).toHaveURL(/\/account$/u);
   expect((await context.cookies()).filter(({ name }) => name.startsWith("rufact_"))).toEqual([]);
   expect((await context.request.get("/admin")).status()).toBe(404);

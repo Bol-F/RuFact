@@ -105,7 +105,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   async function logout() {
     // Data that Telegram sent for something else must not sign anybody in after this.
     forgetReturned();
-    await signOutHere();
+    await signOutHere(load);
     startOver();
   }
 

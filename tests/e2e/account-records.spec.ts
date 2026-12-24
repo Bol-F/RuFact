@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { activityCopy } from "#src/modules/activity/copy/activity-copy.ts";
-import { comeBack, mockAccount, signedInAs, signedInHere, telegramReturn, untilQuiet } from "./helpers/admin";
+import { comeBack, holdSignIn, mockAccount, signedInAs, signedInHere, telegramReturn, untilQuiet } from "./helpers/admin";
 import { changeLanguage } from "./helpers/language";
 
 const copy = activityCopy.uz;
@@ -275,24 +275,45 @@ test("when only the account's own requests are used up, a confirmation still ope
 });
 
 test("signing out works at once while a sign-in is under way, and ends that one too", async ({ page, baseURL }) => {
-  const id = somebody();
+  const id = somebody(), texts = accountCopy.uz;
   await openAccount(page, id, baseURL!, 60);
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
-  let answer = () => {};
-  const held = new Promise<void>(resolve => { answer = resolve; });
-  await page.route("**/api/auth/telegram", async route => { await held; await route.fallback(); });
+  // The first read after signing out still finds an account, as if it had left with the late sign-in's cookie.
+  let signOuts = 0;
+  page.on("response", response => { if (response.url().endsWith("/api/auth/logout")) signOuts += 1; });
+  await page.route("**/api/history", route => route.fulfill({ json: { available: true, enabled: false, checks: [], chats: [], ...(signOuts < 2 ? { signedIn: true, id } : { signedIn: false }) } }));
+  const answerSignIn = await holdSignIn(page);
   const asked = page.waitForRequest("**/api/auth/telegram");
   await page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`);
   await asked;
-  await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
+  await page.getByRole("button", { name: texts.logout, exact: true }).click();
   await expect.poll(() => signedInHere(page.context()), "the sign-in has no answer yet").toBeNull();
+  expect(signOuts).toBe(1);
 
-  const answers: string[] = [];
-  page.on("response", response => { if (response.url().includes("/api/auth/")) answers.push(`${new URL(response.url()).pathname} ${response.status()}`); });
-  await untilQuiet(page, answer);
-  expect(answers).toContain("/api/auth/telegram 200");
-  expect(answers.at(-1)).toBe("/api/auth/logout 200");
+  await untilQuiet(page, async () => expect((await answerSignIn()).status()).toBe(200));
+  expect(signOuts).toBeGreaterThan(1);
   expect(await signedInHere(page.context())).toBeNull();
+  await expect(page.getByRole("heading", { name: texts.signInTitle })).toBeVisible();
+  await expect(page.getByText(String(id))).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("rufact.signed-in"))).toBeNull();
+});
+
+test("a sign-in that fails after signing out leaves whoever has signed in since then alone", async ({ page, baseURL }) => {
+  const [first, next] = [somebody(), somebody()];
+  await openAccount(page, first, baseURL!, 60);
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
+  let fail = () => {};
+  const held = new Promise<void>(resolve => { fail = resolve; });
+  await page.route("**/api/auth/telegram", async route => { await held; await route.fulfill({ status: 503, json: { error: "silent" } }); });
+  const asked = page.waitForRequest("**/api/auth/telegram");
+  await page.goto(`/account?${telegramReturn(first, "Sinovchi")}&n=one-time-code`);
+  await asked;
+  await page.getByRole("button", { name: accountCopy.uz.logout, exact: true }).click();
+  await expect.poll(() => signedInHere(page.context())).toBeNull();
+  // As if in another tab.
+  await signedInAs(page.context(), next, baseURL!);
+  await untilQuiet(page, async () => { const answered = page.waitForResponse("**/api/auth/telegram"); fail(); await answered; });
+  expect(await signedInHere(page.context())).toBe(next);
 });
 
 test("an account that was deleted leaves no older error beside the good news", async ({ page, baseURL }) => {

@@ -31,8 +31,21 @@ export async function untilQuiet(page: Page, step: () => unknown) {
   const answered = (response: Response) => ends(response.request());
   page.on("request", starts).on("response", answered).on("requestfailed", ends);
   await step();
+  last = Date.now();
   await expect.poll(() => open.size === 0 && Date.now() - last > 400).toBe(true);
   page.off("request", starts).off("response", answered).off("requestfailed", ends);
+}
+
+/** Holds the site's answer to a sign-in back until the returned step is done, which waits for the answer. */
+export async function holdSignIn(page: Page) {
+  let answer = () => {};
+  const held = new Promise<void>(resolve => { answer = resolve; });
+  await page.route("**/api/auth/telegram", async route => { await held; await route.fallback(); });
+  return async () => {
+    const answered = page.waitForResponse("**/api/auth/telegram");
+    answer();
+    return answered;
+  };
 }
 
 /** Opens a page and waits until React has taken it over. A click on the server's HTML before that is lost. */
