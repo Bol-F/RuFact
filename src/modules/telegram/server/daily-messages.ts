@@ -1,8 +1,9 @@
 import "server-only";
 
 import type { DayOfMessages } from "../application/handle-message.ts";
+import type { TelegramMessage } from "../application/updates.ts";
 import { PLAN_IDS, PLANS, type PlanId } from "#src/modules/billing/domain/plans.ts";
-import { planEntitlementOf, plansEnabled } from "#src/modules/billing/server/plans.ts";
+import { knownPlanEntitlementOf, plansEnabled } from "#src/modules/billing/server/plans.ts";
 import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
 
@@ -22,14 +23,33 @@ const deletions = createDailyLimit(DELETIONS_PER_DAY);
 const planMessages = new Map(PLAN_IDS.map(plan => [plan, createDailyLimit(PLANS[plan].dailyChecks)]));
 const plans = new Map<number, { plan: Promise<PlanId | null>; until: number }>();
 const told = new Map<number, number>();
+const albums = new Map<number, string>();
 
 /** Asked only for somebody who has used up the rest, and remembered, so that a flood of messages does not ask each time. */
 function planOf(userId: number) {
   const known = plans.get(userId);
   if (known && known.until > Date.now()) return known.plan;
-  const plan = planEntitlementOf(userId).then(entitlement => entitlement?.plan ?? null);
+  const plan = knownPlanEntitlementOf(userId).then(entitlement => entitlement?.plan ?? null);
   plans.set(userId, { plan, until: Date.now() + PLAN_MEMORY_MS });
+  // A question without an answer is not "no plan". Telegram delivers the message again, and then it is asked again.
+  plan.catch(() => forgetPlan(userId));
   return plan;
+}
+
+/** After a payment. Whoever bought a plan because the day was used up must not wait until the old answer is forgotten. */
+export function forgetPlan(userId: number) {
+  plans.delete(userId);
+}
+
+/**
+ * A post with ten photos arrives as ten messages, and one of them has the text. The others ask nothing, so the bot neither
+ * counts nor answers them. Of photos without any text it answers the first.
+ */
+export function isMoreOfAlbum({ chatId, album, text }: TelegramMessage) {
+  if (!album) return false;
+  const known = albums.get(chatId) === album;
+  albums.set(chatId, album);
+  return known && !text;
 }
 
 /**

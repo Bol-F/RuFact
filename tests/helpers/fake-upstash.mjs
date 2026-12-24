@@ -44,6 +44,15 @@ const SCRIPTS = {
     call("ZADD", users, now, account);
     return 1;
   },
+  /** Only what the first payment for a plan does. */
+  "rufact-plan-grant-v1"(call, [invoice, charge, entitlement], [id, amount, user, chargeId, now, duration, seconds]) {
+    const tx = JSON.parse(call("GET", invoice) ?? "null"), expiresAt = Number(now) + Number(duration);
+    if (tx?.id !== id || tx.amount !== Number(amount) || tx.userId !== user || tx.status !== "approved" || call("GET", charge) !== null || call("GET", entitlement) !== null) return JSON.stringify({ status: "invalid" });
+    call("SET", charge, id, "EX", seconds);
+    call("SET", invoice, JSON.stringify({ ...tx, status: "paid", paidAt: Number(now), chargeId }), "EX", seconds);
+    call("SET", entitlement, JSON.stringify({ plan: tx.plan, rank: tx.rank, stars: tx.amount, expiresAt, chargeId }), "EX", Math.ceil(duration / 1000) + 86_400);
+    return JSON.stringify({ status: "granted", plan: tx.plan, expiresAt, locale: tx.locale });
+  },
   "rufact-support-approve-v1": (call, [invoice], given) => approve(call, invoice, given, () => true),
   "rufact-plan-approve-v1": (call, [invoice, entitlement], given) => approve(call, invoice, given, (tx, now) => {
     const active = JSON.parse(call("GET", entitlement) ?? "null");

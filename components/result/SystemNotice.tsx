@@ -1,9 +1,12 @@
 "use client";
 
-import { AlertTriangle, Clock, RefreshCw, Square, WifiOff } from "lucide-react";
+import { AlertTriangle, Clock, ExternalLink, RefreshCw, Square, WifiOff } from "lucide-react";
 import { useEffect, useState, type Ref } from "react";
 import type { AnalysisErrorKind } from "@/lib/api";
+import { checkResultCopy } from "@/lib/check-result-copy";
 import { resultStateCopy } from "@/lib/result-state-copy";
+import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
+import { useSignedIn } from "#src/modules/account/ui/SignInButton.tsx";
 import { endOfLongWait } from "#src/shared/retry-after.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
@@ -50,11 +53,25 @@ function RetryButton({ error, label, onRetry }: { error: AnalysisFailure; label:
       type="button"
       onClick={onRetry}
       disabled={retryIn > 0}
-      className="focus-ring mt-3.5 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-primary px-4 text-[0.875rem] font-semibold text-primary-ink disabled:cursor-not-allowed disabled:opacity-60"
+      className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-primary px-4 text-[0.875rem] font-semibold text-primary-ink disabled:cursor-not-allowed disabled:opacity-60"
     >
       <RefreshCw size={15} aria-hidden="true" />
       {retryIn > 0 ? resultStateCopy[locale].retryIn(retryIn) : label}
     </button>
+  );
+}
+
+/** Whoever signs in has a limit of their own. In a new tab, because leaving this page would lose the text. */
+function SignInLink() {
+  const { locale } = useLanguage();
+  const { available, signedIn } = useSignedIn();
+  if (!available || signedIn) return null;
+  return (
+    <a href="/account" target="_blank" rel="noopener noreferrer" className="focus-ring -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[0.875rem] font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">
+      {accountCopy[locale].signInLong}
+      <span className="sr-only"> {checkResultCopy[locale].newTab}</span>
+      <ExternalLink size={12} aria-hidden="true" className="shrink-0" />
+    </a>
   );
 }
 
@@ -98,7 +115,10 @@ export function SystemNotice({ failure, retryLabel, onRetry, focusRef }: SystemN
               {" "}{stateCopy.textKept}
             </p>
           </div>
-          <RetryButton key={failure.occurredAt} error={failure} onRetry={onRetry} label={retryLabel} />
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <RetryButton key={failure.occurredAt} error={failure} onRetry={onRetry} label={retryLabel} />
+            {opens ? <SignInLink /> : null}
+          </div>
         </div>
       </div>
     </div>

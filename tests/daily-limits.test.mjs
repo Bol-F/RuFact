@@ -31,7 +31,7 @@ function start(t) {
   t.mock.timers.enable({ apis: ["Date"], now: NOON });
   const database = createFakeUpstash({ now: () => Date.now() });
   const sent = [];
-  let silent = false;
+  let silent = false, telegramRefuses = null;
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const { hostname, pathname } = new URL(url);
     if (hostname === "redis.example.invalid") {
@@ -40,6 +40,7 @@ function start(t) {
     }
     assert.equal(hostname, "api.telegram.org", "nothing else may be asked");
     const method = pathname.split("/").at(-1), body = JSON.parse(init.body);
+    if (telegramRefuses && method === "sendMessage") return Response.json({ ok: false, error_code: telegramRefuses }, { status: telegramRefuses });
     sent.push({ method, ...body });
     const result = { createInvoiceLink: "https://t.me/$made_up", sendMessage: { message_id: 1, chat: { id: body.chat_id } } }[method] ?? true;
     return Response.json({ ok: true, result });
@@ -55,7 +56,10 @@ function start(t) {
   return {
     database, sent, deliver,
     tick: ms => t.mock.timers.setTime(Date.now() + ms),
-    silence: () => { silent = true; },
+    silence: (on = true) => { silent = on; },
+    /** From now on Telegram answers every message of the bot with this status. */
+    refuse: status => { telegramRefuses = status; },
+    answers: () => sent.filter(({ method }) => method === "sendMessage").map(({ text }) => text),
     /** Runs something and tells how many commands it cost. */
     async cost(run) {
       database.commands.length = 0;
@@ -156,6 +160,70 @@ test("whoever has a plan can send its checks to the bot on top of the hundred me
   assert.ok(sent.at(-1).text.includes("05:00"));
 });
 
+test("a plan that is bought because the day is used up helps at once", async t => {
+  const { database, write, deliver, pay, answers, tick } = start(t);
+  const person = newPerson(), id = "G".repeat(32), invoice = PLAN_PAYLOAD_PREFIX + id, { stars } = PLANS.plus;
+  for (let count = 0; count < 101; count += 1) await write(person, "/start");
+  assert.ok(answers().at(-1).includes("05:00"));
+
+  database.data.set(`${PLANS_KEY}transaction:${id}`, { value: JSON.stringify({
+    id, plan: "plus", rank: 1, amount: stars, currency: "XTR", locale: "en", userId: String(person), createdAt: NOON, expiresAt: NOON + 900_000, status: "pending",
+  }), until: Infinity });
+  assert.equal(await pay(person, invoice), true);
+  assert.equal((await deliver({ message: {
+    message_id: 6, date: 1, chat: { id: person, type: "private" }, from: { id: person, is_bot: false },
+    successful_payment: { currency: "XTR", total_amount: stars, invoice_payload: invoice, telegram_payment_charge_id: "charge-1", provider_payment_charge_id: "" },
+  } })).status, 200);
+  assert.ok(answers().at(-1).includes("PLUS"));
+  // Long enough for the limit of a minute, and shorter than the server remembers that there was no plan.
+  tick(120_000);
+  await write(person, "/start");
+  assert.ok(answers().at(-1).includes("/check"));
+});
+
+test("a database that does not say whether there is a plan is not taken for a no", async t => {
+  const { database, write, silence, answers } = start(t);
+  const person = newPerson();
+  database.data.set(`${PLANS_KEY}entitlement:${person}`, { value: JSON.stringify({ plan: "plus", expiresAt: NOON + DAY }), until: Infinity });
+  for (let count = 0; count < 100; count += 1) await write(person, "/start");
+  silence();
+  assert.equal((await write(person, "/start")).status, 503, "Telegram delivers the message again");
+  silence(false);
+  assert.equal((await write(person, "/start")).status, 200);
+  assert.ok(answers().length === 101 && answers().every(text => !text.includes("05:00")));
+});
+
+test("a post with many photos is one message", async t => {
+  const { cost, deliver, answers, tick } = start(t);
+  const person = newPerson();
+  const photo = (album, caption) => deliver({ message: {
+    message_id: 5, date: 1, media_group_id: album, photo: [], ...(caption ? { caption } : {}),
+    chat: { id: person, type: "private" }, from: { id: person, is_bot: false, language_code: "en" },
+  } });
+  // With every photo counted, the day would end in the eleventh post.
+  for (let post = 1; post <= 30; post += 1) {
+    tick(7_000);
+    await photo(`album ${post}`, "2 + 2 = 4");
+    assert.equal(await cost(async () => { for (let count = 0; count < 9; count += 1) assert.equal((await photo(`album ${post}`)).status, 200); }), 0);
+  }
+  assert.ok(answers().length === 30 && answers().every(text => text.includes("4") && !text.includes("05:00")));
+  tick(7_000);
+  for (let count = 0; count < 10; count += 1) await photo("album without text");
+  assert.equal(answers().length, 31, "photos alone get one answer");
+});
+
+test("Telegram does not repeat a message of somebody who has blocked the bot", async t => {
+  const { write, refuse, answers } = start(t);
+  refuse(502);
+  assert.equal((await write(newPerson(), "2 + 2 = 4")).status, 503, "trouble at Telegram passes");
+  refuse(403);
+  const person = newPerson();
+  assert.equal((await write(person, "2 + 2 = 4")).status, 200);
+  refuse(null);
+  await write(person, "2 + 3 = 5");
+  assert.equal(answers().length, 1);
+});
+
 test("updates that the bot does not answer cost nothing", async t => {
   const { cost, deliver } = start(t);
   const person = newPerson(), message = { message_id: 5, date: 1, text: "Hello", from: { id: person, is_bot: false } };
@@ -239,6 +307,24 @@ test("uploads, invoices and sign-ins stop for the day as well", async t => {
   assert.deepEqual(answers, { 200: 10, 429: 590 });
   assert.equal(await cost(async () => assert.equal((await post("auth/telegram", address, { body: login(person) })).status, 429)), 0);
   assert.equal((await post("auth/telegram", address, { body: login(newPerson()) })).status, 200, "somebody else can still sign in there");
+});
+
+test("a burst that reaches many servers costs each of them a few commands and lets in exactly the day", async () => {
+  const { createDailyLimit } = await import("#src/platform/daily-limit.ts");
+  const pause = async rounds => { for (let round = 0; round < rounds; round += 1) await new Promise(resolve => setImmediate(resolve)); };
+  for (const [limit, requests] of [[200, 200], [200, 40], [20, 3]]) {
+    let counted = 0, commands = 0;
+    const incrby = async (_name, by) => { commands += 1; await pause(2); const total = counted += by; await pause(2); return total; };
+    const redis = { incrby, incr: name => incrby(name, 1), expire: async () => { commands += 1; } };
+    const servers = times(40, () => createDailyLimit(limit)), waves = 20;
+    const answers = await Promise.all(times(servers.length * requests, async index => {
+      await pause(Math.floor(index / servers.length) % waves);
+      return await servers[index % servers.length]("site:day:somebody")?.count(redis) ?? false;
+    }));
+    assert.equal(answers.filter(Boolean).length, Math.min(limit, answers.length), `${limit} a day, ${answers.length} requests`);
+    // One question at a time: hardly more than the time of the burst divided by the time of an answer.
+    assert.ok(commands <= servers.length * (waves / 4 + 2) + 1, `${commands} commands`);
+  }
 });
 
 test("a home with IPv6 is one visitor, however many addresses it has", async () => {

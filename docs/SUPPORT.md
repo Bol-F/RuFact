@@ -81,7 +81,7 @@ them in exception output, or paste them into chats.
 | `SUPPORT_CONTACT_URL` | A real, monitored HTTPS payment-help contact; required before enabling Stars |
 | `SUPPORT_RATE_LIMIT_MAX` | `5` invoice attempts per client/window |
 | `SUPPORT_RATE_LIMIT_WINDOW_SECONDS` | `600` seconds |
-| `SUPPORT_DAILY_LIMIT` | `100` invoice attempts/day for each of the support page, the plans and the bot (300 in all), not a limit on Stars donated. One Telegram account gets a tenth of it, rounded up, from the plans and from the bot |
+| `SUPPORT_DAILY_LIMIT` | `100` invoice attempts/day for each of the support page, the plans and the bot (300 in all), not a limit on Stars donated. One Telegram account gets a tenth of it, rounded up, from the plans and from the bot. Whatever the number, one account gets at most 20 from the plans, and one address at most 20 on the support page |
 | `TELEGRAM_BOT_TOKEN` | Existing bot token; no second bot or payment-provider token needed |
 | `TELEGRAM_WEBHOOK_SECRET` | Existing independent random 32–256-character secret matching the setup script |
 | `TELEGRAM_WEB_APP_URL` | Existing public HTTPS website origin, e.g. `https://rufact.vercel.app` |

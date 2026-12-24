@@ -16,6 +16,8 @@ export async function sendMessage(botToken: string, body: Record<string, unknown
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
+  // The person has blocked the bot. No later delivery can succeed, so Telegram must not bring the message again.
+  if (response.status === 403) return;
   if (!response.ok) throw new Error("Telegram delivery failed");
   const result = await response.json() as { ok?: boolean };
   if (result.ok !== true) throw new Error("Telegram delivery failed");

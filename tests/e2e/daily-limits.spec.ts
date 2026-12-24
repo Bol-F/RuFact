@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resultStateCopy } from "../../lib/result-state-copy";
+import { accountCopy } from "../../src/modules/account/copy/account-copy";
 import { analysisFixture } from "./helpers/analysis";
 import { changeLanguage } from "./helpers/language";
 
@@ -28,6 +29,8 @@ for (const locale of ["uz", "ru", "en"] as const) {
   const text = words[locale];
 
   test(`a used-up day of checks names the time in ${locale} and holds nobody back`, async ({ page }) => {
+    // The test server has no accounts: mark the page as the live site is marked.
+    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { document.documentElement.dataset.account = "on"; }));
     const requests = await refuseOnce(page, "analyze", { error: "Слишком много запросов" }, analysisFixture("REAL", 0.9));
     await page.clock.setFixedTime(AFTERNOON);
     await page.goto("/");
@@ -42,6 +45,8 @@ for (const locale of ["uz", "ru", "en"] as const) {
     await expect(failure).toContainText(dayUsedUp.body("05:00"));
     await expect(failure).toContainText(textKept);
     await expect(failure).not.toContainText(/43.?200/u);
+    // Signing in helps, and must not cost the text.
+    await expect(failure.getByRole("link", { name: accountCopy[locale].signInLong })).toHaveAttribute("target", "_blank");
     await expect(page.locator("#analysis-text")).toHaveValue(claim);
     expect(await fits(page)).toBe(true);
 
@@ -49,6 +54,7 @@ for (const locale of ["uz", "ru", "en"] as const) {
     await failure.getByRole("button").click();
     await expect(page.locator(".analysis-result [data-verdict-basis]")).toBeVisible();
     expect(requests).toHaveLength(2);
+    await expect(page.locator(".analysis-result").getByRole("link", { name: accountCopy[locale].signInLong })).toHaveCount(0);
   });
 
   test(`a used-up day of questions names the time in ${locale} and keeps the conversation`, async ({ page }) => {

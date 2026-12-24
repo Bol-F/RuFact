@@ -19,5 +19,6 @@ export function parseRetryAfter(value: string | null, now = Date.now()): number 
 /** When a long wait ends, on the visitor's own clock: "05:00". Null when the wait is short or unknown. */
 export function endOfLongWait(seconds: number | null, from = Date.now()): string | null {
   if (!seconds || seconds <= SHORT_WAIT_SECONDS) return null;
-  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(from + seconds * 1000);
+  // To the nearest minute: on a clock a second behind, the day would otherwise end at 04:59, when it is still used up.
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(from + seconds * 1000 + 30_000);
 }

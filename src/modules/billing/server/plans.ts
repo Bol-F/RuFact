@@ -58,6 +58,7 @@ export const handlePlanPreCheckout = (event: PlanPreCheckout) => wrap(() => serv
 export const handlePlanPayment = (event: PlanPayment) => wrap(() => service().handleSuccessfulPayment(event));
 export const handlePlanRefund = (chargeId: unknown, userId: number): Promise<RefundResult> => wrap(() => service().handleRefund(chargeId, userId));
 export const planEntitlementOf = (telegramUserId: number): Promise<Entitlement | null> => service().entitlementOf(telegramUserId);
+export const knownPlanEntitlementOf = (telegramUserId: number): Promise<Entitlement | null> => service().knownEntitlementOf(telegramUserId);
 
 /** How often one account may ask the plans page for its own plan. The page asks once when it opens. */
 export const PLAN_READS_PER_DAY = 100;

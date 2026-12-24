@@ -23,6 +23,8 @@ export interface TelegramMessage {
   messageId: number;
   text: string;
   language: AppLocale;
+  /** Photos that were sent together share this ID, and at most one of them carries the text. */
+  album?: string;
   /** A forwarded post is always checked, even while AI chat is on. */
   forwarded?: true;
   /** Absent when disabled or not a channel forward, null for a channel we could not authenticate. */
@@ -72,6 +74,7 @@ export function parseTelegramUpdate(value: unknown, policy?: ForwardPolicy): Tel
     messageId: message.message_id as number,
     text: typeof message.text === "string" ? message.text.trim() : typeof message.caption === "string" ? message.caption.trim() : "",
     language: language === "ru" || language === "en" ? language : "uz",
+    ...(typeof message.media_group_id === "string" ? { album: message.media_group_id } : {}),
     ...(record(message.forward_origin) ? { forwarded: true as const } : {}),
     ...(forwardedFrom !== undefined ? { forwardedFrom } : {}),
     ...(postedOn ? { postedOn } : {}),

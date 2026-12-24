@@ -6,7 +6,7 @@ import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequ
 import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
 import type { TelegramMessage, TelegramPaymentUpdate } from "../application/updates.ts";
 import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
-import { countMessage } from "./daily-messages.ts";
+import { countMessage, forgetPlan, isMoreOfAlbum } from "./daily-messages.ts";
 import { createTelegramStore } from "../infrastructure/store.ts";
 import { isTelegramLoginRequest, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
 import { loginBotUsername } from "#src/modules/account/server/history.ts";
@@ -28,6 +28,7 @@ export function telegramForwardPolicy() {
 export async function processTelegramMessage(message: TelegramMessage, botToken: string) {
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Telegram protection is not configured");
+  if (isMoreOfAlbum(message)) return "done";
   // Telegram hides "typing" after five seconds, and a source check takes longer.
   let typing: ReturnType<typeof setInterval> | undefined;
   const stopTyping = () => clearInterval(typing);
@@ -92,7 +93,11 @@ export async function processTelegramPayment(update: TelegramPaymentUpdate) {
   await handleTelegramPaymentUpdate(update, {
     // Plan invoices carry their own payload prefix and their own records; the two flows never share state.
     preCheckout: event => isPlanPayload(event.invoicePayload) ? handlePlanPreCheckout(event) : handleStarsPreCheckout(event),
-    successfulPayment: event => isPlanPayload(event.invoicePayload) ? handlePlanPayment(event) : handleStarsSuccessfulPayment(event),
+    successfulPayment: async event => {
+      if (!isPlanPayload(event.invoicePayload)) return handleStarsSuccessfulPayment(event);
+      await handlePlanPayment(event);
+      forgetPlan(event.userId);
+    },
     // Voluntary support grants nothing, so only plan refunds need to revoke anything.
     refundedPayment: async event => { if (isPlanPayload(event.invoicePayload)) await handlePlanRefund(event.telegramPaymentChargeId, event.chatId); },
   });

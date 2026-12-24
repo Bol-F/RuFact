@@ -386,6 +386,21 @@ test("HTTP provider uses legitimate XTR, empty provider token, a single price an
   }
 });
 
+test("a thank-you that cannot reach somebody who has blocked the bot ends the payment, and Telegram does not repeat it", async () => {
+  const h = await approvedHarness();
+  let calls = 0;
+  const blocked = { ok: false, error_code: 403, description: "Forbidden: bot was blocked by the user" };
+  h.provider.thank = createTelegramSupportProvider(validEnv.TELEGRAM_BOT_TOKEN, async () => { calls++; return Response.json(blocked, { status: 403 }); }).thank;
+  await h.service().handleStarsSuccessfulPayment(payment);
+  await h.service().handleStarsSuccessfulPayment(payment);
+  assert.equal(calls, 1); assert.equal(h.charges.size, 1);
+  // Every other refusal may pass, and money questions never end this way.
+  const busy = createTelegramSupportProvider(validEnv.TELEGRAM_BOT_TOKEN, async () => Response.json({ ok: false }, { status: 429 }));
+  await assert.rejects(busy.thank(123, "thanks"), error => error.code === "unavailable");
+  const refused = createTelegramSupportProvider(validEnv.TELEGRAM_BOT_TOKEN, async () => Response.json({ ok: false }, { status: 403 }));
+  await assert.rejects(refused.answerPreCheckout("query", true), error => error.code === "unavailable");
+});
+
 test("HTTP transport redacts errors, rejects non-ok and oversized responses, and never retries", async () => {
   for (const response of [new Response("secret-provider-error", { status: 500 }), Response.json({ ok: false, description: "secret" }), Response.json({ ok: true }), new Response("x".repeat(16_385))]) {
     let calls = 0;

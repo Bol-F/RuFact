@@ -15,10 +15,18 @@ export interface DayTurn {
 interface Memory {
   /** Turns that were taken and neither counted nor given back. */
   open: number;
-  /** How often this server has asked the database, or what the database has counted, whichever is more. */
+  /** How many turns this server has counted, or how many the database has counted, whichever is more. */
   used: number;
-  /** The first question that the database has answered, or that is still waiting for its answer. */
-  first?: Promise<boolean>;
+  /** The last question to the database. It may still be waiting for its answer. */
+  last?: Promise<number>;
+  /** Everybody who came while that question was on its way. */
+  waiting?: Group;
+}
+
+/** Turns that one question counts together. `total` is what the database has counted with them. */
+interface Group {
+  size: number;
+  total: Promise<number>;
 }
 
 /**
@@ -26,13 +34,12 @@ interface Memory {
  * database is a free plan with 500,000 commands a month for the whole site, so a limit per minute is no protection: it
  * starts again 1,440 times a day.
  *
- * The count is in the database, because the site runs on several servers. Each server also remembers how often it has
- * asked for whom. Whoever has used up the day therefore costs a server nothing more until midnight, and even requests
- * that arrive all at once can never make one server ask more often than the limit. A question that got no answer counts
- * there too: the database may have run the command and only answered too late.
+ * The count is in the database, because the site runs on several servers. Each server also remembers what it knows about
+ * whom. Whoever has used up the day therefore costs a server nothing more until midnight. A question that got no answer
+ * counts there too: the database may have run the command and only answered too late.
  *
- * A server that has not heard about somebody today asks once, and the other requests wait for that answer and share its
- * failure. Otherwise a burst would ask up to the whole limit again on every new server, although the day is used up.
+ * A server has one question about a key on its way at a time. Whoever comes meanwhile waits, shares its failure, and is
+ * then counted together with the others by one command. Otherwise a burst would ask up to the whole limit on every server.
  *
  * Take a turn before asking the database anything: null means that the day is used up. `key` must name the account or the
  * address only by a keyed hash. Trouble with the database is an error in `count`, and the caller decides.
@@ -49,26 +56,28 @@ export function createDailyLimit(limit: number) {
     memory.open += 1;
     known.set(key, memory);
 
-    async function ask(redis: Redis) {
+    async function ask(redis: Redis, group: Group) {
+      try { await memory.last; } finally { memory.waiting = undefined; memory.open -= group.size; }
+      if (memory.used >= limit) return Infinity;
+      memory.used += group.size;
       const name = `${key}:${day}`;
-      const count = await redis.incr(name);
+      const total = await (group.size === 1 ? redis.incr(name) : redis.incrby(name, group.size));
       // Not a script: Upstash bills those extra. A counter that misses its end is one small key that blocks nobody tomorrow.
-      if (count === 1) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
-      memory.used = Math.max(memory.used, count);
-      return count <= limit;
+      if (total === group.size) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
+      memory.used = Math.max(memory.used, total);
+      return total;
+    }
+    function newGroup(redis: Redis) {
+      const group: Group = { size: 0, total: Promise.resolve(0) };
+      const total = group.total = memory.last = ask(redis, group);
+      total.catch(() => { if (memory.last === total) memory.last = undefined; });
+      return group;
     }
     return {
       async count(redis) {
-        const { first } = memory;
-        try { if (first) await first; } finally { memory.open -= 1; }
-        if (memory.used >= limit) return false;
-        memory.used += 1;
-        const answer = ask(redis);
-        if (!first) {
-          memory.first = answer;
-          answer.catch(() => { memory.first = undefined; });
-        }
-        return answer;
+        const group = memory.waiting ??= newGroup(redis);
+        const place = group.size += 1;
+        return await group.total - group.size + place <= limit;
       },
       giveBack() { memory.open -= 1; },
     };

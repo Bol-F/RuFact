@@ -2,6 +2,9 @@ import { telegramBotId } from "#src/shared/telegram-identity.ts";
 import { readBoundedText } from "../../../../lib/server/bounded-text.ts";
 import { SupportError, type SupportProvider } from "../application/support-service.ts";
 
+/** Telegram's answer when somebody has blocked the bot. */
+const BLOCKED = Symbol("blocked");
+
 /** HTTP adapter is injectable so tests never contact Telegram or create real invoices. */
 export function createTelegramSupportProvider(botToken: string | null, fetchFn: typeof fetch = fetch): SupportProvider {
   async function call(method: string, body: Record<string, unknown>, timeoutMs: number): Promise<unknown> {
@@ -12,6 +15,7 @@ export function createTelegramSupportProvider(botToken: string | null, fetchFn: 
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
         signal, cache: "no-store", redirect: "error",
       });
+      if (method === "sendMessage" && response.status === 403) return BLOCKED;
       if (!response.ok) throw new SupportError("unavailable");
       const data: unknown = JSON.parse(await readBoundedText(response, { maxBytes: 16_384, signal }));
       if (!data || typeof data !== "object" || !("ok" in data) || data.ok !== true || !("result" in data)) throw new SupportError("unavailable");
@@ -40,6 +44,8 @@ export function createTelegramSupportProvider(botToken: string | null, fetchFn: 
     },
     thank: async (chatId, text) => {
       const result = await call("sendMessage", { chat_id: chatId, text, link_preview_options: { is_disabled: true } }, 5000);
+      // The payment is already recorded, and no later message can arrive either. As an error Telegram would repeat it all day.
+      if (result === BLOCKED) return;
       if (!result || typeof result !== "object" || !("message_id" in result) ||
           !Number.isSafeInteger(result.message_id) || Number(result.message_id) <= 0 || !("chat" in result) ||
           !result.chat || typeof result.chat !== "object" || !("id" in result.chat) || result.chat.id !== chatId) throw new SupportError("unavailable");
