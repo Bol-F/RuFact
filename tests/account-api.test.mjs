@@ -22,9 +22,11 @@ function siteAt(overrides = {}) {
   const records = createActivityService({ store: createMemoryActivityStore(now), secret, now });
   const forgotten = [];
   const signIns = new Map();
+  const ticketOf = cookies => signIns.get(/session=(\w+)/u.exec(cookies ?? "")?.[1]) ?? null;
   const deps = {
+    ticket: ticketOf,
     session: async cookies => {
-      const ticket = signIns.get(/session=(\w+)/u.exec(cookies ?? "")?.[1]) ?? null;
+      const ticket = ticketOf(cookies);
       return ticket && !await sessions.isEnded(ticket) ? { state: "in", ticket } : { state: "out" };
     },
     records: () => records, sessions: () => sessions, offered: () => true, now,

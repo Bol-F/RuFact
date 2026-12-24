@@ -125,7 +125,8 @@ its part about records then only says that recording is off and what happens to 
 still end other sign-ins and delete the account.
 
 **Taking one of these settings away stops the recording** at the next deployment. What is stored stays until its time is
-up, and people can still see and delete it. The same holds when the text history is switched off (`HISTORY_ENABLED`).
+up, and people can still see and delete it. The same holds when the text history is switched off (`HISTORY_ENABLED`): people can still
+sign in and out on `/account` then.
 
 ### Try the database once
 
@@ -331,6 +332,8 @@ agreed take about 270,000 of them.
 - `tests/admin-accounts.test.mjs`: accounts in the panel, the note before looking, ending sign-ins.
 - `tests/activity.test.mjs`, `tests/activity-records.test.mjs`, `tests/account-api.test.mjs`, `tests/privacy.test.mjs`: agreeing, recording, limits, deleting; the texts against the constants.
 - `tests/session.test.mjs`, `tests/ended-sessions.test.mjs`: the sign-in itself, its limit and its end.
+- `tests/account-routes.test.mjs`: the real routes with everything behind them: an ended sign-in gets no paid checks, signing in
+  replaces the old sign-in, deleting the account empties the database.
 - `tests/account-limits.test.mjs`: what one account can cost in a day, by every route, against a stand-in database that bills
   like the real one.
 - `tests/records-store-diagnostic.test.mjs`: the check of the real database touches only its own keys.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { REQUESTS_PER_DAY } from "#src/modules/account/server/account-limits.ts";
+import { CONFIRMED_REQUESTS_PER_DAY, REQUESTS_PER_DAY } from "#src/modules/account/server/account-limits.ts";
 import { issueSession, newSession, SESSION_COOKIE } from "#src/modules/account/server/session.ts";
 import { sessionKey } from "#src/modules/account/application/ended-sessions.ts";
 import { MAX_ACTIONS } from "#src/modules/activity/domain/activity.ts";
@@ -17,6 +17,8 @@ Object.assign(process.env, {
   PLANS_ENABLED: "true", TELEGRAM_WEBHOOK_SECRET: "a".repeat(32), PAID_DAILY_MAX_REQUESTS: "50",
 });
 const NOON = Date.parse("2026-12-24T12:00:00Z"), DAY = 86_400_000;
+/** A sign-in that Telegram confirmed an hour before noon, like most of them, or some other time ago. */
+const signIn = (account, minutesAgo = 60) => `${SESSION_COOKIE}=${issueSession({ ...newSession(account, NOON), started: NOON - minutesAgo * 60_000 }, NOON, secret)}`;
 const PLANS_KEY = "site:plans:15e2b0d3c33891eb:";
 const [[READS], [SAVES], [DELETIONS], [PLAN_READS]] = ["history-read", "history-save", "history-delete", "plan"].map(kind => REQUESTS_PER_DAY[kind]);
 
@@ -29,7 +31,7 @@ function start(t) {
   const network = t.mock.method(globalThis, "fetch", database.fetch);
   const account = accounts += 1;
   // One sign-in may use only a part of the day, so a flood comes from two browsers of the account by turns.
-  const cookies = [1, 2].map(() => `${SESSION_COOKIE}=${issueSession(newSession(account, NOON), NOON, secret)}`);
+  const cookies = [1, 2].map(() => signIn(account));
   let turn = 0;
   const flooding = () => cookies[(turn += 1) % 2];
   return {
@@ -44,8 +46,8 @@ function start(t) {
       const { GET } = await loadRoute(address, server);
       return GET(new Request(`https://site.example/api/${address}`, { headers: { cookie, ...headers } }));
     },
-    async change(body, { address = "history", cookie = cookies[0] } = {}) {
-      const { POST } = await loadRoute(address);
+    async change(body, { address = "history", cookie = cookies[0], server } = {}) {
+      const { POST } = await loadRoute(address, server);
       return POST(new Request(`https://site.example/api/${address}`, {
         method: "POST", headers: { cookie, origin: "https://site.example", host: "site.example", "content-type": "application/json" }, body: JSON.stringify(body),
       }));
@@ -236,7 +238,7 @@ test("the counters name the account only by a keyed hash, one for each address, 
   }
 });
 
-test("one stolen cookie cannot use up what the owner needs to throw it out", async t => {
+test("one sign-in cannot use up the day of the others on the same server", async t => {
   const { account, cost, open, change, cookies: [owner, stolen] } = start(t);
   const protect = (cookie, action = "withdraw") => change({ action, id: account }, { address: "account", cookie });
   const share = REQUESTS_PER_DAY["account-protect"][1];
@@ -247,6 +249,49 @@ test("one stolen cookie cannot use up what the owner needs to throw it out", asy
   assert.equal((await open("history", { cookie: owner })).status, 200);
   assert.equal((await protect(owner)).status, 200);
   for (const [account, signIn] of [REQUESTS_PER_DAY.plan, REQUESTS_PER_DAY["history-read"], REQUESTS_PER_DAY["history-delete"], REQUESTS_PER_DAY["account-read"], REQUESTS_PER_DAY["account-protect"]]) assert.ok(signIn < account);
+});
+
+test("a stolen cookie takes nothing from an owner whom Telegram has just confirmed, on however many servers it is used", async t => {
+  const { account, cost, open, change } = start(t);
+  const stolen = signIn(account, 11), other = signIn(account);
+  const servers = ["first", "second", "third"];
+  const protect = (cookie, action, server) => change({ action, id: account }, { address: "account", cookie, server });
+  // Without a confirmation these buttons do nothing, so they cost nothing either, and count for nothing.
+  assert.equal(await cost(async () => { for (const server of servers) for (const action of ["end-others", "delete", "end-session"]) assert.equal((await protect(stolen, action, server)).status, 401); }), 0);
+  for (const server of servers) for (const cookie of [stolen, other]) await statuses(times(100, () => Promise.all([open("history", { cookie, server }), open("account", { cookie, server }), protect(cookie, "withdraw", server)])));
+  const left = await Promise.all(servers.map(async server => [(await open("history", { cookie: other, server })).status, (await open("account", { cookie: other, server })).status, (await protect(other, "withdraw", server)).status]));
+  assert.deepEqual(left, servers.map(() => [429, 429, 429]), "the ordinary day is used up everywhere");
+
+  const owner = signIn(account, 0);
+  for (const server of servers) {
+    assert.deepEqual([(await open("history", { cookie: owner, server })).status, (await open("account", { cookie: owner, server })).status], [200, 200], server);
+  }
+  const answer = await protect(owner, "end-others", "second");
+  assert.equal(answer.status, 200);
+  assert.equal((await (await open("account", { cookie: stolen, server: "new" })).json()).signedIn, false, "the stolen cookie is thrown out");
+
+  // The owner's own number has an end too: the database is a free plan.
+  const flood = await statuses(times(200, () => open("account", { cookie: owner })));
+  assert.ok(flood[200] <= CONFIRMED_REQUESTS_PER_DAY["account-read"] && flood[429] >= 200 - CONFIRMED_REQUESTS_PER_DAY["account-read"]);
+});
+
+test("whoever shares the cookie with a thief can still sign out, which ends the copy, and sign in again", async t => {
+  const { account, cost, open, change, cookies: [cookie] } = start(t);
+  for (const address of ["history", "account", "plan"]) await statuses(times(150, () => open(address)));
+  assert.deepEqual([(await open("history")).status, (await open("account")).status], [429, 429]);
+  assert.equal((await change({}, { address: "auth/logout" })).status, 200);
+  // Now nobody can use it, on this server or another one, and here it costs nothing any more.
+  assert.equal(await cost(async () => assert.equal((await (await open("history")).json()).signedIn, false)), 0);
+  assert.equal((await (await open("history", { cookie, server: "after the sign-out" })).json()).signedIn, false);
+  assert.equal((await (await open("history", { cookie: signIn(account, 0) })).json()).signedIn, true);
+});
+
+test("the account page knows who is signed in also while the site keeps no history", async t => {
+  const { account, open } = start(t);
+  process.env.HISTORY_ENABLED = "false";
+  t.after(() => { process.env.HISTORY_ENABLED = "true"; });
+  assert.deepEqual(await (await open("history")).json(), { available: false, signedIn: true, id: account, enabled: false, checks: [], chats: [] });
+  assert.deepEqual(await (await open("history", { cookie: "" })).json(), { available: false, signedIn: false, enabled: false, checks: [], chats: [] });
 });
 
 test("the buttons of an account page do nothing to somebody else who has signed in since then", async t => {
@@ -295,7 +340,7 @@ test("what somebody does is recorded no more often in a day than the list has pl
 
 test("many sign-ins of one account share one limit of questions about sign-ins", async t => {
   const { account, database } = start(t);
-  const cookies = times(8, () => `${SESSION_COOKIE}=${issueSession(newSession(account, NOON), NOON, secret)}`);
+  const cookies = times(8, () => signIn(account));
   // Checks, uploads and the chat ask this way: they name no kind, because they have no daily limit for the account.
   const { currentSession } = await loadFile("src/modules/account/server/current-session.ts");
   const answers = [];

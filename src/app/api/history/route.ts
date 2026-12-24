@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isHistoryId, isHistoryKind } from "#src/modules/account/domain/history-payload.ts";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { NOT_SIGNED_IN_STATUS } from "#src/modules/account/application/session-check.ts";
-import { currentSession } from "#src/modules/account/server/current-session.ts";
+import { currentSession, endedSessions } from "#src/modules/account/server/current-session.ts";
 import { historyService } from "#src/modules/account/server/history.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { isAdmin } from "#src/modules/admin/server/admin.ts";
@@ -18,14 +18,16 @@ export async function GET(request: Request) {
   if (isFromOtherSite(request)) return json({ error: "Request rejected" }, 403);
   const service = historyService();
   const cookies = request.headers.get("cookie");
-  const session = service ? await currentSession(cookies, "history-read") : { state: "out" as const };
-  if (!service || session.state === "out") return json({ available: Boolean(service), signedIn: false, enabled: false, checks: [], chats: [] });
+  // Also while the site keeps no history: the account page has more than that. Without a database nobody can be recognised.
+  const session = endedSessions() ? await currentSession(cookies, "history-read") : { state: "out" as const };
+  const nothing = { available: Boolean(service), signedIn: false, enabled: false, checks: [], chats: [] };
+  if (session.state === "out") return json(nothing);
   if (session.state !== "in") return json({ error: "Sign-in unavailable" }, NOT_SIGNED_IN_STATUS[session.state]);
   const userId = session.ticket.id;
   try {
     const response = json({
-      available: true, signedIn: true, id: userId, admin: isAdmin(userId) || undefined,
-      avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId),
+      ...nothing, signedIn: true, id: userId, admin: isAdmin(userId) || undefined,
+      ...(service && { avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId) }),
     });
     // Stay signed in until logging out: every visit renews the cookie. It stays the same sign-in, with the same number.
     const token = readCookie(cookies, SESSION_COOKIE)!;

@@ -109,9 +109,11 @@ test("a route learns whether somebody is in, out, too fast, or cannot be known",
   assert.deepEqual([turns, asked], [["counted", "counted"], 4], "without a turn nothing is asked");
   const gone = signIn();
   await sessions.end(sessionKey(gone.number));
-  assert.deepEqual([await check(gone, take()), turns.at(-1)], [{ state: "out" }, "given back"], "an ended sign-in uses up nobody's day");
+  turns.length = 0;
+  assert.deepEqual([await check(gone, take()), ...turns], [{ state: "out" }, "given back"], "an ended sign-in uses up nobody's day");
   allowed = false;
-  assert.deepEqual([await check(ticket, take()), turns.at(-1)], [{ state: "busy" }, "given back"]);
+  turns.length = 0;
+  assert.deepEqual([await check(ticket, take()), ...turns], [{ state: "busy" }, "given back"]);
   allowed = true;
   database = { ...sessions, isEnded: async () => { throw new Error("down"); } };
   assert.deepEqual(await check(ticket), { state: "silent" });

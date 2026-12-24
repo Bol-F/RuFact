@@ -9,7 +9,7 @@ interface AccountsCopy {
   all: string; missing: string; missingText: string; person: string; personNote: string;
   username: string; noUsername: string; history: string; historyOn: string; historyOff: string; noHistory: string; plan: string;
   browsers: string; browsersNote: string; own: string; end: string; endFor: (device: string) => string; endAll: string; endAllQuestion: (name: string) => string; endAllYes: string; cancel: string;
-  endedOne: string; endedAll: string; noBrowsers: string;
+  endedOne: string; endedAll: string; noBrowsers: string; hiddenBrowsers: string;
   visits: string; actions: string; none: string; lastOnly: (most: number) => string;
   cookies: string; cookiesText: string; signInCookie: string; visitsCookie: string; adminCookie: string;
   gone: string; failed: string;
@@ -27,7 +27,7 @@ export const accountsCopy: Record<AppLocale, AccountsCopy> = {
     username: "Username", noUsername: "Yo‘q", history: "Matnlar tarixi", historyOn: "Yoqilgan. Undagi matnlar panelda ko‘rinmaydi.", historyOff: "O‘chirilgan", noHistory: "Saytda yoqilmagan", plan: "Tarif",
     browsers: "Brauzerlar", browsersNote: "Rozilikdan keyin ko‘ringan brauzerlar. Undan oldingi kirishlar bu yerda bo‘lmasligi mumkin.", own: "Bu sizning hisobingiz. Boshqa brauzerlarda hisob sahifasi orqali chiqasiz.", end: "Hisobdan chiqarish", endFor: device => `Hisobdan chiqarish: ${device}`,
     endAll: "Hamma joyda hisobdan chiqarish", endAllQuestion: name => `${name} barcha brauzerlarda hisobdan chiqarilsinmi? Qayta kirish uchun Telegram kerak bo‘ladi.`, endAllYes: "Ha, chiqarilsin", cancel: "Bekor qilish",
-    endedOne: "O‘sha brauzerda hisobdan chiqarildi.", endedAll: "Barcha brauzerlarda hisobdan chiqarildi.", noBrowsers: "Hozir hech qaysi brauzerda ochiq emas.",
+    endedOne: "O‘sha brauzerda hisobdan chiqarildi.", endedAll: "Barcha brauzerlarda hisobdan chiqarildi.", noBrowsers: "Ro‘yxatda brauzer yo‘q.", hiddenBrowsers: "Rozilikdan oldingi kirishlar hali ochiq bo‘lishi mumkin. Pastdagi tugma ularni ham yopadi.",
     visits: "Oxirgi 30 kundagi tashriflar", actions: "Oxirgi 30 kundagi amallar", none: "Hozircha yozuv yo‘q.", lastOnly: most => `Faqat oxirgi ${most} tasi saqlanadi.`,
     cookies: "Cookie fayllari", cookiesText: "Sayt bu odamning brauzeriga quyidagi cookie’larni qo‘yadi. Qiymatlari saqlanmaydi va ko‘rsatilmaydi: kirish cookie’sining qiymatini bilgan odam bu hisobga kira olardi.",
     signInCookie: "Hisobga kirganini eslab turadi. Yuqoridagi har bir brauzerda bor.", visitsCookie: "Tashriflar yozilishiga rozi ekanini bildiradi. Oxirgi tashrif vaqti ko‘ringan brauzerlarda bor.", adminCookie: "Shu panelni 12 soat ochiq tutadi. Faqat panel ochilgan brauzerda bor.",
@@ -44,7 +44,7 @@ export const accountsCopy: Record<AppLocale, AccountsCopy> = {
     username: "Username", noUsername: "Нет", history: "История текстов", historyOn: "Включена. Тексты из неё в панели не видны.", historyOff: "Выключена", noHistory: "На сайте не включена", plan: "Тариф",
     browsers: "Браузеры", browsersNote: "Браузеры, которые появились после согласия. Более ранних входов здесь может не быть.", own: "Это ваш аккаунт. В других браузерах можно выйти на странице аккаунта.", end: "Завершить сеанс", endFor: device => `Завершить сеанс: ${device}`,
     endAll: "Завершить все сеансы", endAllQuestion: name => `Завершить все сеансы: ${name}? Чтобы войти снова, понадобится Telegram.`, endAllYes: "Да, завершить", cancel: "Отмена",
-    endedOne: "Сеанс в том браузере завершён.", endedAll: "Все сеансы завершены.", noBrowsers: "Сейчас аккаунт нигде не открыт.",
+    endedOne: "Сеанс в том браузере завершён.", endedAll: "Все сеансы завершены.", noBrowsers: "В списке нет браузеров.", hiddenBrowsers: "Входы до согласия могут быть ещё открыты. Кнопка ниже завершит и их.",
     visits: "Посещения за последние 30 дней", actions: "Действия за последние 30 дней", none: "Пока записей нет.", lastOnly: most => `Хранятся только последние ${most}.`,
     cookies: "Файлы cookie", cookiesText: "Сайт ставит в браузер этого человека такие файлы cookie. Их значения не хранятся и не показываются: зная значение cookie для входа, можно было бы войти в этот аккаунт.",
     signInCookie: "Помнит, что человек вошёл. Есть в каждом браузере из списка.", visitsCookie: "Отмечает согласие на запись посещений. Есть в браузерах, где видно последнее посещение.", adminCookie: "Держит эту панель открытой 12 часов. Есть только в браузере, где открыта панель.",
@@ -61,7 +61,7 @@ export const accountsCopy: Record<AppLocale, AccountsCopy> = {
     username: "Username", noUsername: "None", history: "History of texts", historyOn: "On. The panel doesn’t show the texts in it.", historyOff: "Off", noHistory: "Not switched on for the site", plan: "Plan",
     browsers: "Browsers", browsersNote: "Browsers seen since the consent. Earlier sign-ins may be missing here.", own: "This is your own account. You can sign out other browsers on the account page.", end: "End sign-in", endFor: device => `End sign-in: ${device}`,
     endAll: "End every sign-in", endAllQuestion: name => `Sign ${name} out in every browser? Signing in again takes Telegram.`, endAllYes: "Yes, sign out", cancel: "Cancel",
-    endedOne: "That browser is signed out.", endedAll: "Every browser is signed out.", noBrowsers: "The account isn’t open in any browser now.",
+    endedOne: "That browser is signed out.", endedAll: "Every browser is signed out.", noBrowsers: "No browser is on the list.", hiddenBrowsers: "Sign-ins from before the consent may still be open. The button below ends them too.",
     visits: "Visits in the last 30 days", actions: "Actions in the last 30 days", none: "Nothing recorded yet.", lastOnly: most => `Only the last ${most} are kept.`,
     cookies: "Cookies", cookiesText: "The site sets these cookies in this person’s browser. Their values are neither stored nor shown: whoever knew the value of the sign-in cookie could enter this account.",
     signInCookie: "Remembers that the person signed in. It is in every browser listed.", visitsCookie: "Marks the consent to a record of visits. It is in the browsers that show a last visit.", adminCookie: "Keeps this panel open for 12 hours. It is only in the browser where the panel is open.",

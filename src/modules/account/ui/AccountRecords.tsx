@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { localeTags } from "@/lib/i18n";
+import { reloadForOtherAccount } from "../client/other-account.ts";
 import { TelegramLogin, type TelegramReturn } from "./TelegramLogin.tsx";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { accountRequest, type AccountRequest } from "#src/modules/activity/client/account-api.ts";
-import { forgetVisits, refusedHere, setRefusedHere, visitDetails, visitDue } from "#src/modules/activity/client/visits.ts";
+import { forgetVisits, recordsHere, refusedHere, setRefusedHere, visitDetails, visitDue } from "#src/modules/activity/client/visits.ts";
 import { activityCopy, type Keeper } from "#src/modules/activity/copy/activity-copy.ts";
 import type { AccountView } from "#src/modules/activity/domain/account-view.ts";
 import { NOTICE_VERSION } from "#src/modules/activity/domain/activity.ts";
@@ -30,14 +31,15 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
   const { locale } = useLanguage();
   const copy = activityCopy[locale];
   const [view, setView] = useState<AccountView | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [refused, setRefused] = useState(refusedHere);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [safetyMessage, setSafetyMessage] = useState<Message | null>(null);
   const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [confirmations, setConfirmations] = useState(0);
+  /** Raised to read the account again. */
+  const [reads, setReads] = useState(0);
   const title = useRef<HTMLHeadingElement>(null), safety = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -45,10 +47,10 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
     void accountRequest().then(answer => {
       if (!current) return;
       if ("view" in answer) setView(answer.view);
-      else setFailed("error" in answer);
+      else setFailed("error" in answer ? answer.error : null);
     });
     return () => { current = false; };
-  }, [confirmations]);
+  }, [reads]);
 
   const confirming = returned && view && returned.data.id === String(view.id) ? returned : null;
   // Telegram may be open in another account than this page. Only for a way back that began here: the data is not checked yet.
@@ -61,30 +63,55 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
   const moment = new Intl.DateTimeFormat(language, { dateStyle: style, timeStyle: "short" });
   const day = new Intl.DateTimeFormat(language, { dateStyle: style });
 
+  const errorText = (error: string) => (copy.errors as Partial<Record<string, string>>)[error] ?? copy.errors.other;
+
+  /** Telegram may have confirmed in another tab meanwhile. The server is asked first, and only then the person. */
+  async function onceConfirmed(then: () => void) {
+    if (busy || !view) return;
+    if (!view.confirmed) {
+      setBusy(true);
+      const answer = await accountRequest();
+      setBusy(false);
+      if ("signedOut" in answer) { leave(false); return; }
+      if ("view" in answer && answer.view.id !== view.id) { reloadForOtherAccount(); return; }
+      if (!("view" in answer) || !answer.view.confirmed) { askToConfirm(); return; }
+      setView(answer.view);
+      setAsking(false);
+    }
+    then();
+  }
+
+  /** Nothing of the account stays on the screen. */
+  function leave(deleted: boolean) {
+    setView(null);
+    onSignedOut(deleted);
+  }
+
   /** Says what happened next to the button that was pressed, which may be gone by then. */
   async function change(request: AccountRequest, done: string, where: "records" | "safety") {
     if (busy || !view) return;
     setBusy(true);
     const answer = await accountRequest({ ...request, id: view.id });
     setBusy(false);
+    // Stopping works at once, even when the server cannot be reached. The mark of somebody else who has signed in since stays.
+    if (request.action === "withdraw" && !("error" in answer && answer.error === "account")) forgetVisits();
     const say = where === "records" ? setMessage : setSafetyMessage;
-    if ("signedOut" in answer) { onSignedOut(request.action === "delete"); return; }
+    if ("signedOut" in answer) { leave(request.action === "delete"); return; }
     if ("view" in answer) {
       setView(answer.view);
       say({ text: done });
     } else if (answer.error === "account") {
-      window.location.reload();
+      reloadForOtherAccount();
       return;
     } else if (answer.error === "confirm") {
       // The ten minutes ran out on the open page. Loaded again, it also shows shortened addresses.
       say(null);
       setDeleting(false);
-      setConfirmations(count => count + 1);
+      setReads(count => count + 1);
       askToConfirm();
       return;
     } else {
-      const texts: Partial<Record<string, string>> = copy.errors;
-      say({ text: texts[answer.error] ?? copy.errors.other, failed: true });
+      say({ text: errorText(answer.error), failed: true });
     }
     (where === "records" ? title : safety).current?.focus();
   }
@@ -105,10 +132,12 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
     setRefusedHere(no);
     setRefused(no);
     setMessage(null);
+    // The other answer may have been given in another tab since this one was opened. This is the later one.
+    if (no && recordsHere()) { forgetVisits(); setReads(count => count + 1); }
     title.current?.focus();
   }
 
-  if (!view) return failed ? <p role="alert" className="account-error">{copy.errors.other}</p> : null;
+  if (!view) return failed ? <p role="alert" className="account-error">{errorText(failed)}</p> : null;
 
   const { account, offered, here, confirmed } = view;
   const canAsk = offered && keeper !== null;
@@ -148,7 +177,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
               {account?.current ? <p>{copy.wholeAccount}</p> : null}
             </>
           ) : null}
-          {here && account ? <p>{copy.on(day.format(account.agreed))}</p> : null}
+          {here && offered && account ? <p>{copy.on(day.format(account.agreed))}</p> : null}
           {account && !offered ? <p>{copy.stopped}</p> : null}
 
           {account ? (
@@ -174,7 +203,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
                 {!confirmed && botUsername && view.visits.some(({ place }) => place.ip) ? (
                   <div className="record-line">
                     <p>{copy.shortened}</p>
-                    <button type="button" className="account-action focus-ring" onClick={askToConfirm}>{copy.showFull}</button>
+                    <button type="button" className="account-action focus-ring" disabled={busy} onClick={() => void onceConfirmed(() => title.current?.focus())}>{copy.showFull}</button>
                   </div>
                 ) : null}
                 {view.visits.length ? <VisitList visits={view.visits} locale={locale} format={at => moment.format(at)} /> : <p>{copy.none}</p>}
@@ -184,7 +213,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
                 {view.actions.length ? <ActionList actions={view.actions} locale={locale} format={at => moment.format(at)} /> : <p>{copy.none}</p>}
               </details>
               <button type="button" className="account-action focus-ring" disabled={busy}
-                onClick={() => { forgetVisits(); void change({ action: "withdraw" }, copy.removed, "records"); }}>{copy.stop}</button>
+                onClick={() => void change({ action: "withdraw" }, copy.removed, "records")}>{copy.stop}</button>
             </>
           ) : null}
           {canAsk || account ? <a className="account-action focus-ring" href="/privacy">{copy.more}</a> : null}
@@ -200,7 +229,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
             <h3>{copy.confirmTitle}</h3>
             <p>{copy.confirmText}</p>
             <TelegramLogin botUsername={botUsername} purpose="confirm" returned={confirming} onUsed={onReturnUsed}
-              onSignedIn={() => { visitDue(); setAsking(false); setSafetyMessage({ text: copy.confirmed }); setConfirmations(count => count + 1); safety.current?.focus(); }}
+              onSignedIn={() => { visitDue(); setAsking(false); setSafetyMessage({ text: copy.confirmed }); setReads(count => count + 1); safety.current?.focus(); }}
               onError={() => setSafetyMessage({ text: copy.errors.other, failed: true })} />
           </div>
         ) : null}
@@ -214,7 +243,7 @@ export function AccountRecords({ keeper, botUsername, returned, onReturnUsed, on
             <button type="button" className="account-action record-danger focus-ring" disabled={busy} onClick={() => void change({ action: "delete" }, "", "safety")}>{copy.deleteYes}</button>
             <button type="button" ref={focusOnArrival} className="account-action focus-ring" onClick={() => { setDeleting(false); safety.current?.focus(); }}>{copy.cancel}</button>
           </div>
-        ) : <button type="button" className="account-action record-danger focus-ring" onClick={() => confirmed ? setDeleting(true) : askToConfirm()}>{copy.deleteButton}</button>}
+        ) : <button type="button" className="account-action record-danger focus-ring" disabled={busy} onClick={() => void onceConfirmed(() => setDeleting(true))}>{copy.deleteButton}</button>}
       </section>
     </>
   );

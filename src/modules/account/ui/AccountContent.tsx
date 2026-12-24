@@ -9,6 +9,7 @@ import type { CloudHistory, HistoryKind } from "../domain/history-payload.ts";
 import { localeTags } from "@/lib/i18n";
 import type { Keeper } from "#src/modules/activity/copy/activity-copy.ts";
 import { AccountRecords } from "./AccountRecords.tsx";
+import { otherAccountNoted, reloadForOtherAccount } from "../client/other-account.ts";
 import { signOutHere } from "../client/sign-out.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { TelegramLogin, useTelegramReturn } from "./TelegramLogin.tsx";
@@ -29,6 +30,10 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
   const copy = accountCopy[locale];
   const [history, setHistory] = useState<CloudHistory | null>(null);
   const [failed, setFailed] = useState(false);
+  const [usedUp, setUsedUp] = useState(false);
+  /** Loading again must not hide that a change was refused. */
+  const [refused, setRefused] = useState(false);
+  const [otherAccount, setOtherAccount] = useState(false);
   const [copied, setCopied] = useState("");
   const [reload, setReload] = useState(0);
   const [confirming, setConfirming] = useState(false);
@@ -39,11 +44,13 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
     const controller = new AbortController();
     fetch("/api/history", { credentials: "same-origin", cache: "no-store", signal: controller.signal })
       .then(async response => {
+        setUsedUp(response.status === 429);
         if (!response.ok) throw new Error("unavailable");
         const next = await response.json() as CloudHistory;
         setCloudHistoryFlag(next.enabled);
         setSignedInHint(next.signedIn, next.avatar);
         setHistory(next); setFailed(false);
+        if (otherAccountNoted()) setOtherAccount(true);
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
@@ -51,27 +58,31 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
 
   const [returned, forgetReturned] = useTelegramReturn();
 
-  const needsSignIn = Boolean(history?.available && !history.signedIn);
+  // Also while the site keeps no history: somebody may want to see and delete what else is stored.
+  const needsSignIn = Boolean(history && !history.signedIn && (history.available || botUsername));
   // The panel asks its admin for a fresh sign-in now and then. Only a return for the very same account opens it.
   const panelReturn = history?.admin && returned?.data.id === String(history.id) && returned.purpose !== "confirm" ? returned : null;
 
   async function change(body: { action: string; kind?: HistoryKind; id?: string }) {
     // Turns written before consent, or just deleted, must not be uploaded by the next message.
+    setRefused(false);
     let currentChat: string | null = null;
     try { currentChat = sessionStorage.getItem(CHAT_ID_KEY); } catch { /* No tab chat. */ }
     if (body.action !== "remove" || body.id === currentChat) forgetTabChat();
     try {
       const response = await send("/api/history", { ...body, account: history?.id });
       // Somebody else has signed in since this page was opened.
-      if (response.status === 409) { window.location.reload(); return; }
-      if (!response.ok) setFailed(true);
-    } catch { setFailed(true); }
+      if (response.status === 409) { reloadForOtherAccount(); return; }
+      if (!response.ok) setRefused(true);
+    } catch { setRefused(true); }
     setConfirming(false);
     load();
   }
 
   async function logout() {
     await signOutHere();
+    // Nothing of the account stays on the screen, even when the page cannot load again.
+    setHistory(null);
     load();
   }
 
@@ -98,15 +109,26 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
         <h1>{copy.title}</h1>
         <p>{copy.intro}</p>
       </div>
-      {failed ? <p role="alert" className="account-error">{copy.error}</p> : null}
+      {otherAccount ? <p role="status" className="account-panel">{copy.otherAccount}</p> : null}
+      {refused || failed && (history || !usedUp) ? <p role="alert" className="account-error">{copy.error}</p> : null}
       {deleted ? <p role="status" className="account-panel">{copy.deleted}</p> : null}
       {!history && !failed ? <p role="status">{copy.loading}</p> : null}
       {history && !history.available ? <p role="status" className="account-note">{copy.unavailable}</p> : null}
 
+      {/* Somebody with a copy of this cookie may have used up the day. Signing out ends the copy, and a new sign-in works at once. */}
+      {usedUp && !history ? (
+        <section className="account-panel" aria-labelledby="account-used-up">
+          <h2 id="account-used-up">{copy.usedUp}</h2>
+          <p role="alert">{copy.usedUpText}</p>
+          <button type="button" className="account-action focus-ring" onClick={() => void logout()}><LogOut size={16} aria-hidden="true" />{copy.logout}</button>
+          {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
+        </section>
+      ) : null}
+
       {needsSignIn ? (
         <section className="account-panel" aria-labelledby="account-signin">
           <h2 id="account-signin">{copy.signInTitle}</h2>
-          <p>{copy.signInText}</p>
+          <p>{history?.available ? copy.signInHistory : copy.signInRecords} {copy.signInText}</p>
           <a className="account-action focus-ring" href="/privacy">{copy.privacy}</a>
           {botUsername ? <TelegramLogin botUsername={botUsername} returned={returned} onUsed={forgetReturned} onSignedIn={load} onError={() => setFailed(true)} /> : null}
         </section>
@@ -115,9 +137,9 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       {history?.signedIn ? (
         <>
           <section className="account-panel" aria-labelledby="account-settings">
-            <h2 id="account-settings">{copy.settings}</h2>
-            <p>{history.enabled ? copy.onText : copy.offText}</p>
-            {history.enabled ? (
+            <h2 id="account-settings">{history.available ? copy.settings : copy.myAccount}</h2>
+            {history.available ? <p>{history.enabled ? copy.onText : copy.offText}</p> : null}
+            {!history.available ? null : history.enabled ? (
               confirming ? (
                 <div role="alert">
                   <p>{copy.confirmOff}</p>
@@ -143,7 +165,7 @@ export function AccountContent({ botUsername, keeper }: { botUsername: string | 
       ) : null}
 
       {/* Also while the site keeps no history: whoever is signed in must be able to see, stop and delete the records. */}
-      {history && !needsSignIn ? (
+      {history?.signedIn ? (
         <AccountRecords key={history.id} keeper={keeper} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
           onSignedOut={gone => { setDeleted(gone); void logout(); }} />
       ) : null}

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { accountCopy } from "#src/modules/account/copy/account-copy.ts";
 import { activityCopy } from "#src/modules/activity/copy/activity-copy.ts";
 import { mockAccount, signedInAs, telegramReturn } from "./helpers/admin";
 import { changeLanguage } from "./helpers/language";
@@ -119,8 +120,65 @@ test("records can be seen and deleted while the site keeps no history", async ({
   await mockAccount(page, id, false, false);
   await page.reload();
   await expect(page.locator("#account-security")).toBeVisible();
+  await expect(page.getByRole("heading", { name: accountCopy.uz.myAccount })).toBeVisible();
+  await expect(page.getByRole("button", { name: accountCopy.uz.turnOn })).toHaveCount(0);
   await page.getByRole("button", { name: copy.stop }).click();
   await expect(page.getByText(copy.removed)).toBeVisible();
+
+  // After the account is deleted nothing of it stays on the page, although the site's own answer is the same as before.
+  await page.getByRole("button", { name: copy.agree }).click();
+  await expect(page.locator(".record-browsers li")).toHaveCount(1);
+  await page.unroute("**/api/history");
+  await page.getByRole("button", { name: copy.deleteButton }).click();
+  await page.getByRole("button", { name: copy.deleteYes }).click();
+  await expect(page.getByText(accountCopy.uz.deleted)).toBeVisible();
+  await expect(page.locator("#account-signin")).toBeVisible();
+  await expect(page.locator("#account-security, #account-records")).toHaveCount(0);
+
+  // Whoever is signed out can come back for the rest.
+  await expect(page.getByText(accountCopy.uz.signInRecords)).toBeVisible();
+  await expect(page.getByText(accountCopy.uz.signInHistory)).toHaveCount(0);
+});
+
+test("a later “no” in another tab takes the mark away again", async ({ page, baseURL }) => {
+  const id = somebody();
+  await openAccount(page, id, baseURL!);
+  const other = await page.context().newPage();
+  await mockAccount(other, id, false);
+  await other.goto("/account");
+  await other.getByRole("button", { name: copy.agree }).click();
+  await expect(other.locator(".record-browsers li")).toHaveCount(1);
+  await page.getByRole("button", { name: copy.refuse }).click();
+  await expect(page.getByText(copy.refused)).toBeVisible();
+  // The account itself is still recorded, and the page says so with the way to stop it.
+  await expect(page.getByText(copy.wholeAccount)).toBeVisible();
+  expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("rufact_visits");
+});
+
+test("a confirmation in another tab counts here too", async ({ page, baseURL }) => {
+  const id = somebody();
+  await openAccount(page, id, baseURL!, 60);
+  await page.getByRole("button", { name: copy.deleteButton }).click();
+  await expect(page.getByRole("heading", { name: copy.confirmTitle })).toBeVisible();
+  // The other tab came back from Telegram, which gives this browser a new sign-in.
+  await signedInAs(page.context(), id, baseURL!);
+  await page.getByRole("button", { name: copy.deleteButton }).click();
+  await expect(page.getByText(copy.deleteQuestion)).toBeVisible();
+  await expect(page.getByRole("heading", { name: copy.confirmTitle })).toHaveCount(0);
+});
+
+test("a change of the history that was refused is not hidden by loading again", async ({ page, baseURL }) => {
+  const id = somebody();
+  await openAccount(page, id, baseURL!);
+  await page.route("**/api/history", route => route.request().method() === "POST" ? route.fulfill({ status: 503, json: { error: "no" } }) : route.fallback());
+  const asked = page.waitForRequest(request => request.url().endsWith("/api/history") && request.method() === "POST");
+  const again = page.waitForResponse(response => response.url().endsWith("/api/history") && response.request().method() === "GET");
+  await page.getByRole("button", { name: accountCopy.uz.turnOn }).click();
+  expect((await asked).postDataJSON(), "the button names the account on the page").toEqual({ action: "enable", account: id });
+  await again;
+  await expect(page.locator(".account-error")).toHaveText(accountCopy.uz.error);
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".account-error")).toBeVisible();
 });
 
 test("a page left open does nothing to the account that has signed in since then", async ({ page, baseURL }) => {
@@ -130,8 +188,53 @@ test("a page left open does nothing to the account that has signed in since then
   const reloaded = page.waitForEvent("load");
   await page.getByRole("button", { name: copy.agree }).click();
   await reloaded;
+  await expect(page.getByText(accountCopy.uz.otherAccount)).toBeVisible();
   const { id, account } = await page.context().request.get("/api/account").then(response => response.json());
   expect([id, account]).toEqual([second, null]);
+});
+
+test("an old page leaves the mark of whoever signed in and agreed since then", async ({ page, baseURL }) => {
+  const [first, second] = [somebody(), somebody()];
+  await openAccount(page, first, baseURL!);
+  await page.getByRole("button", { name: copy.agree }).click();
+  await expect(page.getByRole("button", { name: copy.stop })).toBeVisible();
+  await signedInAs(page.context(), second, baseURL!);
+  const headers = { origin: baseURL!, "sec-fetch-site": "same-origin" };
+  expect((await page.context().request.post("/api/account", { headers, data: { action: "agree", id: second, version: 1, page: "/account", locale: "uz" } })).status()).toBe(200);
+  const reloaded = page.waitForEvent("load");
+  await page.getByRole("button", { name: copy.stop }).click();
+  await reloaded;
+  expect((await page.context().cookies()).map(({ name }) => name)).toContain("rufact_visits");
+  await expect(page.locator(".record-browsers li")).toHaveCount(1);
+});
+
+test("when the day is used up, the account page still signs out and lets a new sign-in in", async ({ page, baseURL }) => {
+  // Signing out ends the sign-in on the server too, so a mocked history would hide that. Here only the limit is made up.
+  await signedInAs(page.context(), somebody(), baseURL!, 60);
+  await page.route("**/api/history", route => route.fulfill({ status: 429, json: { error: "limit" } }));
+  await page.goto("/account");
+  const texts = accountCopy.uz;
+  await expect(page.getByRole("heading", { name: texts.usedUp })).toBeVisible();
+  await expect(page.getByText(texts.usedUpText)).toBeVisible();
+  await expect(page.getByText(texts.error)).toHaveCount(0);
+  await expect(page.locator(".header-signin", { hasText: "Telegram" }).last()).toBeVisible();
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+
+  const signedOut = page.waitForResponse("**/api/auth/logout");
+  await page.getByRole("button", { name: texts.logout }).click();
+  expect((await signedOut).status()).toBe(200);
+  expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("rufact_session");
+
+  // Coming back from the bot works here too.
+  const id = somebody();
+  await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|`));
+  await page.unroute("**/api/history");
+  let used = true;
+  await page.route("**/api/history", route => route.fulfill(used ? { status: 429, json: { error: "limit" } } : { json: { available: true, signedIn: true, id, enabled: false, checks: [], chats: [] } }));
+  page.on("response", response => { if (response.url().endsWith("/api/auth/telegram") && response.ok()) used = false; });
+  await page.goto(`/account?${telegramReturn(id, "Zebuniso")}&n=one-time-code`);
+  await expect(page.locator("#account-security")).toBeVisible();
+  await expect(page.getByRole("heading", { name: texts.usedUp })).toHaveCount(0);
 });
 
 test("a confirmation from another Telegram account is explained", async ({ page, baseURL }) => {

@@ -8,7 +8,7 @@ const DUE = "rufact.visit-due";
 const REFUSED = "rufact.visits-refused";
 
 /** The server sets this cookie when somebody agrees in this browser. Without it no visit is ever sent. */
-const recordsHere = () => document.cookie.split(";").some(part => part.trim() === `${VISITS_COOKIE}=${NOTICE_VERSION}`);
+export const recordsHere = () => document.cookie.split(";").some(part => part.trim() === `${VISITS_COOKIE}=${NOTICE_VERSION}`);
 
 /** Stops at once, even when the server cannot be reached. */
 export function forgetVisits() {

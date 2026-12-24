@@ -39,6 +39,7 @@ function Opened({ account, back }: { account: OpenedAccount; back: { href: strin
   const { day, moment } = tashkentDates(locale);
   const [signIns, setSignIns] = useState(account.signIns);
   const [asking, setAsking] = useState(false);
+  const [allEnded, setAllEnded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
   const browsers = useRef<HTMLHeadingElement>(null);
@@ -53,6 +54,7 @@ function Opened({ account, back }: { account: OpenedAccount; back: { href: strin
     setAsking(false);
     if (answer.signIns) setSignIns(answer.signIns);
     const { error } = answer;
+    if (!error && request.action === "end-all") setAllEnded(true);
     setMessage(!error ? { text: request.action === "end-all" ? copy.endedAll : copy.endedOne, failed: false }
       : { text: error === "missing" ? copy.gone : error === "other" ? copy.failed : errors[error] ?? copy.failed, failed: true });
     // The button that was pressed may be gone by now.
@@ -99,7 +101,7 @@ function Opened({ account, back }: { account: OpenedAccount; back: { href: strin
                   </li>
                 );
               })}</ul>
-            ) : <p>{copy.noBrowsers}</p>}
+            ) : <p>{copy.noBrowsers}{allEnded || account.own ? null : ` ${copy.hiddenBrowsers}`}</p>}
             {account.own ? <p>{copy.own}</p> : asking ? (
               <div className="admin-confirm" role="alert">
                 <p>{copy.endAllQuestion(name)}</p>

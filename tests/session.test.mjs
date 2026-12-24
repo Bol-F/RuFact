@@ -89,6 +89,13 @@ test("a request can go on without its sign-in, even after its body was read", as
 
   const unread = withoutSession(new Request("https://rufact.example/api/v2/check", { method: "POST", body: "words", headers: { cookie: "rufact_session=tok" } }));
   assert.deepEqual([unread.method, unread.headers.get("cookie"), await unread.text()], ["POST", null, "words"], "a body that nobody has read stays");
+
+  // Next.js hands some routes the request in such a wrapping, and that cannot be copied.
+  const wrapped = new Proxy(new Request("https://rufact.example/api/v2/check", { method: "POST", body: "words", headers: { cookie: "a=1; rufact_session=tok" } }), {
+    get(target, name) { const value = Reflect.get(target, name, target); return typeof value === "function" ? value.bind(target) : value; },
+  });
+  const copy = withoutSession(wrapped);
+  assert.deepEqual([copy.method, copy.headers.get("cookie"), await copy.text()], ["POST", "a=1", "words"]);
 });
 
 test("cookie parsing and flags", () => {

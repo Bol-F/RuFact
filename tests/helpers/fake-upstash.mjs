@@ -28,6 +28,12 @@ const SCRIPTS = {
     call("EXPIRE", history, seconds);
     return 1;
   },
+  "rufact-sessions-end-all-v1"(call, [every, own], [now, kept, started, seconds]) {
+    const [at, before] = call("GET", every)?.split("|") ?? ["0", ""];
+    if (kept !== "" && (call("GET", own) !== null || (Number(started) <= Number(at) && before !== kept))) return 0;
+    call("SET", every, `${Math.max(Number(at), Number(now))}|${kept}`, "EX", seconds);
+    return 1;
+  },
   /** Only for somebody who did not agree: the script then reads one line and stops. */
   "rufact-activity-record-v1"(call, [people], [account]) {
     if (call("HGET", people, account) !== null) throw new Error("Not copied here; `npm run check:records` tries the script itself");
@@ -87,7 +93,7 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         data.set(key, { value: String(args[0]), until: now() + seconds * 1000 });
         return "OK";
       }
-      case "DEL": return Number(data.delete(key));
+      case "DEL": return [key, ...args].filter(one => data.delete(one)).length;
       case "INCR": return Number(keep(key, String(Number(live(key)?.value ?? 0) + 1)));
       case "EXPIRE": {
         const item = live(key);
@@ -114,12 +120,11 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         for (let index = 0; index < args.length; index += 2) delete live(key).ends?.[args[index]];
         return args.length / 2;
       }
-      case "HDEL": case "ZREM": {
+      case "HDEL": case "ZREM": case "SREM": {
         const hash = { ...live(key)?.value };
-        const known = args[0] in hash;
-        delete hash[args[0]];
-        keep(key, hash);
-        return Number(known);
+        const known = args.filter(field => delete hash[field] && Object.hasOwn(live(key)?.value ?? {}, field)).length;
+        if (live(key)) keep(key, hash);
+        return known;
       }
       case "SADD": {
         const set = { ...live(key)?.value };

@@ -76,13 +76,16 @@ export function readCookie(header: string | null, name: string): string | null {
 
 /**
  * The same visitor without the sign-in, and without the body when it has been read by then. For code that looks only at
- * the signature of the cookie and would take somebody whose sign-in was ended for signed in.
+ * the signature of the cookie and would take somebody whose sign-in was ended for signed in. It is put together from its
+ * parts, because Next.js may hand a route a wrapped request, which cannot be copied.
  */
 export function withoutSession(request: Request): Request {
   const headers = new Headers(request.headers);
   const others = (headers.get("cookie") ?? "").split(";").filter(part => part.split("=", 1)[0].trim() !== SESSION_COOKIE).join(";").trim();
   if (others) headers.set("cookie", others); else headers.delete("cookie");
-  return new Request(request.bodyUsed ? request.url : request, { headers });
+  if (request.bodyUsed) return new Request(request.url, { headers });
+  const { method, body, signal } = request;
+  return new Request(request.url, { method, headers, body, signal, duplex: "half" } as RequestInit);
 }
 
 export function sessionCookieHeader(token: string, secure = true): string {

@@ -15,6 +15,9 @@ import { partOfAddress } from "../domain/place.ts";
 import { VISITS_COOKIE, visitsCookieHeader as mark } from "../domain/visits-cookie.ts";
 import { readPlace } from "./read-place.ts";
 
+/** These need a confirmation by Telegram from the last ten minutes. */
+const NEEDS_CONFIRMATION: readonly unknown[] = ["end-session", "end-others", "delete"];
+
 export interface ActivityDependencies {
   /** Who is signed in. The kind of request is counted, and "busy" also means that the account's day is used up. */
   session: (cookieHeader: string | null, kind: AccountRequestKind) => Promise<SignedIn>;
@@ -29,6 +32,8 @@ export interface ActivityDependencies {
 }
 
 export interface AccountDependencies extends ActivityDependencies {
+  /** What the cookie says by its signature alone. The sign-in may have been ended, so this is enough only to refuse. */
+  ticket: (cookieHeader: string | null) => SessionTicket | null;
   sessions: () => EndedSessions | null;
   /** Name and @username as Telegram knows them now, or only the ID when Telegram does not answer. */
   person: (id: number) => Promise<Person>;
@@ -80,18 +85,22 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
   if (request.method === "GET" && isFromOtherSite(request)) return refuse("rejected", 403);
   const body = request.method === "GET" ? null : await ownJson(request, MAX_BODY_BYTES);
   if (body instanceof Response) return body;
+  // What the cookie alone can answer costs neither the database nor anything of the account's day.
+  const signed = deps.ticket(cookies);
+  if (!signed) return body ? refuse("out", NOT_SIGNED_IN_STATUS.out) : answer({ signedIn: false });
+  // The page may show an account that was signed out in another tab. Its buttons must not act on whoever is signed in now.
+  if (body && body.id !== signed.id) return refuse("account", 409);
+  const confirmed = isFreshSession(signed, deps.now());
+  if (body && NEEDS_CONFIRMATION.includes(body.action) && !confirmed) return refuse("confirm", 401);
   // What protects a person is counted apart from what a script on the page or a stolen cookie could use up.
   const session = await deps.session(cookies, !body ? "account-read" : body.action === "agree" ? "account-agree" : "account-protect");
   if (session.state === "out" && !body) return answer({ signedIn: false });
   if (session.state !== "in") return refuse(session.state, NOT_SIGNED_IN_STATUS[session.state]);
   const { ticket } = session;
-  // The page may show an account that was signed out in another tab. Its buttons must not act on whoever is signed in now.
-  if (body && body.id !== ticket.id) return refuse("account", 409);
   const records = deps.records(), sessions = deps.sessions();
   if (!records || !sessions) return refuse("unavailable", 503);
 
   const own = sessionKey(ticket.number);
-  const confirmed = isFreshSession(ticket, deps.now());
   async function view(service: ActivityService, ended: EndedSessions, here = readCookie(cookies, VISITS_COOKIE) === String(NOTICE_VERSION)): Promise<AccountView> {
     const { account, visits, actions, signIns } = await service.records(ticket.id);
     return {
@@ -120,13 +129,11 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
         const signIn = (await records.records(ticket.id)).signIns.find(({ session }) => session === body.session);
         // Only what belongs to this account can be ended here. This browser signs out with its own button.
         if (!signIn || signIn.session === own) return refuse("missing", 410);
-        if (!confirmed) return refuse("confirm", 401);
         await sessions.end(signIn.session);
         await records.removeSignIns(ticket.id, [signIn.session]);
         return answer(await view(records, sessions));
       }
       case "end-others": {
-        if (!confirmed) return refuse("confirm", 401);
         // Somebody signed this browser out in the meantime.
         if (!await sessions.endOthers(ticket)) return refuse("out", 401);
         const { signIns } = await records.records(ticket.id);
@@ -134,7 +141,6 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
         return answer(await view(records, sessions));
       }
       case "delete": {
-        if (!confirmed) return refuse("confirm", 401);
         // The sign-ins end last: if anything before that fails, the person is still signed in and can press the button again.
         await records.forget(ticket.id);
         await deps.forgetTheRest(ticket.id);
@@ -151,7 +157,7 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
 }
 
 export interface SignOutDependencies {
-  ticket: (cookieHeader: string | null) => SessionTicket | null;
+  ticket: AccountDependencies["ticket"];
   end: (ticket: SessionTicket) => Promise<"ended" | "before" | "failed">;
   endAdminSession: (cookieHeader: string | null) => Promise<string | null>;
   /** After a sign-in ended just now. An ended cookie must not write into the records again and again. */
