@@ -51,7 +51,8 @@ function start(t) {
     counted: () => database.commands.filter(([command]) => command === "INCR").map(([, key]) => key),
     async send(address, body, { cookie = "", server, wrapped = false, headers } = {}) {
       const { POST } = await loadRoute(address, server);
-      const request = new Request(`https://site.example/api/${address}`, { method: "POST", headers: { ...SITE, ...(cookie && { cookie }), ...headers }, body: JSON.stringify(body) });
+      const upload = body instanceof FormData, { origin, host } = SITE;
+      const request = new Request(`https://site.example/api/${address}`, { method: "POST", headers: { ...(upload ? { origin, host } : SITE), ...(cookie && { cookie }), ...headers }, body: upload ? body : JSON.stringify(body) });
       // Next.js hands most routes the request inside a wrapping like this one.
       return POST(wrapped ? new Proxy(request, { get: (target, name) => { const value = Reflect.get(target, name, target); return typeof value === "function" ? value.bind(target) : value; } }) : request);
     },
@@ -66,7 +67,7 @@ for (const [name, address, body] of [
   ["the website's check", "analyze", { text: "Samarqand shahri O\u2018zbekistonda joylashgan.", locale: "uz" }],
   ["the check of the second API", "v2/check", { text: "Samarqand shahri O\u2018zbekistonda joylashgan.", clientRequestId: "3f0d1c5e-6b1a-4c55-9d2e-0123456789ab" }],
 ]) {
-  test(`${name} draws on a paid plan only while the sign-in counts`, async t => {
+  test(`${name} draws on a paid plan only while the sign-in counts and its day is not used up`, async t => {
     const { account, database, counted, send } = start(t);
     database.data.set(`${PLANS_KEY}entitlement:${account}`, { value: JSON.stringify({ plan: "pro", expiresAt: NOON + DAY }), until: Infinity });
     const ticket = newSession(account, NOON - 3_600_000), cookie = cookieOf(ticket);
@@ -78,10 +79,20 @@ for (const [name, address, body] of [
     await first.text();
     assert.deepEqual([paid(), free()], [true, false]);
 
+    const again = number => ({ ...body, ...(body.clientRequestId && { clientRequestId: `3f0d1c5e-6b1a-4c55-9d2e-ba987654321${number}` }) });
+    const day = [...database.data.keys()].find(key => key.startsWith("site:requests:analyze:")), before = database.data.get(day);
+    database.data.set(day, { ...before, value: "200" });
+    database.commands.length = 0;
+    const usedUp = await send(address, again(1), { cookie, wrapped: true, server: "third" });
+    assert.equal(usedUp.status, 200, "it goes on with what everybody at this address has");
+    await usedUp.text();
+    assert.deepEqual([paid(), free()], [false, true]);
+    database.data.set(day, before);
+
     assert.equal((await send("auth/logout", {}, { cookie })).status, 200);
     database.commands.length = 0;
     // Another server, which has not heard of the sign-out.
-    const next = await send(address, { ...body, ...(body.clientRequestId && { clientRequestId: "3f0d1c5e-6b1a-4c55-9d2e-ba9876543210" }) }, { cookie, wrapped: true, server: "second" });
+    const next = await send(address, again(2), { cookie, wrapped: true, server: "second" });
     assert.equal(next.status, 200, "a visitor without an account can still check");
     await next.text();
     assert.deepEqual([paid(), free()], [false, true]);
@@ -113,11 +124,18 @@ test("an account signs in only so many times a day, and that stops nobody else",
     const { status } = await send("auth/telegram", fromTelegram(account, index));
     found[status] = (found[status] ?? 0) + 1;
   }
-  assert.deepEqual(found, { 200: 20, 429: 10 });
+  assert.deepEqual(found, { 200: 10, 429: 20 });
   database.commands.length = 0;
   assert.equal((await send("auth/telegram", fromTelegram(account, 40))).status, 429);
   assert.deepEqual(database.commands, [], "the refusals cost nothing");
   assert.equal((await send("auth/telegram", fromTelegram(accounts += 1))).status, 200);
+
+  // The panel opens only after a new sign-in, in one browser at a time, so its admins need more of them.
+  const admin = accounts += 1;
+  process.env.ADMIN_TELEGRAM_IDS = String(admin);
+  t.after(() => { delete process.env.ADMIN_TELEGRAM_IDS; });
+  for (let index = 0; index < 40; index += 1) assert.equal((await send("auth/telegram", fromTelegram(admin, index))).status, 200);
+  assert.equal((await send("auth/telegram", fromTelegram(admin, 50))).status, 429);
 });
 
 test("a renewed cookie stays the same sign-in, so ending the sign-in ends both", async t => {
@@ -256,6 +274,36 @@ test("deleting the account erases the texts at once, and what the policy names 3
   assert.deepEqual((await accountPanel().list()).accounts, [], "the admin's list is empty too");
   assert.deepEqual(left().filter(name => database.data.get(name.split(" ")[0]).until > Date.now()), [], "the database has thrown everything away by itself");
   assert.equal((await (await read("history", cookieOf(newSession(account, NOON - 1)), "second")).json()).signedIn, false, "signed out everywhere");
+});
+
+test("a check, a question and an upload are recorded for the account that they count for, and after the sign-out for nobody", async t => {
+  const { account, database, send } = start(t);
+  const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+  await activityService().agree({ id: account });
+  const cookie = cookieOf(newSession(account, NOON - 3_600_000));
+  const file = new FormData();
+  file.append("file", new File(["Toshkent"], "matn.txt", { type: "text/plain" }));
+  const useAll = async () => {
+    for (const [address, body] of [
+      ["analyze", { text: "Samarqand shahri O\u2018zbekistonda joylashgan.", locale: "uz" }],
+      ["chat", { messages: [{ role: "user", content: "Is there a limit on checks?" }], locale: "en" }],
+      ["extract", file],
+    ]) assert.equal((await send(address, body, { cookie })).status, 200, address);
+  };
+  /** How often the database was asked to record something since the last look, and what the account has in the end. */
+  const recorded = async () => {
+    await Promise.all(globalThis.afterAnswers);
+    const asked = database.commands.filter(([command, script]) => command === "EVAL" && script.startsWith("rufact-activity-record")).length;
+    const kinds = (await activityService().records(account)).actions.map(({ kind }) => kind).sort();
+    database.commands.length = 0;
+    return [asked, kinds];
+  };
+  await useAll();
+  assert.deepEqual(await recorded(), [3, ["chat", "check", "upload"]]);
+  await send("auth/logout", {}, { cookie });
+  assert.deepEqual(await recorded(), [1, ["chat", "check", "sign-out", "upload"]]);
+  await useAll();
+  assert.deepEqual(await recorded(), [0, ["chat", "check", "sign-out", "upload"]]);
 });
 
 test("work after the answer that fails is written down without any data", async t => {

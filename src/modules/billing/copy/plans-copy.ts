@@ -43,7 +43,7 @@ export const plansCopy = {
     signInMissing: "Вход сейчас не настроен.",
     signedIn: "Вы вошли через Telegram.",
     logout: "Выйти",
-    current: "Действует тариф {plan} до {date}.",
+    current: "До {date} действует тариф {plan}.",
     noCurrent: "Тарифа нет — бесплатный уровень.",
     unknownCurrent: "Сейчас не получилось показать ваш тариф. Откройте эту страницу позже.",
     buy: "{plan} — {stars} Stars",

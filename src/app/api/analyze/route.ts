@@ -2,20 +2,17 @@ import { NextResponse } from "next/server";
 
 import type { AnalysisResponse } from "@/lib/api";
 import { createMlServiceAuthorization } from "@/lib/server/ml-service-auth";
-import {
-  rateLimitAnalysisRequest,
-  rateLimitHeaders,
-} from "@/lib/server/rate-limit";
+import { rateLimitHeaders } from "@/lib/server/rate-limit";
 import { checkSources } from "@/lib/server/source-check";
 import { createAbortScope } from "@/lib/server/abort-scope";
 import { isAppLocale, type AppLocale } from "@/lib/i18n";
 import { resolveAnalysis } from "@/lib/server/analysis-routing";
 import { BodyTooLargeError, readBoundedText } from "@/lib/server/bounded-text";
 import { isSearchTopic, type SearchTopic } from "@/lib/search-topics";
-import { currentSession } from "#src/modules/account/server/current-session.ts";
-import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { withoutSession } from "#src/modules/account/server/session.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
+import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 
 const MAX_TEXT_LENGTH = 5_000;
 const MAX_BODY_BYTES = 24_000;
@@ -164,7 +161,7 @@ export async function POST(request: Request) {
   }
   if (!hasAgreed(request.headers.get("cookie"))) return jsonResponse(NOT_AGREED.body, NOT_AGREED.status);
 
-  const rateLimit = await rateLimitAnalysisRequest(request);
+  const rateLimit = await limitVisitor(request, "analyze");
   if (!rateLimit.configured) {
     return jsonResponse(
       { error: "Защита от перегрузки временно недоступна." },
@@ -254,9 +251,8 @@ export async function POST(request: Request) {
   }
 
   // The check itself reads only the cookie's signature. When the sign-in was ended, or nobody can tell, the free limits apply.
-  const session = await currentSession(request.headers.get("cookie"));
-  const visitor = session.state === "in" ? request : withoutSession(request);
-  if (session.state === "in") recordAction(session.ticket.id, "check");
+  const visitor = rateLimit.account === null ? withoutSession(request) : request;
+  if (rateLimit.account !== null) recordAction(rateLimit.account, "check");
   const mlEndpoint = process.env.ML_API_URL?.trim();
 
   return jsonResponse(await resolveAnalysis({

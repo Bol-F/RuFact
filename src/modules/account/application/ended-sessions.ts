@@ -34,6 +34,11 @@ export function createEndedSessions({ store, secret, now }: { store: EndedSessio
   }
   return {
     stillOpen,
+    /** The numbers that still count, out of cookies of one account. One question, however many cookies there are. */
+    async openNumbers(id: number, tickets: SessionTicket[]): Promise<Set<string>> {
+      const signIns = new Map(tickets.map(({ number, started }) => [number, { number, started, session: sessionKey(number) }]));
+      return new Set((await stillOpen(id, [...signIns.values()])).map(({ number }) => number));
+    },
     isEnded: async ({ id, number, started }: SessionTicket) => !(await stillOpen(id, [{ session: sessionKey(number), started }])).length,
     end: (session: string) => store.end(session),
     /**

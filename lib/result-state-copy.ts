@@ -6,6 +6,8 @@ interface ResultStateCopy {
   /** States the server's Retry-After once; the live countdown is on the retry button. */
   serverWait: (seconds: number) => string;
   retryIn: (seconds: number) => string;
+  /** Instead of the two above when the wait is hours long, because a limit of the day is used up. */
+  dayUsedUp: { title: string; body: (time: string) => string };
   textKept: string;
   checkAgain: string;
   stopWaiting: string;
@@ -28,6 +30,10 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     },
     serverWait: seconds => `The server asked to wait ${seconds} s before the next check.`,
     retryIn: seconds => `Try again in ${seconds} s`,
+    dayUsedUp: {
+      title: "Today’s limit is used up",
+      body: time => `Without signing in, everyone on the same network shares this limit. Checks work again at ${time}. Our Telegram bot has a limit of its own.`,
+    },
     textKept: "Your text is still in the field.",
     checkAgain: "Check again",
     stopWaiting: "Stop waiting",
@@ -47,6 +53,10 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     },
     serverWait: seconds => `Сервер попросил подождать ${seconds} с перед следующей проверкой.`,
     retryIn: seconds => `Повторить через ${seconds} с`,
+    dayUsedUp: {
+      title: "Лимит на сегодня исчерпан",
+      body: time => `Без входа в аккаунт этот лимит общий для всех в одной сети. Проверки снова заработают в ${time}. У нашего Telegram-бота свой лимит.`,
+    },
     textKept: "Ваш текст остался в поле.",
     checkAgain: "Проверить снова",
     stopWaiting: "Остановить ожидание",
@@ -66,6 +76,10 @@ export const resultStateCopy: Record<AppLocale, ResultStateCopy> = {
     },
     serverWait: seconds => `Server keyingi tekshiruvdan oldin ${seconds} soniya kutishni so‘radi.`,
     retryIn: seconds => `${seconds} soniyadan keyin qayta urining`,
+    dayUsedUp: {
+      title: "Bugungi limit tugadi",
+      body: time => `Hisobga kirmasangiz, bu limit bitta tarmoqdagi hamma uchun umumiy. Tekshiruvlar soat ${time} dan yana ishlaydi. Telegram botimizning limiti alohida.`,
+    },
     textKept: "Matningiz maydonda saqlanib qoldi.",
     checkAgain: "Qayta tekshirish",
     stopWaiting: "Kutishni to‘xtatish",

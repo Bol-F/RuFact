@@ -11,7 +11,7 @@ import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 const subscribe = () => () => undefined;
 const accountOn = () => document.documentElement.dataset.account === "on";
 
-function useSignedIn() {
+export function useSignedIn() {
   const available = useSyncExternalStore(subscribe, accountOn, () => false);
   const signedIn = useSyncExternalStore(subscribeSignedIn, signedInHere, () => false);
   return { available, signedIn };

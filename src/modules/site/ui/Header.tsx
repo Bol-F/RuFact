@@ -83,7 +83,10 @@ export function Header() {
   function openProfile(event: { currentTarget: HTMLButtonElement }) {
     setIsOpen(false);
     if (pathname === "/profile") {
-      document.getElementById("profile-heading")?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const heading = document.getElementById("profile-heading");
+      // Without its heading the settings page broke, and the window would break the same way.
+      if (heading) heading.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      else window.location.reload();
       return;
     }
     profileReturnFocus.current = event.currentTarget;

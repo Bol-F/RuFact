@@ -7,44 +7,85 @@ const COUNTER_SECONDS = 2 * 24 * 60 * 60;
 export interface DayTurn {
   /** Counts it in the database, which all servers share. False: the day is used up after all. */
   count(redis: Redis): Promise<boolean>;
-  /** The request came from nobody who may use up this day, so it does not count here either. */
+  /** It turned out not to belong to this day's count, so this server forgets it. */
   giveBack(): void;
 }
 
+/** What this server knows about one key today. */
+interface Memory {
+  /** Turns that were taken and are neither counted nor given back yet. */
+  open: number;
+  /** What the database had counted at its last answer, and one more for each question since then that got none. */
+  used: number;
+  /** The last question to the database. It may still be waiting for its answer. */
+  last?: Promise<number>;
+  /** Everybody who came while that question was on its way. */
+  waiting?: Group;
+}
+
+/** Turns that one question counts together. `total` is what the database has counted with them. */
+interface Group {
+  size: number;
+  total: Promise<number>;
+}
+
 /**
- * How many requests one account may make in a UTC day at an address that reads the database for it. The database is a
- * free plan with 500,000 commands a month for the whole site, so a limit per minute is no protection: it starts again
- * 1,440 times a day.
+ * How many requests one account or address may make in a UTC day where each request costs the database something. The
+ * database is a free plan with 500,000 commands a month for the whole site, so a limit per minute is no protection: it
+ * starts again 1,440 times a day.
  *
- * The count is in the database, because the site runs on several servers. Each server also remembers how often it has
- * asked for whom. An account that has used up its day therefore costs a server nothing more until midnight, and even
- * requests that arrive all at once can never make one server ask more often than the limit. A question that got no
- * answer counts there too: the database may have run the command and only answered too late.
+ * The count is in the database, because the site runs on several servers. Each server also remembers what it knows about
+ * whom. Whoever has used up the day therefore costs a server nothing more until midnight. A question that got no answer
+ * counts there too: the database may have run the command and only answered too late, and that must not go on all day.
  *
- * Take a turn before asking the database anything: null means that the day is used up. `key` must name the account only by
- * a keyed hash. Trouble with the database is an error in `count`, and the caller decides.
+ * A server has one question about a key on its way at a time. Whoever comes meanwhile waits, and then one command counts them
+ * all. Otherwise a burst would ask up to the whole limit on every server. They do not share a failure of the question before
+ * theirs: behind one address there may be many people, and one lost answer must not be an error for all of them.
+ *
+ * Take a turn before asking the database anything: null means that the day is used up. `key` must name the account or the
+ * address only by a keyed hash. Trouble with the database is an error in `count`, and the caller decides.
  */
 export function createDailyLimit(limit: number) {
   let today = "";
-  let asked = new Map<string, number>();
+  let known = new Map<string, Memory>();
   return (key: string): DayTurn | null => {
     const day = new Date().toISOString().slice(0, 10);
-    if (day !== today) { today = day; asked = new Map(); }
-    // An answer that arrives after midnight must not count for the new day.
-    const memory = asked;
-    const before = memory.get(key) ?? 0;
-    if (before >= limit) return null;
-    memory.set(key, before + 1);
+    if (day !== today) { today = day; known = new Map(); }
+    // An answer that arrives after midnight must not count for the new day, so a turn keeps the memory it was taken from.
+    const memory = known.get(key) ?? { open: 0, used: 0 };
+    if (memory.open + memory.used >= limit) return null;
+    memory.open += 1;
+    known.set(key, memory);
+
+    async function ask(redis: Redis, group: Group) {
+      await memory.last?.catch(() => undefined);
+      memory.waiting = undefined;
+      try {
+        if (memory.used >= limit) return Infinity;
+        const name = `${key}:${day}`;
+        const total = await (group.size === 1 ? redis.incr(name) : redis.incrby(name, group.size));
+        memory.used = total;
+        // Not a script: Upstash bills those extra. A counter that misses its end is one small key that blocks nobody tomorrow.
+        if (total === group.size) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
+        return total;
+      } catch (error) {
+        memory.used += 1;
+        throw error;
+      } finally {
+        memory.open -= group.size;
+      }
+    }
     return {
       async count(redis) {
-        const name = `${key}:${day}`;
-        const count = await redis.incr(name);
-        // Not a script: Upstash bills those extra. A counter that misses its end is one small key that blocks nobody tomorrow.
-        if (count === 1) await redis.expire(name, COUNTER_SECONDS).catch(() => undefined);
-        if (count > limit) memory.set(key, limit);
-        return count <= limit;
+        let group = memory.waiting;
+        if (!group) {
+          group = memory.waiting = { size: 0, total: Promise.resolve(0) };
+          memory.last = group.total = ask(redis, group);
+        }
+        const place = group.size += 1;
+        return await group.total - group.size + place <= limit;
       },
-      giveBack() { memory.set(key, Math.max(0, (memory.get(key) ?? 0) - 1)); },
+      giveBack() { memory.open -= 1; },
     };
   };
 }

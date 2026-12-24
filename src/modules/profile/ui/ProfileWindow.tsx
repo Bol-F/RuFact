@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
+import { useCloseBeside } from "#src/shared/ui/useCloseBeside.ts";
 import type { ProfileDialog } from "./ProfileDialog.tsx";
 
 const lostCopy = {
@@ -14,6 +15,7 @@ const lostCopy = {
 function ProfileLost({ onClose }: { onClose: () => void }) {
   const copy = lostCopy[useLanguage().locale];
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeBeside = useCloseBeside(onClose);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -22,7 +24,7 @@ function ProfileLost({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={dialog} data-testid="profile-lost" aria-labelledby="profile-lost-title" aria-describedby="profile-lost-text"
       onCancel={event => { event.preventDefault(); onClose(); }}
-      onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }}
+      {...closeBeside}
       className="fixed inset-0 m-0 hidden h-[100dvh] max-h-none w-screen max-w-none items-center justify-center bg-transparent p-3 text-ink open:flex">
       <section className="max-h-full w-full max-w-[460px] overflow-y-auto rounded-[14px] border border-line bg-surface p-5 shadow-[var(--shadow-raised)] sm:p-7">
         <h2 id="profile-lost-title" className="text-xl font-bold leading-tight tracking-tight">{copy.title}</h2>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { endOfLongWait } from "#src/shared/retry-after.ts";
 import { AnalysisRequestError, analyzeText, getPublicVerdict, parseRetryAfter } from "../lib/api.ts";
 import { readClaimEvidence } from "../lib/claim-evidence.ts";
 import { claimsCoverShortText, restoreClaimQuote } from "../lib/claim-text.ts";
@@ -242,6 +243,16 @@ test("Retry-After accepts delta-seconds and HTTP dates and ignores anything else
   assert.equal(parseRetryAfter("Fri, 04 Dec 2026 10:01:30 GMT", now), 90);
   for (const value of [null, "", "-5", "1.5", "soon", "999999", "Fri, 04 Dec 2026 09:00:00 GMT"]) {
     assert.equal(parseRetryAfter(value, now), null, String(value));
+  }
+});
+
+test("only a wait of more than two minutes is told as the time when it ends", () => {
+  const noon = Date.parse("2026-12-24T12:00:00Z");
+  const clock = time => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(time));
+  for (const seconds of [null, 0, 40, 120]) assert.equal(endOfLongWait(seconds, noon), null, String(seconds));
+  for (const [header, end] of [["180", "2026-12-24T12:03:00Z"], ["43200", "2026-12-25T00:00:00Z"], ["86400", "2026-12-25T12:00:00Z"]]) {
+    // The clock of a visitor may be some seconds wrong.
+    for (const wrong of [-20_000, -1_000, 0, 1_000, 20_000]) assert.equal(endOfLongWait(parseRetryAfter(header), noon + wrong), clock(end), `${header} ${wrong}`);
   }
 });
 

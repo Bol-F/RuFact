@@ -14,7 +14,7 @@ registerHooks({
     if (specifier.endsWith("/after-response.ts")) return { url: "data:text/javascript,export const afterResponse = (_, work) => { (globalThis.afterAnswers ??= []).push(work()); };", shortCircuit: true };
     // The same for the two files that ask Next.js itself for it.
     if (specifier === "next/server" && /\/(?:after-response|verify\/index)\.ts(?:\?|$)/u.test(context.parentURL ?? "")) return { url: "data:text/javascript,export const after = work => { (globalThis.afterAnswers ??= []).push(work()); };", shortCircuit: true };
-    const name = specifier === "next/server" ? "next/server.js"
+    const name = specifier === "next/server" || specifier === "next/constants" ? `${specifier}.js`
       : specifier.startsWith("@/") ? found(`${root}${specifier.slice(2)}`)
       : /^\.\.?\//u.test(specifier) && context.parentURL?.startsWith(root) && !context.parentURL.includes("/node_modules/") ? found(new URL(specifier, context.parentURL).href) : specifier;
     const resolved = next(name, context);

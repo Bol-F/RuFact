@@ -56,7 +56,7 @@ fallback. Telegram chooses the menu from its client's language; `/uz`, `/ru` and
 - `/paysupport`: monitored payment-help/refund contact, available even after ordinary message quota is exhausted.
 - `/terms`: voluntary support, receipt-retention and payment-confirmation notice.
 
-Maximum input: 5000 characters (Telegram's own message limit also applies). Captions are analyzed as text; images, voice, and document contents are not extracted by the bot. Each reply links to the website for file uploads. Private chats only; group, bot and unsupported updates are acknowledged without checking content.
+Maximum input: 5000 characters. A longer text, which Telegram Premium allows, gets the answer that it is too long. The text of Telegram's rich text editor (`rich_message`) is not read yet: the bot asks for an ordinary text message. Captions are analyzed as text; images, voice, and document contents are not extracted by the bot. Each reply links to the website for file uploads. Private chats only; group, bot and unsupported updates are acknowledged without checking content.
 
 ## Reviewed channels
 
@@ -72,11 +72,37 @@ It asks Telegram's `getChat` only about handles that the institution's own site 
 
 Replies use escaped Telegram HTML with verdict markers, section headings and compact links. Chat replies omit redundant input quotations and omit sources/disclaimers for local greetings. The persistent, mode-aware reply keyboard offers checking, AI chat, language, help and the website; chat mode adds New conversation and End chat. The support button appears only when Stars support is enabled. Chat mode stays active until explicitly exited, even when its content expires after 30 minutes of inactivity. The mode preference has no TTL; `/stop`, `/check` or `/forget` removes it. See [AI_CHAT.md](AI_CHAT.md) for provider limits and privacy details.
 
-The webhook verifies a 32–256-character secret before reading a bounded JSON body. Incoming messages are limited to 10 per minute per hashed Telegram identity. Internet checks use the website's configured per-client limit and **the same shared daily provider budget**, so both entry points together stay within that budget. AI chat questions have a separate per-client and daily limit, also shared with the website. No public browser endpoint can supply the Telegram identity.
+The webhook verifies a 32–256-character secret before reading a JSON body of at most 600,000 bytes ([why so many](#size-of-an-update)). Incoming messages are limited to 10 per minute and 100 per UTC day per hashed Telegram identity; whoever has a plan gets its checks on top. The other photos of an album arrive as messages without text; they are neither counted nor answered. On a used-up day the bot asks the database nothing more, except once in five minutes for a plan while plans are on sale. It still answers `/paysupport`, `/terms`, `/privacy` and `/login`, deletes with `/stop` and `/forget`, and takes payments ([why and how much](SECURITY.md#дневные-лимиты-бота-и-адресов)). Internet checks use the website's configured per-client limit and **the same shared daily provider budget**, so both entry points together stay within that budget. AI chat questions have a separate per-client and daily limit, also shared with the website. No public browser endpoint can supply the Telegram identity.
 
-Redis keys use the application namespace and bot-token fingerprint. Atomic 90-second update and conversation leases serialize processing; a completed marker lasts 48 hours. The webhook acknowledges completion after sending the reply. Failed/in-progress deliveries return 503 so Telegram can retry; cached replies avoid another provider call when sending fails. A reply cache is removed after successful delivery or expires after 24 hours. Fact-check inputs are not archived; AI chat temporarily retains up to three exchanges, expiring after 30 minutes of inactivity. Language preferences expire after 30 days.
+Redis keys use the application namespace and bot-token fingerprint. Atomic 90-second update and conversation leases serialize processing; a completed marker lasts 48 hours. The webhook acknowledges completion after sending the reply. Failed/in-progress deliveries return 503 so Telegram can retry; every delivery counts in the day of its sender. Cached replies avoid another provider call when sending fails. A person who has blocked the bot (`403`) cannot get the reply, so that delivery counts as finished. A reply cache is removed after successful delivery or expires after 24 hours. Fact-check inputs are not archived; AI chat temporarily retains up to three exchanges, expiring after 30 minutes of inactivity. Language preferences expire after 30 days.
 
 Transport delivery is at-least-once: a crash after Telegram accepts a reply but before Redis records completion can still produce a duplicate reply. This does not guarantee exactly-once messaging. Slow checks may trigger retries while the lease prevents duplicate searches. The function duration is 60 seconds; source checking has a 25-second deadline and Telegram sending an 8-second deadline. At higher traffic, move processing to a durable queue.
+
+### Size of an update
+
+The limit was 24,000 bytes until December 2026, and the bot stayed silent on long Cyrillic posts. What Telegram's published
+server source says (read on 2026-12-24):
+
+- It writes every character outside ASCII as `\uXXXX`: six bytes for a Cyrillic letter, twelve for an emoji
+  ([JsonBuilder.cpp](https://github.com/tdlib/td/blob/f10611ee1f03f91ddae8185483a1ccfd3d664668/tdutils/td/utils/JsonBuilder.cpp)).
+- It keeps no update over 524,288 bytes, `MAX_EVENT_LENGTH`, so it never sends a larger one
+  ([TQueue.cpp](https://github.com/tdlib/td/blob/f10611ee1f03f91ddae8185483a1ccfd3d664668/tddb/td/db/TQueue.cpp)).
+- It repeats an update after every status outside 200–299, at last every one to two minutes, until the update is 24 hours
+  old. The messages of one chat wait in one queue, so nothing the person sends later arrives before that, a
+  `successful_payment` included ([WebhookActor.cpp](https://github.com/tdlib/telegram-bot-api/blob/5df614c91dab8662cfbb24a501ec89949fdcfebb/telegram-bot-api/WebhookActor.cpp)).
+
+Calculated with the same escapes, not measured on live updates:
+
+| Update | Bytes |
+| --- | --- |
+| 4,096 characters of Russian prose, forwarded from a channel | about 21,500 |
+| the same with 30 bold parts and 15 links | about 24,700 |
+| 4,096 Cyrillic letters without a space | about 25,400 |
+| the same with 100 links and 100 custom emoji, as a reply to an equal message, with a quote | about 103,500 |
+| 32,768 Cyrillic letters, the most the [rich text editor](https://telegram.org/blog/communities-editor-invisible-messages) takes | about 200,000 |
+
+The limit is a little above what Telegram's server can send, so it only stops a body that is not an ordinary update. Such a
+body gets status 200, one line in the log without its content, and no reply: its sender is known only after reading all of it.
 
 ## Verify
 

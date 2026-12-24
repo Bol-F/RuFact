@@ -52,7 +52,8 @@ export function readTicket(token: unknown, now: number, secret: string | null): 
   // An old cookie does not say when Telegram confirmed, only when it was written, so it must never count as just confirmed.
   return old
     ? { id: Number(id), started: (Number(expiry) - SESSION_MAX_AGE_SECONDS - LOGIN_MAX_AGE_SECONDS - 1) * 1000, number: createHash("sha256").update(token, "utf8").digest("base64url").slice(0, NUMBER_CHARS) }
-    : { id: Number(id), started: Number(started) * 1000, number };
+    // A copy: servers remember numbers, and a piece cut out of the cookie header would keep the whole header in their memory.
+    : { id: Number(id), started: Number(started) * 1000, number: Buffer.from(number).toString() };
 }
 
 /** Returns the Telegram id of a valid, unexpired session, or null. It does not know whether the sign-in was ended. */

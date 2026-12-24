@@ -3,7 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { Entitlement } from "../domain/plans.ts";
-import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
+import { limitRefusedPayments, redisCredentials } from "../../../../lib/server/rate-limit.ts";
 import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
@@ -35,9 +35,10 @@ function service() {
   const valid = botToken && telegramBotId(botToken) ? botToken : null;
   const redis = sharedRedis();
   const provider = createTelegramSupportProvider(valid);
+  const store = redis && valid ? createRedisPlanStore(redis, planKeyPrefix()) : null;
   return createPlanService({
     enabled: plansEnabled(), now: Date.now,
-    store: redis && valid ? createRedisPlanStore(redis, planKeyPrefix()) : null,
+    store: store && { ...store, approve: input => limitRefusedPayments(input.userId, () => store.approve(input)) },
     randomReference: () => randomBytes(24).toString("base64url"),
     granted: userId => recordAction(userId, "plan"),
     provider: {
@@ -59,3 +60,4 @@ export const handlePlanPayment = (event: PlanPayment) => wrap(() => service().ha
 export const handlePlanRefund = (chargeId: unknown, userId: number): Promise<RefundResult> => wrap(() => service().handleRefund(chargeId, userId));
 export const planEntitlementsOf = (telegramUserIds: number[]) => service().entitlementsOf(telegramUserIds);
 export const planEntitlementOf = (telegramUserId: number): Promise<Entitlement | null> => service().entitlementOf(telegramUserId);
+export const knownPlanEntitlementOf = (telegramUserId: number): Promise<Entitlement | null> => service().knownEntitlementOf(telegramUserId);

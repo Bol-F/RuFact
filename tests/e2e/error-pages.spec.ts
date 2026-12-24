@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { analysisFixture } from "./helpers/analysis";
 import { mockHoliday } from "./helpers/holidays";
 
 const LOCALES = ["uz", "ru", "en"] as const;
@@ -83,6 +84,46 @@ for (const locale of LOCALES) {
     await expect(page.locator("#analysis-text")).toBeVisible();
   });
 }
+
+test("on a page that failed, links to that page and the settings button load it anew", async ({ page, context }) => {
+  await visitIn(page, "ru");
+  await page.route("**/api/analyze", route => route.fulfill({ json: analysisFixture() }));
+  /** The time of a finished check is the only thing the main page draws with this. */
+  async function failMainPage() {
+    await page.goto("/");
+    await ready(page);
+    await breakSettings(page);
+    await page.locator("#analysis-text").fill("Городской парк открылся после реконструкции.");
+    await page.locator(".analyzer-submit").click();
+    await expect(page.getByRole("heading", { level: 1, name: failed.ru })).toBeVisible();
+  }
+  for (const [link, address] of [[".site-header .brand", /\/$/u], ['.site-footer a[href="/#questions"]', /\/#questions$/u]] as const) {
+    await failMainPage();
+    await page.locator(link).click();
+    await expect(page.locator("#analysis-text")).toBeVisible();
+    await expect(page.getByRole("heading", { name: failed.ru })).toHaveCount(0);
+    await expect(page).toHaveURL(address);
+  }
+  // A new tab stays the browser's own business, and other pages open without a full load.
+  await failMainPage();
+  const opened = context.waitForEvent("page");
+  await page.locator(".site-header .brand").click({ modifiers: ["ControlOrMeta"] });
+  await (await opened).close();
+  await expect(page.getByRole("heading", { level: 1, name: failed.ru })).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = true; });
+  await page.locator('.site-footer a[href="/support"]').click();
+  await expect(page).toHaveURL(/\/support$/u, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: failed.ru })).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
+
+  await page.goto("/profile");
+  await ready(page);
+  await breakSettings(page);
+  await changeHeaderLanguage(page, "uz");
+  await expect(page.getByRole("heading", { level: 1, name: failed.uz })).toBeVisible();
+  await page.locator("[data-profile-trigger]:visible").first().click();
+  await expect(page.getByTestId("profile-settings")).toBeVisible();
+});
 
 test("during a holiday the decoration keeps its place when a page fails and when it comes back", async ({ page }) => {
   const room = () => page.locator(".holiday").evaluate(layer => layer.getAttribute("style"));

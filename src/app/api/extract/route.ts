@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { MAX_DOCUMENT_BYTES } from "#src/modules/documents/domain/document.ts";
-import {
-  rateLimitExtractRequest,
-  rateLimitHeaders,
-} from "@/lib/server/rate-limit";
-import { recordOwnAction } from "#src/modules/activity/server/activity.ts";
+import { rateLimitHeaders } from "@/lib/server/rate-limit";
+import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
+import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { extractDocument, ExtractionError } from "#src/modules/documents/server/extract-document.ts";
 
@@ -54,7 +52,7 @@ export async function POST(request: Request) {
   }
   if (!hasAgreed(request.headers.get("cookie"))) return jsonResponse(NOT_AGREED.body, NOT_AGREED.status);
 
-  const rateLimit = await rateLimitExtractRequest(request);
+  const rateLimit = await limitVisitor(request, "extract");
   if (!rateLimit.configured) {
     return jsonResponse(
       { error: "Защита от перегрузки временно недоступна." },
@@ -106,7 +104,7 @@ export async function POST(request: Request) {
     }
 
     const extracted = await extractDocument(file);
-    recordOwnAction(request, "upload");
+    if (rateLimit.account !== null) recordAction(rateLimit.account, "upload");
     return jsonResponse(extracted);
   } catch (error) {
     if (error instanceof ExtractionError) {

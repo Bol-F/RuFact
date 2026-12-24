@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
+import { limitRefusedPayments } from "../../../../lib/server/rate-limit.ts";
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
 import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
@@ -21,10 +22,11 @@ function service() {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const botId = telegramBotId(token);
   const redis = botId ? sharedRedis() : null;
+  // Stable across token rotation: delayed receipts/refunds belong to the bot, not its current credential.
+  const store = redis && botId ? createRedisSupportStore(redis, identityKeyPrefix("support", botId)) : null;
   return createSupportService({
     enabled: getSupportAvailability().starsEnabled, now: Date.now,
-    // Stable across token rotation: delayed receipts/refunds belong to the bot, not its current credential.
-    store: redis && botId ? createRedisSupportStore(redis, identityKeyPrefix("support", botId)) : null,
+    store: store && { ...store, approve: input => limitRefusedPayments(input.userId, () => store.approve(input)) },
     randomReference: () => randomBytes(24).toString("base64url"),
     provider: createTelegramSupportProvider(token && botId ? token : null),
   });

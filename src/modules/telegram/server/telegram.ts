@@ -6,6 +6,7 @@ import { rateLimitTelegramChat, rateLimitTelegramInternet, rateLimitTelegramRequ
 import { handleTelegramMessage, handleTelegramPaymentUpdate } from "../application/handle-message.ts";
 import type { TelegramMessage, TelegramPaymentUpdate } from "../application/updates.ts";
 import { sendMessage, sendTyping } from "../infrastructure/bot-api.ts";
+import { countMessage, forgetPlan, isMoreOfAlbum } from "./daily-messages.ts";
 import { createTelegramStore } from "../infrastructure/store.ts";
 import { botUserKey, telegramPerson } from "./bot-account.ts";
 import { isTelegramLoginRequest, telegramAgreementKeyboard, telegramButtonCommand, telegramKeyboard, telegramLoginKeyboard } from "../copy/telegram-ui.ts";
@@ -29,6 +30,7 @@ export function telegramForwardPolicy() {
 export async function processTelegramMessage(message: TelegramMessage, botToken: string) {
   const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
   if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) throw new Error("Telegram protection is not configured");
+  if (isMoreOfAlbum(message)) return "done";
   // Telegram hides "typing" after five seconds, and a source check takes longer.
   let typing: ReturnType<typeof setInterval> | undefined;
   const stopTyping = () => clearInterval(typing);
@@ -44,6 +46,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
     agreed: async () => agreeInBot(await telegramPerson(message.chatId)),
     forgotten: () => endInBot(message.chatId),
     lockToken: randomUUID,
+    today: (identifier, deletes) => countMessage(botToken, message.chatId, identifier, deletes),
     limit: async (identifier, internet) => {
       if (!internet) return rateLimitTelegramRequest(identifier);
       // Private chats only: a positive chat id is the verified Telegram user id from the signed webhook.
@@ -85,6 +88,7 @@ export async function processTelegramMessage(message: TelegramMessage, botToken:
         ...(chatMode ? {} : { reply_parameters: { message_id: incoming.messageId, allow_sending_without_reply: true } }),
         link_preview_options: { is_disabled: true },
         reply_markup: loginOn && isTelegramLoginRequest(incoming.text) ? telegramLoginKeyboard(locale, url.href, incoming.text)
+          : chatMode === undefined ? undefined
           // A donation needs no agreement, so its amounts are offered either way.
           : !agreed && !donating ? telegramAgreementKeyboard(locale, command === "/language")
           : telegramKeyboard(locale, url.href, command === "/language", chatMode, donating, starsEnabled),
@@ -98,7 +102,11 @@ export async function processTelegramPayment(update: TelegramPaymentUpdate) {
   await handleTelegramPaymentUpdate(update, {
     // Plan invoices carry their own payload prefix and their own records; the two flows never share state.
     preCheckout: event => isPlanPayload(event.invoicePayload) ? handlePlanPreCheckout(event) : handleStarsPreCheckout(event),
-    successfulPayment: event => isPlanPayload(event.invoicePayload) ? handlePlanPayment(event) : handleStarsSuccessfulPayment(event),
+    successfulPayment: async event => {
+      if (!isPlanPayload(event.invoicePayload)) return handleStarsSuccessfulPayment(event);
+      await handlePlanPayment(event);
+      forgetPlan(event.userId);
+    },
     // Voluntary support grants nothing, so only plan refunds need to revoke anything.
     refundedPayment: async event => { if (isPlanPayload(event.invoicePayload)) await handlePlanRefund(event.telegramPaymentChargeId, event.chatId); },
   });

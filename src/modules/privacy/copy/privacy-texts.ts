@@ -71,7 +71,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: [],
           rows: [
             ["Hosting", "Sayt Vercel (AQSH) serverlarida ishlaydi. Har bir so‘rov, jumladan IP manzilingiz va brauzeringiz nomi u orqali o‘tadi. Sayt egasi ko‘ra oladigan jurnal ko‘pi bilan 1 soat turadi."],
-            ["Limitlar", "Bepul tekshiruvlar hammaga yetishi uchun ular sanaladi. Sanoq IP manzildan maxfiy kalit bilan tuzilgan kod ostida ko‘pi bilan 2 kun turadi, koddan manzilni o‘qib bo‘lmaydi. Tarif olgan bo‘lsangiz yoki botdan foydalansangiz, IP manzil o‘rniga Telegram hisobingiz bo‘yicha sanaladi. Hisob sahifasiga bir kundagi so‘rovlaringiz ham shunday kod ostida sanaladi."],
+            ["Limitlar", "Bepul sayt hammaga yetishi uchun tekshiruvlar, yordamchiga yozilgan savollar, yuklangan fayllar va ixtiyoriy yordam uchun to‘lov so‘rovlari sanaladi. Sanoq IP manzildan maxfiy kalit bilan tuzilgan kod ostida ko‘pi bilan 2 kun turadi, koddan manzilni o‘qib bo‘lmaydi. Hisobga kirgan bo‘lsangiz, tarif olgan bo‘lsangiz yoki botga yozsangiz, ular Telegram hisobingiz bo‘yicha ham sanaladi. Hisob sahifasiga bir kundagi so‘rovlaringiz ham shunday kod ostida sanaladi."],
             ["Statistika", "Bir kunda nechta tekshiruv bo‘lgani va qancha vaqt olgani 35 kun saqlanadi. Unda odamlar va matnlar haqida hech narsa yo‘q."],
           ],
           links: [{ text: "Vercel maxfiylik xabari", href: VERCEL }],
@@ -183,7 +183,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: [],
           rows: [
             ["Хостинг", "Сайт работает на серверах Vercel (США). Через них проходит каждый запрос вместе с вашим IP-адресом и названием браузера. Журнал, который может открыть владелец сайта, хранится не дольше 1 часа."],
-            ["Лимиты", "Проверки считаются, чтобы бесплатных хватало всем. Счётчик хранится до 2 дней под кодом, который составлен из IP-адреса с помощью секретного ключа: прочитать адрес по коду нельзя. Если у вас есть тариф или вы пишете боту, проверки считаются не по IP-адресу, а по аккаунту Telegram. Под таким же кодом считаются и ваши запросы к страницам аккаунта за день."],
+            ["Лимиты", "Чтобы бесплатный сайт работал для всех, он считает проверки, вопросы помощнику, загруженные файлы и счета на добровольную поддержку. Счётчик хранится до 2 дней под кодом, который составлен из IP-адреса с помощью секретного ключа: прочитать адрес по коду нельзя. Если вы вошли в аккаунт, купили тариф или пишете боту, они считаются и по аккаунту Telegram. Под таким же кодом считаются и ваши запросы к страницам аккаунта за день."],
             ["Статистика", "Сколько проверок было за день и сколько они длились: 35 дней. О людях и текстах там ничего нет."],
           ],
           links: [{ text: "Уведомление Vercel о конфиденциальности", href: VERCEL }],
@@ -295,7 +295,7 @@ export function privacyTexts({ operator, ownModel }: PrivacyFacts): Record<AppLo
           text: [],
           rows: [
             ["Hosting", "The site runs on servers of Vercel (USA). Every request passes through them with your IP address and the name of your browser. The log that the site’s owner can open is kept for 1 hour at most."],
-            ["Limits", "Checks are counted, so that the free ones are enough for everybody. The count is kept for up to 2 days under a code made from your IP address with a secret key; the address can’t be read from the code. If you have a plan or write to the bot, checks are counted by your Telegram account instead of your IP address. Your requests to the account pages in a day are counted under such a code too."],
+            ["Limits", "So that the free site keeps working for everybody, checks, questions to the helper, uploads and invoices for voluntary support are counted. The count is kept for up to 2 days under a code made from your IP address with a secret key; the address can’t be read from the code. If you are signed in, have a plan or write to the bot, they are counted by your Telegram account as well. Your requests to the account pages in a day are counted under such a code too."],
             ["Statistics", "How many checks there were in a day and how long they took: 35 days. Nothing in them is about people or texts."],
           ],
           links: [{ text: "Vercel’s privacy notice", href: VERCEL }],

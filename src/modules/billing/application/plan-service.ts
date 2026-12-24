@@ -184,6 +184,12 @@ export function createPlanService(deps: PlanDependencies) {
       catch { throw new PlanError("unavailable"); }
     },
 
+    /** Throws when the database is silent, because "no plan" would be untrue then. */
+    async knownEntitlementOf(telegramUserId: number): Promise<Entitlement | null> {
+      if (!deps.store || !isTelegramUserId(telegramUserId)) return null;
+      return activeEntitlement(await deps.store.entitlement(telegramUserId), deps.now());
+    },
+
     async entitlementOf(telegramUserId: number): Promise<Entitlement | null> {
       if (!deps.store || !isTelegramUserId(telegramUserId)) return null;
       try { return activeEntitlement(await deps.store.entitlement(telegramUserId), deps.now()); }

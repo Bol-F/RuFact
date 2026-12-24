@@ -47,7 +47,7 @@ sign-in, or from somebody else, therefore never gets into an account.
 | Leaked Redis contents | Values are AES-256-GCM encrypted (key derived from `SESSION_SECRET`), user ids are HMAC pseudonyms |
 | The admin reads texts nobody agreed to show | Only items first saved after the agreement to version 2 are opened; the opening is written down before anything is shown |
 | Stored script injection | Rendered as text; source links pass `safeChatSources` |
-| Filling the free plan | At most 200 users, size and count caps, expiry; 100 reads, 300 saves and 100 deletions per user and day, fewer for a single sign-in, see [SECURITY.md](SECURITY.md#лимиты-вошедшего-аккаунта) |
+| Filling the free plan | At most 200 users, size and count caps, expiry; 100 reads, 220 saves and 100 deletions per user and day, fewer for a single sign-in, see [SECURITY.md](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | Next person at the same browser | Signing out clears the tab chat and the agreement, so the next person is asked themselves; other open tabs keep their chat until closed |
 | Sign-in by a crafted link, to have a visitor's texts saved in the sender's account | Nothing happens by itself. The page shows the name and the Telegram ID, says that texts will be saved in that account, and asks to go on only if it is the visitor's own |
 | Save racing "delete everything" | One Lua script checks the account's row before writing |
