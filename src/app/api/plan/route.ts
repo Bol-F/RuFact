@@ -6,14 +6,16 @@ import { PlanError } from "#src/modules/billing/application/plan-service.ts";
 import { rateLimitSupportRequest } from "@/lib/server/rate-limit";
 import { NOT_SIGNED_IN_STATUS } from "#src/modules/account/application/session-check.ts";
 import { currentSession } from "#src/modules/account/server/current-session.ts";
-import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
+import { isFromOtherSite, isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
 
 /** Public plan table plus the caller's own status. The table is the server's; nothing here is client-supplied. */
 export async function GET(request: Request) {
-  const session = await currentSession(request.headers.get("cookie"));
+  if (isFromOtherSite(request)) return NextResponse.json({ error: "Запрос отклонён." }, { status: 403, headers });
+  const session = await currentSession(request.headers.get("cookie"), "plan");
+  if (session.state === "busy") return NextResponse.json({ error: "Слишком много запросов." }, { status: 429, headers });
   // The table needs no database. While nobody can say whether the sign-in still counts, only the person's own plan is left out.
   const entitlement = session.state === "in" ? await planEntitlementOf(session.ticket.id) : null;
   const limits = limitsFor(entitlement);

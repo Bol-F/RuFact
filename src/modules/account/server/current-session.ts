@@ -5,6 +5,7 @@ import { keyNamespace, sharedRedis } from "#src/platform/redis.ts";
 import { createEndedSessions, type EndedSessions, type EndedSessionStore } from "../application/ended-sessions.ts";
 import { createMemoryEndedSessionStore, createRedisEndedSessionStore } from "../infrastructure/ended-session-store.ts";
 import { createSessionCheck, type SignedIn } from "../application/session-check.ts";
+import { takeTurn, type AccountRequestKind } from "./account-limits.ts";
 import { readCookie, readTicket, SESSION_COOKIE, sessionSecret } from "./session.ts";
 
 // The development server may load this file more than once; the memory has to be the same each time.
@@ -21,8 +22,8 @@ export function endedSessions(): EndedSessions | null {
 
 const sessionCheck = createSessionCheck({
   ended: endedSessions,
-  // Per minute against a loop, per day because the free database counts by the month.
-  allow: key => consumeMemoryLimit(`session:${key}`, Date.now(), 60, 60).allowed && consumeMemoryLimit(`session-day:${key}`, Date.now(), 1_000, 86_400).allowed,
+  // For the addresses without a daily limit of their own, such as a check. The free database counts by the month.
+  allow: key => consumeMemoryLimit(`session:${key}`, Date.now(), 1_000, 86_400).allowed,
 });
 
 /** Asks whether a sign-in with a valid signature was ended meanwhile. */
@@ -33,5 +34,9 @@ export const endSession = sessionCheck.end;
 /** The sign-in of a request by its signature alone. It may have been ended, so this is never enough to show or change anything. */
 export const signedTicket = (cookieHeader: string | null) => readTicket(readCookie(cookieHeader, SESSION_COOKIE), Date.now(), sessionSecret());
 
-/** Who is signed in. Every route that shows or changes something of an account asks this. */
-export const currentSession = (cookieHeader: string | null): Promise<SignedIn> => checkSession(signedTicket(cookieHeader));
+/**
+ * Who is signed in. Every route that shows or changes something of an account asks this. A route that then reads the
+ * database for the account names the kind of request, which counts it: "busy" also means that the account's day is used up.
+ */
+export const currentSession = (cookieHeader: string | null, kind?: AccountRequestKind): Promise<SignedIn> =>
+  checkSession(signedTicket(cookieHeader), kind && (ticket => takeTurn(kind, ticket)));

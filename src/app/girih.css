@@ -117,6 +117,17 @@
 .page-band p { max-width: 70ch; margin-top: .75rem; color: var(--on-navy-muted); line-height: 1.6; text-wrap: pretty; }
 .page-band > a { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; border-radius: 8px; color: var(--on-navy-muted); font-size: .875rem; font-weight: 600; }
 .page-band > a:hover { color: var(--on-navy); }
+/* Error pages are nothing but the band, so it holds the buttons too and the footer follows at once. */
+.error-band { display: flex; align-items: center; min-height: min(56vh, 460px); padding-block: 56px 72px; margin-bottom: 0; }
+.error-band > div { position: relative; z-index: 1; max-width: 620px; }
+.error-band p { font-size: 1.0625rem; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.error-actions > * { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding-inline: 28px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 999px; font-weight: 600; transition: filter .16s, background-color .16s; }
+.error-actions > :first-child { border-color: var(--brass); background: var(--brass); color: var(--navy); }
+.error-actions > :first-child:hover { filter: brightness(1.1); }
+.error-actions > :not(:first-child):hover { background: rgb(255 255 255 / 0.08); }
+@media (max-width: 639px) { .error-actions { flex-direction: column; } }
+main:has(.error-band) + .site-footer { margin-top: 0; }
 /* The first sheet of the page rests on the band. */
 .page-band--overlap { padding-bottom: 68px; margin-bottom: 0; }
 .page-band--overlap + :is(.account-panel, .api-endpoint, .support-methods, .settings-frame) { position: relative; margin-top: -40px; }

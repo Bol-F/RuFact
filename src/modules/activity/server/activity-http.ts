@@ -2,8 +2,10 @@ import { clientAddress } from "../../../../lib/server/rate-limit.ts";
 import { isAppLocale } from "../../../../lib/i18n.ts";
 import { sessionKey, type EndedSessions } from "#src/modules/account/application/ended-sessions.ts";
 import { NOT_SIGNED_IN_STATUS, type SignedIn } from "#src/modules/account/application/session-check.ts";
+import type { AccountRequestKind } from "#src/modules/account/server/account-limits.ts";
 import { clearedSessionCookieHeader, isFreshSession, readCookie, type SessionTicket } from "#src/modules/account/server/session.ts";
 import { NO_STORE, ownJson, refuse } from "#src/platform/http/json-body.ts";
+import { isFromOtherSite } from "#src/platform/http/strict-origin.ts";
 import type { ActivityService } from "../application/activity-service.ts";
 import { NOTICE_VERSION, visitedPage, type Person, type Visit } from "../domain/activity.ts";
 import type { AccountView } from "../domain/account-view.ts";
@@ -12,7 +14,8 @@ import { partOfAddress, readPlace } from "../domain/place.ts";
 import { VISITS_COOKIE, visitsCookieHeader as mark } from "../domain/visits-cookie.ts";
 
 export interface ActivityDependencies {
-  session: (cookieHeader: string | null) => Promise<SignedIn>;
+  /** Who is signed in. The kind of request is counted, and "busy" also means that the account's day is used up. */
+  session: (cookieHeader: string | null, kind: AccountRequestKind) => Promise<SignedIn>;
   records: () => ActivityService | null;
   /** The question can be asked: the page about privacy names who keeps the records. */
   offered: () => boolean;
@@ -54,7 +57,7 @@ export async function handleVisit(request: Request, deps: ActivityDependencies):
   const body = await ownJson(request, MAX_BODY_BYTES);
   if (body instanceof Response) return body;
   const stop = { "Set-Cookie": mark(false, deps.secure) };
-  const session = await deps.session(request.headers.get("cookie"));
+  const session = await deps.session(request.headers.get("cookie"), "visit");
   if (session.state !== "in") return refuse(session.state, NOT_SIGNED_IN_STATUS[session.state], session.state === "out" ? stop : undefined);
   if (!deps.offered()) return refuse("off", 409, stop);
   const visit = visitOf(request, body, deps.onVercel);
@@ -72,9 +75,11 @@ export async function handleVisit(request: Request, deps: ActivityDependencies):
 /** What an account shows its owner, and everything the owner can do with it. */
 export async function handleAccount(request: Request, deps: AccountDependencies): Promise<Response> {
   const cookies = request.headers.get("cookie");
+  if (request.method === "GET" && isFromOtherSite(request)) return refuse("rejected", 403);
   const body = request.method === "GET" ? null : await ownJson(request, MAX_BODY_BYTES);
   if (body instanceof Response) return body;
-  const session = await deps.session(cookies);
+  // What protects a person is counted apart from what a script on the page or a stolen cookie could use up.
+  const session = await deps.session(cookies, !body ? "account-read" : body.action === "agree" ? "account-agree" : "account-protect");
   if (session.state === "out" && !body) return answer({ signedIn: false });
   if (session.state !== "in") return refuse(session.state, NOT_SIGNED_IN_STATUS[session.state]);
   const { ticket } = session;

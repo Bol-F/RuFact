@@ -7,6 +7,9 @@ import { sessionKey, type EndedSessions } from "./ended-sessions.ts";
  */
 export type SignedIn = { state: "in"; ticket: SessionTicket } | { state: "out" | "busy" | "silent" };
 
+/** One request of an account out of those it has for today, see account-limits.ts. */
+export interface AccountTurn { count(): Promise<boolean>; giveBack(): void }
+
 /** What a route answers when nobody is known to be signed in. */
 export const NOT_SIGNED_IN_STATUS = { out: 401, busy: 429, silent: 503 } as const;
 
@@ -23,18 +26,23 @@ export function createSessionCheck({ ended, allow }: { ended: () => EndedSession
     known.add(number);
   }
   return {
-    async check(ticket: SessionTicket | null): Promise<SignedIn> {
+    /** `take` is for an address that reads the database for the account: null when the account's day is used up. */
+    async check(ticket: SessionTicket | null, take?: (ticket: SessionTicket) => AccountTurn | null): Promise<SignedIn> {
       if (!ticket || known.has(ticket.number)) return { state: "out" };
+      // Before any question to the database, so that a flood costs nothing.
+      const turn = take?.(ticket);
+      if (turn === null) return { state: "busy" };
       // Counted for the sign-in, not for the account: a stolen cookie must not use up the requests of its owner.
       if (!allow(ticket.number)) return { state: "busy" };
       const sessions = ended();
       if (!sessions) return { state: "silent" };
       try {
-        if (!await sessions.isEnded(ticket)) return { state: "in", ticket };
+        if (!await sessions.isEnded(ticket)) return !turn || await turn.count() ? { state: "in", ticket } : { state: "busy" };
       } catch {
         return { state: "silent" };
       }
       remember(ticket);
+      turn?.giveBack();
       return { state: "out" };
     },
     /**

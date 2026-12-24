@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { profileCopy } from "#src/modules/profile/copy/profile-copy.ts";
 
@@ -59,7 +58,9 @@ export function Footer() {
       </div>
       <p className="footer-maker">
         {{ uz: "Loyiha muallifi", ru: "Автор проекта", en: "Made by" }[locale]}
-        <Image src="/bol-tag.webp" width={64} height={64} alt="Bol_" unoptimized />
+        {/* The site serves pictures as they are, so next/image would only add its code to every page. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/bol-tag.webp" width={64} height={64} alt="Bol_" loading="lazy" decoding="async" />
       </p>
     </footer>
   );

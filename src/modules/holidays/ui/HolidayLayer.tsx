@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Component, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { useSyncExternalStore, type ComponentType } from "react";
+import { Optional } from "#src/shared/ui/Optional.tsx";
 import { decorationsWanted, subscribeDecorationsWanted } from "../client/holiday-switch.ts";
 import { nothingPreviewed, previewed, subscribePreview } from "../client/preview.ts";
 import { holidayNow, noHoliday, subscribeHoliday } from "../client/schedule.ts";
@@ -17,13 +18,6 @@ const scenes = {
   crescent: dynamic(() => import("./CrescentScene.tsx").then(module => module.CrescentScene), { ssr: false }),
 } satisfies Record<Decoration, ComponentType>;
 const PreviewBar = dynamic(() => import("./PreviewBar.tsx").then(module => module.PreviewBar), { ssr: false });
-
-/** Leaves out a drawing whose file was lost on the way. Without this, React would put an error in place of the whole page. */
-class Optional extends Component<{ children: ReactNode }, { lost: boolean }> {
-  state = { lost: false };
-  static getDerivedStateFromError() { return { lost: true }; }
-  render() { return this.state.lost ? null : this.props.children; }
-}
 
 /** Sits after the page, draws behind its text, and shows nothing on an ordinary day. */
 export function HolidayLayer() {

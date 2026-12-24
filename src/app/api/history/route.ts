@@ -7,7 +7,7 @@ import { historyService } from "#src/modules/account/server/history.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { isAdmin } from "#src/modules/admin/server/admin.ts";
 import { issueSession, readCookie, SESSION_COOKIE, sessionCookieHeader, sessionNeedsRenewal, sessionSecret } from "#src/modules/account/server/session.ts";
-import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
+import { isFromOtherSite, isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store" };
@@ -15,14 +15,14 @@ const MAX_BODY_BYTES = 80_000;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers });
 
 export async function GET(request: Request) {
+  if (isFromOtherSite(request)) return json({ error: "Request rejected" }, 403);
   const service = historyService();
   const cookies = request.headers.get("cookie");
-  const session = service ? await currentSession(cookies) : { state: "out" as const };
+  const session = service ? await currentSession(cookies, "history-read") : { state: "out" as const };
   if (!service || session.state === "out") return json({ available: Boolean(service), signedIn: false, enabled: false, checks: [], chats: [] });
   if (session.state !== "in") return json({ error: "Sign-in unavailable" }, NOT_SIGNED_IN_STATUS[session.state]);
   const userId = session.ticket.id;
   try {
-    if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
     const response = json({
       available: true, signedIn: true, id: userId, admin: isAdmin(userId) || undefined,
       avatar: await service.avatar(userId).catch(() => null) ?? undefined, ...await service.list(userId),
@@ -43,9 +43,6 @@ export async function POST(request: Request) {
   if (!isStrictSameOrigin(request)) return json({ error: "Request rejected" }, 403);
   const service = historyService();
   if (!service) return json({ error: "History unavailable" }, 503);
-  const session = await currentSession(request.headers.get("cookie"));
-  if (session.state !== "in") return json({ error: "Sign in first" }, NOT_SIGNED_IN_STATUS[session.state]);
-  const userId = session.ticket.id;
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(await readBoundedText(request, { maxBytes: MAX_BODY_BYTES, signal: request.signal }));
@@ -54,9 +51,11 @@ export async function POST(request: Request) {
   } catch (error) {
     return error instanceof BodyTooLargeError ? json({ error: "Request too large" }, 413) : json({ error: "Invalid JSON" }, 400);
   }
+  const { action, kind, id, data } = body;
+  const session = await currentSession(request.headers.get("cookie"), action === "remove" || action === "disable" ? "history-delete" : "history-save");
+  if (session.state !== "in") return json({ error: "Sign in first" }, NOT_SIGNED_IN_STATUS[session.state]);
+  const userId = session.ticket.id;
   try {
-    const { action, kind, id, data } = body;
-    if (!await service.allow(userId)) return json({ error: "Too many requests" }, 429);
     if (action === "enable") {
       if (!await service.enable(userId)) return json({ error: "History is full" }, 507);
       recordAction(userId, "history-on");

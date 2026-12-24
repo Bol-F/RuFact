@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Decoration } from "../domain/holiday.ts";
 import { movingPieces, type Motion } from "./motion.ts";
 import "./holiday.css";
@@ -19,14 +19,16 @@ export const scatter = (index: number, step: number) => (0.5 + index * step) % 1
 export function HolidayStage({ decoration, motion, children }: { decoration: Decoration; motion: readonly Motion[]; children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const [replaced, setReplaced] = useState(0);
 
   useEffect(() => {
     const layer = stage.current;
     const header = document.querySelector<HTMLElement>(".site-header");
     const band = document.querySelector<HTMLElement>(".site-hero, .page-band");
-    if (!layer) return;
-    if (!header) { layer.style.setProperty("--top", "0px"); return; } // "Page not found" has no header.
+    if (!layer || !header) return;
     const measure = () => {
+      // A page that failed is replaced, header included, at the same address.
+      if (!header.isConnected) { setReplaced(count => count + 1); return; }
       const top = header.offsetHeight, bottom = band ? band.offsetTop + band.offsetHeight : top + 240;
       // The first sheet of the page rests on the band and hides its last 32 pixels.
       const space = Math.max(120, bottom - 32 - top);
@@ -40,7 +42,7 @@ export function HolidayStage({ decoration, motion, children }: { decoration: Dec
     size.observe(header);
     if (band) size.observe(band);
     return () => size.disconnect();
-  }, [pathname]);
+  }, [pathname, replaced]);
 
   // The drawing moves only for people who have not asked for less movement, and only while it can be seen.
   useEffect(() => {

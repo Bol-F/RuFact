@@ -3,7 +3,7 @@ import { forgetHistory } from "#src/modules/account/server/history.ts";
 import { activityService, recordsOffered } from "#src/modules/activity/server/activity.ts";
 import { handleAccount } from "#src/modules/activity/server/activity-http.ts";
 import { endAdminSession } from "#src/modules/admin/server/admin.ts";
-import { forgetBotSettings, telegramPerson } from "#src/modules/telegram/server/telegram.ts";
+import { forgetBotSettings, telegramPerson } from "#src/modules/telegram/server/bot-account.ts";
 
 export const runtime = "nodejs";
 

@@ -124,7 +124,7 @@ function signIn(body, { headers = {}, ...deps } = {}) {
     method: "POST", headers: { host: "rufact.example", origin: SITE, "sec-fetch-site": "same-origin", ...headers }, duplex: "half",
     body: typeof body === "string" || body instanceof ReadableStream ? body : JSON.stringify(body),
   });
-  return handleTelegramSignIn(request, { botToken, secret, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, signedIn: () => {}, now: () => NOW, secure: true, ...deps });
+  return handleTelegramSignIn(request, { botToken, secret, today: async () => true, limit: always, adminCookie: async () => null, isEnded: async () => false, replaced: async () => {}, signedIn: () => {}, now: () => NOW, secure: true, ...deps });
 }
 
 test("a correct sign-in sets the session cookie, and the admin's second one only when there is one", async () => {
@@ -205,6 +205,8 @@ test("a refused sign-in sets no cookie and never asks about the admin", async ()
     [401, signIn(loginOf(42, LOGIN_MAX_AGE_SECONDS + 5))],
     [503, signIn(loginOf(42), { limit: async () => ({ allowed: false, configured: false }) })],
     [429, signIn(loginOf(42), { limit: async () => ({ allowed: false, configured: true }) })],
+    [429, signIn(loginOf(42), { today: async () => false, limit: () => assert.fail("asked although the day is used up") })],
+    [503, signIn(loginOf(42), { today: async () => { throw new Error("silent"); } })],
   ];
   for (const [index, [status, pending]] of answers.entries()) {
     const answer = await pending;

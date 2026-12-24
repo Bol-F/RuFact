@@ -1,3 +1,4 @@
+import { conversationKeys } from "./conversation-keys.ts";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { GeminiAssessment } from "../../../../lib/server/gemini-review-core.ts";
 import { botCopy } from "../copy/bot-copy.ts";
@@ -91,9 +92,6 @@ export async function handleTelegramPaymentUpdate(update: TelegramPaymentUpdate,
   if (update.kind === "pre_checkout") await handlers.preCheckout(update.event);
   if (update.kind === "successful_payment") await handlers.successfulPayment(update.event);
 }
-
-/** What the bot remembers about one person: the language, the last turns of a chat, and whether the chat is open. */
-export const conversationKeys = (identifier: string) => ({ language: `language:${identifier}`, history: `chat:${identifier}`, mode: `mode:${identifier}` });
 
 // A failed delivery is retried by Telegram; completed updates never consume providers again.
 export async function handleTelegramMessage(message: TelegramMessage, deps: TelegramDependencies): Promise<"done" | "busy" | "duplicate"> {

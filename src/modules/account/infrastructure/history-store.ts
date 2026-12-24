@@ -2,7 +2,6 @@ import type { Redis } from "@upstash/redis";
 import { HISTORY_RETENTION_SECONDS } from "../domain/history-payload.ts";
 import type { HistoryStore } from "../application/history-service.ts";
 
-const REQUESTS_PER_MINUTE = 60;
 /** The database is a free plan shared with the rate limiter and payments, so history must stay bounded. */
 export const MAX_HISTORY_USERS = 200;
 
@@ -63,12 +62,6 @@ end
 return false
 `;
 
-export const HISTORY_RATE_SCRIPT = `-- rufact-history-rate-v1
-local count = redis.call('INCR', KEYS[1])
-if count == 1 then redis.call('EXPIRE', KEYS[1], 60) end
-return count
-`;
-
 export function createRedisHistoryStore(redis: Redis, prefix: string): HistoryStore {
   const name = (key: string) => `${prefix}${key}`;
   const users = `${prefix}users`;
@@ -101,9 +94,6 @@ export function createRedisHistoryStore(redis: Redis, prefix: string): HistorySt
     async avatar(key, candidates) {
       const code = await redis.eval(AVATAR_SCRIPT, [`${prefix}avatars`, `${prefix}avatars-used`], [key, ...candidates]);
       return typeof code === "string" ? code : null;
-    },
-    async allow(key) {
-      return Number(await redis.eval(HISTORY_RATE_SCRIPT, [`${prefix}rate:${key}`], [])) <= REQUESTS_PER_MINUTE;
     },
   };
 }

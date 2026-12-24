@@ -9,6 +9,8 @@ import { issueSession, readCookie, readTicket, SESSION_COOKIE, sessionCookieHead
 export interface SignInDependencies {
   botToken: string | undefined;
   secret: string | null;
+  /** False when this account has signed in too often today. Costs a command only while it has not. */
+  today: (ticket: SessionTicket) => Promise<boolean>;
   /** Counts one sign-in of one Telegram account, which is named by a keyed hash. */
   limit: (account: string) => Promise<Pick<AnalysisRateLimit, "allowed" | "configured">>;
   /** The admin's second cookie, or null for everybody else. Telegram signed the hash, so it names this one sign-in. */
@@ -50,12 +52,17 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   const userId = verifyTelegramLogin(body, botToken, now);
   if (userId === null) return refuse("Не удалось проверить вход через Telegram.", 401);
 
+  const login = body as { hash: string; auth_date: unknown; first_name?: unknown; username?: unknown };
+  const ticket = telegramSession(userId, login, secret);
+  try {
+    if (!await deps.today(ticket)) return refuse("Слишком много попыток.", 429);
+  } catch {
+    return refuse("Вход временно недоступен.", 503);
+  }
   const limit = await deps.limit(createHmac("sha256", secret).update(`sign-in:${userId}`, "utf8").digest("hex"));
   if (!limit.configured) return refuse("Вход временно недоступен.", 503);
   if (!limit.allowed) return refuse("Слишком много попыток.", 429);
 
-  const login = body as { hash: string; auth_date: unknown; first_name?: unknown; username?: unknown };
-  const ticket = telegramSession(userId, login, secret);
   try {
     if (await deps.isEnded(ticket)) return refuse("Не удалось проверить вход через Telegram.", 401);
   } catch {

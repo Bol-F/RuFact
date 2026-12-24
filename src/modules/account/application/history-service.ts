@@ -21,8 +21,6 @@ export interface HistoryStore {
   forget(key: string): Promise<void>;
   /** The user's avatar; a new user gets the first candidate nobody else has, for good. Null when all are taken. */
   avatar(key: string, candidates: string[]): Promise<string | null>;
-  /** Counts a request and reports whether the user is still under the per-minute limit. */
-  allow(key: string): Promise<boolean>;
 }
 
 export function createHistoryService({ store, secret, now }: { store: HistoryStore; secret: string; now: () => number }) {
@@ -30,7 +28,6 @@ export function createHistoryService({ store, secret, now }: { store: HistorySto
   const userKey = (userId: number) => createHmac("sha256", secret).update(`history-user:${userId}`).digest("base64url");
 
   return {
-    allow: (userId: number) => store.allow(userKey(userId)),
     avatar: (userId: number) => store.avatar(userKey(userId), Array.from({ length: 20 }, () => avatarCode(randomAvatar(randomInt)))),
     async list(userId: number) {
       const key = userKey(userId);

@@ -143,15 +143,11 @@ test("the “not found” page stays readable when the site’s theme is not the
     await page.emulateMedia({ colorScheme: device });
     await page.goto("/no-such-page");
     await expect(layer(page)).toHaveCount(1);
-    const { text, ink, top } = await page.evaluate(() => {
-      const sample = document.body.appendChild(document.createElement("i"));
-      sample.style.color = "var(--ink)";
-      const colours = { text: getComputedStyle(document.querySelector("h1")!).color, ink: getComputedStyle(sample).color, top: document.querySelector(".holiday-lights")!.getBoundingClientRect().top };
-      sample.remove();
-      return colours;
-    });
-    expect(text, `${theme} site on a ${device} device`).toBe(ink);
-    expect(top, "this page has no header the lights could hang from").toBeLessThanOrEqual(0);
+    await settled(page);
+    await expect(page.locator("h1"), `${theme} site on a ${device} device`).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(page.locator(".page-band")).toBeVisible();
+    const gap = () => page.evaluate(() => document.querySelector(".holiday-lights")!.getBoundingClientRect().top - document.querySelector(".site-header")!.getBoundingClientRect().bottom);
+    await expect.poll(async () => Math.abs(await gap()), "the lights hang from the header").toBeLessThanOrEqual(1);
   }
 });
 
