@@ -29,7 +29,7 @@ user who switched history on. The period is `HISTORY_RETENTION_SECONDS` in `lib/
 | Forged sign-in | Telegram HMAC on the bot's `login_url` data, at most 10 min old, confirmed by the person or matched to this browser's one-time code |
 | Leaked Redis contents | Values are AES-256-GCM encrypted (key derived from `SESSION_SECRET`), user ids are HMAC pseudonyms |
 | Stored script injection | Rendered as text; source links pass `safeChatSources` |
-| Filling the free plan | At most 200 users, size and count caps, 60 requests per user per minute, expiry |
+| Filling the free plan | At most 200 users, size and count caps, expiry; 100 reads, 300 saves and 100 deletions per user and day, see [SECURITY.md](SECURITY.md#лимиты-вошедшего-аккаунта) |
 | Next person at the same browser | Signing out clears the tab chat; other open tabs keep theirs until closed |
 | Silent sign-in by a crafted link | The visitor confirms the Telegram account before it is used |
 | Save racing "delete everything" | One Lua script checks the consent flag before writing |

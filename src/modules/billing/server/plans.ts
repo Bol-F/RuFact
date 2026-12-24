@@ -1,6 +1,6 @@
 import "server-only";
 
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import type { AppLocale } from "../../../../lib/i18n.ts";
 import type { Entitlement } from "../domain/plans.ts";
 import { redisCredentials } from "../../../../lib/server/rate-limit.ts";
@@ -8,6 +8,7 @@ import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, t
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
 import { sessionSecret } from "#src/modules/account/server/session.ts";
 import { createTelegramSupportProvider } from "../infrastructure/telegram-payments.ts";
+import { createDailyLimit } from "#src/platform/daily-limit.ts";
 import { identityKeyPrefix, sharedRedis } from "#src/platform/redis.ts";
 import { telegramBotId } from "#src/shared/telegram-identity.ts";
 
@@ -56,3 +57,24 @@ export const handlePlanPreCheckout = (event: PlanPreCheckout) => wrap(() => serv
 export const handlePlanPayment = (event: PlanPayment) => wrap(() => service().handleSuccessfulPayment(event));
 export const handlePlanRefund = (chargeId: unknown, userId: number): Promise<RefundResult> => wrap(() => service().handleRefund(chargeId, userId));
 export const planEntitlementOf = (telegramUserId: number): Promise<Entitlement | null> => service().entitlementOf(telegramUserId);
+
+/** How often one account may ask the plans page for its own plan. The page asks once when it opens. */
+export const PLAN_READS_PER_DAY = 100;
+const underPlanLimit = createDailyLimit(PLAN_READS_PER_DAY);
+
+/**
+ * The plan of a signed-in visitor, for showing it. A source check asks `planEntitlementOf` itself: it has limits of its
+ * own, and paid checks must not depend on how often a page was opened.
+ */
+export async function planToShow(telegramUserId: number): Promise<Entitlement | null | "limited"> {
+  const redis = sharedRedis(), secret = sessionSecret();
+  if (!redis || !secret) return null;
+  const account = createHmac("sha256", secret).update(`plan-read:${telegramUserId}`, "utf8").digest("hex");
+  try {
+    if (!await underPlanLimit(redis, `${planKeyPrefix()}reads:${account}`)) return "limited";
+  } catch {
+    // The database does not answer. Asking it for the plan as well would only make the page wait twice as long.
+    return null;
+  }
+  return planEntitlementOf(telegramUserId);
+}

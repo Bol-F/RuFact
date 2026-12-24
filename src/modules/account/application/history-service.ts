@@ -6,6 +6,9 @@ import {
 import { avatarCode, randomAvatar } from "../domain/avatar.ts";
 import { parseChatSession } from "#src/modules/chat/domain/chat-session.ts";
 
+/** Counted apart: the site saves by itself after each check, and that must never stop a person from deleting. */
+export type HistoryRequest = "read" | "save" | "delete";
+
 /** One hash per user: the field "on" is the consent, other fields are "<kind>:<id>" → "<ms>|<ciphertext>". */
 export interface HistoryStore {
   read(key: string): Promise<Record<string, string>>;
@@ -17,8 +20,8 @@ export interface HistoryStore {
   disable(key: string): Promise<void>;
   /** The user's avatar; a new user gets the first candidate nobody else has, for good. Null when all are taken. */
   avatar(key: string, candidates: string[]): Promise<string | null>;
-  /** Counts a request and reports whether the user is still under the per-minute limit. */
-  allow(key: string): Promise<boolean>;
+  /** Counts a request and reports whether the user is still under the limit of this day. */
+  allow(key: string, kind: HistoryRequest): Promise<boolean>;
 }
 
 export function createHistoryService({ store, secret, now }: { store: HistoryStore; secret: string; now: () => number }) {
@@ -42,7 +45,7 @@ export function createHistoryService({ store, secret, now }: { store: HistorySto
   }
 
   return {
-    allow: (userId: number) => store.allow(userKey(userId)),
+    allow: (userId: number, kind: HistoryRequest) => store.allow(userKey(userId), kind),
     avatar: (userId: number) => store.avatar(userKey(userId), Array.from({ length: 20 }, () => avatarCode(randomAvatar(randomInt)))),
     async list(userId: number) {
       const key = userKey(userId);

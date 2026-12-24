@@ -1,12 +1,53 @@
 // A stand-in for Upstash's REST interface, so that tests run the real client and the real storage code without a network.
-// It knows only the commands the admin panel and the holidays use; anything else is an error on purpose.
+// It knows only the commands the admin panel, the holidays and the accounts use; anything else is an error on purpose.
 import { createServer } from "node:http";
 
 const encode = value => typeof value === "string" ? (value === "OK" ? value : Buffer.from(value).toString("base64"))
   : Array.isArray(value) ? value.map(encode) : value;
 
+// The scripts of the account history and the paid checks, repeated in JavaScript and found by their first line. A script of another version is
+// unknown on purpose: whoever changes one has to change it here too.
+const SCRIPTS = {
+  "rufact-plan-count-v1"(call, [counter], [seconds]) {
+    const count = call("INCR", counter);
+    if (count === 1) call("EXPIRE", counter, seconds);
+    return count;
+  },
+  "rufact-avatar-v1"(call, [avatars, used], [account, ...candidates]) {
+    const mine = call("HGET", avatars, account);
+    if (mine) return mine;
+    const free = candidates.find(code => call("SADD", used, code) === 1);
+    if (free) call("HSET", avatars, account, free);
+    return free ?? null;
+  },
+  "rufact-history-enable-v1"(call, [history, users], [account, now, seconds, most]) {
+    call("ZREMRANGEBYSCORE", users, "-inf", now - seconds * 1000);
+    if (call("ZSCORE", users, account) === null && call("ZCARD", users) >= Number(most)) return 0;
+    call("ZADD", users, now, account);
+    call("HSET", history, "on", "1");
+    call("EXPIRE", history, seconds);
+    return 1;
+  },
+  "rufact-history-save-v1"(call, [history, users], [field, value, most, now, seconds, account]) {
+    if (call("HEXISTS", history, "on") === 0) return 0;
+    call("HSET", history, field, value);
+    const all = call("HGETALL", history), same = [];
+    for (let index = 0; index < all.length; index += 2) {
+      if (all[index] === "on") continue;
+      const at = Number(all[index + 1].split("|", 1)[0]);
+      if (at <= now - seconds * 1000) call("HDEL", history, all[index]);
+      else if (all[index].split(":", 1)[0] === field.split(":", 1)[0]) same.push([all[index], at]);
+    }
+    for (const [old] of same.sort((a, b) => b[1] - a[1]).slice(Number(most))) call("HDEL", history, old);
+    call("EXPIRE", history, seconds);
+    call("ZADD", users, now, account);
+    return 1;
+  },
+};
+
 export function createFakeUpstash({ now = Date.now } = {}) {
   const data = new Map();
+  /** What Upstash bills: a script counts as one command, and every command it runs counts as one more. */
   const commands = [];
   const live = key => {
     const item = data.get(key);
@@ -19,6 +60,13 @@ export function createFakeUpstash({ now = Date.now } = {}) {
 
   function run([name, key, ...args]) {
     const command = name.toUpperCase();
+    if (command === "EVAL") {
+      const script = /^-- (\S+)/u.exec(key)?.[1];
+      if (!Object.hasOwn(SCRIPTS, script)) throw new Error(`The fake database does not know the script ${script}`);
+      commands.push([command, script]);
+      const keys = args.slice(1, 1 + Number(args[0]));
+      return SCRIPTS[script]((...inner) => run(inner), keys, args.slice(1 + keys.length).map(String));
+    }
     commands.push([command, key, ...args]);
     const options = args.map(argument => String(argument).toUpperCase());
     switch (command) {
@@ -37,6 +85,8 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         item.until = now() + Number(args[0]) * 1000;
         return 1;
       }
+      case "HGET": return live(key)?.value[args[0]] ?? null;
+      case "HEXISTS": return Number(Object.hasOwn(live(key)?.value ?? {}, args[0]));
       case "HGETALL": return Object.entries(live(key)?.value ?? {}).flat();
       case "HSET": {
         const hash = { ...live(key)?.value };
@@ -44,18 +94,27 @@ export function createFakeUpstash({ now = Date.now } = {}) {
         keep(key, hash);
         return args.length / 2;
       }
-      case "HDEL": {
+      case "HDEL": case "ZREM": {
         const hash = { ...live(key)?.value };
         const known = args[0] in hash;
         delete hash[args[0]];
         keep(key, hash);
         return Number(known);
       }
+      case "SADD": {
+        const set = { ...live(key)?.value };
+        const added = !(args[0] in set);
+        keep(key, { ...set, [args[0]]: 1 });
+        return Number(added);
+      }
+      case "ZSCORE": return live(key)?.value[args[0]] ?? null;
+      case "ZCARD": return Object.keys(live(key)?.value ?? {}).length;
       case "ZADD": { keep(key, { ...live(key)?.value, [args[1]]: Number(args[0]) }); return 1; }
       case "ZREMRANGEBYSCORE": case "ZREMRANGEBYRANK": {
         const all = sorted(key);
         const [from, to] = command === "ZREMRANGEBYRANK" ? range(all.length, Number(args[0]), Number(args[1])) : [0, 0];
-        const gone = (score, index) => command === "ZREMRANGEBYRANK" ? index >= from && index <= to : score >= Number(args[0]) && score <= Number(args[1]);
+        const lowest = args[0] === "-inf" ? -Infinity : Number(args[0]);
+        const gone = (score, index) => command === "ZREMRANGEBYRANK" ? index >= from && index <= to : score >= lowest && score <= Number(args[1]);
         const left = all.filter(([, score], index) => !gone(score, index));
         if (live(key)) keep(key, Object.fromEntries(left));
         return all.length - left.length;
