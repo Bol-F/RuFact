@@ -257,7 +257,7 @@ before this check, but never more than 24,000 bytes. The token does not identify
 | --- | --- | --- |
 | `POST /api/analyze` | 24,000 bytes, text up to 5,000 characters | 30 s; the check ends itself after 27 s |
 | `POST /api/chat` | 32,000 bytes; up to 7 messages of 2,000 characters, 10,000 together | 40 s |
-| `POST /api/extract` | File up to 3 MB, 256 KB more for the form, 40 PDF pages, 10 s for a PDF, 16.8 million pixels for an image in it | 20 s |
+| `POST /api/extract` | File up to 3 MB, 256 KB more for the form, 40 PDF pages, 10 s for a PDF, 16.8 million pixels for an image in it. DOCX: 10 s, 16 MB of unpacked XML, about 300,000 tags or 150,000 attributes, two at once on one server | 20 s |
 | `POST /api/telegram/webhook` | 600,000 bytes, read only after the secret is checked; reason in [TELEGRAM.md](TELEGRAM.md) | 60 s |
 | `POST /api/history`; `/api/auth/telegram`, `/api/admin/*` | 80,000 bytes; 4,000 bytes | |
 | `POST /api/support/stars`; `/api/account`, `/api/agreement`, `/api/visit`, `/api/plan` | 1,024 bytes; 1,000 bytes. A request for an invoice must arrive within 3 s | 20 s for `/api/support/stars` |
@@ -269,14 +269,21 @@ and `/predict` to 128,000, official tables to 64,000, the second look and the qu
 Uploaded files need a known extension (TXT, MD, CSV, JSON, PDF, DOCX), a matching or empty MIME type and, for PDF and DOCX,
 the right first bytes. Only plain text without control characters is returned.
 
+A DOCX is a ZIP archive of XML files, so a small file can hold a large amount of work. It is read in a thread of its own
+(`src/modules/documents/server/docx-worker.ts`), which sees no settings of the server. The thread unpacks only the XML parts
+and counts their real bytes, tags and attributes, because the sizes in an archive may be false and tags take the most
+memory. Too many of them get `413`; a part with a document type (`<!DOCTYPE`) is refused. Mammoth then gets only the counted
+parts. After 10 s the thread is ended and the answer is `422`. One server reads two DOCX files at once, and a third gets
+`503`. Measure the memory again before you raise any of these limits.
+
 ## Untrusted content and prompt injection
 
 Prompt injection is text that tries to give orders to the model. It can come from the visitor or from a web page. These
 measures limit its effect; they do not prove that a model is never influenced.
 
 - The visitor's text and the search results stand between `BEGIN UNTRUSTED` and `END UNTRUSTED` markers, and the
-  instructions forbid following orders inside them. Imitated markers and source numbers are made harmless first
-  (`src/modules/verification/application/judge-prompt.ts`).
+  instructions forbid following orders inside them. Exact copies of markers and source numbers are changed first, for the
+  judge (`src/modules/verification/application/judge-prompt.ts`), the second look and the query writer alike.
 - The model must answer in a strict JSON schema. Source addresses come only from the search result, the fixed official
   tables or reviewed records, and a quotation must exist in the text of its source. Code derives the final label. The
   browser checks the result again; see [VERIFICATION.md](VERIFICATION.md).
@@ -293,10 +300,11 @@ measures limit its effect; they do not prove that a model is never influenced.
   and only as `https` without a user name or password (`safeSourceHref`).
 - Requests go to fixed hosts: `api.tavily.com`, `generativelanguage.googleapis.com`, `api.telegram.org`, `cbu.uz`,
   `api.stat.uz`, and the configured ML service and Redis. Table addresses are built from a known currency code and a date.
-  Requests to the official tables, the second look, the query writer, `/uz-check` and Telegram payments refuse redirects.
-  Requests to Tavily, the Gemini judge, `/predict` and the bot's messages do not set this yet.
-- `SUPPORT_CONTACT_URL` must be `https` without credentials, port, IP address or internal host name. For `ML_API_URL` the
-  code does not enforce `https`; setting it correctly is an operating rule.
+  Requests to Tavily, Gemini, Telegram, the ML service and the official tables refuse redirects, so a key, a token or a
+  text never follows one to another address (`tests/unit/platform/outgoing-requests.test.mjs`).
+- `SUPPORT_CONTACT_URL` must be `https` without credentials, port, IP address or internal host name. In production
+  `ML_API_URL` must be `https`; only this computer itself (`localhost`, `127.0.0.1`, `[::1]`) may be `http`. With another
+  address the site works as if there were no ML service (`src/modules/verification/domain/ml-service-url.ts`).
 
 ## Web protection
 
@@ -307,7 +315,9 @@ measures limit its effect; they do not prove that a model is never influenced.
   `X-Frame-Options` is `DENY`. The opener and resource policies are `same-origin`. Camera, microphone, location, payment and
   USB are switched off. `X-Powered-By` is removed.
 
-Personal answers carry `Cache-Control: private, no-store`. Requests from other sites (CSRF) are refused with `403`:
+Personal answers carry `Cache-Control: private, no-store`. Requests from other sites (CSRF) are refused with `403`. All
+routes use one check (`src/platform/http/strict-origin.ts`): the host in `Origin` must be the one under which the visitor
+opened the site (`X-Forwarded-Host`, otherwise `Host`), and an `http` page never matches a site that was asked over `https`.
 
 | Routes | Rule |
 | --- | --- |
@@ -452,8 +462,9 @@ check the agreement; add this check before enabling it.** See [API.md](API.md).
 
 - The Content Security Policy allows `'unsafe-inline'` scripts and styles, because Next.js needs them at present. A policy
   with nonces (one-time values for each script) is not implemented.
-- Limits trust the address headers of the host. On a host other than Vercel, the proxy must overwrite `X-Forwarded-For`. A
-  rollback to a release from before the list of ended sign-ins makes them valid again. Prefer a new release.
+- Limits and the origin check trust the headers of the host. On a host other than Vercel, the proxy must overwrite
+  `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`. A rollback to a release from before the list of ended
+  sign-ins makes them valid again. Prefer a new release.
 
 | Audit | Result | Installed now |
 | --- | --- | --- |

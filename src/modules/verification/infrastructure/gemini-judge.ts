@@ -117,6 +117,7 @@ export async function requestGeminiAssessment({
       `${GEMINI_API_ROOT}/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
+        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey,

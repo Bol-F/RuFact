@@ -52,6 +52,7 @@ export async function requestStyleRating(
       },
       body: requestBody,
       cache: "no-store",
+      redirect: "error",
       signal: abortScope.signal,
     });
 

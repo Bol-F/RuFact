@@ -4,6 +4,7 @@ import { isIPv6 } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+import { redisSettings, wholeNumber } from "#src/shared/settings.ts";
 import { createDailyLimit } from "./daily-limit.ts";
 
 const DEFAULT_LIMIT = 10;
@@ -62,26 +63,21 @@ const distributedLimiters = new Map<string, Ratelimit>();
 const dailyLimits = new Map(Object.entries(REQUESTS_PER_DAY).map(([scope, limit]) => [scope, createDailyLimit(limit)]));
 let countingRedis: Redis | undefined;
 
-function positiveInteger(value: string | undefined, fallback: number) {
-  const parsed = Number.parseInt(value ?? "", 10);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
-}
-
 function rateLimitSettings(scope: RateLimitScope) {
   if (scope === "verify-result") {
     return {
-      limit: Math.min(600, positiveInteger(process.env.VERIFY_RESULT_RATE_LIMIT_MAX, 30)),
-      windowSeconds: Math.max(10, Math.min(3600, positiveInteger(process.env.VERIFY_RESULT_RATE_LIMIT_WINDOW, 60))),
+      limit: Math.min(600, wholeNumber(process.env.VERIFY_RESULT_RATE_LIMIT_MAX, 30)),
+      windowSeconds: Math.max(10, Math.min(3600, wholeNumber(process.env.VERIFY_RESULT_RATE_LIMIT_WINDOW, 60))),
     };
   }
   if (scope === "support") {
     return {
-      limit: positiveInteger(process.env.SUPPORT_RATE_LIMIT_MAX, DEFAULT_SUPPORT_LIMIT),
-      windowSeconds: positiveInteger(process.env.SUPPORT_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_SUPPORT_WINDOW_SECONDS),
+      limit: wholeNumber(process.env.SUPPORT_RATE_LIMIT_MAX, DEFAULT_SUPPORT_LIMIT),
+      windowSeconds: wholeNumber(process.env.SUPPORT_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_SUPPORT_WINDOW_SECONDS),
     };
   }
   if (scope === "support-global" || scope === "support-account") {
-    const daily = positiveInteger(process.env.SUPPORT_DAILY_LIMIT, DEFAULT_SUPPORT_DAILY_LIMIT);
+    const daily = wholeNumber(process.env.SUPPORT_DAILY_LIMIT, DEFAULT_SUPPORT_DAILY_LIMIT);
     // One Telegram account gets a tenth of the day, rounded up: 10 of 100.
     return { limit: scope === "support-account" ? Math.ceil(daily / 10) : daily, windowSeconds: 86_400 };
   }
@@ -90,11 +86,11 @@ function rateLimitSettings(scope: RateLimitScope) {
   }
   if (scope === "extract") {
     return {
-      limit: positiveInteger(
+      limit: wholeNumber(
         process.env.EXTRACT_RATE_LIMIT_MAX_REQUESTS,
         DEFAULT_EXTRACT_LIMIT,
       ),
-      windowSeconds: positiveInteger(
+      windowSeconds: wholeNumber(
         process.env.EXTRACT_RATE_LIMIT_WINDOW_SECONDS,
         DEFAULT_EXTRACT_WINDOW_SECONDS,
       ),
@@ -102,11 +98,11 @@ function rateLimitSettings(scope: RateLimitScope) {
   }
   if (scope === "internet") {
     return {
-      limit: positiveInteger(
+      limit: wholeNumber(
         process.env.INTERNET_RATE_LIMIT_MAX_REQUESTS,
         DEFAULT_INTERNET_LIMIT,
       ),
-      windowSeconds: positiveInteger(
+      windowSeconds: wholeNumber(
         process.env.INTERNET_RATE_LIMIT_WINDOW_SECONDS,
         DEFAULT_INTERNET_WINDOW_SECONDS,
       ),
@@ -114,19 +110,19 @@ function rateLimitSettings(scope: RateLimitScope) {
   }
   if (scope === "chat") {
     return {
-      limit: positiveInteger(process.env.CHAT_RATE_LIMIT_MAX_REQUESTS, DEFAULT_CHAT_LIMIT),
-      windowSeconds: positiveInteger(process.env.CHAT_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_CHAT_WINDOW_SECONDS),
+      limit: wholeNumber(process.env.CHAT_RATE_LIMIT_MAX_REQUESTS, DEFAULT_CHAT_LIMIT),
+      windowSeconds: wholeNumber(process.env.CHAT_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_CHAT_WINDOW_SECONDS),
     };
   }
   if (scope === "chat-global") {
     return {
-      limit: positiveInteger(process.env.CHAT_DAILY_MAX_REQUESTS, DEFAULT_CHAT_DAILY_LIMIT),
+      limit: wholeNumber(process.env.CHAT_DAILY_MAX_REQUESTS, DEFAULT_CHAT_DAILY_LIMIT),
       windowSeconds: 86_400,
     };
   }
   if (scope === "internet-global") {
     return {
-      limit: positiveInteger(
+      limit: wholeNumber(
         process.env.INTERNET_DAILY_MAX_REQUESTS,
         DEFAULT_INTERNET_DAILY_LIMIT,
       ),
@@ -134,24 +130,15 @@ function rateLimitSettings(scope: RateLimitScope) {
     };
   }
   return {
-    limit: positiveInteger(process.env.RATE_LIMIT_MAX_REQUESTS, DEFAULT_LIMIT),
-    windowSeconds: positiveInteger(
+    limit: wholeNumber(process.env.RATE_LIMIT_MAX_REQUESTS, DEFAULT_LIMIT),
+    windowSeconds: wholeNumber(
       process.env.RATE_LIMIT_WINDOW_SECONDS,
       DEFAULT_WINDOW_SECONDS,
     ),
   };
 }
 
-export function redisCredentials(env: NodeJS.ProcessEnv = process.env) {
-  const url = (
-    env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL
-  )?.trim();
-  const token = (
-    env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN
-  )?.trim();
-
-  return url && token ? { url, token } : null;
-}
+export const redisCredentials = (env: NodeJS.ProcessEnv = process.env) => redisSettings(env);
 
 /** The connection for counters that the limiter library does not keep: the requests of a day and the credits of a month. */
 const redisForCounters = (credentials: { url: string; token: string }) =>

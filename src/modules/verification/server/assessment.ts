@@ -4,6 +4,7 @@ import { after } from "next/server";
 
 import histories from "../../../../data/facts/histories.json";
 import type { GeminiReviewUnavailable } from "../domain/source-review.ts";
+import { mlServiceUrl } from "../domain/ml-service-url.ts";
 import { BACKUP_GEMINI_MODEL, DEFAULT_GEMINI_MODEL } from "../domain/models.ts";
 import type { GeminiAssessment } from "../domain/assessment.ts";
 import { requestAnalysisAssessment } from "./check.ts";
@@ -43,7 +44,7 @@ function isEnabled() {
 
 /** Off unless UZBEK_STYLE_CHECK=true: then Uzbek texts also go to our own model server. */
 function uzbekWordingCheck() {
-  const mlApiUrl = process.env.ML_API_URL?.trim();
+  const mlApiUrl = mlServiceUrl(process.env);
   if (process.env.UZBEK_STYLE_CHECK?.trim().toLowerCase() !== "true" || !mlApiUrl) return undefined;
   return (text: string, signal?: AbortSignal) => requestUzbekWarnings({ text, mlApiUrl, signal });
 }

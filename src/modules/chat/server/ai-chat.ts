@@ -14,6 +14,9 @@ const TOTAL_MS = 25_000;
 /** Leaves time for the second model when the first one hangs. */
 const FIRST_MODEL_MS = 12_000;
 
+/** The request carries the key, so it goes to the address it was written for and nowhere else. */
+const keyedFetch: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
+
 export async function getAiChatReply(messages: ChatMessage[], locale: AppLocale, signal?: AbortSignal, surface: ChatSurface = "web"): Promise<ChatReply> {
   if (!parseChatMessages(messages)) return { status: "unavailable", reason: "provider-unavailable" };
   const local = localChatReply(messages, locale, surface);
@@ -21,7 +24,7 @@ export async function getAiChatReply(messages: ChatMessage[], locale: AppLocale,
   if (!isGeminiConfigured()) return { status: "unavailable", reason: "not-configured" };
   const scope = createAbortScope(signal, TOTAL_MS);
   try {
-    const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY!.trim() });
+    const google = createGoogle({ apiKey: process.env.GEMINI_API_KEY!.trim(), fetch: keyedFetch });
     const ask = async (model: string, instructions: string, history: ChatMessage[], abortSignal: AbortSignal) =>
       (await generateText({ model: google(model), instructions, messages: history, maxOutputTokens: 1200, maxRetries: 0, abortSignal })).text;
     return await requestAiChat(messages, locale, {

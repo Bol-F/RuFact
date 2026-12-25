@@ -1,4 +1,6 @@
 // Switches of the v2 API. Pure: the caller passes the environment. A value that cannot be read means the default.
+import { wholeNumber } from "#src/shared/settings.ts";
+
 export type VerifyEnv = Readonly<Record<string, string | undefined>>;
 
 export interface IntegerRange { readonly min: number; readonly max: number }
@@ -21,11 +23,7 @@ export function readBooleanFlag(value: string | undefined, fallback = false): bo
 }
 
 /** A plain decimal integer inside [min, max]; otherwise the fallback. */
-export function readIntegerFlag(value: string | undefined, range: IntegerRange, fallback: number): number {
-  if (isBlank(value) || !/^\d{1,9}$/u.test(value.trim())) return fallback;
-  const parsed = Number(value.trim());
-  return parsed >= range.min && parsed <= range.max ? parsed : fallback;
-}
+export const readIntegerFlag = (value: string | undefined, range: IntegerRange, fallback: number): number => wholeNumber(value, fallback, range);
 
 export function isProductionEnv(env: VerifyEnv): boolean {
   return [env.RUFACT_ENV, env.VERCEL_ENV].some((value) => value?.trim().toLowerCase() === "production");

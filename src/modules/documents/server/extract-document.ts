@@ -1,16 +1,18 @@
 import type { ExtractedDocument } from "../domain/document.ts";
 import { limitText } from "../domain/text-limit.ts";
+import { DocxBusyError, DocxTooLargeError, readDocx } from "./read-docx.ts";
+import { ReadingTimeoutError, withTimeout } from "./with-timeout.ts";
 
 const MAX_EXTRACTED_CHARACTERS = 5_000;
 const MAX_PDF_PAGES = 40;
-const PDF_TIMEOUT_MS = 10_000;
+const READ_TIMEOUT_MS = 10_000;
 
 type DocumentFormat = ExtractedDocument["format"];
 
 /** A problem with the file itself. The message is shown to the person, the status is the HTTP answer. */
 export class ExtractionError extends Error {
-  readonly status: 400 | 413 | 415 | 422;
-  constructor(message: string, status: 400 | 413 | 415 | 422) {
+  readonly status: 400 | 413 | 415 | 422 | 503;
+  constructor(message: string, status: 400 | 413 | 415 | 422 | 503) {
     super(message);
     this.status = status;
   }
@@ -71,25 +73,10 @@ function normalizeText(value: string) {
   return value
     .replace(/\r\n?/gu, "\n")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu, "")
-    .replace(/[ \t]+\n/gu, "\n")
+    // Without the look behind, a long run of spaces in the middle of a line is searched again from each of its spaces.
+    .replace(/(?<![ \t])[ \t]+\n/gu, "\n")
     .replace(/\n{4,}/gu, "\n\n\n")
     .trim();
-}
-
-async function withTimeout<T>(promise: Promise<T>, milliseconds: number) {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(
-      () => reject(new ExtractionError("PDF обрабатывался слишком долго.", 422)),
-      milliseconds,
-    );
-  });
-
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
 }
 
 async function readPdf(bytes: Uint8Array) {
@@ -104,7 +91,7 @@ async function readPdf(bytes: Uint8Array) {
     }
     const result = await withTimeout(
       extractText(pdf, { mergePages: true }),
-      PDF_TIMEOUT_MS,
+      READ_TIMEOUT_MS,
     );
     return { text: String(result.text), pages: result.totalPages };
   } finally {
@@ -118,11 +105,7 @@ async function readFile(file: File, format: DocumentFormat) {
   validateSignature(bytes, format);
 
   if (format === "pdf") return readPdf(bytes);
-  if (format === "docx") {
-    const { default: mammoth } = await import("mammoth");
-    const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
-    return { text: result.value };
-  }
+  if (format === "docx") return { text: await readDocx(bytes, { timeoutMs: READ_TIMEOUT_MS }) };
 
   return { text: new TextDecoder("utf-8").decode(bytes) };
 }
@@ -130,7 +113,16 @@ async function readFile(file: File, format: DocumentFormat) {
 /** Reads the text of one uploaded file in memory. Nothing is stored. */
 export async function extractDocument(file: File): Promise<ExtractedDocument> {
   const format = documentFormat(file);
-  const extracted = await readFile(file, format);
+  const extracted = await readFile(file, format).catch((error: unknown) => {
+    if (error instanceof ReadingTimeoutError) throw new ExtractionError(`${format.toUpperCase()} обрабатывался слишком долго.`, 422);
+    if (error instanceof DocxTooLargeError) {
+      throw new ExtractionError("Документ внутри архива DOCX слишком большой. Скопируйте нужную часть текста и вставьте её в поле.", 413);
+    }
+    if (error instanceof DocxBusyError) {
+      throw new ExtractionError("Сейчас читаются другие документы DOCX. Попробуйте ещё раз через несколько секунд.", 503);
+    }
+    throw error;
+  });
   const normalized = normalizeText(extracted.text);
   if (!normalized) {
     throw new ExtractionError("В файле не найден текст. Сканированные PDF пока не поддерживаются.", 422);

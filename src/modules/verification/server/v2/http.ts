@@ -2,6 +2,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto
 import { CHECK_CONTRACT_VERSION, type CheckResult } from "../../domain/contract.ts";
 import type { VerifyFlags } from "../../domain/flags.ts";
 import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
+import { isOwnOrigin } from "#src/platform/http/strict-origin.ts";
 
 // The v2 API is a way to carry a check, not another check: an ID that makes a repeated request free, a private token to
 // fetch the result after a lost connection, and a way to cancel. What is checked and how comes from `check`.
@@ -46,9 +47,7 @@ export async function handleCheck(request: Request, deps: HttpDependencies, id?:
   const now = deps.now ?? Date.now;
   const startedAt = now();
   if (!flags.apiEnabled || flags.production) return error(404);
-  const site = request.headers.get("sec-fetch-site");
-  const origin = request.headers.get("origin");
-  if ((site && site !== "same-origin") || (origin && origin !== new URL(request.url).origin)) return error(403);
+  if (!isOwnOrigin(request, ["same-origin"])) return error(403);
   if (!deps.identity || deps.secret.length < 32) return error(503);
   const statusKey = (checkId: string) => namespace + ":check:" + checkId;
   const sign = (value: string) => createHmac("sha256", deps.secret).update(value).digest("hex");

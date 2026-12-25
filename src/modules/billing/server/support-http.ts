@@ -1,6 +1,7 @@
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { isStarsAmount } from "../domain/support.ts";
 import { BodyTooLargeError, readBoundedText } from "#src/platform/http/bounded-text.ts";
+import { isStrictSameOrigin } from "#src/platform/http/strict-origin.ts";
 import { SupportError } from "../application/support-service.ts";
 import type { AnalysisRateLimit } from "#src/platform/rate-limit.ts";
 
@@ -23,11 +24,7 @@ function json(body: unknown, status: number, extra: Record<string, string> = {})
 export async function handleSupportStarsRequest(request: Request, deps: SupportHttpDependencies): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method-not-allowed" }, 405, { Allow: "POST" });
   // Browser-only entry point, not authentication: JSON + same origin prevents cross-site invoice creation.
-  const origin = request.headers.get("origin");
-  const site = request.headers.get("sec-fetch-site");
-  if (origin !== new URL(request.url).origin || (site && site !== "same-origin")) {
-    return json({ error: "request-rejected" }, 403);
-  }
+  if (!isStrictSameOrigin(request)) return json({ error: "request-rejected" }, 403);
   if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") {
     return json({ error: "expected-json" }, 415);
   }

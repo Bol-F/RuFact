@@ -38,6 +38,7 @@
     "@upstash/redis": "^1.39.0",
     "ai": "^7.0.137",
     "framer-motion": "13.4.4",
+    "jszip": "^3.10.2",
     "lucide-react": "1.48.0",
     "mammoth": "^1.13.0",
     "next": "16.5.3",

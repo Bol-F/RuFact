@@ -6,6 +6,7 @@ import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { getAiChatReply } from "#src/modules/chat/server/ai-chat.ts";
 import { rateLimitChatRequest, rateLimitHeaders } from "#src/platform/rate-limit.ts";
+import { isOwnOrigin } from "#src/platform/http/strict-origin.ts";
 import { isGeminiConfigured } from "#src/modules/verification/server/assessment.ts";
 import { localChatReply } from "#src/modules/chat/application/local-reply.ts";
 
@@ -18,9 +19,7 @@ function json(body: unknown, status = 200, extra: HeadersInit = {}) {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  const site = request.headers.get("sec-fetch-site");
-  if ((site && site !== "same-origin" && site !== "same-site") || (origin && origin !== new URL(request.url).origin)) return json({ error: "Request rejected" }, 403);
+  if (!isOwnOrigin(request)) return json({ error: "Request rejected" }, 403);
   if (!hasAgreed(request.headers.get("cookie"))) return json(NOT_AGREED.body, NOT_AGREED.status);
   const limit = await limitVisitor(request, "analyze");
   if (!limit.configured) return json({ error: "Protection unavailable" }, 503);

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import JSZip from "jszip";
 import { request as httpRequest } from "node:http";
 import { AGREED_COOKIE, AGREEMENT_VERSION } from "../../src/modules/privacy/domain/agreement.ts";
 
@@ -50,4 +51,29 @@ test("analyze caps chunked bytes before JSON parsing and preserves valid UTF-8 a
   expect(crossSite.status).toBe(403);
   const notAgreed = await postChunked(url, Buffer.concat([exact, Buffer.from(" ")]), { cookie: "" });
   expect(notAgreed.status).toBe(428);
+});
+
+async function docx(text: string) {
+  const archive = new JSZip();
+  archive.file("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+  archive.file("_rels/.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  archive.file("word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>`);
+  return archive.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+/** The unit tests start the thread that reads a DOCX from its source file. Only a bundled server shows that it starts there too. */
+test("extract reads a DOCX in its thread, refuses one that unpacks to far more, and stops an upload without a length", async ({ baseURL }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("desktop"), "HTTP transport check once");
+  const url = new URL("/api/extract", baseURL).href;
+  const form = (file: Buffer) => Buffer.concat([
+    Buffer.from('--part\r\nContent-Disposition: form-data; name="file"; filename="a.docx"\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n'),
+    file, Buffer.from("\r\n--part--\r\n"),
+  ]);
+  const headers = { "content-type": "multipart/form-data; boundary=part" };
+  const read = await postChunked(url, form(await docx("Toshkent shahri")), headers);
+  expect([read.status, JSON.parse(read.body)]).toMatchObject([200, { text: "Toshkent shahri", format: "docx" }]);
+  const bomb = await docx("a".repeat(40 * 1024 * 1024));
+  expect(bomb.length).toBeLessThan(100_000);
+  expect((await postChunked(url, form(bomb), headers)).status).toBe(413);
+  expect((await postChunked(url, form(Buffer.alloc(3.5 * 1024 * 1024)), headers)).status).toBe(413);
 });

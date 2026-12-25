@@ -1,23 +1,26 @@
 import "../../helpers/no-network.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crc32 } from "node:zlib";
+import { crc32, deflateRawSync } from "node:zlib";
 import { extractDocument } from "#src/modules/documents/server/extract-document.ts";
+import { DocxTooLargeError, readDocx } from "#src/modules/documents/server/read-docx.ts";
+import { ReadingTimeoutError } from "#src/modules/documents/server/with-timeout.ts";
 
 const file = (name, content, type = "") => new File([content], name, { type });
 const refuses = (input, status, message) => assert.rejects(extractDocument(input), (error) => error.status === status && message.test(error.message));
 
-/** A ZIP archive without compression: enough for a small DOCX. */
-function zip(entries) {
+/** A ZIP archive. `packed` compresses it as Word does, and `declared` lets the named entries state a size that is not theirs. */
+function zip(entries, { packed = false, declared = {} } = {}) {
   const parts = [], directory = [];
   let offset = 0;
   for (const [name, text] of Object.entries(entries)) {
-    const path = Buffer.from(name), data = Buffer.from(text);
+    const path = Buffer.from(name), content = Buffer.from(text), data = packed ? deflateRawSync(content) : content;
     const fields = Buffer.alloc(26);
     fields.writeUInt16LE(20, 0);
-    fields.writeUInt32LE(crc32(data), 10);
+    fields.writeUInt16LE(packed ? 8 : 0, 4);
+    fields.writeUInt32LE(crc32(content), 10);
     fields.writeUInt32LE(data.length, 14);
-    fields.writeUInt32LE(data.length, 18);
+    fields.writeUInt32LE(declared[name] ?? content.length, 18);
     fields.writeUInt16LE(path.length, 22);
     parts.push(Buffer.from("PK\x03\x04", "latin1"), fields, path, data);
     const tail = Buffer.alloc(14);
@@ -34,11 +37,14 @@ function zip(entries) {
   return Buffer.concat([...parts, list, Buffer.from("PK\x05\x06", "latin1"), end]);
 }
 
-const docx = (text) => zip({
+const documentParts = (body, more = {}) => ({
   "[Content_Types].xml": '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
   "_rels/.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-  "word/document.xml": `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>`,
+  "word/document.xml": `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`,
+  ...more,
 });
+const paragraph = (text) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`;
+const docx = (text) => zip(documentParts(paragraph(text)));
 
 function pdf(text, pages = 1) {
   const kids = Array.from({ length: pages }, (_, index) => `${index + 5} 0 R`).join(" ");
@@ -86,4 +92,86 @@ test("a wrong type, a false signature, an empty text and too many pages are refu
   await refuses(file("a.docx", "not a zip"), 422, /корректный DOCX/u);
   await refuses(file("a.txt", " \n\t "), 422, /не найден текст/u);
   await refuses(file("a.pdf", pdf("x", 41)), 413, /Максимум — 40/u);
+});
+
+const MB = 1024 * 1024;
+
+test("a small DOCX that unpacks to far more is refused, whatever it states about its size", async () => {
+  for (const name of ["word/document.xml", "word/styles.xml"]) {
+    for (const declared of [{}, { [name]: 10 }]) {
+      const packed = zip({ ...documentParts(paragraph("Toshkent")), [name]: "a".repeat(40 * MB) }, { packed: true, declared });
+      assert.ok(packed.length < MB, "the upload itself is small");
+      await refuses(file("bomb.docx", packed), 413, /слишком большой/u);
+    }
+  }
+});
+
+test("pictures of a DOCX are never unpacked, and the reader cannot be sent to one", async () => {
+  const picture = "word/media/image1.xml.bmp";
+  const parts = documentParts(paragraph("Toshkent"), { [picture]: "a".repeat(40 * MB) });
+  assert.equal((await extractDocument(file("a.docx", zip(parts, { packed: true })))).text, "Toshkent");
+  const sent = { ...parts, "_rels/.rels": parts["_rels/.rels"].replace("word/document.xml", picture) };
+  delete sent["word/document.xml"];
+  await assert.rejects(extractDocument(file("a.docx", zip(sent, { packed: true }))));
+});
+
+test("a DOCX with pictures and a long text is still read", async () => {
+  const long = Array.from({ length: 4_000 }, (_, index) => paragraph(`${index} Toshkent shahri aholisi haqida uzun hisobot.`)).join("");
+  const result = await extractDocument(file("report.docx", zip(documentParts(long, { "word/media/image1.jpg": "x".repeat(2 * MB) }), { packed: true })));
+  assert.match(result.text, /^0 Toshkent shahri/u);
+  assert.equal(result.truncated, true);
+});
+
+test("a DOCX that states a wrong size, or is cut, is only unreadable", async () => {
+  for (const broken of [zip(documentParts(paragraph("Toshkent")), { packed: true, declared: { "word/document.xml": 10 } }), docx("Toshkent").subarray(0, 300)]) {
+    await assert.rejects(extractDocument(file("broken.docx", broken)));
+  }
+});
+
+test("a DOCX that keeps the XML parser busy is stopped, and the server answers others meanwhile", async () => {
+  // Every comment that never ends makes the parser search the rest of the text again.
+  const slow = zip(documentParts("<!--".repeat(200_000)), { packed: true });
+  assert.ok(slow.length < 10_000, "the upload itself is tiny");
+  let ticks = 0;
+  const timer = setInterval(() => { ticks += 1; }, 50);
+  const started = performance.now();
+  try {
+    await assert.rejects(readDocx(slow, { timeoutMs: 1_000 }), ReadingTimeoutError);
+  } finally { clearInterval(timer); }
+  assert.ok(performance.now() - started < 5_000, "the thread is ended at the limit");
+  assert.ok(ticks >= 5, `the timer of the server ran ${ticks} times`);
+});
+
+test("a DOCX that would take too much memory is refused before the XML parser sees it", async () => {
+  // A few kilobytes of these would take the memory of the whole server.
+  const names = (count, end) => Array.from({ length: count }, (_, index) => `a${index}${end}`).join("");
+  const bodies = {
+    "tags": "<w:p/>".repeat(301_000), "attributes": `<w:p ${names(301_000, "=''")}/>`,
+    "attributes without a value": `<w:p ${names(901_000, " ")}/>`, "attributes without a sign": `<w:p ${names(451_000, '""')}/>`,
+  };
+  for (const [name, body] of Object.entries(bodies)) {
+    await assert.rejects(readDocx(zip(documentParts(body), { packed: true }), { timeoutMs: 10_000 }), DocxTooLargeError, name);
+  }
+  for (const declaration of [`<!DOCTYPE ${"a/".repeat(100_000)}>`, "<!x a>"]) {
+    await assert.rejects(readDocx(zip(documentParts(`<w:p/>${declaration}`), { packed: true }), { timeoutMs: 10_000 }), /Not a part of a Word document/u);
+  }
+  assert.equal((await readDocx(zip(documentParts(`<!-- a -->${paragraph("Toshkent")}<w:p><![CDATA[b]]></w:p>`)), { timeoutMs: 10_000 })).trim(), "Toshkent");
+});
+
+test("a long run of spaces does not hold up the server", async () => {
+  const spaces = " ".repeat(1_000_000);
+  for (const upload of [file("a.txt", `a${spaces}b \t \nc`, "text/plain"), file("a.docx", zip(documentParts(`<w:p><w:r><w:t xml:space="preserve">a${" ".repeat(500_000)}b</w:t></w:r></w:p>`), { packed: true }))]) {
+    const started = performance.now();
+    assert.match((await extractDocument(upload)).text, /^a/u);
+    assert.ok(performance.now() - started < 5_000);
+  }
+  assert.equal((await extractDocument(file("b.txt", "a \t \nb  \n\n c"))).text, "a\nb\n\n c");
+});
+
+test("a server reads two DOCX files at once, refuses a third, and goes on afterwards", async () => {
+  const slow = zip(documentParts("<!--".repeat(200_000)), { packed: true });
+  const both = [readDocx(slow, { timeoutMs: 1_000 }), readDocx(slow, { timeoutMs: 1_000 })].map(reading => assert.rejects(reading, ReadingTimeoutError));
+  await refuses(file("third.docx", docx("Toshkent")), 503, /другие документы/u);
+  await Promise.all(both);
+  assert.equal((await extractDocument(file("fourth.docx", docx("Toshkent")))).text, "Toshkent");
 });

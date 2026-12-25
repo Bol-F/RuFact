@@ -1,5 +1,6 @@
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import { isStarsAmount, type StarsAmount, type SupportAvailability } from "../domain/support.ts";
+import { redisSettings } from "#src/shared/settings.ts";
 import { isTelegramUserId, telegramBotId } from "#src/shared/telegram-identity.ts";
 
 export const SUPPORT_PENDING_USABLE_MS = 15 * 60 * 1000;
@@ -128,14 +129,13 @@ export function safeSupportContactUrl(value: unknown): string | null {
 
 export function supportAvailabilityFromEnvironment(env: Record<string, string | undefined>): SupportAvailability {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
-  const redisUrl = (env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL)?.trim();
-  const redisToken = (env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN)?.trim();
+  const redis = redisSettings(env);
   const secret = env.RATE_LIMIT_HASH_SECRET?.trim();
   const webhookSecret = env.TELEGRAM_WEBHOOK_SECRET?.trim();
   const contactUrl = safeSupportContactUrl(env.SUPPORT_CONTACT_URL?.trim());
   return {
     starsEnabled: env.SUPPORT_STARS_ENABLED === "true" && Boolean(telegramBotId(token) &&
-      safeSupportContactUrl(redisUrl) && redisToken && secret && secret.length >= 32 && contactUrl &&
+      redis && safeSupportContactUrl(redis.url) && secret && secret.length >= 32 && contactUrl &&
       webhookSecret && /^[A-Za-z0-9_-]{32,256}$/u.test(webhookSecret)),
     walletEnabled: false,
     contactUrl,

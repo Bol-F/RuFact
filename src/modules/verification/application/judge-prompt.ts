@@ -257,9 +257,10 @@ export function responseSchema({ statement, events }: Extras) {
 }
 
 /** Neither a page nor the visitor may open a source block of their own, or end the untrusted part of the prompt. */
-const withoutMarkers = (text: string) => text
+export const withoutMarkers = (text: string) => text
   .replace(/\[(\s*source\s*-\s*\d)/giu, "($1")
-  .replace(/-{2,}(\s*(?:BEGIN|END)\s+UNTRUSTED)/giu, "$1");
+  // Every row of dashes before the words, because one that stays would take the place of the one taken out.
+  .replace(/(?<![-\s])[-\s]+(?=(?:BEGIN|END)\s+UNTRUSTED)/giu, before => before.replace(/-{2,}/gu, ""));
 
 /** The user's part of the request: the text, then the numbered sources. */
 function formatEvidence(evidence: TavilyEvidence) {

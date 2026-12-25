@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { AppLocale } from "#src/shared/i18n/i18n.ts";
 import type { Entitlement } from "../domain/plans.ts";
 import { limitRefusedPayments, redisCredentials } from "#src/platform/rate-limit.ts";
+import { wholeNumber } from "#src/shared/settings.ts";
 import { safeSupportContactUrl } from "../application/support-service.ts";
 import { createPlanService, PlanError, type PlanPayment, type PlanPreCheckout, type RefundResult } from "../application/plan-service.ts";
 import { createRedisPlanStore } from "../infrastructure/plans-store.ts";
@@ -16,8 +17,7 @@ import { telegramBotId } from "#src/shared/telegram-identity.ts";
 
 /** Paid checks draw from their own daily pool. Zero or unset means plans cannot be sold at all. */
 export function paidDailyPool(env: NodeJS.ProcessEnv = process.env): number {
-  const parsed = Number.parseInt(env.PAID_DAILY_MAX_REQUESTS ?? "", 10);
-  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 100_000 ? parsed : 0;
+  return wholeNumber(env.PAID_DAILY_MAX_REQUESTS, 0, { max: 100_000 });
 }
 
 /**

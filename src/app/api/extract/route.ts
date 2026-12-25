@@ -6,6 +6,8 @@ import { limitVisitor } from "#src/modules/account/server/visitor-limits.ts";
 import { recordAction } from "#src/modules/activity/server/activity.ts";
 import { hasAgreed, NOT_AGREED } from "#src/modules/privacy/domain/agreement.ts";
 import { extractDocument, ExtractionError } from "#src/modules/documents/server/extract-document.ts";
+import { BodyTooLargeError, readBoundedBytes } from "#src/platform/http/bounded-text.ts";
+import { isOwnOrigin } from "#src/platform/http/strict-origin.ts";
 
 const MAX_MULTIPART_BYTES = MAX_DOCUMENT_BYTES + 256 * 1024;
 const NO_STORE_HEADERS = { "Cache-Control": "private, no-store" } as const;
@@ -26,28 +28,8 @@ function jsonResponse(
   });
 }
 
-function isSameOriginRequest(request: Request) {
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site") {
-    return false;
-  }
-
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-
-  const host =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!host) return false;
-
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) {
+  if (!isOwnOrigin(request)) {
     return jsonResponse({ error: "Запрос отклонён." }, 403);
   }
   if (!hasAgreed(request.headers.get("cookie"))) return jsonResponse(NOT_AGREED.body, NOT_AGREED.status);
@@ -74,21 +56,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
-  if (!contentType.startsWith("multipart/form-data;")) {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
     return jsonResponse({ error: "Загрузите файл как multipart/form-data." }, 415);
   }
 
-  const declaredLength = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_MULTIPART_BYTES) {
-    return jsonResponse(
-      { error: "Файл слишком большой. Максимальный размер — 3 МБ." },
-      413,
-    );
-  }
-
   try {
-    const body = await request.formData();
+    // The form is parsed only after its bytes were counted: the parser itself knows no limit.
+    const bytes = await readBoundedBytes(request, { maxBytes: MAX_MULTIPART_BYTES, signal: request.signal });
+    const body = await new Response(bytes, { headers: { "Content-Type": contentType } }).formData();
     const file = body.get("file");
     if (!(file instanceof File)) {
       return jsonResponse({ error: "Добавьте файл в поле file." }, 400);
@@ -96,17 +72,15 @@ export async function POST(request: Request) {
     if (file.size === 0) {
       return jsonResponse({ error: "Файл пуст." }, 400);
     }
-    if (file.size > MAX_DOCUMENT_BYTES) {
-      return jsonResponse(
-        { error: "Файл слишком большой. Максимальный размер — 3 МБ." },
-        413,
-      );
-    }
+    if (file.size > MAX_DOCUMENT_BYTES) throw new BodyTooLargeError();
 
     const extracted = await extractDocument(file);
     if (rateLimit.account !== null) recordAction(rateLimit.account, "upload");
     return jsonResponse(extracted);
   } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return jsonResponse({ error: "Файл слишком большой. Максимальный размер — 3 МБ." }, 413);
+    }
     if (error instanceof ExtractionError) {
       return jsonResponse({ error: error.message }, error.status);
     }
