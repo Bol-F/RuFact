@@ -153,7 +153,7 @@ A client that meets something it does not know follows these rules:
 | `label` | `REAL`, `FAKE` or `UNSURE` for the whole text |
 | `certainty` | `low`, `medium` or `high`. A quality mark for the evidence, not a measured probability. |
 | `explanation` | Summary, 10–1,200 characters |
-| `warningSigns` | 0–5 notes about the wording, up to 220 characters each. They do not change the label. |
+| `warningSigns` | 0–5 notes of the model about the text, up to 220 characters each. They do not change the label. With `REAL` they are often empty remarks, so the website does not show them there. |
 | `claims` | 1–6 claims taken from the text |
 | `coverage` | `complete`, or `partial` when a part of the text was not checked |
 | `searchQueries` | One or two queries that were sent to the search. For an exchange rate, the table entry that was read, such as `cbu.uz USD 2026-12-24`. |

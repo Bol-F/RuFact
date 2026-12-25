@@ -55,6 +55,8 @@ export function SourceReview({ review, analyzedText, locale }: SourceReviewProps
   const layout = useMemo(() => layoutProofText(analyzedText, review.claims), [analyzedText, review.claims]);
   const numbers = useMemo(() => new Map(review.claims.map((claim, index) => [claim.id, index + 1])), [review.claims]);
   const lead = leadClaim(review.claims);
+  // On a confirmed text the model still fills this list, with remarks such as "None" or "The text is very short".
+  const signs = review.label === "REAL" ? [] : review.warningSigns;
   // Every contradicted claim opens with its quotes, so a correction is never
   // shown without the passage it rests on.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(review.claims
@@ -142,7 +144,7 @@ export function SourceReview({ review, analyzedText, locale }: SourceReviewProps
           </ul>
         </section>
       ) : null}
-      {review.model !== RATE_TABLE_MODEL && (review.warningSigns.length || review.explanation) ? (
+      {review.model !== RATE_TABLE_MODEL && (signs.length || review.explanation) ? (
         <details className="group mt-4 rounded-[10px] border border-line bg-surface">
           <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[10px] px-3.5 text-[0.875rem] font-semibold text-ink marker:hidden">
             <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
@@ -155,9 +157,9 @@ export function SourceReview({ review, analyzedText, locale }: SourceReviewProps
                 {review.explanation}
               </p>
             ) : null}
-            {review.warningSigns.length ? (
+            {signs.length ? (
               <ul className="grid list-disc gap-1.5 pl-4">
-                {review.warningSigns.map((sign, index) => <li key={`${index}-${sign}`} className="[overflow-wrap:anywhere]">{sign}</li>)}
+                {signs.map((sign, index) => <li key={`${index}-${sign}`} className="[overflow-wrap:anywhere]">{sign}</li>)}
               </ul>
             ) : null}
           </div>

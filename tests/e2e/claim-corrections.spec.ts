@@ -127,6 +127,39 @@ async function expectHealthyPage(page: Page, errors: string[]) {
   expect(errors).toEqual([]);
 }
 
+const NOTES = {
+  en: { title: "The AI model’s notes on the text", summary: "The cited passage confirms this claim.", sign: "Contains a common greeting and hashtag filler." },
+  ru: { title: "Замечания ИИ-модели о тексте", summary: "Приведённый фрагмент подтверждает это утверждение.", sign: "Текст очень короткий." },
+  uz: { title: "Sun’iy intellekt modelining matn haqidagi izohlari", summary: "Keltirilgan parcha bu da’voni tasdiqlaydi.", sign: "Matn qisqa va aniq faktga asoslangan." },
+} as const;
+
+for (const locale of ["en", "ru", "uz"] as const) {
+  test(`the model's remarks stand beside a false text, but not beside a confirmed one, in ${locale}`, async ({ page }) => {
+    const errors = collectRuntimeErrors(page);
+    const { title, summary, sign } = NOTES[locale];
+    const { claim, correction } = localized[locale];
+    const refuted = correctionFixture(locale);
+    if (refuted.geminiReview?.status !== "complete") throw new Error("The fixture has a finished review.");
+    const review = { ...refuted.geminiReview, warningSigns: [sign] };
+    const notes = page.locator(".analysis-result details").filter({ has: page.getByText(title) });
+
+    await submitFixture(page, locale, { ...refuted, geminiReview: review }, claim);
+    await notes.locator("summary").click();
+    await expect(notes.getByText(sign)).toBeVisible();
+
+    await page.unroute("**/api/analyze");
+    await submitFixture(page, locale, { ...refuted, geminiReview: {
+      ...review, label: "REAL", agreesWithPrimary: true, explanation: summary,
+      claims: [{ id: "claim-1", quote: correction, kind: "FACTUAL", assessment: "SUPPORTED", explanation: summary, needsExternalVerification: false, evidence: SOURCE_EVIDENCE, correction: null }],
+    } }, correction);
+    await expect(page.locator('[data-verdict-basis="sources"]')).toHaveAttribute("data-verdict-label", "REAL");
+    await notes.locator("summary").click();
+    await expect(notes.getByText(summary)).toBeVisible();
+    await expect(page.locator(".analysis-result")).not.toContainText(sign);
+    await expectHealthyPage(page, errors);
+  });
+}
+
 for (const locale of ["en", "ru", "uz"] as const) {
   test(`contradicted claim immediately shows why, the corrected fact and linked passages in ${locale}`, async ({ page }, testInfo) => {
     const errors = collectRuntimeErrors(page);
