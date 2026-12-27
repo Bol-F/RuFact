@@ -46,6 +46,8 @@ export interface ActivityStore {
   agree(account: string, row: { now: number; person: string; named: boolean; renew: boolean }): Promise<Agreed>;
   /** "recent": the visit still belongs to the one before. "unknown": the person has not agreed to the current policy. */
   record(entry: NewEntry): Promise<"stored" | "recent" | "unknown">;
+  rows(account: string): Promise<{ row: AccountRow | null; deleted: DeletedRow | null }>;
+  /** The rows together with everything that was recorded. */
   read(account: string): Promise<{ row: AccountRow | null; deleted: DeletedRow | null; log: Record<string, string> }>;
   all(): Promise<{ rows: Record<string, AccountRow>; deleted: Record<string, DeletedRow>; last: Record<string, string> }>;
   isFull(): Promise<boolean>;
@@ -131,6 +133,11 @@ export function createActivityService({ store, secret, now }: { store: ActivityS
     signIn: (ticket: SessionTicket, person: Person, from: Origin) => record(ticket.id, "a", { kind: "sign-in", ...from }, { ticket, from, person, seen: true }),
     /** Using the bot keeps an account alive. On the site the visit has already done that. */
     action: (id: number, kind: ActionKind, from: Origin = {}) => record(id, "a", { kind, ...from }, { seen: BOT_KINDS.includes(kind) }),
+    /** Whether the person agreed or deleted an account, without a look at what was recorded. All that their own page needs. */
+    async standing(id: number): Promise<Pick<Records, "account" | "deleted">> {
+      const key = keyOf(id), { row, deleted } = await store.rows(key);
+      return { account: accountOf(key, row), deleted: deletedOf(key, deleted) };
+    },
     records: (id: number) => recordsOf(keyOf(id)),
     recordsByKey: recordsOf,
     keyOf,

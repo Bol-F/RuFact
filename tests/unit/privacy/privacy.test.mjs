@@ -115,6 +115,25 @@ test("no text still promises what was true before: that nobody reads the texts, 
   }
 });
 
+test("the texts say that only the owner sees the records and where to ask, and none promises a look at them", () => {
+  const only = { uz: /faqat sayt egasi[^.]*ko‘radi/u, ru: /видит только владелец сайта/u, en: /only (?:to )?the site’s owner/u };
+  const ask = { uz: /manzilga yozing|unga yozing: manzil/u, ru: /напишите по адресу|адрес есть в политике/u, en: /address in the policy|to the address|address is in the policy/u };
+  for (const locale of LOCALES) {
+    for (const text of [said(full[locale], "records"), activityCopy[locale].on("1")]) { assert.match(text, only[locale], locale); assert.match(text, ask[locale], locale); }
+    assert.match(said(full[locale], "delete"), ask[locale], locale);
+    assert.ok(section(full[locale], "contact").links.length, "the address is there");
+    // Without an owner's name there is no address, so nobody is sent to one.
+    assert.doesNotMatch(said(bare[locale], "delete"), ask[locale], locale);
+  }
+  const files = ["account/ui/TelegramLogin.tsx", "account/copy/account-copy.ts", "activity/copy/activity-copy.ts", "privacy/copy/privacy-texts.ts", "privacy/copy/agreement-copy.ts", "chat/copy/chat-guide.ts", "telegram/copy/bot-copy.ts", "telegram/copy/telegram-ui.ts"];
+  for (const file of files) {
+    const text = readFileSync(new URL(`../../../src/modules/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /see (?:and|or) delete (?:it|my data|the records|what is stored)|see the records about you|you see all of this|you can see them, stop/iu, file);
+    assert.doesNotMatch(text, /посмотреть (?:и|или) удалить (?:её|мои данные|записи|то, что)|посмотреть записи|всё это видите вы|показать ваши записи/iu, file);
+    assert.doesNotMatch(text, /yozuvlarni ko‘r(?:asiz|ish)|ma’lumotlar(?:im)?ni ko‘rish|yozuvlaringizni ko‘rsatish|hammasini siz hisob sahifasida/iu, file);
+  }
+});
+
 test("every period in the texts is the one in the code", () => {
   const [plan, support] = [days(PLAN_RECEIPT_RETENTION_SECONDS), days(SUPPORT_RECEIPT_RETENTION_SECONDS)];
   for (const locale of LOCALES) {

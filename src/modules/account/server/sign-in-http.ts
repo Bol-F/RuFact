@@ -80,7 +80,7 @@ export async function handleTelegramSignIn(request: Request, deps: SignInDepende
   }
   const cookies = request.headers.get("cookie");
   const name = plainName(login.first_name, 64), username = plainName(login.username, 32);
-  // Without the tick somebody can still see and delete what is stored about them. Then nothing new is stored, not even this.
+  // Without the tick somebody can still delete what is stored about them. Then nothing new is stored, not even this.
   let agreement: SignInAgreement | null = null;
   try {
     if (hasAgreed(cookies)) agreement = await deps.agree(ticket, { id: userId, ...(name && { name }), ...(username && { username }) }, ticked === true);

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { erasedAt, type Person } from "#src/modules/activity/domain/activity.ts";
-import { deviceName, placeName } from "#src/modules/activity/ui/RecordList.tsx";
+import { deviceName, placeName } from "#src/modules/activity/ui/record-names.ts";
 import type { Entitlement } from "#src/modules/billing/domain/plans.ts";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { tashkentDates } from "../client/dates.ts";

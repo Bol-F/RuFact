@@ -68,7 +68,7 @@ also counts. The two invoice routes check the fields first, so a wrong body does
 | `GET /api/plan` | Plans and current limits | Anyone on the site | none | Account, if signed in |
 | `POST /api/plan` | Invoice for a plan | Signed in and agreed | 1,000 bytes | Account, Invoice |
 | `POST /api/support/stars` | Invoice for voluntary support | Anyone on the site | 1,024 bytes | Invoice |
-| `GET, POST /api/account` | Account records and deletion | Signed in | 1,000 bytes | Account |
+| `GET, POST /api/account` | Agreement of the account, signing out elsewhere, deletion | Signed in | 1,000 bytes | Account |
 | `POST /api/agreement` | Give or withdraw the agreement | Anyone on the site | 1,000 bytes | Account, if signed in |
 | `POST /api/visit` | Record a page view | Signed in and agreed | 1,000 bytes | Account |
 | `POST /api/auth/telegram` | Sign in | Telegram login data | 4,000 bytes | Account |
@@ -313,9 +313,9 @@ Both `POST` routes create a Telegram invoice and answer its address in `url`. Se
 
 ### Account, agreement, visits and sign-in
 
-- **`GET /api/account`** answers `signedIn: false`, or `id`, `offered`, `confirmed`, `account`, `full`, `erased`,
-  `visits`, `actions` and `signIns`. IP addresses are shortened unless the visitor signed in during the last 10 minutes.
-- **`POST /api/account`** takes `id` and `action`: `end-session` (with `session`), `end-others`, `delete` or `withdraw`.
+- **`GET /api/account`** answers `signedIn: false`, or `id`, `offered`, `confirmed`, `account` (`agreed` and `current`, or
+  `null`), `full` and `erased`. Visits, addresses, devices and actions are in no answer of this route, only in the panel.
+- **`POST /api/account`** takes `id` and `action`: `end-others`, `delete` or `withdraw`.
   All but `withdraw` need a sign-in from the last 10 minutes. `withdraw` is only for an account that agreed to an
   earlier policy version. The answer is the new view, or `signedIn: false` after a deletion.
 - **`POST /api/agreement`** takes `agree` (boolean), `version` (required to agree), `page`, `locale`, and optionally
@@ -323,8 +323,8 @@ Both `POST` routes create a Telegram invoice and answer its address in `url`. Se
   For a signed-in visitor `agree: false` also ends the account records and deletes the saved texts.
 - **`POST /api/visit`** takes `page`, `locale` and optionally `model`. An unknown page is stored as `other`.
 - **Error codes** of these three routes: `invalid` 400, `out` and `confirm` (sign in again) 401, `rejected` 403,
-  `account` (another one is signed in), `notice` (old policy version) and `off` (nothing is recorded) 409, `missing`
-  410, `large` 413, `json` 415, `busy` 429, `silent` and `unavailable` 503.
+  `account` (another one is signed in), `notice` (old policy version) and `off` (nothing is recorded) 409,
+  `large` 413, `json` 415, `busy` 429, `silent` and `unavailable` 503.
 - **`POST /api/auth/telegram`** takes the fields of the Telegram Login Widget and optionally `ticked`. The server checks
   Telegram's signature and refuses data older than 10 minutes with `401`. The answer sets the session cookie.
 - **`POST /api/auth/logout`** answers `ok` and `ended` and removes the cookies. `ended: false` means that the database

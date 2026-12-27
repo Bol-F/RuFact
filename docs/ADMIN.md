@@ -25,7 +25,7 @@ are in [OPERATIONS.md](OPERATIONS.md).
 | `PRIVACY_DATABASE_COUNTRY` | country of the database, two capital letters such as `DE`; Vercel → Storage → database shows the region | recording |
 
 - Without `HISTORY_ENABLED=true` no texts are saved and the header shows no sign-in link. People can still open `/account`,
-  sign in and out, and see and delete their records.
+  sign in and out, and delete their records.
 - Visits and actions are recorded only when the privacy policy can say who keeps them. While one of the three `PRIVACY_`
   settings is missing or malformed, nothing is recorded; the site works and still asks for the agreement. Everybody sees
   all three on `/privacy`. Removing one stops the recording; stored data stays until its end and can be seen and deleted.
@@ -117,7 +117,7 @@ uploads a file, asks the helper, signs in or buys a plan. The bot has a button a
 
 - **The server decides.** Without the cookie `rufact_agreed`, checks, uploads, chat questions, buying a plan and saving
   texts answer `428 {"error":"agree"}`. This check comes before every limit and database command.
-- **Without agreement** people can read every page, change settings, support the project, and sign in to see and delete
+- **Without agreement** people can read every page, change settings, support the project, and sign in to delete
   stored data. Nothing new is recorded about them.
 - **The cookie** holds the version of the policy, not a name, and lasts 365 days. Signing out, deleting the account and
   taking the agreement back clear it, so that the next person at the same computer is asked too.
@@ -189,12 +189,12 @@ delete `<ns>:people:*`, `<ns>:history:avatars` and `<ns>:history:avatars-used`. 
 
 ## What people can do themselves
 
-- **See** on `/account` everything the panel shows about them. IP addresses are shortened until the person confirms in
-  Telegram again, because somebody else may sit at an open computer.
+- **See** on `/account` their saved texts and chats, and whether and since when they have agreed. Visits, IP addresses,
+  places, devices, actions and the list of browsers are shown only in the panel (the owner's decision of 27 December 2026).
+  The page says that they are recorded, that only the site's owner sees them, and where to ask.
 - **Switch off saving**, or delete single texts and chats. This works without an agreement.
-- **End one other sign-in or all others.** This needs a Telegram confirmation from the last ten minutes. The list of browsers
-  is not complete: sign-ins from before the agreement are missing, and a copied cookie looks like the same browser. The page
-  says so and advises "Sign out everywhere else" in case of doubt.
+- **Sign out everywhere else.** This needs a Telegram confirmation from the last ten minutes. It also ends sign-ins that no
+  list shows. A single browser can be signed out only in the panel.
 - **Delete the account**, after the same confirmation. The page first says what happens:
 
 | Gone at once | Visible to admins for 30 more days | Kept for its own time |
@@ -206,6 +206,17 @@ shows the date and has "Erase now" for a person who asks for it. Whoever returns
 "Erase now" then removes only the old records. If a deletion fails midway, the person is still signed in and can repeat it.
 Every change names the account that the page shows. If somebody else has signed in since then in the same browser, the
 server does nothing and the page loads again.
+
+### When somebody asks what is recorded about them
+
+The policy tells people to write to `PRIVACY_CONTACT`, and Uzbekistan's law on personal data (ZRU-547) gives them a right to
+an answer. Nobody but an admin can look it up:
+
+1. Make sure that the request comes from the person themselves: the @username of the Telegram chat must be the one in the
+   panel. A Telegram ID or a name alone proves nothing, because others can know them.
+2. Open the account in the panel and send what it shows: who, visits, actions, browsers. Opening it is logged as always.
+3. To correct or delete something, let the person delete the account on `/account`, then use "Erase now" if they want the rest
+   gone before the 30 days are over.
 
 ## What an admin sees and can do
 
@@ -342,7 +353,7 @@ Request bodies, answers and error codes are in [API.md](API.md).
 | --- | --- |
 | `POST /api/auth/telegram`, `POST /api/auth/logout` | sign in with Telegram's signed data; sign out |
 | `POST /api/agreement`, `POST /api/visit` | agree or take the agreement back; report a visit |
-| `GET` and `POST /api/account` | read the records; end sign-ins, delete the account |
+| `GET` and `POST /api/account` | whether the account has agreed; sign out everywhere else, delete the account |
 | `GET` and `POST /api/history` | read, save and delete texts; switch saving on or off |
 | `POST /api/admin/accounts`, `POST /api/admin/holidays` | act on an account; change holidays |
 | `GET /holidays.json` | public list of holidays |
@@ -353,7 +364,7 @@ Request bodies, answers and error codes are in [API.md](API.md).
 | Sign-in with the tick; without; sign-out | 17 to 23; 8 to 10; 2 to 6 |
 | Agreeing; agreeing again; taking it back; `/forget` | 17; 9; 12; 5 |
 | Start of a visit; next pages within 30 minutes; record of a check, chat question or upload | 10 or 11; 0; 4 |
-| `/account`: records; saved texts; deleting the account | 6; 8; 17 |
+| `/account`: the agreement (counted on 27 December); saved texts; deleting the account | 5; 8; 17 |
 
 The first request of a day costs one more. A page view without a visit to report and a stranger at the panel cost nothing. By
 calculation (10 or 11 commands, 30 days), 1,000 visits a day by people who agreed take 300,000 to 330,000 of the 500,000

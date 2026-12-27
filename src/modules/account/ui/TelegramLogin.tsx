@@ -13,9 +13,9 @@ import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 
 const FIELDS = ["id", "first_name", "last_name", "username", "photo_url", "auth_date", "hash"];
 const copy = {
-  uz: { last: "Oxirgi qadam: kirishni tugatish uchun tugmani bosing.", open: "Telegram ilovasida kirish", steps: "Botda Start tugmasini, keyin “RuFact saytiga kirish” tugmasini bosing. Telefon raqami va kod kerak emas.", confirm: (name: string) => `${name} sifatida kirish`, without: "Faqat ma’lumotlarimni ko‘rish yoki o‘chirish", withoutText: "Buning uchun rozilik kerak emas, yangi hech narsa saqlanmaydi.", notStartedHere: (id: string) => `Faqat bu o‘zingizning Telegram hisobingiz bo‘lsa (ID ${id}), davom eting: tekshiruv va suhbatlaringiz shu hisobda saqlanadi.` },
-  ru: { last: "Последний шаг: нажмите кнопку, чтобы завершить вход.", open: "Войти через приложение Telegram", steps: "В боте нажмите Start, затем кнопку «Войти на сайт RuFact». Номер телефона и код не нужны.", confirm: (name: string) => `Войти как ${name}`, without: "Только посмотреть или удалить мои данные", withoutText: "Для этого согласие не нужно, ничего нового не сохраняется.", notStartedHere: (id: string) => `Продолжайте, только если это ваш аккаунт Telegram (ID ${id}): ваши проверки и разговоры будут сохраняться в нём.` },
-  en: { last: "One last step: press the button to finish signing in.", open: "Sign in with the Telegram app", steps: "In the bot, press Start, then “Sign in to RuFact”. No phone number or code is needed.", confirm: (name: string) => `Sign in as ${name}`, without: "Only see or delete my data", withoutText: "This needs no agreement, and nothing new is stored.", notStartedHere: (id: string) => `Go on only if this is your own Telegram account (ID ${id}). Your checks and chats will be saved in it.` },
+  uz: { last: "Oxirgi qadam: kirishni tugatish uchun tugmani bosing.", open: "Telegram ilovasida kirish", steps: "Botda Start tugmasini, keyin “RuFact saytiga kirish” tugmasini bosing. Telefon raqami va kod kerak emas.", confirm: (name: string) => `${name} sifatida kirish`, without: "Faqat ma’lumotlarimni o‘chirish", withoutText: "Buning uchun rozilik kerak emas, yangi hech narsa saqlanmaydi.", notStartedHere: (id: string) => `Faqat bu o‘zingizning Telegram hisobingiz bo‘lsa (ID ${id}), davom eting: tekshiruv va suhbatlaringiz shu hisobda saqlanadi.` },
+  ru: { last: "Последний шаг: нажмите кнопку, чтобы завершить вход.", open: "Войти через приложение Telegram", steps: "В боте нажмите Start, затем кнопку «Войти на сайт RuFact». Номер телефона и код не нужны.", confirm: (name: string) => `Войти как ${name}`, without: "Только удалить мои данные", withoutText: "Для этого согласие не нужно, ничего нового не сохраняется.", notStartedHere: (id: string) => `Продолжайте, только если это ваш аккаунт Telegram (ID ${id}): ваши проверки и разговоры будут сохраняться в нём.` },
+  en: { last: "One last step: press the button to finish signing in.", open: "Sign in with the Telegram app", steps: "In the bot, press Start, then “Sign in to RuFact”. No phone number or code is needed.", confirm: (name: string) => `Sign in as ${name}`, without: "Only delete my data", withoutText: "This needs no agreement, and nothing new is stored.", notStartedHere: (id: string) => `Go on only if this is your own Telegram account (ID ${id}). Your checks and chats will be saved in it.` },
 };
 
 /** `own`: this very browser started it. The rest is known only then. */
@@ -46,7 +46,7 @@ export function useTelegramReturn() {
 /**
  * Sign-in through the bot: its `login_url` button brings the person back with data signed by Telegram. It is used at
  * once when this browser started the sign-in; otherwise the account is shown for confirmation first. Without the tick under
- * the privacy policy somebody can only sign in to see and delete what is stored.
+ * the privacy policy somebody can only sign in to delete what is stored.
  */
 export function TelegramLogin({ botUsername, purpose, returned = null, onUsed, onSignedIn, onError }: {
   botUsername: string;

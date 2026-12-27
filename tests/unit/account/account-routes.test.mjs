@@ -194,8 +194,10 @@ test("a sign-in with its own tick starts the account at once, with saving switch
   const alone = await send("visit", { page: "/", locale: "uz" }, { cookie: cookie.replace(TICKED, "rufact_visits=2") });
   assert.equal(alone.status, 409);
   assert.deepEqual(alone.headers.getSetCookie().map(line => line.split(";", 1)[0]), ["rufact_visits=", "rufact_agreed="]);
-  assert.deepEqual((await (await read("account", cookie)).json()).visits, []);
-  const { account: row, signIns, actions } = await (await read("account", cookie)).json();
+  const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+  const { account: row, visits, signIns, actions } = await activityService().records(account);
+  assert.deepEqual(visits, []);
+  assert.deepEqual(await (await read("account", cookie)).json(), { signedIn: true, id: account, offered: true, confirmed: true, erased: null, account: { agreed: row.agreed, current: true }, full: false }, "the person learns only that they agreed");
   assert.deepEqual([row.person, row.saving, row.current, signIns.length, actions.map(({ kind }) => kind)], [{ id: account, name: "Sinovchi" }, true, true, 1, ["sign-in"]]);
   assert.equal((await send("history", { action: "save", kind: "check", id: "aaaaaaaa-1", data: "Toshkent" }, { cookie })).status, 200);
   const saved = await (await read("history", cookie)).json();
@@ -221,26 +223,28 @@ test("a tick that this browser has from before does not speak for whoever signs 
   assert.deepEqual([again.status, names(again)], [200, ["rufact_agreed="]]);
   await Promise.all(globalThis.afterAnswers);
   const seen = await (await read("account", cookieOf(ticketIn(again)))).json();
-  assert.deepEqual([seen.account, seen.actions, typeof seen.erased], [null, [], "number"]);
+  const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+  assert.deepEqual([seen.account, (await activityService().records(account)).actions, typeof seen.erased], [null, [], "number"]);
 });
 
 test("without the tick nothing new is stored about an account that agreed somewhere else", async t => {
-  const { account, send, read } = start(t);
+  const { account, send } = start(t);
+  const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+  const kept = () => activityService().records(account);
   const home = cookieOf(newSession(account, NOON));
   assert.equal((await send("agreement", { agree: true, version: 2, page: "/", locale: "uz" }, { cookie: home })).status, 200);
-  const before = await (await read("account", home)).json();
+  const before = await kept();
   const guest = `${SESSION_COOKIE}=${issueSession(ticketIn(await send("auth/telegram", fromTelegram(account))), NOON, secret)}`;
   assert.equal((await send("history", { action: "disable" }, { cookie: guest })).status, 200);
   assert.equal((await send("auth/logout", {}, { cookie: guest })).status, 200);
   await Promise.all(globalThis.afterAnswers);
-  const after = await (await read("account", home, "later")).json();
+  const after = await kept();
   assert.deepEqual([after.actions, after.visits, after.signIns], [before.actions, before.visits, before.signIns]);
   assert.equal(after.account.saving, false, "what the person asked for is done all the same");
   // With the tick the same is written down.
   assert.equal((await send("auth/logout", {}, { cookie: home })).status, 200);
   await Promise.all(globalThis.afterAnswers);
-  const later = await (await read("account", cookieOf(newSession(account, NOON + 1)), "later")).json();
-  assert.deepEqual(later.actions.map(({ kind }) => kind), ["sign-out"]);
+  assert.deepEqual((await kept()).actions.map(({ kind }) => kind), ["sign-out"]);
 });
 
 test("deleting the account erases the texts at once, and what the policy names 30 days later", async t => {
@@ -278,6 +282,8 @@ test("deleting the account erases the texts at once, and what the policy names 3
   assert.equal((await (await read("account", cookieOf(newSession(account, NOON + 30 * DAY)), "much later")).json()).erased, null);
   const { accountPanel } = await loadFile("src/modules/admin/server/accounts.ts");
   assert.deepEqual((await accountPanel().list()).accounts, [], "the admin's list is empty too");
+  const { activityService } = await loadFile("src/modules/activity/server/activity.ts");
+  assert.deepEqual(await activityService().records(account), { account: null, deleted: null, visits: [], actions: [], signIns: [] }, "and so is the page about this person");
   assert.deepEqual(left().filter(name => database.data.get(name.split(" ")[0]).until > Date.now()), [], "the database has thrown everything away by itself");
   assert.equal((await (await read("history", cookieOf(newSession(account, NOON - 1)), "second")).json()).signedIn, false, "signed out everywhere");
 });

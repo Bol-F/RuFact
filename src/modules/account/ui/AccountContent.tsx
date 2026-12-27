@@ -62,7 +62,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
   const [returned, forgetReturned] = useTelegramReturn();
   const saved = Boolean(history && (history.checks.length || history.chats.length));
 
-  // Also while the site keeps no history: somebody may want to see and delete what else is stored.
+  // Also while the site keeps no history: somebody may want to delete what else is stored.
   const needsSignIn = Boolean(history && !history.signedIn && (history.available || botUsername));
   // Whoever only wanted to confirm must not end up signed in to another account without a word: then a button asks first.
   const signInReturn = returned?.purpose === "confirm" && returned.data.id !== String(usedUp?.id) ? { ...returned, own: false } : returned;
@@ -171,7 +171,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         <>
           <section className="account-panel" aria-labelledby="account-settings">
             <h2 id="account-settings">{history.available && history.saving !== "agree" ? copy.settings : copy.myAccount}</h2>
-            {/* Whoever has not agreed finds the box below, with the records. Until then nothing new is saved. */}
+            {/* Whoever has not agreed finds the box below. Until then nothing new is saved. */}
             {history.available && history.saving !== "agree" ? <p>{copy[`${history.saving}Text`]}</p> : null}
             {!history.available ? null
               : history.saving === "off" ? <button type="button" className="account-primary focus-ring" onClick={() => void change({ action: "enable" })}>{copy.turnOn}</button>
@@ -192,7 +192,7 @@ export function AccountContent({ botUsername }: { botUsername: string | null }) 
         </>
       ) : null}
 
-      {/* Also while the site keeps no history: whoever is signed in must be able to see, stop and delete the records. */}
+      {/* Also while the site keeps no history: whoever is signed in must be able to stop and delete the records. */}
       {history?.signedIn && history.id !== undefined ? (
         <AccountRecords key={history.id} account={history.id} botUsername={botUsername} returned={panelReturn ? null : returned} onReturnUsed={forgetReturned}
           onAgreed={load} onSignedOut={gone => { setDeleted(gone); void logout(); }} />

@@ -56,9 +56,8 @@ The only way to sign in is Telegram. There is no password.
 - **A silent database means "unknown".** The answer is `503`, never "signed in" or "signed out". Two exceptions: checks,
   questions and uploads count for the address, and `GET /api/plan` returns only the public table. If the database is silent
   during sign-out, the browser loses its cookie, but copies of it stay valid.
-- **Sensitive actions need a confirmation by Telegram** that is at most 10 minutes old: ending another sign-in and deleting
-  the account. Without it the server answers `401 confirm` from the signature alone. The account page also shows full IP
-  addresses only after such a confirmation, and otherwise a part of each.
+- **Sensitive actions need a confirmation by Telegram** that is at most 10 minutes old: signing out everywhere else and
+  deleting the account. Without it the server answers `401 confirm` from the signature alone.
 - **Signatures are checked before anything is counted.** Invented sign-ins and cookies cost no database command.
 - All copies of a cookie in the earlier `v1` form count as one sign-in and never as freshly confirmed.
 
@@ -103,7 +102,7 @@ share of one sign-in is part of the account's limit, not an addition to it.
 | `GET /api/history` | 100 | 80 | 8 while the history is empty, then 6 | 8 | 800, up to 106 MB |
 | `POST /api/history`: save, switch on | 220 | 220 | 10–13 | 11 | 2,420, up to 18 MB |
 | `POST /api/history`: remove, switch off | 100 | 80 | 3–4, switching off 7–11 | 11 | 1,100 |
-| `GET /api/account` | 60 | 40 | 6; 8 when only the browser agreed | 6 | 360 |
+| `GET /api/account` | 60 | 40 | 5; 7 when only the browser agreed | 5 | 300 |
 | `POST /api/agreement`: agree | 10 | 8 | 9–17 | 17 | 170 |
 | `POST /api/agreement`: withdraw; `POST /api/account`: end sign-ins, delete | 30 | 20 | 7–17 | 14 | 420 |
 | `POST /api/visit` | 50 | 50 | 10–11 for a new visit, 5 for a repeated one | 11 | 550 |
@@ -114,12 +113,12 @@ limits stop most of the expensive ones: for example, the whole site has 30 free 
 
 | Part of the sum for one account | Calculation | Commands a day |
 | --- | --- | --- |
-| Requests in the table above | sum of the last column | 11,160 |
-| Own requests of fresh sign-ins | 2 sides of UTC midnight × 10 sign-ins × (6 × 8 + 8 × 6 + 5 × 14) | 3,320, up to 160 MB |
+| Requests in the table above | sum of the last column | 11,100 |
+| Own requests of fresh sign-ins | 2 sides of UTC midnight × 10 sign-ins × (6 × 8 + 8 × 5 + 5 × 14) | 3,160, up to 160 MB |
 | Recorded actions | 200 actions × 4 commands (a single one costs up to 5) | 800 |
-| **Total** | | **15,280** |
+| **Total** | | **15,060** |
 
-This is about 15,300 commands and 295 MB a day for one account: 3.1 % of the month's commands and 3 % of its traffic. The
+This is about 15,100 commands and at most 295 MB a day for one account: 3 % of the month's commands and of its traffic. The
 test `tests/unit/account/account-limits.test.mjs` repeats the sum and fails above 15,500 commands.
 
 - The sum is for one server and the longest texts. Each further server adds a few commands per row, however many requests
@@ -152,7 +151,7 @@ further server adds one to three commands per row. The test is `tests/unit/platf
   day. A busy shared address, such as a school or a mobile operator, sends about 170 checks and questions and 30 files. The
   limits of 100, 200 and 150 are above these numbers, and whoever signs in gets a day of their own.
 - **What one person can use up.** One person without a plan who uses the bot, an address and an account without a pause
-  costs about 24,000 commands a day (15,280 for the account, 4,470 for the address, 4,230 for the bot), or 26,000 with
+  costs about 24,000 commands a day (15,060 for the account, 4,470 for the address, 4,230 for the bot), or 26,000 with
   `/holidays.json`. The month's allowance then lasts almost three weeks. The bot alone, one address alone or one account
   alone cannot use it up within a month.
 
@@ -424,6 +423,10 @@ while `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` and `PRIVACY_DATABASE_COUNTRY` are v
 - The agreement check and the write are one script, so nothing is added after an account is deleted. Of a chat only the
   newest question and answer are taken, so what a tab still holds from somebody else never gets into an account. Country and
   city are believed only on Vercel.
+- **Visits, addresses, devices and actions are shown only in the panel** (decided on 27 December 2026). The person they
+  belong to learns from the site only that they are recorded, who sees them and where to ask. `GET` and `POST /api/account`
+  do not even read them for an answer, so a stolen cookie shows nobody where its owner was. The price: a person can no longer
+  see a stranger's browser in a list. What helps in case of doubt is "Sign out everywhere else".
 - **The site owner can read saved texts and chats** of signed-in people (decided on 24 December 2026). The policy and the
   text at the box say so. Texts saved before the person agreed to version 2 are only counted. `/forget` in the bot does not
   delete payment records or texts saved on the website.
@@ -438,7 +441,7 @@ Remaining risks:
 
 - Whoever has both the database and `SESSION_SECRET` can read the records. How long the database provider keeps backups was
   not found in its documentation.
-- The list of browsers is not complete, and a copied cookie looks like the same browser. The withdrawal button on `/privacy`
+- The list of browsers in the panel is not complete, and a copied cookie looks like the same browser. The withdrawal button on `/privacy`
   acts on the account that is signed in at that moment. If a withdrawal elsewhere and a new tick happen within the same
   three seconds, the tick wins.
 - A lawyer has not assessed whether storing personal data outside Uzbekistan meets the law of Uzbekistan (ZRU-547, article

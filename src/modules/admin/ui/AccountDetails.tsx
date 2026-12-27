@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { recordWords } from "#src/modules/activity/copy/activity-copy.ts";
-import { deviceName, placeName } from "#src/modules/activity/ui/RecordList.tsx";
+import { deviceName, placeName } from "#src/modules/activity/ui/record-names.ts";
 import "#src/modules/activity/ui/records.css";
 import { useLanguage } from "#src/shared/ui/LanguageProvider.tsx";
 import { endSignIns, eraseAccount, type SignInRequest } from "../client/admin-api.ts";

@@ -109,7 +109,7 @@ test("an ordinary visit costs a few commands and is answered in full", async t =
   assert.equal((await change(save(1))).status, 200);
   assert.equal(await cost(() => change(save(2))), 10, "a check that is saved");
   assert.equal(await cost(() => open("history")), 6, "the history with something in it");
-  assert.equal(await cost(() => open("account")), 6, "the records on the account page, with the end of a new counter");
+  assert.equal(await cost(() => open("account")), 5, "whether the account agreed, on the account page, with the end of a new counter");
   const visit = () => change({ page: "/", locale: "uz" }, { address: "visit" });
   assert.deepEqual([await cost(visit), await cost(visit)], [11, 5], "a visit, and another page load within half an hour of it");
   assert.deepEqual((await (await open("history")).json()).checks.length, 2);
@@ -134,8 +134,8 @@ for (const [name, address, limit, most] of [
   // The same with the account's line, the room that is left and the avatar, which is a script. A new account is given one first,
   // which costs two commands more.
   ["the history", "history", READS, 6 * READS + 2 + 8],
-  // The same with three reads: the account's line, that of a deleted account and the records.
-  ["the account page", "account", REQUESTS_PER_DAY["account-read"][0], 4 * REQUESTS_PER_DAY["account-read"][0] + 8],
+  // The same with two reads: the account's line and that of a deleted account. What was recorded is not read at all.
+  ["the account page", "account", REQUESTS_PER_DAY["account-read"][0], 2 * REQUESTS_PER_DAY["account-read"][0] + 8],
 ]) {
   test(`a flood of ${name} stops at the daily limit and then costs nothing`, async t => {
     const { cost, open, change, flooding } = await start(t);
@@ -413,7 +413,7 @@ test("a stolen cookie takes nothing from an owner whom Telegram has just confirm
   const servers = ["first", "second", "third"];
   const protect = (cookie, action, server) => change({ action, id: account }, { address: "account", cookie, server });
   // Without a confirmation these buttons do nothing, so they cost nothing either, and count for nothing.
-  assert.equal(await cost(async () => { for (const server of servers) for (const action of ["end-others", "delete", "end-session"]) assert.equal((await protect(stolen, action, server)).status, 401); }), 0);
+  assert.equal(await cost(async () => { for (const server of servers) for (const action of ["end-others", "delete"]) assert.equal((await protect(stolen, action, server)).status, 401); }), 0);
   for (const server of servers) for (const cookie of [stolen, other]) await statuses(times(100, () => Promise.all([open("history", { cookie, server }), open("account", { cookie, server }), protect(cookie, "withdraw", server)])));
   const left = await Promise.all(servers.map(async server => [(await open("history", { cookie: other, server })).status, (await open("account", { cookie: other, server })).status, (await protect(other, "withdraw", server)).status]));
   assert.deepEqual(left, servers.map(() => [429, 429, 429]), "the ordinary day is used up everywhere");
@@ -548,7 +548,7 @@ test("an account that uses up every limit stays within the sum in docs/SECURITY.
   // The dearest request of each kind, in commands. A day's share of the free plan is 16,129 for the whole site.
   const price = {
     "analyze": 18, "extract": 7, "plan": 3, "invoice": 8, "history-read": 8, "history-save": 11, "history-delete": 11,
-    "account-read": 6, "account-agree": 17, "account-protect": 14, "visit": 11, "sign-in": 23,
+    "account-read": 5, "account-agree": 17, "account-protect": 14, "visit": 11, "sign-in": 23,
   };
   assert.deepEqual(Object.keys(REQUESTS_PER_DAY).filter(kind => kind !== "admin-sign-in").sort(), Object.keys(price).sort(), "a new kind needs a price");
   const sum = (kinds, count) => kinds.reduce((total, kind) => total + price[kind] * count(kind), 0);

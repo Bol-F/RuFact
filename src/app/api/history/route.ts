@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   const userId = session.ticket.id;
   try {
     const found = await service?.list(userId);
-    // A picture is stored for good, so only somebody who agreed gets one, and not when they came only to see or delete their data.
+    // A picture is stored for good, so only somebody who agreed gets one, and not when they came only to delete their data.
     const avatar = found && found.saving !== "agree" && hasAgreed(cookies) ? await service!.avatar(userId).catch(() => null) ?? undefined : undefined;
     const response = json({ ...nothing, signedIn: true, id: userId, admin: isAdmin(userId) || undefined, avatar, ...found });
     // Stay signed in until logging out: every visit renews the cookie. It stays the same sign-in, with the same number.

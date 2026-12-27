@@ -21,10 +21,12 @@ async function openAccount(page: Page, id: number, baseURL: string, minutesAgo =
   await expect(page.locator("#account-security")).toBeVisible();
 }
 
-/** Ticks the box on the account page. The records of the account appear at once. */
+const agreedText = /kuni maxfiylik siyosatiga rozi bo‘lgansiz/u;
+/** Ticks the box on the account page, which then says so at once. */
 async function agree(page: Page) {
   await page.getByRole("checkbox").click();
-  await expect(page.locator(".record-browsers li")).toHaveCount(1);
+  await expect(page.getByText(agreedText)).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
 }
 
 /** The same tick in another tab of this browser. */
@@ -51,7 +53,6 @@ test("the account page asks for the agreement, and nothing is stored before the 
   await expect(section.getByRole("checkbox")).not.toBeChecked();
   await expect(section.getByRole("checkbox")).toHaveAccessibleName(/Maxfiylik siyosatiga.*roziman/u);
   await expect(section.locator("label").getByRole("link")).toHaveAttribute("href", "/privacy");
-  await expect(page.locator(".record-browsers")).toHaveCount(0);
 
   await page.goto("/model");
   await page.waitForLoadState("networkidle");
@@ -61,18 +62,12 @@ test("the account page asks for the agreement, and nothing is stored before the 
   await expect(page.getByRole("checkbox")).toBeVisible();
 });
 
-test("agreeing shows the records at once, later visits are sent once, and taking it back ends everything", async ({ page, baseURL }) => {
+test("the page says after agreeing who sees the records, later visits are sent once, and taking it back ends everything", async ({ page, baseURL }) => {
   const sent = visitsSentFrom(page), id = somebody();
   await openAccount(page, id, baseURL!);
-  await page.getByRole("checkbox").click();
-  await expect(page.getByRole("heading", { name: copy.browsers })).toBeVisible();
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await agree(page);
   await expect(page.locator("#account-records")).toBeFocused();
-  await expect(page.locator(".record-browsers li")).toHaveCount(1);
-  await expect(page.locator(".record-browsers li")).toContainText(copy.thisBrowser);
-  await page.getByText(copy.visits).click();
-  await expect(page.locator(".record-list li")).toHaveCount(1);
-  await expect(page.locator(".record-list li")).toContainText("Hisob, UZ");
+  await expect(page.getByText(agreedText)).toContainText("faqat sayt egasi ko‘radi");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
 
@@ -107,13 +102,11 @@ test("agreeing shows the records at once, later visits are sent once, and taking
   await expect(page.getByText(/^Тексты, аватар и настройки в боте удаляются сразу.+хранятся до \d/u)).toBeVisible();
   await expect(page.getByText(activityCopy.ru.ask)).toBeVisible();
   await expect(page.getByText(/^Прежний аккаунт с этим Telegram ID удалён/u)).toBeVisible();
-  await expect(page.locator(".record-list li"), "the server counts one visit in half an hour").toHaveCount(1);
 });
 
 test("records from before the new policy can be deleted at once, and the button does nothing to somebody else", async ({ page, baseURL }) => {
   const [first, second] = [somebody(), somebody()];
-  const older = { signedIn: true, id: first, offered: true, confirmed: false, full: false, erased: null, visits: [], actions: [], signIns: [],
-    account: { person: { id: first }, agreed: Date.now() - 864e5, lastSeen: Date.now() - 36e5, current: false, saving: false } };
+  const older = { signedIn: true, id: first, offered: true, confirmed: false, full: false, erased: null, account: { agreed: Date.now() - 864e5, current: false } };
   const asked: unknown[] = [];
   await page.route("**/api/account", route => {
     if (route.request().method() === "GET") return route.fulfill({ json: older });
@@ -139,7 +132,7 @@ test("records from before the new policy can be deleted at once, and the button 
   await page.getByRole("button", { name: copy.stop }).click();
   await reloaded;
   await expect(page.getByText(accountCopy.uz.otherAccount)).toBeVisible();
-  await expect(page.locator(".record-browsers li")).toHaveCount(1);
+  await expect(page.getByText(agreedText)).toBeVisible();
   expect(await cookieNames(page)).toContain("rufact_visits");
 });
 
@@ -253,7 +246,7 @@ test("a page left open does nothing to the account that has signed in since then
   await expect(page.getByText(`${accountCopy.uz.id} ${second}`)).toBeVisible();
   await expect(page.getByText(String(first))).toHaveCount(0);
   const { id, account } = await page.context().request.get("/api/account").then(response => response.json());
-  expect([id, account.person.id, account.current]).toEqual([second, second, true]);
+  expect([id, account.current]).toEqual([second, true]);
 });
 
 test("an agreement taken back in the bot or elsewhere is asked for again on the account page", async ({ page, browser, baseURL }) => {
@@ -587,10 +580,8 @@ test("a browser that has not agreed sends nothing, and can sign the other one ou
 
   const sent = visitsSentFrom(page);
   await openAccount(page, id, baseURL!);
-  await expect(page.locator(".record-browsers li")).toHaveCount(1);
-  await page.locator(".record-browsers").getByRole("button").click();
-  await expect(page.getByText(copy.endedOne)).toBeVisible();
-  await expect(page.locator(".record-browsers li")).toHaveCount(0);
+  await page.getByRole("button", { name: copy.endOthers }).click();
+  await expect(page.getByText(copy.endedOthers)).toBeVisible();
   expect((await context.request.get("/api/account").then(response => response.json()))).toEqual({ signedIn: false });
   expect(sent).toEqual([]);
 
@@ -624,16 +615,13 @@ test("the next person who signs in here is asked, and whoever agreed goes on aft
   await signInWithTelegram(page.context(), first, "Birinchi", baseURL!);
   await openAccount(page, first, baseURL!);
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.locator(".record-browsers li").first()).toBeVisible();
+  await expect(page.getByText(agreedText)).toBeVisible();
 });
 
-test("when the ten minutes run out on the open page, it asks for a new confirmation and shortens the addresses", async ({ page, baseURL }) => {
+test("when the ten minutes run out on the open page, it asks for a new confirmation", async ({ page, baseURL }) => {
   const id = somebody();
   await openAccount(page, id, baseURL!);
   await agree(page);
-  await page.getByText(copy.visits).click();
-  await expect(page.locator(".record-list li")).toHaveCount(1);
-  await expect(page.getByText(copy.shortened)).toHaveCount(0);
 
   await signedInAs(page.context(), id, baseURL!, 60);
   const security = page.locator("section", { has: page.locator("#account-security") });
@@ -642,7 +630,6 @@ test("when the ten minutes run out on the open page, it asks for a new confirmat
   await expect(security.getByRole("heading", { name: copy.confirmTitle })).toBeVisible();
   await expect(page.locator("#account-security")).toBeFocused();
   await expect(security.getByText(copy.deleteQuestion)).toHaveCount(0);
-  await expect(page.getByText(copy.shortened)).toBeVisible();
 
   // Also when the account cannot be read again: the question never closes without a word. An older "confirmed" is gone too.
   await page.evaluate(() => localStorage.setItem("rufact.signin-started", `${Date.now()}|one-time-code|confirm`));
@@ -655,18 +642,9 @@ test("when the ten minutes run out on the open page, it asks for a new confirmat
   await expect(security.getByRole("heading", { name: copy.confirmTitle })).toBeVisible();
   await expect(security.getByText(copy.deleteQuestion)).toHaveCount(0);
   await expect(page.getByText(copy.confirmed)).toHaveCount(0);
-  await page.unroute("**/api/account");
-
-  // The line about the addresses leads to the same confirmation.
-  await page.reload();
-  await expect(page.getByRole("heading", { name: copy.confirmTitle })).toHaveCount(0);
-  await page.getByText(copy.visits).click();
-  await page.getByRole("button", { name: copy.showFull }).click();
-  await expect(page.getByRole("heading", { name: copy.confirmTitle })).toBeVisible();
-  await expect(page.locator("#account-security")).toBeFocused();
 });
 
-test("an older sign-in sees shortened addresses and has to confirm with Telegram before deleting the account", async ({ page, browser, baseURL }) => {
+test("an older sign-in has to confirm with Telegram before deleting the account", async ({ page, browser, baseURL }) => {
   const id = somebody();
   await openAccount(page, id, baseURL!, 60);
   await agree(page);
@@ -682,7 +660,6 @@ test("an older sign-in sees shortened addresses and has to confirm with Telegram
   await page.getByRole("button", { name: "Sinovchi sifatida kirish" }).click();
   await expect(page.getByText(copy.confirmed)).toBeVisible();
   await expect(page).toHaveURL(/\/account$/u);
-  await expect(page.locator(".record-browsers li", { hasText: copy.thisBrowser })).not.toContainText(copy.noVisitYet);
   expect(await page.evaluate(() => localStorage.getItem("rufact.visit-due")), "the next page sends a visit of the new sign-in").toBe("1");
 
   const context = await browser.newContext({ storageState: NOBODY_ASKED });
@@ -697,4 +674,31 @@ test("an older sign-in sees shortened addresses and has to confirm with Telegram
   await page.getByRole("button", { name: copy.deleteYes }).click();
   await expect(page.getByText("Hisob o‘chirildi")).toBeVisible();
   expect(await cookieNames(page)).toEqual([]);
+});
+
+test("nobody but the admin gets the visits, addresses and devices: not on the page, not in its data, in no language", async ({ page, baseURL }) => {
+  const id = somebody(), answers: string[] = [];
+  const recorded = /visits|actions|signIns|lastSeen|lastVisit|"(?:ip|place|device|browser|system)"|127\.0\.0\.1|::1/u;
+  page.on("response", async response => {
+    if (/\/api\/(?:account|agreement|visit|history)$/u.test(response.url())) answers.push(await response.text().catch(() => ""));
+  });
+  await openAccount(page, id, baseURL!);
+  await agree(page);
+  await anHourLater(page);
+  const visit = page.waitForResponse("**/api/visit");
+  await page.goto("/model");
+  expect((await visit).status()).toBe(200);
+  for (const locale of ["uz", "ru", "en"] as const) {
+    await page.goto("/account");
+    if (locale !== "uz") await changeLanguage(page, locale);
+    await expect(page.getByRole("heading", { name: activityCopy[locale].title, exact: true })).toBeVisible();
+    await expect(page.locator(".record-browsers, .record-list, .record-details")).toHaveCount(0);
+    expect(await page.locator("main").innerText()).not.toMatch(/Chrome|Windows|Android|127\.0\.0\.1|::1/u);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
+  const own = await page.context().request.get("/api/account");
+  expect(Object.keys(await own.json()).sort()).toEqual(["account", "confirmed", "erased", "full", "id", "offered", "signedIn"]);
+  expect(answers.length).toBeGreaterThan(3);
+  for (const answer of [...answers, await own.text()]) expect(answer).not.toMatch(recorded);
+  expect((await page.context().request.post("/api/account", { headers: { origin: baseURL!, "sec-fetch-site": "same-origin" }, data: { action: "end-session", id, session: "x" } })).status()).toBe(400);
 });

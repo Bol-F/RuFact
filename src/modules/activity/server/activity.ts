@@ -70,7 +70,7 @@ export async function endInBot(id: number) {
 
 /**
  * A sign-in that ended leaves the list of browsers, whether or not anything new may be recorded. The sign-out itself is recorded
- * only in a browser that agreed: whoever came only to see or delete their data was told that nothing new is stored.
+ * only in a browser that agreed: whoever came only to delete their data was told that nothing new is stored.
  */
 export function recordSignOut(request: Request, { id, number }: SessionTicket) {
   const from = whereFrom(request), agreed = recordsOffered() && hasAgreed(request.headers.get("cookie"));

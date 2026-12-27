@@ -127,6 +127,10 @@ export function createRedisActivityStore(redis: Redis, namespace: string): Activ
       if (result < 0) throw new Error(NO_END);
       return result === 1 ? "stored" : result === 2 ? "recent" : "unknown";
     },
+    async rows(account) {
+      const [row, gone] = await redis.pipeline().hget(accounts, account).hget(deleted, account).exec<[unknown, unknown]>();
+      return { row: parseRow(row), deleted: parseDeleted(gone) };
+    },
     async read(account) {
       const [row, gone, entries] = await redis.pipeline().hget(accounts, account).hget(deleted, account).hgetall(log(account)).exec<[unknown, unknown, Fields]>();
       return { row: parseRow(row), deleted: parseDeleted(gone), log: texts(entries) };
@@ -202,6 +206,7 @@ export function createMemoryActivityStore(now: () => number = Date.now): Activit
       keepNewest(log, "a", MAX_ACTIONS);
       return "stored";
     },
+    async rows(account) { return { row: live(accounts).get(account) ?? null, deleted: live(deleted).get(account) ?? null }; },
     async read(account) {
       return {
         row: live(accounts).get(account) ?? null, deleted: live(deleted).get(account) ?? null,

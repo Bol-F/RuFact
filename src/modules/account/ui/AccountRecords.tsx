@@ -9,7 +9,6 @@ import { accountRequest, type AccountAnswer, type AccountRequest } from "#src/mo
 import { forgetVisits, visitDue } from "#src/modules/activity/client/visits.ts";
 import { activityCopy } from "#src/modules/activity/copy/activity-copy.ts";
 import type { AccountView } from "#src/modules/activity/domain/account-view.ts";
-import { ActionList, deviceName, VisitList } from "#src/modules/activity/ui/RecordList.tsx";
 import { AGREEMENT_CHANGED } from "#src/modules/privacy/domain/agreement.ts";
 import { AgreementTick } from "#src/modules/privacy/ui/AgreementTick.tsx";
 import "#src/modules/activity/ui/records.css";
@@ -20,8 +19,8 @@ export type Deletion = "kept" | "erased";
 const focusOnArrival = (button: HTMLButtonElement | null) => button?.focus();
 
 /**
- * What the site knows about this account's visits and browsers, the box for an account that has not agreed yet, and the two
- * buttons that need a fresh confirmation: signing out elsewhere and deleting the account.
+ * What the account has agreed to, the box for one that has not agreed yet, and the two buttons that need a fresh confirmation:
+ * signing out elsewhere and deleting the account. What was recorded about the person is shown only in the panel.
  */
 export function AccountRecords({ account: owner, botUsername, returned, onReturnUsed, onAgreed, onSignedOut }: {
   /** The account this page shows. Somebody else may sign in here while it is open, and nothing of theirs may appear on it. */
@@ -71,7 +70,6 @@ export function AccountRecords({ account: owner, botUsername, returned, onReturn
   // Browsers without Uzbek month names print "M12"; a numeric date is readable everywhere.
   const language = locale === "uz" ? "en-GB" : localeTags[locale];
   const style = locale === "uz" ? "short" as const : "medium" as const;
-  const moment = new Intl.DateTimeFormat(language, { dateStyle: style, timeStyle: "short" });
   const day = new Intl.DateTimeFormat(language, { dateStyle: style });
 
   const errorText = (error: string) => (copy.errors as Partial<Record<string, string>>)[error] ?? copy.errors.other;
@@ -127,12 +125,11 @@ export function AccountRecords({ account: owner, botUsername, returned, onReturn
       setFailed(null);
       say({ text: done });
     } else if ("error" in answer && answer.error === "confirm") {
-      // The ten minutes ran out on the open page, whatever the next answer says. Loaded again, it also shows shortened addresses.
+      // The ten minutes ran out on the open page.
       setMessage(null);
       setSafetyMessage(null);
       setDeleting(false);
       setView(now => now && { ...now, confirmed: false });
-      setReads(count => count + 1);
       askToConfirm();
       return;
     } else if ("error" in answer) {
@@ -193,44 +190,10 @@ export function AccountRecords({ account: owner, botUsername, returned, onReturn
           : view.full ? <p>{copy.noRoom}</p>
           : <><p>{account ? copy.newNotice : copy.ask}</p><AgreementTick account={owner} onAgreed={agreedNow} /></>}
         {view.erased ? <p>{copy.erased(day.format(view.erased).replace(/\.$/u, ""))}</p> : null}
-        {account || view.erased ? (
-          <>
-            <h3>{copy.browsers}</h3>
-            <p>{copy.browsersNote}</p>
-            {view.signIns.length ? (
-              <ul className="record-browsers">{view.signIns.map(signIn => (
-                <li key={signIn.session}>
-                  <div>
-                    <p className="record-main">{deviceName(signIn.device, locale)}{signIn.own ? <span className="record-own">{copy.thisBrowser}</span> : null}</p>
-                    <p>{copy.signedIn} {moment.format(signIn.started)}. {signIn.lastVisit ? `${copy.lastVisit} ${moment.format(signIn.lastVisit)}` : signIn.own ? null : copy.noVisitYet}</p>
-                  </div>
-                  {signIn.own ? null : (
-                    <button type="button" className="account-action focus-ring" disabled={busy} aria-label={copy.endFor(deviceName(signIn.device, locale))}
-                      onClick={() => void change({ action: "end-session", session: signIn.session }, copy.endedOne, "records")}>{copy.end}</button>
-                  )}
-                </li>
-              ))}</ul>
-            ) : <p>{copy.none}</p>}
-            <details className="record-details">
-              <summary className="focus-ring">{copy.visits} <span>{view.visits.length}</span></summary>
-              {!confirmed && botUsername && [...view.visits, ...view.actions].some(({ place }) => place?.ip) ? (
-                <div className="record-line">
-                  <p>{copy.shortened}</p>
-                  <button type="button" className="account-action focus-ring" disabled={busy} onClick={() => void onceConfirmed(() => title.current?.focus())}>{copy.showFull}</button>
-                </div>
-              ) : null}
-              {view.visits.length ? <VisitList visits={view.visits} locale={locale} format={at => moment.format(at)} /> : <p>{copy.none}</p>}
-            </details>
-            <details className="record-details">
-              <summary className="focus-ring">{copy.actions} <span>{view.actions.length}</span></summary>
-              {view.actions.length ? <ActionList actions={view.actions} locale={locale} format={at => moment.format(at)} /> : <p>{copy.none}</p>}
-            </details>
-            {/* The older policy promised that one button deletes the records at once. */}
-            {account && !account.current ? (
-              <button type="button" className="account-action focus-ring" disabled={busy}
-                onClick={() => void change({ action: "withdraw" }, copy.removed, "records")}>{copy.stop}</button>
-            ) : null}
-          </>
+        {/* The older policy promised that one button deletes the records at once. */}
+        {account && !account.current ? (
+          <button type="button" className="account-action focus-ring" disabled={busy}
+            onClick={() => void change({ action: "withdraw" }, copy.removed, "records")}>{copy.stop}</button>
         ) : null}
         <a className="account-action focus-ring" href="/privacy">{copy.more}</a>
       </section>

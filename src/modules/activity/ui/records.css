@@ -1,4 +1,4 @@
-/* What is known about an account: on the person's own page and in the panel. */
+/* Messages and confirmations on the account page and in the panel, and the lists of what was recorded, which only the panel shows. */
 .account-panel h2:focus { outline: none; }
 .account-panel h3 { margin-top: 8px; font-size: 1rem; font-weight: 600; }
 .record-message:empty { position: absolute; }
@@ -6,7 +6,6 @@
 .account-page .record-message[data-failed], .record-danger { color: var(--contradicted); }
 .account-page .record-main { font-weight: 600; color: var(--ink); }
 
-.record-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .record-confirm { display: grid; gap: 10px; justify-items: start; width: 100%; padding: 14px 16px; border: 1px solid var(--field); border-radius: 10px; }
 .record-confirm h3 { margin-top: 0; }
 
@@ -15,7 +14,6 @@
 .record-browsers p, .record-list p { font-size: .9375rem; line-height: 1.5; }
 /* Where there is no room beside the text, the button stands under it and lines up with it. */
 .record-browsers .account-action { margin-left: -8px; }
-.record-own { margin-left: 10px; font-size: .8125rem; font-weight: 600; color: var(--supported); }
 
 .record-details { width: 100%; border-top: 1px solid var(--line); }
 .record-details summary { display: flex; align-items: center; gap: 10px; min-height: 48px; border-radius: 8px; font-weight: 600; cursor: pointer; list-style: none; }

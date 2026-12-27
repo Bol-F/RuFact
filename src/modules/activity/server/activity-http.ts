@@ -12,12 +12,11 @@ import type { ActivityService } from "../application/activity-service.ts";
 import { erasedAt, visitedPage, type Origin, type Person, type Visit } from "../domain/activity.ts";
 import type { AccountView } from "../domain/account-view.ts";
 import { readDevice } from "../domain/device.ts";
-import { partOfAddress } from "../domain/place.ts";
 import { visitsCookieHeader as mark } from "../domain/visits-cookie.ts";
 import { readPlace } from "./read-place.ts";
 
 /** These need a confirmation by Telegram from the last ten minutes. */
-const NEEDS_CONFIRMATION: readonly unknown[] = ["end-session", "end-others", "delete"];
+const NEEDS_CONFIRMATION: readonly unknown[] = ["end-others", "delete"];
 
 export interface ActivityDependencies {
   /** Who is signed in. The kind of request is counted, and "busy" also means that the account's day is used up. */
@@ -90,7 +89,10 @@ export async function handleVisit(request: Request, deps: ActivityDependencies):
   }
 }
 
-/** What an account shows its owner, and everything the owner can do with it. */
+/**
+ * What an account tells the person it belongs to, and everything they can do with it. What was recorded about them is not part of
+ * any answer here: only the panel shows that (src/modules/admin/server/accounts-http.ts).
+ */
 export async function handleAccount(request: Request, deps: AccountDependencies): Promise<Response> {
   const cookies = request.headers.get("cookie");
   if (request.method === "GET" && isFromOtherSite(request)) return refuse("rejected", 403);
@@ -111,21 +113,18 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
   const records = deps.records(), sessions = deps.sessions();
   if (!records || !sessions) return refuse("unavailable", 503);
 
-  const own = sessionKey(ticket.number);
-  const shown = <T extends Origin>(entry: T): T => confirmed || !entry.place?.ip ? entry : { ...entry, place: { ...entry.place, ip: partOfAddress(entry.place.ip) } };
-  async function view(service: ActivityService, ended: EndedSessions): Promise<AccountView> {
-    const { account, deleted, visits, actions, signIns } = await service.records(ticket.id);
+  async function view(service: ActivityService): Promise<AccountView> {
+    const { account, deleted } = await service.standing(ticket.id);
     return {
-      signedIn: true, id: ticket.id, offered: deps.offered(), confirmed, account, erased: deleted && erasedAt(deleted),
+      signedIn: true, id: ticket.id, offered: deps.offered(), confirmed, erased: deleted && erasedAt(deleted),
+      account: account && { agreed: account.agreed, current: account.current },
       full: !account && deps.offered() && hasAgreed(cookies) && await service.isFull(),
-      visits: visits.map(shown), actions: actions.map(shown),
-      signIns: (await ended.stillOpen(ticket.id, signIns)).map(signIn => ({ ...signIn, own: signIn.session === own })),
     };
   }
 
   try {
     if (!body) {
-      const shown = await view(records, sessions);
+      const shown = await view(records);
       // The agreement was taken back somewhere else, or in the bot. This browser forgets it too, and the page asks again.
       const over = shown.offered && !shown.account?.current && !shown.full && hasAgreed(cookies);
       return answer(shown, over ? [mark(false, deps.secure), agreedCookieHeader(false, deps.secure)] : []);
@@ -133,23 +132,15 @@ export async function handleAccount(request: Request, deps: AccountDependencies)
     switch (body.action) {
       case "withdraw":
         // Only for somebody who agreed to an older policy, which promised that one button deletes the records at once.
-        if ((await records.records(ticket.id)).account?.current) return refuse("invalid", 400);
+        if ((await records.standing(ticket.id)).account?.current) return refuse("invalid", 400);
         await records.end(ticket.id);
-        return answer(await view(records, sessions), [mark(false, deps.secure)]);
-      case "end-session": {
-        const signIn = (await records.records(ticket.id)).signIns.find(({ session }) => session === body.session);
-        // Only what belongs to this account can be ended here. This browser signs out with its own button.
-        if (!signIn || signIn.session === own) return refuse("missing", 410);
-        await sessions.end(signIn.session);
-        await records.removeSignIns(ticket.id, [signIn.session]);
-        return answer(await view(records, sessions));
-      }
+        return answer(await view(records), [mark(false, deps.secure)]);
       case "end-others": {
         // Somebody signed this browser out in the meantime.
         if (!await sessions.endOthers(ticket)) return refuse("out", 401);
-        const { signIns } = await records.records(ticket.id);
+        const own = sessionKey(ticket.number), { signIns } = await records.records(ticket.id);
         await records.removeSignIns(ticket.id, signIns.flatMap(({ session }) => session === own ? [] : [session]));
-        return answer(await view(records, sessions));
+        return answer(await view(records));
       }
       case "delete": {
         // The sign-ins end last: if anything before that fails, the person is still signed in and can press the button again.

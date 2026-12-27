@@ -175,7 +175,7 @@ test("signing in asks first, and whoever only wants their data does not have to 
   await page.getByRole("button", { name: "Sinovchi sifatida kirish" }).click();
   await expect(problem(page, copy.needed)).toBeVisible();
   expect(await signedInHere(page.context())).toBeNull();
-  await page.getByRole("button", { name: "Faqat ma’lumotlarimni ko‘rish yoki o‘chirish" }).click();
+  await page.getByRole("button", { name: "Faqat ma’lumotlarimni o‘chirish" }).click();
   await expect(page.locator("#account-security")).toBeVisible();
   expect(await signedInHere(page.context())).toBe(id);
   expect(await agreedCookie(page)).toBeUndefined();
@@ -187,8 +187,8 @@ test("signing in asks first, and whoever only wants their data does not have to 
   await untilQuiet(page, () => page.goto(`/account?${telegramReturn(id, "Sinovchi")}&n=one-time-code`));
   await untilQuiet(page, () => box(page).first().click());
   expect(await signedInHere(page.context())).toBe(id);
-  const { account } = await page.context().request.get("/api/account").then(answer => answer.json());
-  expect([account.person.id, account.current]).toEqual([id, true]);
+  const seen = await page.context().request.get("/api/account").then(answer => answer.json());
+  expect([seen.id, seen.account.current]).toEqual([id, true]);
 });
 
 test("a tick made before the way to Telegram speaks for the account, an older one in this browser does not", async ({ page, context, baseURL }) => {
@@ -226,7 +226,8 @@ test("a tick made before the way to Telegram speaks for the account, an older on
   await untilQuiet(page, async () => { await page.goto(`/account?${telegramReturn(second, "Ikkinchi")}&n=${await start()}`); });
   expect(await signedInHere(context)).toBe(second);
   await expect(box(page)).toHaveCount(0);
-  expect((await accountHere()).person.id).toBe(second);
+  expect((await context.request.get("/api/account").then(answer => answer.json())).id).toBe(second);
+  expect((await accountHere()).current).toBe(true);
 
   // Ticked, but on a page that somebody left open: whoever comes later answers for themselves.
   expect((await context.request.post("/api/auth/logout", { headers: { origin: baseURL!, "sec-fetch-site": "same-origin" } })).ok()).toBe(true);
