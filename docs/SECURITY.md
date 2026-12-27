@@ -424,9 +424,10 @@ while `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` and `PRIVACY_DATABASE_COUNTRY` are v
   newest question and answer are taken, so what a tab still holds from somebody else never gets into an account. Country and
   city are believed only on Vercel.
 - **Visits, addresses, devices and actions are shown only in the panel** (decided on 27 December 2026). The person they
-  belong to learns from the site only that they are recorded, who sees them and where to ask. `GET` and `POST /api/account`
-  do not even read them for an answer, so a stolen cookie shows nobody where its owner was. The price: a person can no longer
-  see a stranger's browser in a list. What helps in case of doubt is "Sign out everywhere else".
+  belong to learns from the site only that they are recorded, who sees them, where to ask, and after a deletion the day when
+  the rest is erased. `GET` and `POST /api/account` do not even read them for an answer, so a stolen cookie shows nobody
+  where its owner was. The price: a person can no longer see a stranger's browser in a list. What helps in case of doubt is
+  "Sign out everywhere else".
 - **The site owner can read saved texts and chats** of signed-in people (decided on 24 December 2026). The policy and the
   text at the box say so. Texts saved before the person agreed to version 2 are only counted. `/forget` in the bot does not
   delete payment records or texts saved on the website.

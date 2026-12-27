@@ -28,8 +28,8 @@ are in [OPERATIONS.md](OPERATIONS.md).
   sign in and out, and delete their records.
 - Visits and actions are recorded only when the privacy policy can say who keeps them. While one of the three `PRIVACY_`
   settings is missing or malformed, nothing is recorded; the site works and still asks for the agreement. Everybody sees
-  all three on `/privacy`. Removing one stops the recording; stored data stays until its end and can be seen and deleted.
-  Accounts that agreed earlier can still save texts until `HISTORY_ENABLED` is removed too.
+  all three on `/privacy`. Removing one stops the recording; stored data stays until its end and can still be
+  deleted, and only the panel shows it. Accounts that agreed earlier can still save texts until `HISTORY_ENABLED` is removed too.
 
 ### The panel
 
@@ -42,6 +42,9 @@ are in [OPERATIONS.md](OPERATIONS.md).
 `ADMIN_TELEGRAM_IDS` holds up to ten numbers separated by commas, never usernames, because a username can pass to another
 person. One malformed entry empties the whole list, so a typing error lets nobody in. Whoever takes over an admin's Telegram
 account can open the panel, so admins should turn on two-step verification (Telegram: Settings → Privacy and Security).
+
+**Before you add a second admin,** change the texts that say that only the site's owner sees the records: the policy, the
+account page, the helper and the bot (`copy` in the modules `privacy`, `activity`, `chat` and `telegram`).
 
 ### Checking the database
 
@@ -189,9 +192,10 @@ delete `<ns>:people:*`, `<ns>:history:avatars` and `<ns>:history:avatars-used`. 
 
 ## What people can do themselves
 
-- **See** on `/account` their saved texts and chats, and whether and since when they have agreed. Visits, IP addresses,
-  places, devices, actions and the list of browsers are shown only in the panel (the owner's decision of 27 December 2026).
-  The page says that they are recorded, that only the site's owner sees them, and where to ask.
+- **See** on `/account` their saved texts and chats, whether and since when they have agreed, and after a deletion the day when
+  the rest is erased. Visits, IP addresses, places, devices, actions and the list of browsers are shown only in the panel
+  (the owner's decision of 27 December 2026). The page says that they are recorded, that only the site's owner sees them, and
+  where to ask.
 - **Switch off saving**, or delete single texts and chats. This works without an agreement.
 - **Sign out everywhere else.** This needs a Telegram confirmation from the last ten minutes. It also ends sign-ins that no
   list shows. A single browser can be signed out only in the panel.
@@ -212,8 +216,10 @@ server does nothing and the page loads again.
 The policy tells people to write to `PRIVACY_CONTACT`, and Uzbekistan's law on personal data (ZRU-547) gives them a right to
 an answer. Nobody but an admin can look it up:
 
-1. Make sure that the request comes from the person themselves: the @username of the Telegram chat must be the one in the
-   panel. A Telegram ID or a name alone proves nothing, because others can know them.
+1. Make sure that the request comes from the person themselves. Ask them to sign out on the site, tick the box and sign in with
+   Telegram again at a minute that you name. Send something only if the panel shows "Signed in" for that account at that
+   minute. A name, a Telegram ID and a @username prove nothing: others can know them, and a @username can pass to another
+   person while the panel still shows the old one.
 2. Open the account in the panel and send what it shows: who, visits, actions, browsers. Opening it is logged as always.
 3. To correct or delete something, let the person delete the account on `/account`, then use "Erase now" if they want the rest
    gone before the 30 days are over.
